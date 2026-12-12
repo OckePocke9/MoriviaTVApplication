@@ -1,0 +1,19 @@
+[package]
+name = "morivia_dovi"
+version = "0.1.0"
+edition = "2021"
+license = "GPL-3.0-only"
+description = "Rewrites Dolby Vision metadata for Morivia with libdovi (MIT, github.com/quietvoid/dovi_tool)."
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+dolby_vision = "3"
+jni = "0.21"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

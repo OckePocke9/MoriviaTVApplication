@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <cache-path name="updates" path="updates/" />
+    <!-- Subtitles handed to another player app. -->
+    <cache-path name="subtitles" path="subtitles/" />
+</paths>

@@ -1,0 +1,530 @@
+package com.morivia.tv.profiles
+
+import androidx.activity.compose.LocalActivity
+import com.morivia.tv.design.focusMotion
+import com.morivia.tv.design.focusZoom
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.morivia.tv.AppGraph
+import com.morivia.tv.design.AvatarPicture
+import com.morivia.tv.design.MORIVIA_AVATARS
+import com.morivia.tv.R
+import com.morivia.tv.Screen
+import com.morivia.tv.data.Profile
+import com.morivia.tv.design.Choice
+import com.morivia.tv.design.ChoiceDialog
+import com.morivia.tv.design.Inter
+import com.morivia.tv.design.MoriviaColors
+import com.morivia.tv.design.MoriviaIcons
+import com.morivia.tv.design.MoriviaStage
+import com.morivia.tv.design.MoriviaText
+import com.morivia.tv.design.MoriviaTheme
+import com.morivia.tv.design.MoriviaWordmark
+import com.morivia.tv.design.PinPad
+
+/**
+ * Who's watching: up to six profiles on glass cards and Add Profile after them, together in the
+ * middle of the screen. The stage takes the colour of the profile in focus. OK opens a
+ * profile; holding OK (or Menu) opens its menu: edit, delete, PIN code, move.
+ */
+@Composable
+fun WhoIsWatchingScreen() {
+    val graph = AppGraph
+    val store = graph.profiles
+    val profiles = store.profiles
+    val activity = LocalActivity.current
+    // Add Profile, and the screen with no profile yet, are in Morivia Original: no profile's colour stays behind.
+    val homeTheme = MoriviaTheme.ORIGINAL
+    var focusedTheme by remember { mutableStateOf(store.active?.theme ?: profiles.firstOrNull()?.theme ?: homeTheme) }
+    val canAdd = profiles.size < MAX_PROFILES
+    val requesters = remember { mutableMapOf<String, FocusRequester>() }
+    val addRequester = remember { FocusRequester() }
+    requesters[ADD_KEY] = addRequester
+    var focusKey by remember { mutableStateOf(store.activeId ?: profiles.firstOrNull()?.id ?: ADD_KEY) }
+    // A locked profile asks for its PIN before it opens (or before its menu opens).
+    var pinTarget by remember { mutableStateOf<Pair<Profile, Boolean>?>(null) }
+    var pinError by remember { mutableStateOf<String?>(null) }
+    var pinAttempt by remember { mutableIntStateOf(0) }
+    val wrongPin = stringResource(R.string.pin_wrong)
+    val pinMismatch = stringResource(R.string.pin_mismatch)
+    val pinScope = androidx.compose.runtime.rememberCoroutineScope()
+    var menuFor by remember { mutableStateOf<String?>(null) }
+    var deleteFor by remember { mutableStateOf<String?>(null) }
+    var movingId by remember { mutableStateOf<String?>(null) }
+    // A new PIN is chosen twice: step 1 chooses, step 2 confirms.
+    var newPinFor by remember { mutableStateOf<String?>(null) }
+    var newPinStep by remember { mutableIntStateOf(1) }
+    var firstPin by remember { mutableStateOf("") }
+    val overlay = pinTarget != null || menuFor != null || deleteFor != null || newPinFor != null
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+
+    fun find(id: String?) = store.profiles.firstOrNull { it.id == id }
+
+    BackHandler {
+        // Without an account and without a profile there is nothing to open: Back returns to the start menu.
+        if (graph.session.mode == com.morivia.tv.data.SessionMode.GUEST && profiles.isEmpty()) graph.signOut() else activity?.finish()
+    }
+    BackHandler(enabled = movingId != null) { movingId = null }
+
+    // Profiles made on the site or on another device show up here too.
+    LaunchedEffect(Unit) { graph.sync.fetchProfiles() }
+
+    // A card always holds focus while the page shows: right after launch (slower after an install) the window
+    // may take focus late or drop it again, and OK would then do nothing. Nothing else on the page takes focus.
+    val gotFocus = remember { booleanArrayOf(false) }
+    LaunchedEffect(profiles.size, overlay) {
+        if (!overlay) {
+            while (true) {
+                if (!gotFocus[0]) {
+                    val key = focusKey.takeIf { k -> profiles.any { it.id == k } || (k == ADD_KEY && canAdd) }
+                        ?: profiles.firstOrNull()?.id ?: ADD_KEY
+                    runCatching { requesters[key]?.requestFocus() }
+                }
+                kotlinx.coroutines.delay(FOCUS_RETRY_MS)
+            }
+        }
+    }
+
+    // The page opens softly: its content rises a little into place while it fades in.
+    val opened = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) {
+        opened.animateTo(
+            1f,
+            androidx.compose.animation.core.tween(OPEN_MS, delayMillis = OPEN_DELAY_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+        )
+    }
+    val rise = with(androidx.compose.ui.platform.LocalDensity.current) { 22.dp.toPx() }
+
+    MoriviaStage(focusedTheme) {
+        Column(
+            Modifier.fillMaxSize().graphicsLayer {
+                alpha = opened.value
+                translationY = (1f - opened.value) * rise
+                val scale = 0.97f + 0.03f * opened.value
+                scaleX = scale
+                scaleY = scale
+            },
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Spacer(Modifier.weight(1f))
+            MoriviaWordmark(markSize = com.morivia.tv.design.START_MARK_SIZE, textSize = com.morivia.tv.design.START_MARK_TEXT, theme = focusedTheme, markFollowsTheme = graph.settings.iconFollowsTheme)
+            Spacer(Modifier.height(8.dp))
+            BasicText(stringResource(R.string.who_title), style = MoriviaText.Display.copy(fontSize = 36.sp, color = Color.White))
+            Spacer(Modifier.height(8.dp))
+            BasicText(
+                stringResource(R.string.who_subtitle),
+                style = MoriviaText.Body.copy(fontSize = 15.sp, color = MoriviaColors.TextSecondary),
+            )
+            Spacer(Modifier.height(40.dp))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                // The profiles and Add Profile stand together in the middle; the profiles get narrower to fit.
+                val room = maxWidth - SIDE_MARGIN * 2 - if (canAdd) CARD_WIDTH + CARD_GAP else 0.dp
+                val count = profiles.size.coerceAtLeast(1)
+                val cardWidth = ((room - CARD_GAP * (count - 1)) / count).coerceIn(MIN_CARD_WIDTH, CARD_WIDTH)
+                val cards: @Composable () -> Unit = {
+                    profiles.forEach { profile ->
+                        key(profile.id) {
+                            val requester = remember { FocusRequester() }
+                            requesters[profile.id] = requester
+                            // A moved profile, and the one it changes places with, glide to their new places.
+                            val index = profiles.indexOf(profile)
+                            val step = with(androidx.compose.ui.platform.LocalDensity.current) { (cardWidth + CARD_GAP).toPx() } * if (rtl) -1 else 1
+                            val slide = remember { androidx.compose.animation.core.Animatable(0f) }
+                            val placed = remember { intArrayOf(index) }
+                            LaunchedEffect(index) {
+                                if (placed[0] != index) {
+                                    val from = (placed[0] - index) * step
+                                    placed[0] = index
+                                    slide.snapTo(slide.value + from)
+                                    slide.animateTo(0f, androidx.compose.animation.core.tween(MOVE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                                }
+                            }
+                            Box(
+                                Modifier
+                                    .zIndex(if (movingId == profile.id) 1f else 0f)
+                                    .graphicsLayer { translationX = slide.value },
+                            ) {
+                            ProfileCard(
+                                profile = profile,
+                                width = cardWidth,
+                                enabled = !overlay,
+                                moving = movingId == profile.id,
+                                focusRequester = requester,
+                                onFocused = { focusedTheme = profile.theme; focusKey = profile.id; if (movingId != profile.id) movingId = null },
+                                onSelect = {
+                                    when {
+                                        movingId == profile.id -> movingId = null
+                                        profile.locked -> pinTarget = profile to false
+                                        else -> graph.enterProfile(profile)
+                                    }
+                                },
+                                onMenu = { if (profile.locked) pinTarget = profile to true else menuFor = profile.id },
+                                onMove = { forward -> store.move(profile.id, if (forward != rtl) 1 else -1) },
+                            )
+                            }
+                        }
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().onFocusChanged { gotFocus[0] = it.hasFocus },
+                    horizontalArrangement = Arrangement.spacedBy(CARD_GAP, Alignment.CenterHorizontally),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    cards()
+                    if (canAdd) {
+                        AddProfileCard(
+                            enabled = !overlay,
+                            theme = homeTheme,
+                            focusRequester = addRequester,
+                            onFocused = { focusedTheme = homeTheme; focusKey = ADD_KEY; movingId = null },
+                            onSelect = { graph.screen = Screen.ProfileEditor(null) },
+                        )
+                    }
+                }
+            }
+            // The hint stands halfway between the cards and the bottom of the screen.
+            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                if (profiles.isNotEmpty()) {
+                    BasicText(
+                        stringResource(if (movingId != null) R.string.who_move_hint else R.string.who_menu_hint),
+                        style = MoriviaText.Small.copy(color = MoriviaColors.TextTertiary, textAlign = TextAlign.Center),
+                    )
+                }
+            }
+        }
+
+        find(menuFor)?.let { profile ->
+            val choices = buildList {
+                add(Choice(MENU_EDIT, stringResource(R.string.editor_edit_title)))
+                add(Choice(MENU_DELETE, stringResource(R.string.editor_delete)))
+                add(Choice(MENU_PIN, stringResource(if (profile.locked) R.string.editor_change_pin else R.string.who_add_pin)))
+                if (profiles.size > 1) add(Choice(MENU_MOVE, stringResource(R.string.who_move)))
+            }
+            ChoiceDialog(
+                title = profile.name,
+                choices = choices,
+                selected = MENU_EDIT,
+                mark = false,
+                onDismiss = { menuFor = null },
+                onPick = { picked ->
+                    menuFor = null
+                    when (picked) {
+                        MENU_EDIT -> graph.screen = Screen.ProfileEditor(profile.id)
+                        MENU_DELETE -> deleteFor = profile.id
+                        MENU_PIN -> { firstPin = ""; pinError = null; newPinStep = 1; pinAttempt++; newPinFor = profile.id }
+                        MENU_MOVE -> movingId = profile.id
+                    }
+                },
+            )
+        }
+
+        find(deleteFor)?.let { profile ->
+            ChoiceDialog(
+                title = stringResource(R.string.who_delete_title, profile.name),
+                choices = listOf(
+                    Choice(MENU_CANCEL, stringResource(R.string.editor_cancel)),
+                    Choice(MENU_DELETE, stringResource(R.string.editor_delete)),
+                ),
+                selected = MENU_CANCEL,
+                mark = false,
+                onDismiss = { deleteFor = null },
+                onPick = { picked ->
+                    deleteFor = null
+                    if (picked == MENU_DELETE) {
+                        requesters.remove(profile.id)
+                        graph.deleteProfile(profile.id)
+                    }
+                },
+            )
+        }
+
+        find(newPinFor)?.let { profile ->
+            PinPad(
+                title = stringResource(if (newPinStep == 1) R.string.pin_choose else R.string.pin_confirm),
+                error = pinError,
+                resetKey = pinAttempt,
+                onComplete = { pin ->
+                    if (newPinStep == 1) {
+                        firstPin = pin
+                        pinError = null
+                        newPinStep = 2
+                        pinAttempt++
+                    } else if (pin == firstPin) {
+                        store.update(profile.withPin(pin))
+                        // On an account the lock is the account's, so the site and every TV ask for the same PIN.
+                        graph.sync.setPin(profile.id, pin)
+                        newPinFor = null
+                        pinError = null
+                    } else {
+                        pinError = pinMismatch
+                        newPinStep = 1
+                        pinAttempt++
+                    }
+                },
+                onCancel = { newPinFor = null; pinError = null },
+            )
+        }
+
+        pinTarget?.let { (profile, menu) ->
+            PinPad(
+                title = stringResource(R.string.pin_enter_for, profile.name),
+                error = pinError,
+                resetKey = pinAttempt,
+                onComplete = { pin ->
+                    pinScope.launch {
+                        // A lock from the account is checked there; offline, the last PIN that was right opens it.
+                        val answer = if (profile.accountPin) graph.sync.checkPin(profile, pin) else null
+                        if (answer ?: profile.pinMatches(pin)) {
+                            if (answer == true && !profile.pinMatches(pin)) store.update(profile.withPin(pin))
+                            pinTarget = null
+                            pinError = null
+                            if (menu) menuFor = profile.id else graph.enterProfile(find(profile.id) ?: profile)
+                        } else {
+                            pinError = wrongPin
+                            pinAttempt++
+                        }
+                    }
+                },
+                onCancel = { pinTarget = null; pinError = null },
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ProfileCard(
+    profile: Profile,
+    width: Dp,
+    enabled: Boolean,
+    moving: Boolean,
+    focusRequester: FocusRequester,
+    onFocused: () -> Unit,
+    onSelect: () -> Unit,
+    onMenu: () -> Unit,
+    /** Left (false) or Right (true) while the profile is being moved. */
+    onMove: (Boolean) -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val picture = 84.dp * (width / CARD_WIDTH)
+    CardFrame(
+        label = profile.name,
+        theme = profile.theme,
+        focused = focused,
+        width = width,
+        lifted = moving,
+        modifier = Modifier
+            .focusRequester(focusRequester)
+            .onFocusChanged { if (it.isFocused) onFocused() }
+            .onPreviewKeyEvent {
+                // While it is being moved, Left and Right carry the profile along instead of the focus.
+                if (!moving || (it.key != Key.DirectionLeft && it.key != Key.DirectionRight)) false
+                else { if (it.type == KeyEventType.KeyDown) onMove(it.key == Key.DirectionRight); true }
+            }
+            .onKeyEvent {
+                if (!moving && it.type == KeyEventType.KeyUp && it.key == Key.Menu) { onMenu(); true } else false
+            }
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = null,
+                enabled = enabled,
+                onLongClick = { if (!moving) onMenu() },
+                onClick = onSelect,
+            ),
+    ) {
+        Box(Modifier.size(picture)) {
+            ProfileAvatar(profile.theme, profile.initial, picture, profile.avatar)
+            if (profile.locked) {
+                Box(
+                    Modifier.align(Alignment.BottomEnd).size(picture / 3).clip(CircleShape).background(MoriviaColors.Dialog),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Image(MoriviaIcons.Lock, contentDescription = null, modifier = Modifier.size(picture / 5.6f), colorFilter = ColorFilter.tint(Color.White))
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun AddProfileCard(
+    enabled: Boolean,
+    theme: MoriviaTheme,
+    focusRequester: FocusRequester,
+    onFocused: () -> Unit,
+    onSelect: () -> Unit,
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    CardFrame(
+        label = stringResource(R.string.who_add),
+        theme = theme,
+        focused = focused,
+        width = CARD_WIDTH,
+        modifier = Modifier
+            .focusRequester(focusRequester)
+            .onFocusChanged { if (it.isFocused) onFocused() }
+            .combinedClickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onSelect),
+    ) {
+        Box(
+            Modifier.size(84.dp).clip(CircleShape).background(MoriviaColors.GlassButton),
+            contentAlignment = Alignment.Center,
+        ) {
+            Image(
+                MoriviaIcons.Plus,
+                contentDescription = null,
+                modifier = Modifier.size(34.dp),
+                colorFilter = ColorFilter.tint(Color.White),
+            )
+        }
+    }
+}
+
+/**
+ * One glass card: picture, name and, in focus, a white ring with a mark of the theme colour.
+ * A card that is being moved stands a little higher and its ring takes the theme colour.
+ */
+@Composable
+private fun CardFrame(
+    label: String,
+    theme: MoriviaTheme,
+    focused: Boolean,
+    width: Dp,
+    modifier: Modifier,
+    lifted: Boolean = false,
+    picture: @Composable () -> Unit,
+) {
+    val scale by animateFloatAsState(focusZoom(focused, if (lifted) 1.13f else 1.07f), focusMotion(), label = "cardScale")
+    val shape = RoundedCornerShape(20.dp)
+    val tight = width < CARD_WIDTH
+    Column(
+        modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .width(width)
+            .clip(shape)
+            .background(if (focused) MoriviaColors.GlassFocus else MoriviaColors.GlassRest)
+            .border(2.dp, if (lifted) theme.swatch else androidx.compose.ui.graphics.SolidColor(if (focused) Color.White else Color.Transparent), shape)
+            .padding(top = if (tight) 16.dp else 24.dp, bottom = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        picture()
+        Spacer(Modifier.height(if (tight) 10.dp else 16.dp))
+        BasicText(
+            label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = if (tight) 6.dp else 10.dp),
+            style = MoriviaText.RowTitle.copy(
+                color = if (focused) Color.White else MoriviaColors.TextSecondary,
+                textAlign = TextAlign.Center,
+            ).let { if (tight) it.copy(fontSize = 12.sp) else it },
+        )
+        Spacer(Modifier.height(10.dp))
+        Box(
+            Modifier
+                .size(width = 26.dp, height = 4.dp)
+                .clip(CircleShape)
+                .background(theme.swatch, alpha = if (focused) 1f else 0f),
+        )
+    }
+}
+
+/** A profile picture: a drawing or the initial, on the profile theme's gradient. */
+@Composable
+fun ProfileAvatar(theme: MoriviaTheme, initial: String, size: Dp, avatar: String = "") {
+    Box(
+        Modifier.size(size).clip(CircleShape).background(theme.avatarBrush),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (avatar in MORIVIA_AVATARS) {
+            AvatarPicture(avatar, theme.ink, Modifier.size(size))
+        } else BasicText(
+            initial,
+            style = TextStyle(
+                fontFamily = Inter,
+                fontWeight = FontWeight.SemiBold,
+                fontSize = (size.value * 0.40f).sp,
+                color = theme.ink,
+            ),
+        )
+    }
+}
+
+const val MAX_PROFILES = 6
+private const val MOVE_MS = 300
+private const val FOCUS_RETRY_MS = 200L
+
+private val CARD_WIDTH = 132.dp
+private val MIN_CARD_WIDTH = 64.dp
+private val CARD_GAP = 16.dp
+private val SIDE_MARGIN = 32.dp
+private const val ADD_KEY = "add"
+private const val MENU_EDIT = "edit"
+private const val MENU_DELETE = "delete"
+private const val MENU_PIN = "pin"
+private const val MENU_MOVE = "move"
+private const val MENU_CANCEL = "cancel"
+
+private const val OPEN_MS = 460
+/** The page before this one is still fading out for the first part of the change. */
+private const val OPEN_DELAY_MS = 180

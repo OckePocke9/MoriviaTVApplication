@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- local.properties is written by Android Studio on each machine and is not part of the app. -->
+    <issue id="PropertyEscape">
+        <ignore path="**/local.properties" />
+    </issue>
+    <!-- Morivia's launcher icons are square by design: TV launchers show them whole, one per theme. -->
+    <issue id="IconLauncherShape" severity="ignore" />
+    <!-- A TV app: built for TV processors (ARM) and the x86 emulator, not for Chromebooks. -->
+    <issue id="ChromeOsAbiSupport" severity="ignore" />
+</lint>

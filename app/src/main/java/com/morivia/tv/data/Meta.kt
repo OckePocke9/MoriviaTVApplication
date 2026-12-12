@@ -1,0 +1,250 @@
+package com.morivia.tv.data
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
+import org.json.JSONArray
+import org.json.JSONObject
+
+/** One episode (or other video) of a title. */
+data class Video(
+    val id: String,
+    val title: String,
+    val season: Int?,
+    val episode: Int?,
+    val overview: String?,
+    val thumbnail: String?,
+    /** The release date as yyyy-MM-dd, when the add-on gives one. */
+    val released: String?,
+    /** The episode's rating out of 10, when the add-on or TMDB gives one. */
+    val rating: Double? = null,
+)
+
+/** Everything the detail page shows about a title, as an add-on describes it. */
+data class MetaDetail(
+    val id: String,
+    val type: String,
+    val name: String,
+    val poster: String?,
+    val background: String?,
+    val logo: String?,
+    val description: String?,
+    val releaseInfo: String?,
+    val runtime: String?,
+    val genres: List<String>,
+    val imdbRating: String?,
+    val status: String?,
+    val country: String?,
+    val awards: String?,
+    val cast: List<String>,
+    val directors: List<String>,
+    val writers: List<String>,
+    /** YouTube ids of the trailers. */
+    val trailers: List<String>,
+    val videos: List<Video>,
+    /** The add-on the details came from. */
+    val source: String,
+    val ageRating: String? = null,
+) {
+    /** Season numbers in order, with specials (season 0) last. */
+    val seasons: List<Int>
+        get() = videos.mapNotNull { it.season }.distinct().sortedWith(compareBy({ it == 0 }, { it }))
+
+    companion object {
+        fun parse(m: JSONObject, fallbackType: String, source: String): MetaDetail {
+            val trailers = buildList {
+                m.optJSONArray("trailers")?.let { a ->
+                    for (i in 0 until a.length()) a.optJSONObject(i)?.optString("source")?.takeIf { it.isNotBlank() }?.let(::add)
+                }
+                m.optJSONArray("trailerStreams")?.let { a ->
+                    for (i in 0 until a.length()) a.optJSONObject(i)?.optString("ytId")?.takeIf { it.isNotBlank() }?.let(::add)
+                }
+            }.distinct()
+            val videos = buildList {
+                val a = m.optJSONArray("videos") ?: JSONArray()
+                for (i in 0 until a.length()) {
+                    val v = a.optJSONObject(i) ?: continue
+                    val id = v.optString("id").ifBlank { continue }
+                    add(
+                        Video(
+                            id = id,
+                            title = v.optString("name").ifBlank { v.optString("title") }.htmlDecoded(),
+                            season = v.optIntOrNull("season"),
+                            episode = v.optIntOrNull("episode") ?: v.optIntOrNull("number"),
+                            overview = (v.optText("overview") ?: v.optText("description"))?.htmlDecoded(),
+                            thumbnail = v.optText("thumbnail"),
+                            released = (v.optText("released") ?: v.optText("firstAired"))?.take(10),
+                            rating = v.optText("rating")?.toDoubleOrNull()?.takeIf { it > 0 },
+                        ),
+                    )
+                }
+            }.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))
+            return MetaDetail(
+                id = m.optString("id").ifBlank { m.optString("imdb_id") },
+                type = m.optString("type").ifBlank { fallbackType },
+                name = m.optString("name").htmlDecoded(),
+                poster = m.optText("poster"),
+                background = m.optText("background"),
+                logo = m.optText("logo"),
+                description = m.optText("description")?.htmlDecoded(),
+                releaseInfo = m.optText("releaseInfo") ?: m.optText("year"),
+                runtime = m.optText("runtime"),
+                genres = (m.optJSONArray("genres") ?: m.optJSONArray("genre")).strings(),
+                imdbRating = m.optText("imdbRating"),
+                status = m.optText("status"),
+                country = m.optText("country"),
+                awards = m.optText("awards"),
+                cast = m.optJSONArray("cast").strings(),
+                directors = m.optJSONArray("director").strings(),
+                writers = m.optJSONArray("writer").strings(),
+                trailers = trailers,
+                videos = videos,
+                source = source,
+            )
+        }
+
+        /** What a catalog card already knows, used until (or if) the full details arrive. */
+        fun from(item: MetaPreview): MetaDetail = MetaDetail(
+            id = item.id, type = item.type, name = item.name, poster = item.poster, background = item.background,
+            logo = item.logo, description = item.description, releaseInfo = item.releaseInfo, runtime = null,
+            genres = item.genres, imdbRating = item.imdbRating, status = null, country = null, awards = null,
+            cast = emptyList(), directors = emptyList(), writers = emptyList(), trailers = emptyList(),
+            videos = emptyList(), source = "",
+        )
+    }
+}
+
+private fun JSONObject.optText(key: String): String? =
+    if (isNull(key)) null else optString(key).trim().takeIf { it.isNotEmpty() && it != "null" }
+
+private fun JSONObject.optIntOrNull(key: String): Int? = if (has(key) && !isNull(key)) optInt(key) else null
+
+/** The open detail page: the title, its details once loaded, and a small cache for going back and forth. */
+class DetailModel(
+    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val store: () -> AddonStore,
+    private val tmdb: () -> TmdbStore,
+    private val simkl: () -> SimklStore,
+) {
+    var item by mutableStateOf<MetaPreview?>(null)
+        private set
+    var meta by mutableStateOf<MetaDetail?>(null)
+        private set
+
+    /** What TMDB adds (photos, companies, related titles), or null without a TMDB key. */
+    var extras by mutableStateOf<TitleExtras?>(null)
+        private set
+    var loading by mutableStateOf(false)
+        private set
+
+    private class Page(val meta: MetaDetail, val extras: TitleExtras?, val revision: Int, val seasons: MutableSet<Int> = HashSet())
+
+    private val cache = object : LinkedHashMap<String, Page>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Page>?) = size > 30
+    }
+    private var job: kotlinx.coroutines.Job? = null
+    private var seasonJob: kotlinx.coroutines.Job? = null
+
+    private fun key(title: MetaPreview) = "${title.type}/${title.id}"
+
+    fun open(title: MetaPreview) {
+        job?.cancel()
+        seasonJob?.cancel()
+        item = title
+        val known = cache[key(title)]?.takeIf { it.revision == tmdb().revision }
+        meta = known?.meta ?: MetaDetail.from(title)
+        extras = known?.extras
+        if (known != null) {
+            loading = false
+            return
+        }
+        loading = true
+        job = scope.launch {
+            var wanted = title
+            // TMDB's and Simkl's own titles go by their IMDb id, which add-ons understand.
+            if (wanted.id.startsWith("tmdb:") || wanted.id.startsWith("simkl:")) {
+                val imdb = if (wanted.id.startsWith("tmdb:")) tmdb().imdbId(wanted.type, wanted.id) else simkl().imdbId(wanted.type, wanted.id)
+                if (imdb != null) {
+                    wanted = wanted.copy(id = imdb)
+                    item = wanted
+                    meta = MetaDetail.from(wanted)
+                }
+            }
+            val revision = tmdb().revision
+            // A source that fails leaves the card's own details on the page, never a page that loads for ever.
+            val full = try {
+                store().meta(wanted.type, wanted.id)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            if (full != null) meta = full
+            val added = try {
+                tmdb().enrich(full ?: MetaDetail.from(wanted))
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                null
+            }
+            if (added != null) {
+                meta = added.first
+                extras = added.second
+            }
+            val shown = meta
+            if (shown != null && (full != null || added != null)) cache[key(wanted)] = Page(shown, extras, revision)
+            loading = false
+        }
+    }
+
+    /** Adds TMDB's episode names, descriptions and pictures to the season being looked at. */
+    fun loadSeason(season: Int) {
+        val title = item ?: return
+        val more = extras ?: return
+        val page = cache[key(title)] ?: return
+        if (title.type == "movie" || !tmdb().uses(TmdbPart.Episodes) || !page.seasons.add(season)) return
+        seasonJob?.cancel()
+        seasonJob = scope.launch {
+            val episodes = try {
+                tmdb().season(more.tmdbId, season)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                // Left for another season: this one loads again when it is looked at.
+                page.seasons.remove(season)
+                throw e
+            }
+            if (episodes.isEmpty()) {
+                page.seasons.remove(season)
+                return@launch
+            }
+            val current = meta?.takeIf { item?.id == title.id } ?: return@launch
+            val updated = current.copy(
+                videos = current.videos.map { v ->
+                    val e = if (v.season == season) episodes[v.episode] else null
+                    if (e == null) {
+                        v
+                    } else {
+                        v.copy(
+                            title = e.name ?: v.title,
+                            overview = e.overview ?: v.overview,
+                            thumbnail = e.still ?: v.thumbnail,
+                            released = v.released ?: e.released,
+                            rating = v.rating ?: e.vote.takeIf { it > 0 },
+                        )
+                    }
+                },
+            )
+            meta = updated
+            cache[key(title)] = Page(updated, page.extras, page.revision, page.seasons)
+        }
+    }
+
+    fun close() {
+        job?.cancel()
+        seasonJob?.cancel()
+        item = null
+        meta = null
+        extras = null
+        loading = false
+    }
+}

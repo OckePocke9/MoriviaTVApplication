@@ -1,0 +1,451 @@
+package com.morivia.tv.design
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.lerp
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.morivia.tv.R
+
+private val RowSide = 20.dp
+
+
+/** A settings row with a title, optional subtitle and something on the right (a switch or a value). */
+@Composable
+fun SettingRow(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onClick: () -> Unit,
+    leading: (@Composable () -> Unit)? = null,
+    /** Whether the setting is as Morivia starts with it; null for rows that have no such choice. */
+    isDefault: Boolean? = null,
+    /** The row's colour when it is not focused; by default the theme's card colour. */
+    restColor: Color? = null,
+    trailing: @Composable (focused: Boolean) -> Unit = {},
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val surfaces = LocalMoriviaSurfaces.current
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clip(shape)
+            .background(if (focused) Color.White else restColor ?: surfaces.cardRest, shape)
+            .border(1.dp, if (focused || restColor != null || surfaces.cardRest != Color.Black) Color.Transparent else Color.White.copy(alpha = 0.08f), shape)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = RowSide, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (leading != null) {
+            leading()
+            Spacer(Modifier.width(16.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            BasicText(title, style = MoriviaText.RowTitle.copy(color = if (focused) MoriviaColors.InkDark else Color.White))
+            if (subtitle != null) {
+                Spacer(Modifier.height(3.dp))
+                BasicText(
+                    subtitle,
+                    style = MoriviaText.Small.copy(color = if (focused) MoriviaColors.InkDark.copy(alpha = 0.7f) else MoriviaColors.TextSecondary),
+                )
+            }
+        }
+        Spacer(Modifier.width(16.dp))
+        trailing(focused)
+    }
+}
+
+@Composable
+fun SettingToggle(
+    title: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    /** How the switch is out of the box. */
+    default: Boolean? = null,
+) {
+    SettingRow(title, modifier, subtitle, onClick = { onChange(!checked) }, isDefault = default?.let { checked == it }) { focused ->
+        MoriviaSwitch(checked, focused)
+    }
+}
+
+@Composable
+fun MoriviaSwitch(checked: Boolean, focused: Boolean) {
+    val theme = LocalMoriviaTheme.current
+    // One movement drives the switch: thumb position and colours go together, so it never looks "on"
+    // while the thumb is still at "off". Focus itself changes at once, like the row behind it.
+    val on by animateFloatAsState(if (checked) 1f else 0f, focusMotion(), label = "switchOn")
+    val off = if (focused) MoriviaColors.InkDark.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.18f)
+    val track = lerp(off, theme.accent, on)
+    val thumb = lerp(Color.White, if (theme.isLight) MoriviaColors.InkDark else Color.White, on)
+    val thumbX = lerp(2.dp, 20.dp, on)
+    Box(
+        Modifier.size(width = 44.dp, height = 26.dp).clip(RoundedCornerShape(50)).background(track),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(
+            Modifier
+                .offset(x = thumbX)
+                .size(22.dp)
+                .clip(CircleShape)
+                .background(thumb),
+        )
+    }
+}
+
+/**
+ * Four-digit PIN entry over a dimmed page: on-screen digits for the D-pad, and the remote's number keys also work.
+ * [onComplete] gets the four digits; the pad clears itself whenever [resetKey] changes.
+ */
+@Composable
+fun PinPad(
+    title: String,
+    error: String?,
+    resetKey: Any,
+    onComplete: (String) -> Unit,
+    onCancel: () -> Unit,
+) {
+    var digits by remember(resetKey) { mutableStateOf("") }
+    val first = remember { FocusRequester() }
+    BackHandler(onBack = onCancel)
+    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+
+    fun press(d: Char) {
+        if (digits.length >= 4) return
+        digits += d
+        if (digits.length == 4) onComplete(digits)
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.72f))
+            .onPreviewKeyEvent { e ->
+                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                val n = NUMBER_KEYS.indexOf(e.key)
+                when {
+                    n >= 0 -> { press('0' + n); true }
+                    e.key == Key.Backspace || e.key == Key.Delete -> { digits = digits.dropLast(1); true }
+                    else -> false
+                }
+            },
+        contentAlignment = Alignment.Center,
+    ) {
+        Column(
+            Modifier
+                .width(420.dp)
+                // Focus stays inside the PIN pad until it closes.
+                .focusProperties { onExit = { cancelFocusChange() } }
+                .focusGroup()
+                .clip(RoundedCornerShape(20.dp))
+                .background(MoriviaColors.Dialog)
+                .padding(32.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            BasicText(title, style = MoriviaText.Heading.copy(color = Color.White, textAlign = TextAlign.Center))
+            Spacer(Modifier.height(22.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                repeat(4) { i ->
+                    val filled = i < digits.length
+                    Box(
+                        Modifier
+                            .size(width = 52.dp, height = 60.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MoriviaColors.GlassRest)
+                            .border(2.dp, if (i == digits.length) Color.White else Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        if (filled) Box(Modifier.size(14.dp).clip(CircleShape).background(Color.White))
+                    }
+                }
+            }
+            Spacer(Modifier.height(12.dp))
+            BasicText(
+                error ?: " ",
+                style = MoriviaText.Small.copy(color = Color(0xFFFF8A8A), textAlign = TextAlign.Center),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Spacer(Modifier.height(12.dp))
+            val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "cancel", "0", "back")
+            keys.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { key ->
+                        PadKey(
+                            key = key,
+                            modifier = if (key == "1") Modifier.focusRequester(first) else Modifier,
+                            onClick = {
+                                when (key) {
+                                    "cancel" -> onCancel()
+                                    "back" -> digits = digits.dropLast(1)
+                                    else -> press(key[0])
+                                }
+                            },
+                        )
+                    }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun PadKey(key: String, modifier: Modifier, onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val focused by interaction.collectIsFocusedAsState()
+    val ink = if (focused) MoriviaColors.InkDark else Color.White
+    Box(
+        modifier
+            .size(width = 104.dp, height = 52.dp)
+            .clip(RoundedCornerShape(50))
+            .background(if (focused) Color.White else MoriviaColors.GlassButton)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        when (key) {
+            "back" -> Image(
+                MoriviaIcons.Backspace,
+                contentDescription = stringResource(R.string.pin_delete),
+                modifier = Modifier.size(22.dp),
+                colorFilter = ColorFilter.tint(ink),
+            )
+            "cancel" -> BasicText(stringResource(R.string.pin_cancel), style = MoriviaText.Body.copy(color = ink))
+            else -> BasicText(key, style = MoriviaText.Button.copy(color = ink))
+        }
+    }
+}
+
+/** Morivia's dialog: a dark rounded card in its own window, so focus and Back stay inside it. */
+@Composable
+fun MoriviaDialog(
+    onDismiss: () -> Unit,
+    width: androidx.compose.ui.unit.Dp = 520.dp,
+    /** A colour to edge the card with, such as a service's own colour; none by default. */
+    accent: Color? = null,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
+) {
+    val theme = LocalMoriviaTheme.current
+    val surfaces = LocalMoriviaSurfaces.current
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            LocalMoriviaTheme provides theme,
+            LocalMoriviaSurfaces provides surfaces,
+        ) {
+            // Dialog windows wrap their height by default; make it the whole screen before the first frame.
+            val view = androidx.compose.ui.platform.LocalView.current
+            androidx.compose.runtime.SideEffect {
+                (view.parent as? androidx.compose.ui.window.DialogWindowProvider)?.window?.let { window ->
+                    NavigationSounds.attach(window)
+                    window.setLayout(
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                        android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                    )
+                    // With a keyboard up the card centres in the space above it, so its buttons stay in sight.
+                    @Suppress("DEPRECATION")
+                    window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+                }
+            }
+            // Some GPUs keep a stale first frame in the new window, which leaves the lower part of the card
+            // unpainted until something else changes. Redraw the whole window once it is on screen.
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                repeat(2) {
+                    androidx.compose.runtime.withFrameNanos { }
+                    view.rootView.invalidate()
+                }
+                kotlinx.coroutines.delay(250)
+                view.rootView.invalidate()
+            }
+            // The window fills the screen and the card sits in its middle. A window that wraps its card
+            // grows after the first frame, and some TVs then leave the lower part of a long list unpainted.
+            // The card opens softly: it fades in and grows the last bit into place.
+            val opened = remember { androidx.compose.animation.core.Animatable(0f) }
+            androidx.compose.runtime.LaunchedEffect(Unit) {
+                opened.animateTo(1f, androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(
+                    Modifier
+                        .width(width)
+                        .graphicsLayer {
+                            val p = opened.value
+                            alpha = p
+                            scaleX = 0.94f + 0.06f * p
+                            scaleY = 0.94f + 0.06f * p
+                        }
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(MoriviaColors.Dialog)
+                        .then(if (accent != null) Modifier.border(2.dp, accent, RoundedCornerShape(20.dp)) else Modifier)
+                        .padding(32.dp),
+                    content = content,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * A dialog with one text field, such as an add-on address. The keyboard opens at once;
+ * Done on the keyboard or the main button confirms.
+ */
+@Composable
+fun TextEntryDialog(
+    title: String,
+    hint: String,
+    confirmLabel: String,
+    busy: Boolean,
+    error: String?,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+    initial: String = "",
+    message: String? = null,
+    password: Boolean = false,
+    words: Boolean = false,
+    /** Set when confirming an empty field means something, such as taking an address away. */
+    allowBlank: Boolean = false,
+) {
+    var text by remember { mutableStateOf(initial) }
+    var phone by remember { mutableStateOf(false) }
+    // An error belongs to what was sent: once the text changes it is no longer shown.
+    var sent by remember { mutableStateOf<String?>(null) }
+    val send = { value: String -> sent = value; onConfirm(value) }
+    val shownError = error?.takeIf { sent == null || sent == text.trim() }
+    val field = remember { FocusRequester() }
+    val confirm = remember { FocusRequester() }
+    MoriviaDialog(onDismiss = { if (!busy) onDismiss() }, width = 600.dp) {
+        // Read inside the dialog: the dialog is its own window with its own focus and keyboard.
+        val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+        LaunchedEffect(Unit) {
+            runCatching { field.requestFocus() }
+            keyboard?.show()
+        }
+        BasicText(title, style = MoriviaText.Title.copy(color = Color.White))
+        if (message != null) {
+            Spacer(Modifier.height(8.dp))
+            BasicText(message, style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary))
+        }
+        Spacer(Modifier.height(20.dp))
+        val fieldInteraction = remember { MutableInteractionSource() }
+        val fieldFocused by fieldInteraction.collectIsFocusedAsState()
+        androidx.compose.foundation.text.BasicTextField(
+            value = text,
+            onValueChange = { text = it },
+            singleLine = true,
+            enabled = !busy,
+            interactionSource = fieldInteraction,
+            textStyle = MoriviaText.Body.copy(color = Color.White),
+            visualTransformation = if (password) {
+                androidx.compose.ui.text.input.PasswordVisualTransformation()
+            } else {
+                androidx.compose.ui.text.input.VisualTransformation.None
+            },
+            cursorBrush = androidx.compose.ui.graphics.SolidColor(Color.White),
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                keyboardType = when {
+                    password -> androidx.compose.ui.text.input.KeyboardType.Password
+                    words -> androidx.compose.ui.text.input.KeyboardType.Text
+                    else -> androidx.compose.ui.text.input.KeyboardType.Uri
+                },
+                imeAction = androidx.compose.ui.text.input.ImeAction.Done,
+                autoCorrectEnabled = false,
+            ),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = {
+                keyboard?.hide()
+                if (allowBlank || text.isNotBlank()) send(text.trim())
+            }),
+            modifier = Modifier
+                .fillMaxWidth()
+                .focusRequester(field)
+                // A single-line field keeps Down for itself; on a remote, Down should reach the buttons.
+                .onPreviewKeyEvent { e ->
+                    if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown) {
+                        keyboard?.hide()
+                        runCatching { confirm.requestFocus() }
+                        true
+                    } else {
+                        false
+                    }
+                }
+                .clip(RoundedCornerShape(14.dp))
+                .background(MoriviaColors.GlassFocus)
+                .border(2.dp, if (fieldFocused) Color.White else Color.Transparent, RoundedCornerShape(14.dp))
+                .padding(horizontal = 18.dp, vertical = 16.dp),
+            decorationBox = { inner ->
+                Box {
+                    if (text.isEmpty()) BasicText(hint, style = MoriviaText.Body.copy(color = MoriviaColors.TextTertiary))
+                    inner()
+                }
+            },
+        )
+        Spacer(Modifier.height(10.dp))
+        BasicText(shownError ?: " ", style = MoriviaText.Small.copy(color = Color(0xFFFF8A8A)))
+        Spacer(Modifier.height(14.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            CapsuleButton(confirmLabel, onClick = { if (!busy && (allowBlank || text.isNotBlank())) send(text.trim()) }, primary = true, modifier = Modifier.focusRequester(confirm))
+            CapsuleButton(stringResource(R.string.pin_cancel), onClick = { if (!busy) onDismiss() })
+            // Long text is easier on a phone; not for passwords, which stay on the remote.
+            if (!password) CapsuleButton(stringResource(R.string.phone_text_button), onClick = { if (!busy) phone = true })
+            if (busy) MoriviaSpinner(size = 26.dp)
+        }
+    }
+    if (phone) {
+        PhoneTextDialog(title, onText = { typed -> text = typed.take(2_000); phone = false }, onDismiss = { phone = false })
+    }
+}
+
+private val NUMBER_KEYS = listOf(
+    Key.Zero, Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine,
+)

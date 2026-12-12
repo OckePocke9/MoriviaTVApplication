@@ -1,0 +1,64 @@
+package com.morivia.tv.data
+
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.edit
+
+/** The few choices that belong to this TV rather than to a profile, because they matter before one is picked. */
+object AppPrefs {
+    private var prefs: SharedPreferences? = null
+
+    /** Whether the loading screen stays up for a moment when the app opens. */
+    var startupSplash by mutableStateOf(true)
+        private set
+    /** Whether pictures may live in graphics memory. Read when the app starts. */
+    var hardwareImages by mutableStateOf(true)
+        private set
+    /** The app's language as a tag; empty follows the device. */
+    var language by mutableStateOf("")
+        private set
+    /** Whether the update check also offers test versions (pre-releases) of the Android app. */
+    var betaUpdates by mutableStateOf(false)
+        private set
+    /** Whether leaving Morivia also ends its process, so nothing keeps running in the background. */
+    var closeFully by mutableStateOf(false)
+        private set
+
+    fun init(context: Context) {
+        val p = context.getSharedPreferences("morivia_app", Context.MODE_PRIVATE)
+        prefs = p
+        startupSplash = p.getBoolean("startup_splash", true)
+        hardwareImages = p.getBoolean("hardware_images", true)
+        language = p.getString("app_language", "").orEmpty()
+        betaUpdates = p.getBoolean("beta_updates", false)
+        closeFully = p.getBoolean("close_fully", false)
+    }
+
+    fun changeCloseFully(value: Boolean) {
+        closeFully = value
+        prefs?.edit { putBoolean("close_fully", value) }
+    }
+
+    fun changeStartupSplash(value: Boolean) {
+        startupSplash = value
+        prefs?.edit { putBoolean("startup_splash", value) }
+    }
+
+    fun changeBetaUpdates(value: Boolean) {
+        betaUpdates = value
+        prefs?.edit { putBoolean("beta_updates", value) }
+    }
+
+    fun changeLanguage(tag: String) {
+        language = tag
+        prefs?.edit { putString("app_language", tag) }
+    }
+
+    fun changeHardwareImages(value: Boolean) {
+        hardwareImages = value
+        prefs?.edit { putBoolean("hardware_images", value) }
+    }
+}
