@@ -126,7 +126,7 @@ final class SearchModel {
             var lists = [[MetaPreview]](repeating: [], count: sources.count)
             await withTaskGroup(of: (Int, [MetaPreview]).self) { group in
                 for (i, source) in sources.enumerated() {
-                    group.addTask { [addons] in
+                    group.addTask { @MainActor [addons] in
                         (i, (try? await addons.catalog(source.0, source.1, extras: [("search", q)])) ?? [])
                     }
                 }
@@ -146,41 +146,45 @@ final class SearchModel {
             }
             for list in lists { for item in list where seen.insert("\(item.type)/\(item.id)").inserted { add(item) } }
             // TMDB adds what the add-ons did not find (matched by name and year), and people.
-            var names = Set(typeOrder.flatMap { byType[$0]! }.map(sameTitle))
-            for item in fromDatabase where item.type == TmdbStore.person || names.insert(sameTitle(item)).inserted { add(item) }
+            var names = Set(typeOrder.flatMap { byType[$0]! }.map(searchKey))
+            for item in fromDatabase where item.type == TmdbStore.person || names.insert(searchKey(item)).inserted { add(item) }
             let order = ["movie", "series"]
             var votes: [String: Int] = [:]
             var votesByName: [String: Int] = [:]
             for (item, n) in known {
-                votes[sameTitle(item)] = n
+                votes[searchKey(item)] = n
                 let k = "\(item.type)/\(core(item.name))"
                 votesByName[k] = max(votesByName[k] ?? 0, n)
             }
             // Names written a little differently at TMDB and in the add-on (an apostrophe, a year range) still match.
-            func votesOf(_ item: MetaPreview) -> Int { votes[sameTitle(item)] ?? votesByName["\(item.type)/\(core(item.name))"] ?? 0 }
+            func votesOf(_ item: MetaPreview) -> Int {
+                if let n = votes[searchKey(item)] { return n }
+                let byName: String = item.type + "/" + core(item.name)
+                return votesByName[byName] ?? 0
+            }
             let all = typeOrder.flatMap { byType[$0]! }
             var popular: [String: Int] = [:]
-            for (i, item) in fromDatabase.enumerated() where popular[sameTitle(item)] == nil { popular[sameTitle(item)] = i }
+            for (i, item) in fromDatabase.enumerated() where popular[searchKey(item)] == nil { popular[searchKey(item)] = i }
             // A title named exactly so: of those out, the best known (most votes at TMDB); without TMDB, the newest.
             let named = all.filter { order.contains($0.type) && core($0.name) == core(q) }
-            let out = named.filter(released)
+            let out = named.filter(isOut)
             // A far better known title that begins with the words ("Frieren" gives Frieren: Beyond Journey's End).
             let exactBest = out.map(votesOf).max() ?? 0
-            let begins = all.filter { order.contains($0.type) && released($0) && core($0.name).hasPrefix(core(q) + " ") }
+            let begins = all.filter { order.contains($0.type) && isOut($0) && core($0.name).hasPrefix(core(q) + " ") }
             let longer = begins.max { votesOf($0) < votesOf($1) }.flatMap { n -> MetaPreview? in
                 let v = votesOf(n)
                 return v >= 100 && v > exactBest * 20 ? n : nil
             }
             let byPopularity = all.filter { $0.name.caseInsensitiveCompare(q) == .orderedSame }.sorted { a, b in
-                let pa = popular[sameTitle(a)] ?? Int.max, pb = popular[sameTitle(b)] ?? Int.max
+                let pa = popular[searchKey(a)] ?? Int.max, pb = popular[searchKey(b)] ?? Int.max
                 if pa != pb { return pa < pb }
                 if (a.poster != nil) != (b.poster != nil) { return a.poster != nil }
                 let ra: Double = Double(a.imdbRating ?? "") ?? 0
                 let rb: Double = Double(b.imdbRating ?? "") ?? 0
                 return ra > rb
             }
-            let voted: [MetaPreview] = out.filter { (votes[sameTitle($0)] ?? 0) > 0 }
-            let mostVoted: MetaPreview? = voted.max { a, b in (votes[sameTitle(a)] ?? 0) < (votes[sameTitle(b)] ?? 0) }
+            let voted: [MetaPreview] = out.filter { (votes[searchKey($0)] ?? 0) > 0 }
+            let mostVoted: MetaPreview? = voted.max { a, b in (votes[searchKey(a)] ?? 0) < (votes[searchKey(b)] ?? 0) }
             let newestOut: MetaPreview? = out.max { a, b in year(a) < year(b) }
             let newestNamed: MetaPreview? = named.max { a, b in year(a) < year(b) }
             let firstList: [MetaPreview]? = lists.first { !$0.isEmpty }
@@ -217,15 +221,18 @@ final class SearchModel {
         }
     }
 
-    /// Out by now, as far as the year tells; a title with no year counts as not out.
-    private func released(_ item: MetaPreview) -> Bool {
-        let y = year(item)
-        return y >= 1 && y <= Calendar.current.component(.year, from: Date())
-    }
+}
 
-    private func sameTitle(_ item: MetaPreview) -> String {
-        "\(item.type)/\(item.name.lowercased())/\(item.releaseInfo.map { String($0.prefix(4)) } ?? "nil")"
-    }
+/// Out by now, as far as the year tells; a title with no year counts as not out.
+private func isOut(_ item: MetaPreview) -> Bool {
+    let y: Int = year(item)
+    return y >= 1 && y <= Calendar.current.component(.year, from: Date())
+}
+
+/// The same title, whichever source lists it: type, name and year.
+private func searchKey(_ item: MetaPreview) -> String {
+    let y: String = item.releaseInfo.map { String($0.prefix(4)) } ?? "nil"
+    return item.type + "/" + item.name.lowercased() + "/" + y
 }
 
 /// Every word searched for is in the title's name ("batman" is in "The Lego Batman Movie").
@@ -235,7 +242,10 @@ func matchesWords(_ q: String, _ item: MetaPreview) -> Bool {
 }
 
 /// The year a title came out, or 0 when not known.
-func year(_ item: MetaPreview) -> Int { Int(item.releaseInfo?.prefix(4) ?? "") ?? 0 }
+func year(_ item: MetaPreview) -> Int {
+    let text: String = String((item.releaseInfo ?? "").prefix(4))
+    return Int(text) ?? 0
+}
 
 /// A name to compare: lower case, letters and digits only, accents dropped ("Amélie" is "amelie"), without a leading
 /// "The", "A" or "An".

@@ -79,18 +79,22 @@ extension AppModel {
             formatter.dateFormat = "yyyy-MM-dd"
             let today = formatter.string(from: Date())
             let hide = settings.hideUnreleased
-            /// The row, or nil when the catalog could not be read.
-            func fetchRow(_ addon: Addon, _ catalog: AddonCatalog) async -> HomeRow? {
-                guard let items = try? await addons.rowTitles(addon, catalog) else { return nil }
-                return HomeRow(addon: addon, catalog: catalog, items: hide ? items.filter { !$0.unreleased(today) } : items)
-            }
             // Every row is asked for at once; each comes back in its place in the add-on order.
+            // A row is nil when its catalog could not be read.
+            let store: AddonStore = addons
             var loaded = [HomeRow?](repeating: nil, count: sources.count)
-            await withTaskGroup(of: (Int, HomeRow?).self) { group in
+            await withTaskGroup(of: (Int, [MetaPreview]?).self) { group in
                 for (i, source) in sources.enumerated() {
-                    group.addTask { await (i, fetchRow(source.0, source.1)) }
+                    group.addTask { @MainActor in
+                        let items: [MetaPreview]? = try? await store.rowTitles(source.0, source.1)
+                        return (i, items)
+                    }
                 }
-                for await (i, row) in group { loaded[i] = row }
+                for await (i, items) in group {
+                    guard let items else { continue }
+                    let shown: [MetaPreview] = hide ? items.filter { !$0.unreleased(today) } : items
+                    loaded[i] = HomeRow(addon: sources[i].0, catalog: sources[i].1, items: shown)
+                }
             }
             guard !Task.isCancelled else { return }
             var found: [String: HomeRow] = [:]
@@ -106,7 +110,12 @@ extension AppModel {
             let rows = sources.compactMap { found[catalogKey($0.0, $0.1)] }
             homeArrangement = arrangement
             homeRevision = revision
-            home = rows.isEmpty ? .failed : .ready(hero: heroOf(rows.map { (catalogKey($0.addon, $0.catalog), $0.items) }), rows: rows, revision: revision)
+            if rows.isEmpty {
+                home = .failed
+            } else {
+                let keyed: [(String, [MetaPreview])] = rows.map { row in (catalogKey(row.addon, row.catalog), row.items) }
+                home = .ready(hero: heroOf(keyed), rows: rows, revision: revision)
+            }
             // Rows that could not be read are asked for again a while later; each one that comes through takes its
             // place in the add-on order. The hero and the rows already shown stay as they are.
             for attempt in 1...Self.homeRowRetries where !missing.isEmpty {
@@ -115,9 +124,10 @@ extension AppModel {
                 var still: [(Addon, AddonCatalog)] = []
                 var came = false
                 for source in missing {
-                    if let row = await fetchRow(source.0, source.1) {
-                        if !row.items.isEmpty {
-                            found[catalogKey(source.0, source.1)] = row
+                    if let items = try? await store.rowTitles(source.0, source.1) {
+                        let shown: [MetaPreview] = hide ? items.filter { !$0.unreleased(today) } : items
+                        if !shown.isEmpty {
+                            found[catalogKey(source.0, source.1)] = HomeRow(addon: source.0, catalog: source.1, items: shown)
                             came = true
                         }
                     } else {
