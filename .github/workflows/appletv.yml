@@ -49,8 +49,10 @@ jobs:
             -derivedDataPath build/device \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             MORIVIA_ACCOUNT_URL="$MORIVIA_ACCOUNT_URL" MORIVIA_ACCOUNT_KEY="$MORIVIA_ACCOUNT_KEY" \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" | tee build/device.log | grep -E "error|warning: .*Morivia|BUILD" || true
-          test -d build/device/Build/Products/Release-appletvos/MoriviaTV.app
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee build/device.log | grep -E "error|warning: .*Morivia|BUILD" || true
+          # Xcode makes the .app folder even when compiling fails, so check that the build really succeeded.
+          grep -q "\*\* BUILD SUCCEEDED \*\*" build/device.log
+          test -f build/device/Build/Products/Release-appletvos/MoriviaTV.app/MoriviaTV
 
       - name: Make the Sideload and Sideloadly files
         run: bash scripts/make-ipas.sh build/device/Build/Products/Release-appletvos/MoriviaTV.app out/ipa
@@ -63,8 +65,9 @@ jobs:
             -sdk appletvsimulator -destination 'generic/platform=tvOS Simulator' \
             -derivedDataPath build/sim \
             MORIVIA_ACCOUNT_URL="$MORIVIA_ACCOUNT_URL" MORIVIA_ACCOUNT_KEY="$MORIVIA_ACCOUNT_KEY" \
-            CODE_SIGNING_ALLOWED=NO | tee build/sim.log | grep -E "error|BUILD" || true
-          test -d build/sim/Build/Products/Debug-appletvsimulator/MoriviaTV.app
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/sim.log | grep -E "error|BUILD" || true
+          grep -q "\*\* BUILD SUCCEEDED \*\*" build/sim.log
+          test -f build/sim/Build/Products/Debug-appletvsimulator/MoriviaTV.app/MoriviaTV
 
       - name: Screenshots from the simulator
         continue-on-error: true
