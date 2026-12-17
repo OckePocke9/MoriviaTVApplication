@@ -175,15 +175,22 @@ final class SearchModel {
                 let pa = popular[sameTitle(a)] ?? Int.max, pb = popular[sameTitle(b)] ?? Int.max
                 if pa != pb { return pa < pb }
                 if (a.poster != nil) != (b.poster != nil) { return a.poster != nil }
-                return (Double(a.imdbRating ?? "") ?? 0) > (Double(b.imdbRating ?? "") ?? 0)
+                let ra: Double = Double(a.imdbRating ?? "") ?? 0
+                let rb: Double = Double(b.imdbRating ?? "") ?? 0
+                return ra > rb
             }
-            let top: MetaPreview? = longer
-                ?? out.filter { (votes[sameTitle($0)] ?? 0) > 0 }.max { votes[sameTitle($0)]! < votes[sameTitle($1)]! }
-                ?? out.max { year($0) < year($1) }
-                ?? named.max { year($0) < year($1) }
-                ?? byPopularity.first
-                ?? lists.first { !$0.isEmpty }?.first
-                ?? all.first
+            let voted: [MetaPreview] = out.filter { (votes[sameTitle($0)] ?? 0) > 0 }
+            let mostVoted: MetaPreview? = voted.max { a, b in (votes[sameTitle(a)] ?? 0) < (votes[sameTitle(b)] ?? 0) }
+            let newestOut: MetaPreview? = out.max { a, b in year(a) < year(b) }
+            let newestNamed: MetaPreview? = named.max { a, b in year(a) < year(b) }
+            let firstList: [MetaPreview]? = lists.first { !$0.isEmpty }
+            var top: MetaPreview? = longer
+            if top == nil { top = mostVoted }
+            if top == nil { top = newestOut }
+            if top == nil { top = newestNamed }
+            if top == nil { top = byPopularity.first }
+            if top == nil { top = firstList?.first }
+            if top == nil { top = all.first }
             // Top results: the best known titles of the name, movies and series together, up to maxTop.
             let most = all.map(votesOf).max() ?? 0
             // A person named just so ("adam sandler") leads the top results with their photo.

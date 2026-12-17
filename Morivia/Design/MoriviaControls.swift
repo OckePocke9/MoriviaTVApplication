@@ -20,19 +20,20 @@ extension EnvironmentValues {
 func focusZoom(_ focused: Bool, _ amount: CGFloat, reduce: Bool) -> CGFloat { focused && !reduce ? amount : 1 }
 
 /// A button style that hands the focus state to the label: the label draws itself focused or at rest.
-struct FocusButtonStyle<Label: View>: ButtonStyle {
-    let label: (Bool, Bool) -> Label
+struct FocusButtonStyle<Face: View>: ButtonStyle {
+    let label: (Bool, Bool) -> Face
 
     func makeBody(configuration: Configuration) -> some View {
-        FocusReader(pressed: configuration.isPressed, label: label)
+        FocusReader<Face>(pressed: configuration.isPressed, label: label)
     }
+}
 
-    private struct FocusReader: View {
-        let pressed: Bool
-        let label: (Bool, Bool) -> Label
-        @Environment(\.isFocused) private var focused
-        var body: some View { label(focused, pressed) }
-    }
+/// Reads whether the button it sits in has focus, and draws [label] for it.
+private struct FocusReader<Face: View>: View {
+    let pressed: Bool
+    let label: (Bool, Bool) -> Face
+    @Environment(\.isFocused) private var focused
+    var body: some View { label(focused, pressed) }
 }
 
 /// A focusable button whose look follows focus: [content] gets whether it has focus.
@@ -44,18 +45,22 @@ struct FocusButton<Content: View>: View {
     var body: some View {
         Button(action: action) { EmptyView() }
             .buttonStyle(FocusButtonStyle { focused, _ in content(focused) })
-            .modifier(LongPress(action: onLongPress))
+            .modifier(LongPressAction(action: onLongPress))
     }
+}
 
-    private struct LongPress: ViewModifier {
-        let action: (() -> Void)?
-        func body(content: Content) -> some View {
-            if let action {
-                content.simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in action() })
-                    .onPlayPauseCommand(perform: action)
-            } else {
-                content
-            }
+/// Holding OK (or Play/Pause) runs [action], when there is one.
+struct LongPressAction: ViewModifier {
+    let action: (() -> Void)?
+
+    @ViewBuilder
+    func body(content: Self.Content) -> some View {
+        if let action {
+            content
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in action() })
+                .onPlayPauseCommand(perform: action)
+        } else {
+            content
         }
     }
 }

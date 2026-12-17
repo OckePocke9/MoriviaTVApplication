@@ -199,7 +199,11 @@ final class TmdbStore {
         if uses(.trailers) {
             let videos = (o.obj("videos")?.objects("results") ?? [])
                 .filter { $0.text("site") == "YouTube" && $0.text("type") == "Trailer" }
-                .sorted { ($0.text("iso_639_1") == short ? 0 : 1) < ($1.text("iso_639_1") == short ? 0 : 1) }
+                .sorted { (a: JSONObject, b: JSONObject) -> Bool in
+                    let ia: Int = a.text("iso_639_1") == short ? 0 : 1
+                    let ib: Int = b.text("iso_639_1") == short ? 0 : 1
+                    return ia < ib
+                }
                 .compactMap { $0.text("key") }
             if !videos.isEmpty { m.trailers = videos }
         }
@@ -246,7 +250,7 @@ final class TmdbStore {
             // A series lists every episode director; only films name their directors here.
             guard let job, movie || job != "Director" else { return nil }
             return person(c, nil, job == "Director" ? "Director" : "Writer")
-        }.sorted { ($0.job == "Director" ? 0 : 1) < ($1.job == "Director" ? 0 : 1) }.prefix(6)
+        }.sorted { a, b in a.job == "Director" && b.job != "Director" }.prefix(6)
         let cast = (credits?.objects("cast") ?? []).prefix(20).compactMap { c in
             person(c, c.text("character") ?? c.objects("roles").first?.text("character"), nil)
         }

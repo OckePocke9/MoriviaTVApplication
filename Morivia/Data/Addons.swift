@@ -108,7 +108,9 @@ struct MetaPreview: Identifiable, Hashable {
     /// Not out yet, by the date or else the year.
     func unreleased(_ today: String) -> Bool {
         if let released { return released > today }
-        return (Int(releaseInfo?.prefix(4) ?? "") ?? 0) > (Int(today.prefix(4)) ?? 0)
+        let year: Int = Int(String((releaseInfo ?? "").prefix(4))) ?? 0
+        let now: Int = Int(String(today.prefix(4))) ?? 0
+        return year > now
     }
 
     static func parse(_ m: JSONObject, _ fallbackType: String) -> MetaPreview? {
@@ -136,6 +138,16 @@ struct MetaPreview: Identifiable, Hashable {
 
 /// One episode (or other video) of a title.
 struct Video: Identifiable, Hashable {
+    /// Season, then episode.
+    static func inOrder(_ a: Video, _ b: Video) -> Bool {
+        let sa: Int = a.season ?? 0
+        let sb: Int = b.season ?? 0
+        if sa != sb { return sa < sb }
+        let ea: Int = a.episode ?? 0
+        let eb: Int = b.episode ?? 0
+        return ea < eb
+    }
+
     let id: String
     var title: String
     let season: Int?
@@ -176,7 +188,10 @@ struct MetaDetail: Equatable {
 
     /// Season numbers in order, with specials (season 0) last.
     var seasons: [Int] {
-        Array(Set(videos.compactMap(\.season))).sorted { a, b in (a == 0, a) < (b == 0, b) }
+        let numbers: [Int] = Array(Set(videos.compactMap { $0.season }))
+        let regular: [Int] = numbers.filter { $0 != 0 }.sorted()
+        let specials: [Int] = numbers.contains(0) ? [0] : []
+        return regular + specials
     }
 
     /// The episode after [video], in season order; specials are left out.
@@ -198,7 +213,7 @@ struct MetaDetail: Equatable {
                          overview: (v.text("overview") ?? v.text("description"))?.htmlDecoded, thumbnail: v.text("thumbnail"),
                          released: (v.text("released") ?? v.text("firstAired")).map { String($0.prefix(10)) },
                          rating: v.text("rating").flatMap(Double.init).flatMap { $0 > 0 ? $0 : nil })
-        }.sorted { ($0.season ?? 0, $0.episode ?? 0) < ($1.season ?? 0, $1.episode ?? 0) }
+        }.sorted(by: Video.inOrder)
         return MetaDetail(
             id: m.str("id").trimmed.isEmpty ? m.str("imdb_id") : m.str("id"),
             type: m.str("type").trimmed.isEmpty ? fallbackType : m.str("type"),
@@ -244,7 +259,11 @@ struct Stream: Identifiable, Hashable {
     /// A Usenet release (NZB file), opened through TorBox when it already holds it.
     var nzbUrl: String? = nil
 
-    var id: String { "\(addon)|\(url ?? infoHash ?? externalUrl ?? ytId ?? nzbUrl ?? "")|\(fileIdx ?? -1)|\(name)|\(description)" }
+    var id: String {
+        let link: String = [url, infoHash, externalUrl, ytId, nzbUrl].compactMap { $0 }.first ?? ""
+        let file: Int = fileIdx ?? -1
+        return addon + "|" + link + "|" + String(file) + "|" + name + "|" + description
+    }
 
     private var text: String { "\(name) \(description)" }
 
