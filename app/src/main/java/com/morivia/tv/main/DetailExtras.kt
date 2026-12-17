@@ -171,8 +171,10 @@ internal fun CommentsRow(comments: List<TitleComment>) {
             modifier = Modifier.padding(start = 64.dp, bottom = 12.dp),
             style = MoriviaText.RowTitle.copy(color = Color.White),
         )
+        val sideways = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyRow(
-            modifier = Modifier.keepSideways(),
+            state = sideways,
+            modifier = Modifier.keepSideways(sideways),
             contentPadding = PaddingValues(horizontal = 64.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -364,8 +366,10 @@ internal fun TrailersRow(trailers: List<String>, memory: FocusMemory) {
             modifier = Modifier.padding(start = 64.dp, bottom = 12.dp),
             style = MoriviaText.RowTitle.copy(color = Color.White),
         )
+        val sideways = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyRow(
-            modifier = Modifier.keepSideways(),
+            state = sideways,
+            modifier = Modifier.keepSideways(sideways),
             contentPadding = PaddingValues(horizontal = 64.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {

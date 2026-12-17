@@ -1,0 +1,155 @@
+import Foundation
+
+/// One row on Home: a catalog of an add-on and its titles.
+struct HomeRow: Identifiable, Equatable {
+    let addon: Addon
+    let catalog: AddonCatalog
+    let items: [MetaPreview]
+    /// Shown instead of the catalog's name, for example the genre.
+    var title: String? = nil
+
+    var id: String { "\(addon.id)/\(catalog.type)/\(catalog.id)" }
+    /// The row's name: its own title, or the catalog's name with the kind of titles after it.
+    var name: String { title ?? catalog.name }
+}
+
+enum HomeState: Equatable {
+    case loading, failed, noAddons
+    case ready(hero: [MetaPreview], rows: [HomeRow], revision: Int)
+}
+
+/// How many titles a catalog row shows; the rest are one click away under "Show all".
+let rowTitlesMax = 30
+/// The most pages read to fill a row, so a catalog that gives a few titles a page cannot keep the row loading.
+private let rowFillPages = 4
+
+extension AddonStore {
+    /**
+     * The titles for one catalog row: the catalog's first page, and while that holds fewer than [rowTitlesMax] and the
+     * add-on can give more ("skip"), the pages after it. A catalog that really has fewer shows what it has.
+     */
+    func rowTitles(_ addon: Addon, _ catalog: AddonCatalog, extras: [(String, String)] = []) async throws -> [MetaPreview] {
+        var items = try await self.catalog(addon, catalog, extras: extras)
+        guard catalog.supports("skip") else { return items }
+        for _ in 1..<rowFillPages {
+            if items.count >= rowTitlesMax { return items }
+            let more = (try? await self.catalog(addon, catalog, extras: extras + [("skip", String(items.count))])) ?? []
+            let known = Set(items.map(\.id))
+            let fresh = more.filter { !known.contains($0.id) }
+            if fresh.isEmpty { return items }
+            items += fresh
+        }
+        return items
+    }
+}
+
+extension AppModel {
+    static let heroSize = 10
+    static let homeRowRetries = 3
+    static let homeRowRetryMs = 4000
+
+    func catalogKey(_ addon: Addon, _ catalog: AddonCatalog) -> String { "\(addon.id)/\(catalog.type)/\(catalog.id)" }
+
+    /// Every add-on catalog that can be a plain row, in add-on order.
+    func homeCatalogs() -> [(Addon, AddonCatalog)] {
+        addons.addons.flatMap { addon in addon.catalogs.filter { !$0.needsInput }.map { (addon, $0) } }
+    }
+
+    /// Builds Home from every installed add-on's catalogs, in add-on order. Does nothing if Home is current.
+    func buildHome(force: Bool = false) {
+        if !force, let homeTask, !homeTask.isCancelled, homeBuilding { return }
+        if !force, case .ready = home, homeRevision == addons.revision, homeArrangement == settings.catalogArrangement { return }
+        homeTask?.cancel()
+        if case .ready = home {} else { home = .loading }
+        homeBuilding = true
+        homeTask = Task { [self] in
+            defer { homeBuilding = false }
+            addons.ensureDefaults()
+            let revision = addons.revision
+            let arrangement = settings.catalogArrangement
+            let hidden = settings.hiddenCatalogs
+            let sources = settings.arranged(homeCatalogs()) { catalogKey($0.0, $0.1) }.filter { !hidden.contains(catalogKey($0.0, $0.1)) }
+            if sources.isEmpty {
+                homeRevision = revision
+                home = .noAddons
+                return
+            }
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.dateFormat = "yyyy-MM-dd"
+            let today = formatter.string(from: Date())
+            let hide = settings.hideUnreleased
+            /// The row, or nil when the catalog could not be read.
+            func fetchRow(_ addon: Addon, _ catalog: AddonCatalog) async -> HomeRow? {
+                guard let items = try? await addons.rowTitles(addon, catalog) else { return nil }
+                return HomeRow(addon: addon, catalog: catalog, items: hide ? items.filter { !$0.unreleased(today) } : items)
+            }
+            // Every row is asked for at once; each comes back in its place in the add-on order.
+            var loaded = [HomeRow?](repeating: nil, count: sources.count)
+            await withTaskGroup(of: (Int, HomeRow?).self) { group in
+                for (i, source) in sources.enumerated() {
+                    group.addTask { await (i, fetchRow(source.0, source.1)) }
+                }
+                for await (i, row) in group { loaded[i] = row }
+            }
+            guard !Task.isCancelled else { return }
+            var found: [String: HomeRow] = [:]
+            // A catalog that could not be read (a slow or busy add-on) is asked for again below instead of staying out.
+            var missing: [(Addon, AddonCatalog)] = []
+            for (i, source) in sources.enumerated() {
+                if let row = loaded[i] {
+                    if !row.items.isEmpty { found[catalogKey(source.0, source.1)] = row }
+                } else {
+                    missing.append(source)
+                }
+            }
+            let rows = sources.compactMap { found[catalogKey($0.0, $0.1)] }
+            homeArrangement = arrangement
+            homeRevision = revision
+            home = rows.isEmpty ? .failed : .ready(hero: heroOf(rows.map { (catalogKey($0.addon, $0.catalog), $0.items) }), rows: rows, revision: revision)
+            // Rows that could not be read are asked for again a while later; each one that comes through takes its
+            // place in the add-on order. The hero and the rows already shown stay as they are.
+            for attempt in 1...Self.homeRowRetries where !missing.isEmpty {
+                try? await Task.sleep(for: .milliseconds(Self.homeRowRetryMs * attempt))
+                guard !Task.isCancelled else { return }
+                var still: [(Addon, AddonCatalog)] = []
+                var came = false
+                for source in missing {
+                    if let row = await fetchRow(source.0, source.1) {
+                        if !row.items.isEmpty {
+                            found[catalogKey(source.0, source.1)] = row
+                            came = true
+                        }
+                    } else {
+                        still.append(source)
+                    }
+                }
+                missing = still
+                guard case .ready(let hero, _, let current) = home, current == revision else { return }
+                if came { home = .ready(hero: hero, rows: sources.compactMap { found[catalogKey($0.0, $0.1)] }, revision: revision) }
+            }
+        }
+    }
+
+    /**
+     * The hero for a page, from its catalogs (each a catalog key and its titles, in the page's order): the catalogs
+     * chosen for the hero in Settings when the page has any of them, otherwise its first two, taken in turn, only
+     * titles with a backdrop. Home, Movies and Series all use it, so they follow the same settings.
+     */
+    func heroOf(_ catalogs: [(String, [MetaPreview])]) -> [MetaPreview] {
+        let chosen = catalogs.filter { settings.heroCatalogs.contains($0.0) }
+        let pools = (chosen.isEmpty ? Array(catalogs.prefix(2)) : chosen).map { Array($0.1.filter { $0.background != nil }.prefix(Self.heroSize)) }
+        var hero: [MetaPreview] = []
+        var i = 0
+        while hero.count < Self.heroSize && pools.contains(where: { i < $0.count }) {
+            for pool in pools where i < pool.count && hero.count < Self.heroSize { hero.append(pool[i]) }
+            i += 1
+        }
+        return hero
+    }
+
+    func retryHome() {
+        home = .loading
+        buildHome(force: true)
+    }
+}

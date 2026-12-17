@@ -81,6 +81,7 @@ import com.morivia.tv.data.TorrentPlayback
 import com.morivia.tv.data.TorrentStatusLine
 import com.morivia.tv.data.chapterSegments
 import com.morivia.tv.data.identity
+import com.morivia.tv.design.shadePicture
 import com.morivia.tv.design.CapsuleButton
 import com.morivia.tv.design.Choice
 import com.morivia.tv.design.MoriviaColors
@@ -261,6 +262,13 @@ internal fun MpvContent(request: PlayRequest, url: String, torrent: TorrentPlayb
             }
             // No answer at all means the engine has hung, which is a failure like any other.
             if ((engine.failed || snapshot == null) && !failed) {
+                // A file mpv cannot start, such as a Dolby Vision profile 7 film whose second layer it pairs and
+                // then never draws, plays in the standard player first, unless that one failed on it.
+                if (!started && torrent == null && !request.standardFailed) {
+                    AppGraph.showNotice(R.string.notice_standard_player)
+                    AppGraph.playing = request.copy(mpv = false)
+                    break
+                }
                 if (!started && tryAnotherSource(request)) break
                 failed = true
                 controls = true
@@ -489,6 +497,9 @@ internal fun MpvContent(request: PlayRequest, url: String, torrent: TorrentPlayb
         }
     }
 
+    /** Whether the open panel came from the remote's audio or subtitle key while the controls were hidden. */
+    var fromRemoteKey by remember { mutableStateOf(false) }
+
     fun open(which: Panel) {
         panel = which
         lastPanel = which
@@ -498,6 +509,11 @@ internal fun MpvContent(request: PlayRequest, url: String, torrent: TorrentPlayb
     fun closePanel() {
         panel = Panel.None
         touch++
+        // A panel the remote's own key opened over the picture goes back to the picture.
+        if (fromRemoteKey) {
+            fromRemoteKey = false
+            controls = false
+        }
     }
 
     val nextUp = request.nextVideo
@@ -582,10 +598,10 @@ internal fun MpvContent(request: PlayRequest, url: String, torrent: TorrentPlayb
                     Key.MediaRewind -> { seek(-SEEK_MS); true }
                     Key.MediaFastForward -> { seek(SEEK_MS); true }
                     // The remote's own audio and subtitle keys open those panels.
-                    Key.MediaAudioTrack -> { open(Panel.Audio); true }
+                    Key.MediaAudioTrack -> { fromRemoteKey = !controls; open(Panel.Audio); true }
                     Key.ChannelUp, Key.PageUp -> { if (request.channel != null) AppGraph.stepChannel(1); request.channel != null }
                     Key.ChannelDown, Key.PageDown -> { if (request.channel != null) AppGraph.stepChannel(-1); request.channel != null }
-                    Key.Captions -> { open(Panel.Subtitles); true }
+                    Key.Captions -> { fromRemoteKey = !controls; open(Panel.Subtitles); true }
                     else -> if (controls || failed || recommend) {
                         false
                     } else {
@@ -616,7 +632,7 @@ internal fun MpvContent(request: PlayRequest, url: String, torrent: TorrentPlayb
 
         // The TV's decoder draws only the picture, so the lines of text subtitles are drawn here.
         if (engine.embedded && engine.subtitleText.isNotEmpty()) {
-            val lift by androidx.compose.animation.core.animateDpAsState(if (controls) 150.dp else SUBTITLE_REST, label = "mpv subtitle lift")
+            val lift by androidx.compose.animation.core.animateDpAsState(if (controls) 150.dp else SUBTITLE_REST, com.morivia.tv.design.railMotion(), label = "mpv subtitle lift")
             SubtitleLayer(
                 textCues(engine.subtitleText),
                 lift,
@@ -648,11 +664,12 @@ internal fun MpvContent(request: PlayRequest, url: String, torrent: TorrentPlayb
         }
 
         val glare = AppGraph.settings.dimControlsOnHdr && state.hdr
-        AnimatedVisibility((controls && started) || failed, enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility((controls && started) || failed, enter = fadeIn(com.morivia.tv.design.railMotion()), exit = fadeOut(com.morivia.tv.design.railMotion())) {
             Box(Modifier.fillMaxSize().alpha(if (glare) HDR_CONTROLS else 1f)) {
                 Box(
-                    Modifier.fillMaxSize().background(
+                    Modifier.fillMaxSize().shadePicture(
                         Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.6f), 0.28f to Color.Transparent, 0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.88f)),
+                        across = false,
                     ),
                 )
                 Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 56.dp, top = 40.dp, end = 56.dp)) {
@@ -701,6 +718,7 @@ internal fun MpvContent(request: PlayRequest, url: String, torrent: TorrentPlayb
                                 onSeek = { long -> seek(if (long > 0) LONG_SEEK_MS else if (long < 0) -LONG_SEEK_MS else 0) },
                                 onStep = { forward -> seek(if (forward) SEEK_MS else -SEEK_MS) },
                                 onToggle = { togglePlay() },
+                                onDown = { runCatching { playFocus.requestFocus() }.isSuccess },
                             )
                             Spacer(Modifier.height(10.dp))
                             Row {
@@ -714,7 +732,7 @@ internal fun MpvContent(request: PlayRequest, url: String, torrent: TorrentPlayb
                                 }
                             }
                             Spacer(Modifier.height(14.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Row(Modifier.enterAtStart(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                                 PlayerButton(
                                     if (playing) MoriviaIcons.Pause else MoriviaIcons.Play,
                                     stringResource(if (playing) R.string.player_pause else R.string.player_play),
@@ -798,7 +816,7 @@ internal fun MpvContent(request: PlayRequest, url: String, torrent: TorrentPlayb
                 val builtInHeading = stringResource(R.string.player_built_in)
                 val forced = stringResource(R.string.player_forced)
                 val rows = builtIn.mapIndexed { n, t ->
-                    Choice("t${t.id}", mpvName(t, unknown, numbered, n), listOfNotNull(t.title?.takeIf { it.isNotBlank() }, forced.takeIf { t.forced }, mpvCodec(t.codec)?.takeUnless { c -> t.title.orEmpty().contains(c, ignoreCase = true) }).joinToString(" · ").ifBlank { null })
+                    Choice("t${t.id}", mpvName(t, unknown, numbered, n), listOfNotNull(t.title?.takeIf { it.isNotBlank() && !it.equals(mpvName(t, unknown, numbered, n), ignoreCase = true) }, forced.takeIf { t.forced }, mpvCodec(t.codec)?.takeUnless { c -> t.title.orEmpty().contains(c, ignoreCase = true) }).joinToString(" · ").ifBlank { null })
                 }
                 SidePanel(
                     title = stringResource(R.string.player_subtitles),
@@ -834,7 +852,7 @@ internal fun MpvContent(request: PlayRequest, url: String, torrent: TorrentPlayb
                 BackHandler { closePanel() }
                 val audio = tracks.filter { it.type == "audio" }
                 val rows = audio.mapIndexed { n, t ->
-                    Choice("t${t.id}", mpvName(t, unknown, numbered, n), listOfNotNull(t.title?.takeIf { it.isNotBlank() }, mpvDetails(t)).joinToString(" · ").ifBlank { null })
+                    Choice("t${t.id}", mpvName(t, unknown, numbered, n), listOfNotNull(t.title?.takeIf { it.isNotBlank() && !it.equals(mpvName(t, unknown, numbered, n), ignoreCase = true) }, mpvDetails(t).ifBlank { null }).joinToString(" · ").ifBlank { null })
                 }
                 SidePanel(
                     title = stringResource(R.string.player_audio),
@@ -935,7 +953,8 @@ private fun mpvDetails(track: MpvTrack): String = listOfNotNull(
         8 -> "7.1"
         else -> stringResource(R.string.player_channels_count, track.channels)
     },
-).joinToString(" · ")
+    // A title such as "DTS-HD MA 5.1" already says the codec and the channels.
+).filterNot { part -> track.title.orEmpty().contains(part, ignoreCase = true) }.joinToString(" · ")
 
 /** mpv's codec names, as people know them; null when mpv names none. */
 @Composable

@@ -6,6 +6,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.core.net.toUri
+import com.morivia.tv.design.shadePicture
 import com.morivia.tv.design.focusMotion
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -60,6 +61,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -323,13 +326,15 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                     }
                 }
                 trackSelectionParameters = params.build()
-                setMediaItem(MediaItem.fromUri(url), request.startMs)
+                setMediaItem(playingItem(url, request).build(), request.startMs)
                 prepare()
                 playWhenReady = true
             }
     }
 
     var playing by remember { mutableStateOf(false) }
+    /** Whether the viewer wants it playing: true while it buffers after a jump, so the button shows Pause then. */
+    var going by remember { mutableStateOf(true) }
     var buffering by remember { mutableStateOf(true) }
     var started by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
@@ -378,6 +383,10 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
     DisposableEffect(player) {
         var restarted = false
         val listener = object : Player.Listener {
+            override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+                going = playWhenReady
+            }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playing = isPlaying
                 player.report(if (isPlaying) "start" else "pause", request)
@@ -540,6 +549,7 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
     }
 
     val rootFocus = remember { FocusRequester() }
+    var rootFocused by remember { mutableStateOf(false) }
     val barFocus = remember { FocusRequester() }
     val playFocus = remember { FocusRequester() }
     val retryFocus = remember { FocusRequester() }
@@ -558,7 +568,14 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                     buttonFocus.getValue(lastPanel).requestFocus()
                     lastPanel = Panel.None
                 }
-                else -> barFocus.requestFocus()
+                else -> {
+                    barFocus.requestFocus()
+                    // Again once the bar has surely been laid out: right after the controls appear the first try
+                    // can miss, and then Down never reaches the buttons.
+                    withFrameNanos { }
+                    withFrameNanos { }
+                    barFocus.requestFocus()
+                }
             }
         }
     }
@@ -577,10 +594,14 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
     }
 
     fun togglePlay() {
-        if (player.isPlaying) player.pause() else player.play()
+        // While it buffers after a jump it is still meant to play, so OK pauses it then.
+        if (player.playWhenReady && player.playbackState != Player.STATE_ENDED) player.pause() else player.play()
         announceToParty(request, player)
         show()
     }
+
+    /** Whether the open panel came from the remote's audio or subtitle key while the controls were hidden. */
+    var fromRemoteKey by remember { mutableStateOf(false) }
 
     fun open(which: Panel) {
         panel = which
@@ -591,6 +612,11 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
     fun closePanel() {
         panel = Panel.None
         touch++
+        // A panel the remote's own key opened over the picture goes back to the picture.
+        if (fromRemoteKey) {
+            fromRemoteKey = false
+            controls = false
+        }
     }
 
     LaunchedEffect(started) {
@@ -609,8 +635,7 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
             return
         }
         // Add the file to the video and pick it up where the video is now.
-        val item = MediaItem.Builder()
-            .setUri(url)
+        val item = playingItem(url, request)
             .setSubtitleConfigurations(
                 listOf(
                     MediaItem.SubtitleConfiguration.Builder(sub.url.toUri())
@@ -735,8 +760,9 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                     runCatching { SpeechListener(context.filesDir, job) }.getOrNull()?.use { listener ->
                         tap.listener = listener::feed
                         try {
-                            // The sound is heard later than the player's clock by the sound delay.
-                            found = job.compare(fileCues) { !ended && tap.decoded }?.plus(audioTiming.delayMs)
+                            // The speech is heard at its own time in the video, the same clock the picture and the
+                            // subtitles keep; the sound delay only moves the sound to the lips, so it plays no part here.
+                            found = job.compare(fileCues) { !ended && tap.decoded }
                         } finally {
                             tap.listener = null
                         }
@@ -898,7 +924,7 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
     }
 
     val presentation = rememberPresentationState(player)
-    val lift by animateDpAsState(if (controls) 150.dp else SUBTITLE_REST, tween(260), label = "subtitle lift")
+    val lift by animateDpAsState(if (controls) 150.dp else SUBTITLE_REST, com.morivia.tv.design.railMotion(), label = "subtitle lift")
     // Sorting hundreds of sources takes the Streamer over 100 ms, so it is done only when the answers or
     // the rules change, not on every frame the controls redraw.
     val sources by remember {
@@ -944,9 +970,15 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                 false
             }
             .focusRequester(rootFocus)
+            .onFocusChanged { rootFocused = it.isFocused }
             .focusable()
             .onKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onKeyEvent false
+                // The controls are up but the player itself kept the focus (a skip button that went away, a missed
+                // first try): the arrows take it to the timeline instead of doing nothing.
+                if (controls && rootFocused && panel == Panel.None && e.key in ARROWS) {
+                    return@onKeyEvent runCatching { barFocus.requestFocus() }.isSuccess
+                }
                 when (e.key) {
                     Key.MediaPlayPause -> { togglePlay(); true }
                     Key.MediaPlay -> { player.play(); announceToParty(request, player); show(); true }
@@ -954,10 +986,10 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                     Key.MediaRewind -> { seek(-SEEK_MS); true }
                     Key.MediaFastForward -> { seek(SEEK_MS); true }
                     // The remote's own audio and subtitle keys open those panels.
-                    Key.MediaAudioTrack -> { open(Panel.Audio); true }
+                    Key.MediaAudioTrack -> { fromRemoteKey = !controls; open(Panel.Audio); true }
                     Key.ChannelUp, Key.PageUp -> { if (request.channel != null) AppGraph.stepChannel(1); request.channel != null }
                     Key.ChannelDown, Key.PageDown -> { if (request.channel != null) AppGraph.stepChannel(-1); request.channel != null }
-                    Key.Captions -> { open(Panel.Subtitles); true }
+                    Key.Captions -> { fromRemoteKey = !controls; open(Panel.Subtitles); true }
                     else -> if (controls || failed || recommend) {
                         false
                     } else {
@@ -996,11 +1028,12 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
 
         // While a source is still starting only its cover is shown.
         val glare = AppGraph.settings.dimControlsOnHdr && hdrPicture
-        AnimatedVisibility((controls && started) || failed, enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility((controls && started) || failed, enter = fadeIn(com.morivia.tv.design.railMotion()), exit = fadeOut(com.morivia.tv.design.railMotion())) {
             Box(Modifier.fillMaxSize().alpha(if (glare) HDR_CONTROLS else 1f)) {
                 Box(
-                    Modifier.fillMaxSize().background(
+                    Modifier.fillMaxSize().shadePicture(
                         Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.6f), 0.28f to Color.Transparent, 0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.88f)),
+                        across = false,
                     ),
                 )
                 Row(Modifier.align(Alignment.TopStart).fillMaxWidth().padding(start = 56.dp, top = 40.dp, end = 56.dp)) {
@@ -1038,7 +1071,8 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                                     open(Panel.Sources)
                                 })
                             }
-                            if (MpvEngine.supported && AppGraph.party.code == null) {
+                            // mpv cannot open ClearKey-protected streams, so it is not offered for them.
+                            if (MpvEngine.supported && AppGraph.party.code == null && request.stream.clearKey == null) {
                                 CapsuleButton(stringResource(R.string.player_switch_mpv), onClick = { switchToMpv() })
                             }
                             CapsuleButton(stringResource(R.string.report_issue), onClick = { reporting = true })
@@ -1065,6 +1099,7 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                             onSeek = { long -> seek(if (long > 0) LONG_SEEK_MS else if (long < 0) -LONG_SEEK_MS else 0) },
                             onStep = { forward -> seek(if (forward) SEEK_MS else -SEEK_MS) },
                             onToggle = { togglePlay() },
+                            onDown = { runCatching { playFocus.requestFocus() }.isSuccess },
                         )
                         Spacer(Modifier.height(10.dp))
                         Row {
@@ -1078,10 +1113,10 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                             }
                         }
                         Spacer(Modifier.height(14.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.enterAtStart(), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                             PlayerButton(
-                                if (playing) MoriviaIcons.Pause else MoriviaIcons.Play,
-                                stringResource(if (playing) R.string.player_pause else R.string.player_play),
+                                if (going) MoriviaIcons.Pause else MoriviaIcons.Play,
+                                stringResource(if (going) R.string.player_pause else R.string.player_play),
                                 Modifier.focusRequester(playFocus),
                                 onClick = { togglePlay() },
                             )
@@ -1318,7 +1353,7 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                         }
                     }
                 },
-                engineLabel = if (MpvEngine.supported && AppGraph.party.code == null) stringResource(R.string.player_switch_mpv) else null,
+                engineLabel = if (MpvEngine.supported && AppGraph.party.code == null && request.stream.clearKey == null) stringResource(R.string.player_switch_mpv) else null,
                 onEngine = { switchToMpv() },
                 onDismiss = { closePanel() },
             )
@@ -1417,7 +1452,7 @@ internal fun StartingCover(request: PlayRequest, status: String? = null) {
         if (art != null) {
             AsyncImage(art, contentDescription = null, contentScale = ContentScale.Crop, alpha = 0.45f, modifier = Modifier.fillMaxSize())
         }
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.85f))))
+        Box(Modifier.fillMaxSize().shadePicture(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.85f)), across = false))
         Column(Modifier.align(Alignment.BottomStart).padding(start = 56.dp, bottom = 56.dp)) {
             MoriviaSpinner(size = 36.dp)
             Spacer(Modifier.height(18.dp))
@@ -1452,6 +1487,7 @@ internal fun SeekBar(
     onSeek: (Long) -> Unit,
     onStep: (Boolean) -> Unit,
     onToggle: () -> Unit,
+    onDown: () -> Boolean = { false },
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -1469,6 +1505,8 @@ internal fun SeekBar(
                     Key.DirectionLeft -> { if (held) onSeek(-1) else onStep(false); true }
                     Key.DirectionRight -> { if (held) onSeek(1) else onStep(true); true }
                     Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> { onToggle(); true }
+                    // Down is sent to the buttons here: the focus search alone sometimes found nothing on the Streamer.
+                    Key.DirectionDown -> onDown()
                     else -> false
                 }
             }
@@ -1490,7 +1528,7 @@ internal fun SeekBar(
     }
 }
 
-/** A round glass button with an icon; in focus it turns white and shows its name. */
+/** A player control, as the title page's actions: round, opening into a pill with its name in focus. */
 @Composable
 internal fun PlayerButton(
     icon: ImageVector,
@@ -1499,24 +1537,22 @@ internal fun PlayerButton(
     badge: String? = null,
     onClick: () -> Unit,
 ) {
-    val interaction = remember { MutableInteractionSource() }
-    val focused by interaction.collectIsFocusedAsState()
-    val ink = if (focused) MoriviaColors.InkDark else Color.White
-    Row(
-        modifier
-            .height(48.dp)
-            .clip(RoundedCornerShape(50))
-            .background(if (focused) Color.White else MoriviaColors.GlassButton)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 13.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Image(icon, contentDescription = label, modifier = Modifier.size(22.dp), colorFilter = ColorFilter.tint(ink))
-        val text = if (focused) label else badge
-        if (text != null) {
-            Spacer(Modifier.width(8.dp))
-            BasicText(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MoriviaText.Button.copy(color = ink))
-            Spacer(Modifier.width(4.dp))
+    // The title page's round action: closed it is a ball with its icon, in focus it widens into a pill with its
+    // name, one at a time (Oscar, 2026-12-16). A setting away from normal, such as the speed, shows as a tag on it.
+    Box {
+        com.morivia.tv.design.ActionBall(icon, label, onClick, modifier)
+        if (badge != null) {
+            BasicText(
+                badge,
+                maxLines = 1,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = 6.dp, y = (-6).dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(LocalMoriviaTheme.current.accent)
+                    .padding(horizontal = 7.dp, vertical = 2.dp),
+                style = MoriviaText.Small.copy(color = Color.White),
+            )
         }
     }
 }
@@ -1613,6 +1649,17 @@ private const val AUTO_SYNC_AFTER_MS = 15_000L
 private fun Player.share(): Float = if (duration > 0) (maxOf(bufferedPosition, currentPosition) + AHEAD_GAP_MS).toFloat() / duration else 0f
 
 private const val AHEAD_GAP_MS = 30_000L
+
+/** The file with its title and artwork, so the TV's own "now playing" and a phone's controls show what plays. */
+private fun playingItem(url: String, request: PlayRequest): MediaItem.Builder = MediaItem.Builder()
+    .setUri(url)
+    .setMediaMetadata(
+        androidx.media3.common.MediaMetadata.Builder()
+            .setTitle(request.title)
+            .setSubtitle(request.subtitle)
+            .setArtworkUri((request.meta?.poster ?: request.meta?.background)?.toUri())
+            .build(),
+    )
 
 internal fun rememberPlayback(request: PlayRequest, position: Long, duration: Long, live: Boolean) {
     val meta = request.meta ?: return
@@ -1785,3 +1832,6 @@ private fun DiscPlayer(request: PlayRequest, url: String) {
         }
     }
 }
+
+/** The four arrow keys. */
+private val ARROWS = setOf(Key.DirectionUp, Key.DirectionDown, Key.DirectionLeft, Key.DirectionRight)

@@ -109,18 +109,19 @@ private fun memberLine(member: PartyMember): String? = if (member.host) stringRe
 /** True while a joiner does not see the host. */
 private fun waitingForHost(): Boolean = AppGraph.party.let { !it.isHost && it.members.none { m -> m.host } }
 
+/** A party code is six digits, typed on the same number pad as a profile's PIN. */
 @Composable
 private fun JoinDialog(onDone: () -> Unit) {
     var error by remember { mutableStateOf(false) }
-    TextEntryDialog(
+    var tries by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    com.morivia.tv.design.PinPad(
         title = stringResource(R.string.party_join_title),
-        hint = stringResource(R.string.party_join_hint),
-        confirmLabel = stringResource(R.string.party_join_button),
-        busy = false,
         error = if (error) stringResource(R.string.party_join_wrong) else null,
-        onConfirm = { if (AppGraph.party.join(it, myName(), myColor())) onDone() else error = true },
-        onDismiss = onDone,
-        words = true,
+        resetKey = tries,
+        onComplete = { code -> if (AppGraph.party.join(code, myName(), myColor())) onDone() else { error = true; tries++ } },
+        onCancel = onDone,
+        length = com.morivia.tv.data.WatchParty.CODE_LENGTH,
+        shown = true,
     )
 }
 
@@ -262,8 +263,9 @@ internal fun PartyPanel(request: PlayRequest, player: Player, onClose: () -> Uni
         SidePanel(
             title = stringResource(R.string.party_title),
             sections = sections,
-            // Matches no row, so the first action gets the focus.
+            // Matches no row; the focus goes to the chat, so one stray OK cannot end the party.
             selected = "",
+            focusOn = if (code != null && party.chat && party.connected) "say" else null,
             onPick = { picked ->
                 when (picked) {
                     "start" -> partyTitle(request)?.let {

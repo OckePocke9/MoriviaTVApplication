@@ -67,6 +67,7 @@ import androidx.media3.exoplayer.Renderer
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.ForwardingAudioSink
 import androidx.media3.exoplayer.text.TextOutput
+import com.morivia.tv.design.shadePicture
 import com.morivia.tv.design.startToEnd
 import com.morivia.tv.R
 import com.morivia.tv.data.Languages
@@ -298,6 +299,8 @@ private fun Context.activity(): Activity? = when (this) {
 internal fun matchDisplay(context: Context, frameRate: Float, height: Int = 0) {
     val settings = AppGraph.settings
     if (!settings.matchFrameRate && !settings.matchResolution) return
+    // With the picture size to match too, it waits for the size, so the TV switches once instead of twice.
+    if (settings.matchResolution && height <= 0 && frameRate > 0f) return
     val rate = if (settings.matchFrameRate) frameRate else 0f
     val lines = if (settings.matchResolution) height else 0
     val window = context.activity()?.window ?: return
@@ -388,7 +391,7 @@ private fun bitrate(format: Format): String? =
 @Composable
 internal fun PauseScreen(request: PlayRequest) {
     val meta = request.meta ?: return
-    Box(Modifier.fillMaxSize().background(startToEnd(0f to Color.Black.copy(alpha = 0.9f), 1f to Color.Black.copy(alpha = 0.35f)))) {
+    Box(Modifier.fillMaxSize().shadePicture(startToEnd(0f to Color.Black.copy(alpha = 0.9f), 1f to Color.Black.copy(alpha = 0.35f)))) {
         Column(Modifier.align(Alignment.CenterStart).padding(start = 64.dp).widthIn(max = 560.dp)) {
             BasicText(stringResource(R.string.pause_watching), style = MoriviaText.Small.copy(color = MoriviaColors.TextTertiary))
             Spacer(Modifier.height(6.dp))
@@ -553,8 +556,8 @@ internal fun RatingNotice(request: PlayRequest, started: Boolean, modifier: Modi
     androidx.compose.animation.AnimatedVisibility(
         shown,
         modifier = modifier,
-        enter = androidx.compose.animation.fadeIn(),
-        exit = androidx.compose.animation.fadeOut(),
+        enter = androidx.compose.animation.fadeIn(com.morivia.tv.design.railMotion()),
+        exit = androidx.compose.animation.fadeOut(com.morivia.tv.design.railMotion()),
     ) {
         Row(
             Modifier.background(Color.Black.copy(alpha = 0.6f), RoundedCornerShape(12.dp)).padding(horizontal = 18.dp, vertical = 12.dp),

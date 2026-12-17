@@ -1,0 +1,58 @@
+name: MoriviaTV
+options:
+  bundleIdPrefix: com.morivia
+  deploymentTarget:
+    tvOS: "17.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    SWIFT_VERSION: "5.10"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: ""
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGNING_ALLOWED: "NO"
+    # The account server's address and public key; the workflow sets them from its secrets.
+    MORIVIA_ACCOUNT_URL: ""
+    MORIVIA_ACCOUNT_KEY: ""
+targets:
+  MoriviaTV:
+    type: application
+    platform: tvOS
+    sources:
+      - path: Morivia
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.morivia.tv
+        PRODUCT_NAME: MoriviaTV
+        TARGETED_DEVICE_FAMILY: "3"
+        ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
+        ENABLE_PREVIEWS: "YES"
+    info:
+      path: Support/Info.plist
+      properties:
+        CFBundleDisplayName: Morivia
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        UIAppFonts:
+          - PlusJakartaSans.ttf
+          - Inter.ttf
+          - DMSans.ttf
+          - OpenSans.ttf
+        UIRequiredDeviceCapabilities:
+          - arm64
+        UIUserInterfaceStyle: Dark
+        ITSAppUsesNonExemptEncryption: false
+        MoriviaAccountURL: $(MORIVIA_ACCOUNT_URL)
+        MoriviaAccountKey: $(MORIVIA_ACCOUNT_KEY)
+        CFBundleURLTypes:
+          - CFBundleURLName: com.morivia.tv
+            CFBundleURLSchemes:
+              - morivia
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true

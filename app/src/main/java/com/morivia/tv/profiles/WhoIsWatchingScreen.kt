@@ -1,7 +1,6 @@
 package com.morivia.tv.profiles
 
 import androidx.activity.compose.LocalActivity
-import com.morivia.tv.design.focusMotion
 import com.morivia.tv.design.focusZoom
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
@@ -119,6 +118,12 @@ fun WhoIsWatchingScreen() {
     fun find(id: String?) = store.profiles.firstOrNull { it.id == id }
 
     BackHandler {
+        // Opened from Settings with a profile still in use: Back goes back to Settings, where it was.
+        if (graph.whoFromSettings && store.active != null) {
+            graph.whoFromSettings = false
+            graph.screen = com.morivia.tv.Screen.Main
+            return@BackHandler
+        }
         // Without an account and without a profile there is nothing to open: Back returns to the start menu.
         if (graph.session.mode == com.morivia.tv.data.SessionMode.GUEST && profiles.isEmpty()) graph.signOut() else activity?.finish()
     }
@@ -132,7 +137,8 @@ fun WhoIsWatchingScreen() {
     val gotFocus = remember { booleanArrayOf(false) }
     LaunchedEffect(profiles.size, overlay) {
         if (!overlay) {
-            while (true) {
+            // Only while the page is the one shown: fading out under the next page, it leaves focus to that one.
+            while (graph.screen == com.morivia.tv.Screen.WhoIsWatching) {
                 if (!gotFocus[0]) {
                     val key = focusKey.takeIf { k -> profiles.any { it.id == k } || (k == ADD_KEY && canAdd) }
                         ?: profiles.firstOrNull()?.id ?: ADD_KEY
@@ -151,16 +157,13 @@ fun WhoIsWatchingScreen() {
             androidx.compose.animation.core.tween(OPEN_MS, delayMillis = OPEN_DELAY_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
         )
     }
-    val rise = with(androidx.compose.ui.platform.LocalDensity.current) { 22.dp.toPx() }
+    val rise = with(androidx.compose.ui.platform.LocalDensity.current) { 14.dp.toPx() }
 
     MoriviaStage(focusedTheme) {
         Column(
             Modifier.fillMaxSize().graphicsLayer {
                 alpha = opened.value
                 translationY = (1f - opened.value) * rise
-                val scale = 0.97f + 0.03f * opened.value
-                scaleX = scale
-                scaleY = scale
             },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -454,7 +457,9 @@ private fun CardFrame(
     lifted: Boolean = false,
     picture: @Composable () -> Unit,
 ) {
-    val scale by animateFloatAsState(focusZoom(focused, if (lifted) 1.13f else 1.07f), focusMotion(), label = "cardScale")
+    val scale by animateFloatAsState(focusZoom(focused, if (lifted) 1.13f else 1.07f), com.morivia.tv.design.railMotion(), label = "cardScale")
+    // Glass, ring, name and mark all light up together with the growth, instead of switching at once.
+    val light = com.morivia.tv.design.focusLight(focused)
     val shape = RoundedCornerShape(20.dp)
     val tight = width < CARD_WIDTH
     Column(
@@ -462,8 +467,8 @@ private fun CardFrame(
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .width(width)
             .clip(shape)
-            .background(if (focused) MoriviaColors.GlassFocus else MoriviaColors.GlassRest)
-            .border(2.dp, if (lifted) theme.swatch else androidx.compose.ui.graphics.SolidColor(if (focused) Color.White else Color.Transparent), shape)
+            .background(androidx.compose.ui.graphics.lerp(MoriviaColors.GlassRest, MoriviaColors.GlassFocus, light))
+            .border(2.dp, if (lifted) theme.swatch else androidx.compose.ui.graphics.SolidColor(Color.White.copy(alpha = light)), shape)
             .padding(top = if (tight) 16.dp else 24.dp, bottom = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -475,7 +480,7 @@ private fun CardFrame(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = if (tight) 6.dp else 10.dp),
             style = MoriviaText.RowTitle.copy(
-                color = if (focused) Color.White else MoriviaColors.TextSecondary,
+                color = androidx.compose.ui.graphics.lerp(MoriviaColors.TextSecondary, Color.White, light),
                 textAlign = TextAlign.Center,
             ).let { if (tight) it.copy(fontSize = 12.sp) else it },
         )
@@ -484,7 +489,7 @@ private fun CardFrame(
             Modifier
                 .size(width = 26.dp, height = 4.dp)
                 .clip(CircleShape)
-                .background(theme.swatch, alpha = if (focused) 1f else 0f),
+                .background(theme.swatch, alpha = light),
         )
     }
 }
@@ -525,6 +530,6 @@ private const val MENU_PIN = "pin"
 private const val MENU_MOVE = "move"
 private const val MENU_CANCEL = "cancel"
 
-private const val OPEN_MS = 460
+private const val OPEN_MS = 340
 /** The page before this one is still fading out for the first part of the change. */
 private const val OPEN_DELAY_MS = 180

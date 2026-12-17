@@ -3,7 +3,7 @@
     <string name="app_name" translatable="false">Morivia</string>
 
 
-    <string name="who_title">Who\'s watching?</string>
+    <string name="who_title">Who’s watching?</string>
     <string name="who_subtitle">Select a profile to continue</string>
     <string name="who_add">Add profile</string>
 
@@ -23,7 +23,7 @@
     <string name="tab_series">Series</string>
     <string name="tab_library">Library</string>
     <string name="tab_settings">Settings</string>
-    <string name="home_load_failed">Couldn\'t load titles. Check the connection.</string>
+    <string name="home_load_failed">Couldn’t load titles. Check the connection.</string>
     <string name="retry">Retry</string>
 
     <string name="settings_switch_profile">Switch profile</string>
@@ -32,9 +32,14 @@
     <string name="pin_choose">Choose a 4-digit PIN</string>
     <string name="pin_confirm">Enter the PIN again</string>
     <string name="pin_wrong">Wrong PIN. Try again.</string>
-    <string name="pin_mismatch">The PINs didn\'t match. Choose a PIN again.</string>
+    <string name="pin_mismatch">The PINs didn’t match. Choose a PIN again.</string>
     <string name="pin_cancel">Cancel</string>
     <string name="pin_delete">Delete digit</string>
+    <string name="editor_copy_settings">Copy settings</string>
+    <string name="editor_copy_settings_sub">Live TV and tracking choices; the rest is shared</string>
+    <string name="editor_copy_keys">Copy API keys</string>
+    <string name="editor_copy_keys_sub">Use another profile’s API keys</string>
+    <string name="editor_copy_keys_none">Don’t copy</string>
     <string name="editor_pin_lock">PIN lock</string>
     <string name="editor_pin_lock_on">This profile asks for its PIN</string>
     <string name="editor_pin_lock_off">Anyone can open this profile</string>
@@ -58,7 +63,7 @@
     <string name="settings_edit">Edit</string>
     <string name="login_whose">Sign-in</string>
     <string name="login_same_as">Same as %1$s</string>
-    <string name="login_own">This profile\'s own</string>
+    <string name="login_own">This profile’s own</string>
     <string name="settings_locked">Locked with PIN</string>
     <string name="appearance_theme">Theme</string>
     <string name="appearance_black_background">Black background</string>
@@ -66,7 +71,7 @@
     <string name="appearance_black_cards">Black cards</string>
     <string name="appearance_black_cards_sub">Black rows and cards instead of glass</string>
     <string name="appearance_icon_follows">App icon follows theme</string>
-    <string name="appearance_icon_follows_sub">The icon and tile on the home screen use this profile\'s colour</string>
+    <string name="appearance_icon_follows_sub">The icon and tile on the home screen use this profile’s colour</string>
     <string name="about_built">Morivia for Android TV and Google TV</string>
     <string name="home_no_addons">None of your add-ons has catalogs for Home yet. Add one in Settings.</string>
     <string name="home_open_addons">Open add-ons</string>
@@ -85,11 +90,11 @@
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Add-ons bring catalogs, details, streams and subtitles. Home shows their catalogs in this order.</string>
     <string name="addons_install">Install add-on</string>
-    <string name="addons_install_sub">Type or paste the add-on\'s address</string>
-    <string name="addons_install_message">Enter the address of the add-on\'s manifest. Links that start with stremio:// work too.</string>
+    <string name="addons_install_sub">Type or paste the add-on’s address</string>
+    <string name="addons_install_message">Enter the address of the add-on’s manifest. Links that start with stremio:// work too.</string>
     <string name="addons_install_hint">https://example.com/manifest.json</string>
     <string name="addons_install_button">Install</string>
-    <string name="addons_install_failed">Couldn\'t install the add-on. Check the address and the connection.</string>
+    <string name="addons_install_failed">Couldn’t install the add-on. Check the address and the connection.</string>
     <string name="addons_installed">Add-on installed</string>
     <string name="addons_refresh">Refresh add-ons</string>
     <string name="addons_refresh_sub">Fetch the latest version of every add-on</string>
@@ -117,7 +122,6 @@
     <string name="search_none">Nothing found for “%1$s”.</string>
     <string name="search_no_sources">None of your add-ons can search. Install one that can in Settings → Content &amp; discovery.</string>
     <string name="discover_type">Type</string>
-    <string name="discover_catalog">Catalog</string>
     <string name="discover_genre">Genre</string>
     <string name="discover_all_genres">All genres</string>
     <string name="discover_empty">No titles here.</string>
@@ -136,7 +140,6 @@
     <string name="detail_actor">Actor</string>
     <string name="detail_awards">Awards</string>
     <string name="detail_country">Country</string>
-    <string name="detail_source">Details from %1$s</string>
     <string name="notice_no_trailer_app">No app on this device can play the trailer.</string>
     <string name="notice_no_player_app">No other player app is installed.</string>
     <string name="streams_title">Choose a source</string>
@@ -191,7 +194,7 @@
     <!-- Number strings marked PluralsCandidate are only shown with numbers above 1 (the choices are 5 s and up, 2 min and up, 3 days and up, 3 episodes and up). -->
     <string name="playback_seconds" tools:ignore="PluralsCandidate">%1$d seconds</string>
     <string name="playback_player">Player</string>
-    <string name="playback_player_internal">Morivia\'s player</string>
+    <string name="playback_player_internal">Morivia’s player</string>
     <string name="playback_player_external">Another app</string>
     <string name="playback_player_ask">Ask every time</string>
     <string name="playback_player_mpv">MPV player</string>
@@ -202,7 +205,7 @@
     <string name="playback_languages">Languages</string>
     <string name="playback_language_auto">Automatic</string>
     <string name="playback_language_auto_sub">As the video sets it</string>
-    <string name="playback_language_device">The TV\'s language</string>
+    <string name="playback_language_device">The TV’s language</string>
     <string name="playback_subtitle_size">Subtitle size</string>
     <string name="streams_autoplay">Starting a source…</string>
     <string name="streams_autoplay_cancel">Show the list</string>
@@ -229,7 +232,7 @@
     <string name="watched_previous">Mark previous episodes watched</string>
     <string name="watched_badge">Watched</string>
     <string name="detail_resume">Resume</string>
-    <string name="notice_no_details">Couldn\'t load the title. Check the connection.</string>
+    <string name="notice_no_details">Couldn’t load the title. Check the connection.</string>
     <string name="layout_card_size">Card size</string>
     <string name="layout_small">Small</string>
     <string name="layout_medium">Medium</string>
@@ -255,11 +258,13 @@
     <string name="tracking_keep">Stay connected</string>
     <string name="tracking_disconnect">Disconnect</string>
     <string name="tracking_pin_steps">Scan the code, or go to %1$s and enter this code:</string>
-    <string name="tracking_failed">Couldn\'t get a code, or it ran out. Try again.</string>
+    <string name="tracking_failed">Couldn’t get a code, or it ran out. Try again.</string>
     <string name="playback_mpv_decoding">MPV hardware decoding</string>
     <string name="playback_mpv_direct">Direct</string>
     <string name="layout_glow">Glow around the focused poster</string>
     <string name="layout_sidebar_names">Always show names in the side menu</string>
+    <string name="layout_rail_labels">Names under the icons in the closed side menu</string>
+    <string name="layout_live_tv_sub">In the menu and on Home. Off keeps your sources.</string>
     <string name="layout_reduce_motion">Fast navigation</string>
     <string name="layout_reduce_motion_sub">Focus moves without zooming and sliding</string>
     <string name="layout_detail_page">Title page</string>
@@ -274,7 +279,7 @@
     <string name="introdb_key">IntroDB key</string>
     <string name="introdb_none">Add your key to send in intro and credits times</string>
     <string name="introdb_set">Key saved</string>
-    <string name="introdb_message">Your own key from introdb.app. With it, the player\'s More menu can send an episode\'s intro and credits times. Leave empty to remove it.</string>
+    <string name="introdb_message">Your own key from introdb.app. With it, the player’s More menu can send an episode’s intro and credits times. Leave empty to remove it.</string>
     <string name="mark_intro_start">The intro starts here</string>
     <string name="mark_intro_end">The intro ends here: send it</string>
     <string name="mark_outro">The credits start here: send it</string>
@@ -295,7 +300,7 @@
     <string name="collections_import_failed">That could not be read as collections.</string>
     <string name="collections_export">Export to Downloads</string>
     <string name="collections_exported">Saved to Downloads</string>
-    <string name="collections_export_failed">Couldn\'t save the file</string>
+    <string name="collections_export_failed">Couldn’t save the file</string>
     <string name="debrid_with_code">Sign in with a code</string>
     <string name="debrid_with_key">Enter an API key</string>
     <string name="debrid_key_hint">API key</string>
@@ -323,7 +328,7 @@
     <string name="info_file">File</string>
     <string name="info_video">Video</string>
     <string name="info_audio">Audio</string>
-    <string name="pause_watching">You\'re watching</string>
+    <string name="pause_watching">You’re watching</string>
     <string name="still_title">Are you still watching?</string>
     <string name="still_yes">Keep watching</string>
     <string name="still_stop">Stop</string>
@@ -333,7 +338,7 @@
     <string name="playback_player_section">While playing</string>
     <string name="playback_skip_auto">Skip intros automatically</string>
     <string name="playback_frame_rate">Match frame rate</string>
-    <string name="playback_frame_rate_sub">Switches the TV\'s refresh rate to the video\'s</string>
+    <string name="playback_frame_rate_sub">Switches the TV’s refresh rate to the video’s</string>
     <string name="playback_still">Ask if you are still watching</string>
     <string name="playback_still_after" tools:ignore="PluralsCandidate">After %1$d episodes</string>
     <string name="playback_subtitle_look">Subtitle style</string>
@@ -429,7 +434,7 @@
     <string name="media_addon_metadata">Use add-on details</string>
     <string name="media_addon_metadata_sub">Titles the server knows by their IMDb id are described by your add-ons.</string>
     <string name="media_next">Next</string>
-    <string name="media_address">The server\'s address, as you would type it in a browser.</string>
+    <string name="media_address">The server’s address, as you would type it in a browser.</string>
     <string name="media_quick">Quick Connect code</string>
     <string name="media_quick_sub">Approve this TV from a device that is already signed in: Settings → Quick Connect.</string>
     <string name="media_password_way">User name and password</string>
@@ -441,7 +446,7 @@
     <string name="media_who">Who is watching?</string>
     <string name="media_looking">Looking for your servers…</string>
     <string name="media_no_servers">No server of this account answered.</string>
-    <string name="media_relay">Only through Plex\'s relay, which limits quality.</string>
+    <string name="media_relay">Only through Plex’s relay, which limits quality.</string>
     <string name="media_import">Copy watched marks and positions</string>
     <string name="media_import_sub">From this server to this TV</string>
     <string name="media_imported">Watching history copied.</string>
@@ -467,6 +472,7 @@
     <string name="simkl_one_status">Simkl keeps one status. Choose another one to move the title.</string>
     <string name="save_done">Done</string>
     <string name="lists_manage">Manage lists</string>
+    <string name="library_choose_list">List</string>
     <string name="lists_shown">Shown in Library</string>
     <string name="lists_hidden">Hidden from Library</string>
     <string name="lists_show">Show in Library</string>
@@ -535,6 +541,7 @@
     <string name="rules_other">Other</string>
     <string name="rules_any">Any</string>
     <string name="rules_sort">Sort sources by</string>
+    <string name="library_sort">Sort by</string>
     <string name="rules_sort_source">Add-on order</string>
     <string name="rules_sort_quality">Best quality first</string>
     <string name="rules_sort_largest">Largest first</string>
@@ -571,7 +578,7 @@
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Looking for a new version…</string>
     <string name="update_current">You have the newest version</string>
-    <string name="update_failed">Couldn\'t check for updates</string>
+    <string name="update_failed">Couldn’t check for updates</string>
     <string name="update_downloading">Downloading version %1$s… %2$d%%</string>
     <string name="update_install">Install version %1$s</string>
     <string name="update_downloaded">Downloaded. Press to install.</string>
@@ -620,12 +627,12 @@
     <string name="playback_hide_sdh">Hide sound descriptions</string>
     <string name="playback_hide_sdh_sub">Removes text such as [door slams] and speaker names</string>
     <string name="playback_ass_styles">Styled subtitles (ASS/SSA)</string>
-    <string name="playback_ass_styles_sub">Keeps the file\'s own fonts, colours and positions. Off shows the words in your subtitle style</string>
+    <string name="playback_ass_styles_sub">Keeps the file’s own fonts, colours and positions. Off shows the words in your subtitle style</string>
     <string name="playback_ass_into_video">Draw styled subtitles into the video</string>
-    <string name="playback_ass_into_video_sub">At the video\'s resolution, as part of the picture. Off draws them sharp at the screen\'s resolution</string>
+    <string name="playback_ass_into_video_sub">At the video’s resolution, as part of the picture. Off draws them sharp at the screen’s resolution</string>
     <string name="playback_picture">Picture</string>
     <string name="playback_resolution">Match resolution</string>
-    <string name="playback_resolution_sub">Switches the TV to the video\'s picture size</string>
+    <string name="playback_resolution_sub">Switches the TV to the video’s picture size</string>
     <string name="playback_dolby">Dolby Vision</string>
     <string name="playback_dolby_auto">Automatic, by what the TV can show</string>
     <string name="playback_dolby_base">Play the HDR10 layer</string>
@@ -637,7 +644,7 @@
     <string name="playback_hdr10_plus">Remove HDR10+ metadata</string>
     <string name="playback_hdr10_plus_sub">If HDR10+ videos look wrong on the TV</string>
     <string name="playback_dim_hdr">Dim controls on HDR</string>
-    <string name="playback_dim_hdr_sub">Keeps the player\'s buttons from glaring over bright pictures</string>
+    <string name="playback_dim_hdr_sub">Keeps the player’s buttons from glaring over bright pictures</string>
     <string name="sync_sub_speech">Match subtitles to speech</string>
     <string name="sync_sub_speech_sub">Downloads a %1$d MB speech model the first time</string>
     <string name="sync_sub_builtin">Match to built-in subtitles</string>
@@ -660,9 +667,9 @@
     <string name="sync_sub_no_model">The speech model could not be downloaded</string>
     <string name="sync_sub_passthrough">Not possible while the sound goes to a receiver undecoded</string>
     <string name="playback_forced">Forced subtitles only</string>
-    <string name="playback_forced_sub">When the sound is already in your subtitle language, show only the video\'s forced lines</string>
+    <string name="playback_forced_sub">When the sound is already in your subtitle language, show only the video’s forced lines</string>
     <string name="playback_only_preferred">List only your languages</string>
-    <string name="playback_only_preferred_sub">The player\'s subtitle list shows only the languages chosen above</string>
+    <string name="playback_only_preferred_sub">The player’s subtitle list shows only the languages chosen above</string>
     <string name="color_grey">Grey</string>
     <string name="color_black">Black</string>
     <string name="color_blue">Dark blue</string>
@@ -749,12 +756,12 @@
     <string name="exit_confirm">Exit</string>
     <string name="report_issue">Report issue</string>
     <string name="report_title">What went wrong?</string>
-    <string name="report_reason_start">It doesn\'t start</string>
+    <string name="report_reason_start">It doesn’t start</string>
     <string name="report_reason_stutter">It stops or stutters</string>
     <string name="report_reason_picture">The picture is wrong</string>
     <string name="report_reason_sound">The sound is wrong</string>
     <string name="report_reason_subtitles">The subtitles are wrong</string>
-    <string name="report_reason_wrong">It\'s the wrong video</string>
+    <string name="report_reason_wrong">It’s the wrong video</string>
     <string name="report_reason_other">Something else</string>
     <string name="report_saved">Report saved. You find it in Settings → Advanced.</string>
     <string name="report_save_failed">The report could not be saved.</string>
@@ -765,7 +772,7 @@
     <string name="report_close">Close</string>
     <string name="report_heading">Problem reports</string>
     <string name="report_none">No problem reports</string>
-    <string name="report_none_sub">Use Report issue in the player\'s More menu when something goes wrong.</string>
+    <string name="report_none_sub">Use Report issue in the player’s More menu when something goes wrong.</string>
     <string name="report_export">Save reports to Downloads</string>
     <string name="report_export_sub">As a text file you can pass on</string>
     <string name="report_delete">Delete all reports</string>
@@ -815,7 +822,7 @@
     <string name="account_password_short">The password needs at least 6 characters.</string>
     <string name="account_wrong">Wrong email or password.</string>
     <string name="account_signup_refused">The server did not accept that account. Maybe it already exists.</string>
-    <string name="account_failed">Couldn\'t reach the account server. Try again.</string>
+    <string name="account_failed">Couldn’t reach the account server. Try again.</string>
     <string name="account_not_configured">No account server is set up in this build.</string>
     <string name="signin_headline">Your films and series,\nin one place</string>
     <string name="signin_subline">Sign in to bring your account to this TV, or start without one.</string>
@@ -836,8 +843,6 @@
     <string name="party_you">%1$s (you)</string>
     <string name="party_host">Host</string>
     <string name="party_join_title">Join a watch party</string>
-    <string name="party_join_hint">6-character code</string>
-    <string name="party_join_button">Join</string>
     <string name="party_join_wrong">The code has 6 characters.</string>
     <string name="party_code">Party code</string>
     <string name="party_connecting">Connecting…</string>
@@ -857,8 +862,8 @@
     <string name="party_start">Start a watch party</string>
     <string name="party_move_here">Move the party to this</string>
     <string name="party_reconnecting">Reconnecting to the watch party…</string>
-    <string name="party_behind">You\'re %1$d s behind</string>
-    <string name="party_ahead">You\'re %1$d s ahead</string>
+    <string name="party_behind">You’re %1$d s behind</string>
+    <string name="party_ahead">You’re %1$d s ahead</string>
     <string name="party_in_sync">Back in sync</string>
     <string name="party_catch_up">Catch up</string>
     <string name="party_switch_title">Switch the party?</string>
@@ -933,7 +938,7 @@
     <string name="tracking_mdblist_lists_text">The Watchlist is always shown.</string>
     <string name="tracking_mdblist_lists_none">No lists in your MDBList account yet.</string>
     <string name="tracking_mdblist_some_hidden" tools:ignore="PluralsCandidate">%1$d hidden</string>
-    <string name="tracking_about_morivia">Morivia keeps this profile\'s own watch history and library. Sync now fetches it again from your Morivia account.</string>
+    <string name="tracking_about_morivia">Morivia keeps this profile’s own watch history and library. Sync now fetches it again from your Morivia account.</string>
     <string name="tracking_copy_trakt">Copy history to Trakt</string>
     <string name="tracking_copy_trakt_sub">Adds what Simkl and MDBList have marked watched and Trakt has not</string>
     <string name="tracking_copy_text">Watched on Simkl or MDBList but not on Trakt. Films: %1$d, episodes: %2$d. Add them to Trakt? They are dated at their release. Nothing is removed anywhere.</string>
@@ -947,7 +952,7 @@
     <string name="tracking_repeats_done">Removed from Trakt. Plays: %1$d.</string>
     <string name="tracking_repeats_button">Remove</string>
     <string name="tmdb_enrich">Use TMDB on title pages</string>
-    <string name="tmdb_enrich_sub">Adds TMDB\'s pictures, texts and details to what the add-ons give</string>
+    <string name="tmdb_enrich_sub">Adds TMDB’s pictures, texts and details to what the add-ons give</string>
     <string name="tmdb_parts">What TMDB adds</string>
     <string name="mdblist_ratings_intro">Ratings from IMDb, Rotten Tomatoes, Letterboxd and other sites, gathered by MDBList.</string>
     <string name="mdblist_ratings_on">Show ratings</string>
@@ -985,13 +990,13 @@
     <string name="sources_format">How sources read</string>
     <string name="sources_name">Name line</string>
     <string name="sources_details">Details line</string>
-    <string name="sources_template_sub">Leave empty to show the add-on\'s own text.</string>
+    <string name="sources_template_sub">Leave empty to show the add-on’s own text.</string>
     <string name="sources_original">As the add-on writes it</string>
     <string name="sources_fields">Fields: %1$s</string>
     <string name="sources_reset">Reset how sources read</string>
-    <string name="sources_reset_sub">Back to the add-ons\' own text</string>
+    <string name="sources_reset_sub">Back to the add-ons’ own text</string>
     <string name="p2p_allow">Allow</string>
-    <string name="p2p_body">A torrent is fetched peer-to-peer: from other people\'s devices, while parts of it are shared back to them. They can see your IP address. Without a debrid account, playing copyrighted material this way can lead to claims or fines. Sharing stops and the downloaded data is deleted when you leave the player.</string>
+    <string name="p2p_body">A torrent is fetched peer-to-peer: from other people’s devices, while parts of it are shared back to them. They can see your IP address. Without a debrid account, playing copyrighted material this way can lead to claims or fines. Sharing stops and the downloaded data is deleted when you leave the player.</string>
     <string name="p2p_not_now">Not now</string>
     <string name="p2p_title">Allow torrent sources?</string>
     <string name="playback_p2p">Torrent (P2P) sources</string>
@@ -1009,12 +1014,9 @@
     <string name="playback_subtitles_preferred_sub">Add-on subtitles are listed only in your subtitle languages</string>
     <string name="appearance_large_text">Large text</string>
     <string name="appearance_large_text_sub">All text a size larger, for reading from further away</string>
-    <string name="calendar_new_episodes">New episodes</string>
-    <string name="calendar_title">Calendar</string>
-    <string name="calendar_sub">Coming episodes of the series in your library and the ones you watch</string>
-    <string name="calendar_empty">No coming episodes in the next two months.</string>
     <string name="layout_new_episodes">New episodes on Home</string>
     <string name="layout_new_episodes_sub">Series you follow with an episode you have not seen</string>
+    <string name="calendar_new_episodes">New episodes</string>
     <string name="update_beta">Test versions</string>
     <string name="update_beta_sub">Also offer test versions of Morivia before they are finished</string>
     <string name="detail_episodes_left">Episodes left: %1$d</string>
@@ -1056,9 +1058,9 @@
     <string name="party_send">Send</string>
     <string name="layout_poster_pattern">Poster address</string>
     <string name="layout_poster_pattern_sub">Use posters from another service</string>
-    <string name="layout_poster_pattern_help">An address with {imdb} where the title\'s IMDb id goes. It may hold your own key and stays on this TV. Leave empty for the usual posters.</string>
+    <string name="layout_poster_pattern_help">An address with {imdb} where the title’s IMDb id goes. It may hold your own key and stays on this TV. Leave empty for the usual posters.</string>
     <string name="playback_auto_sync">Match subtitles by themselves</string>
-    <string name="playback_auto_sync_sub">An add-on\'s subtitle file is matched to the film once, soon after it starts</string>
+    <string name="playback_auto_sync_sub">An add-on’s subtitle file is matched to the film once, soon after it starts</string>
     <string name="phone_text_button">Phone</string>
     <string name="phone_text_title">Type on your phone</string>
     <string name="phone_text_scan">Scan the code with a phone on the same network and type there. It fills in the field on the TV.</string>
@@ -1066,30 +1068,46 @@
     <string name="disc_reading">Reading the disc image…</string>
     <string name="disc_failed">No film was found in this disc image.</string>
     <string name="layout_hero_trailers">Trailers behind the hero</string>
-    <string name="layout_hero_trailers_sub">Rest on the top of Home for a moment and the title\'s trailer plays silently behind it</string>
+    <string name="layout_hero_trailers_sub">Rest on the top of Home for a moment and the title’s trailer plays silently behind it</string>
+    <string name="layout_trailer_4k">4K trailers</string>
+    <string name="layout_trailer_4k_sub">Trailers in up to 4K; off keeps them at 1080p</string>
+    <string name="layout_trailer_autoplay">Trailers on title pages</string>
+    <string name="layout_trailer_autoplay_sub">Rest on Play and the title’s trailer plays full screen; Back stops it. Also after a film ends</string>
+    <string name="layout_trailer_delay">Trailer delay</string>
+    <string name="layout_trailer_delay_sub">How long Play rests in focus before the trailer starts</string>
+    <string name="layout_trailer_background">Play in background</string>
+    <string name="layout_trailer_background_sub">The trailer plays in place of the backdrop while the page stays visible</string>
+    <string name="layout_trailer_pause_scroll">Pause when scrolling</string>
+    <string name="layout_trailer_pause_scroll_sub">Pause the trailer when you scroll down and resume it when you return to the top</string>
+    <string name="layout_hero_trailers_muted">Play trailers muted</string>
+    <string name="layout_hero_trailers_muted_sub">No sound for the trailer behind the hero</string>
+    <string name="layout_trailer_button">Show Trailer button</string>
+    <string name="layout_trailer_button_sub">On title pages, when the title has a trailer</string>
+    <string name="trailer_back_hint">Press Back to exit the trailer</string>
+    <string name="trailer_in">Trailer in %1$d</string>
     <string name="debrid_title">Debrid</string>
     <string name="debrid_intro">A connected account turns torrent sources into ordinary web links when it already has them.</string>
     <string name="theme_display_name">Morivia %1$s</string>
     <string name="theme_amber">Amber</string>
     <string name="theme_aqua">Aqua</string>
-    <string name="theme_bronze">Bronze</string>
-    <string name="theme_coral">Coral</string>
     <string name="theme_crimson">Crimson</string>
     <string name="theme_emerald">Emerald</string>
     <string name="theme_gold">Gold</string>
     <string name="theme_indigo">Indigo</string>
-    <string name="theme_lavender">Lavender</string>
-    <string name="theme_lime">Lime</string>
     <string name="theme_magenta">Magenta</string>
-    <string name="theme_mint">Mint</string>
     <string name="theme_ocean">Ocean</string>
     <string name="theme_original">Original</string>
     <string name="theme_purple">Purple</string>
-    <string name="theme_rose">Rose</string>
-    <string name="theme_sky">Sky</string>
-    <string name="theme_slate">Slate</string>
     <string name="theme_teal">Teal</string>
     <string name="theme_white">White</string>
+    <string name="theme_cerulean">Cerulean</string>
+    <string name="theme_cocoa">Cocoa</string>
+    <string name="theme_forest">Forest</string>
+    <string name="theme_midnight">Midnight</string>
+    <string name="theme_olive">Olive</string>
+    <string name="theme_plum">Plum</string>
+    <string name="theme_scarlet">Scarlet</string>
+    <string name="theme_wine">Wine</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d ch</string>
@@ -1147,11 +1165,14 @@
     <string name="app_close_fully_sub">Exit also stops Morivia in the background</string>
     <string name="playback_external_skips">Skip times to other players</string>
     <string name="playback_external_skips_sub">Send intro, recap and credits times when a video opens in another app</string>
-    <string name="calendar_view_days">Days</string>
-    <string name="calendar_view_month">Month</string>
-    <string name="calendar_day_none">No episodes on this day.</string>
     <string name="advanced_check">Check connections</string>
     <string name="advanced_check_sub">Whether the account server, TMDB and your add-ons answer</string>
     <string name="advanced_check_account">Morivia account</string>
     <string name="advanced_check_down">Not reachable</string>
+    <string name="account_key_refused">A key saved on morivia.app was refused by its service</string>
+    <string name="settings_search_history_clear">Clear search history</string>
+    <string name="settings_search_history_clear_sub">Removes this profile’s recent searches</string>
+    <string name="settings_search_history_ask">Clear this profile’s recent searches?</string>
+    <string name="settings_search_history_cleared">Search history cleared</string>
+    <string name="account_sign_out_title">Sign out of this account on this TV?</string>
 </resources>

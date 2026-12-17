@@ -27,7 +27,7 @@ android {
         minSdk = 24
         targetSdk = 37
         // versionCode +1 per build.
-        versionCode = 91
+        versionCode = 250
         versionName = "0.1"
         // The TV's processors and the emulator's.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86") }
@@ -82,7 +82,7 @@ android {
         localeFilters += listOf(
             "en", "b+sr+Latn", "be", "bg", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "es", "et", "eu", "fi", "fo", "fr",
             "fy", "ga", "gd", "gl", "hr", "hu", "is", "it", "lb", "lt", "lv", "mk", "mt", "nb", "nl", "nn", "no", "pl", "pt-rPT",
-            "rm", "ro", "ru", "se", "sk", "sl", "sq", "sr", "sv", "uk",
+            "rm", "ro", "ru", "se", "sk", "sl", "sq", "sr", "sv", "uk", "b+smn", "an", "b+smj", "b+sms", "cv", "ba", "kw", "gv", "b+csb", "wa", "b+sma", "ji", "li", "ka", "hy", "b+fur", "la", "b+dsb", "b+hsb", "b+ast", "sc", "b+gsw", "b+nds", "co", "oc", "tt", "kk", "az", "tr",
         )
     }
 
@@ -104,6 +104,8 @@ dependencies {
     implementation("androidx.compose.foundation:foundation")
     implementation("androidx.compose.animation:animation")
     implementation("androidx.activity:activity-compose:1.13.0")
+    // Installs the baseline profile on sideloaded installs, so screens and animations run compiled code from the start.
+    implementation("androidx.profileinstaller:profileinstaller:1.4.1")
     implementation("io.coil-kt.coil3:coil-compose:3.7.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.7.0")
     implementation("com.squareup.okhttp3:okhttp:5.5.1")

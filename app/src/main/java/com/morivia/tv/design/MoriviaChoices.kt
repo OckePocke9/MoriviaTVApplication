@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -45,12 +46,13 @@ data class Choice(val key: String, val label: String, val detail: String? = null
 fun FilterChip(label: String, value: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val ink = if (focused) MoriviaColors.InkDark else Color.White
+    val light = focusLight(focused)
+    val ink = androidx.compose.ui.graphics.lerp(Color.White, MoriviaColors.InkDark, light)
     Row(
         modifier
             .height(60.dp)
             .clip(RoundedCornerShape(50))
-            .background(if (focused) Color.White else MoriviaColors.GlassButton)
+            .drawBehind { drawRect(androidx.compose.ui.graphics.lerp(MoriviaColors.GlassButton, Color.White, light)) }
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(start = 26.dp, end = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -59,7 +61,7 @@ fun FilterChip(label: String, value: String, onClick: () -> Unit, modifier: Modi
             BasicText(
                 label,
                 maxLines = 1,
-                style = MoriviaText.Small.copy(color = if (focused) MoriviaColors.InkDark.copy(alpha = 0.6f) else MoriviaColors.TextTertiary),
+                style = MoriviaText.Small.copy(color = androidx.compose.ui.graphics.lerp(MoriviaColors.TextTertiary, MoriviaColors.InkDark.copy(alpha = 0.6f), light)),
             )
             BasicText(value, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MoriviaText.Body.copy(color = ink))
         }
@@ -86,6 +88,7 @@ fun ChoiceDialog(
     val requester = remember { FocusRequester() }
     MoriviaDialog(onDismiss = onDismiss, width = 560.dp) {
         LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
+        val close = LocalDialogClose.current
         BasicText(title, style = MoriviaText.Title.copy(color = Color.White))
         Spacer(Modifier.height(18.dp))
         LazyColumn(
@@ -99,7 +102,7 @@ fun ChoiceDialog(
                     isDefault = default?.let { choice.key == it },
                     chosen = mark && choice.key == selected,
                     modifier = if (index == start) Modifier.focusRequester(requester) else Modifier,
-                    onClick = { onPick(choice.key) },
+                    onClick = { close { onPick(choice.key) } },
                 )
             }
         }
@@ -149,13 +152,14 @@ fun MultiChoiceDialog(
 fun ChoiceRow(choice: Choice, chosen: Boolean, modifier: Modifier, isDefault: Boolean? = null, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val ink = if (focused) MoriviaColors.InkDark else Color.White
+    val light = focusLight(focused)
+    val ink = androidx.compose.ui.graphics.lerp(Color.White, MoriviaColors.InkDark, light)
     Row(
         modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(16.dp))
-            .background(if (focused) Color.White else Color.Transparent)
+            .drawBehind { drawRect(Color.White, alpha = light) }
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -166,7 +170,7 @@ fun ChoiceRow(choice: Choice, chosen: Boolean, modifier: Modifier, isDefault: Bo
                 BasicText(
                     choice.detail,
                     maxLines = 1,
-                    style = MoriviaText.Small.copy(color = if (focused) MoriviaColors.InkDark.copy(alpha = 0.6f) else MoriviaColors.TextTertiary),
+                    style = MoriviaText.Small.copy(color = androidx.compose.ui.graphics.lerp(MoriviaColors.TextTertiary, MoriviaColors.InkDark.copy(alpha = 0.6f), light)),
                 )
             }
         }
@@ -179,20 +183,13 @@ fun ChoiceRow(choice: Choice, chosen: Boolean, modifier: Modifier, isDefault: Bo
 
 /** A small capsule in a row of choices: the chosen one in the theme colour, white in focus. */
 @Composable
-fun SelectChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun SelectChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, opensList: Boolean = false) {
     val theme = LocalMoriviaTheme.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val fill = when {
-        focused -> Color.White
-        selected -> theme.accent
-        else -> MoriviaColors.GlassButton
-    }
-    val ink = when {
-        focused -> MoriviaColors.InkDark
-        selected && theme.isLight -> MoriviaColors.InkDark
-        else -> Color.White
-    }
+    val light = focusLight(focused)
+    val fill = androidx.compose.ui.graphics.lerp(if (selected) theme.accent else MoriviaColors.GlassButton, Color.White, light)
+    val ink = androidx.compose.ui.graphics.lerp(if (selected && theme.isLight) MoriviaColors.InkDark else Color.White, MoriviaColors.InkDark, light)
     androidx.compose.foundation.layout.Box(
         modifier
             .height(44.dp)
@@ -202,6 +199,13 @@ fun SelectChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: M
             .padding(horizontal = 22.dp),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MoriviaText.Body.copy(color = ink))
+        // A chip that opens a list of choices carries the same arrow as the other pickers.
+        androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+            BasicText(text, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MoriviaText.Body.copy(color = ink))
+            if (opensList) {
+                androidx.compose.foundation.layout.Spacer(Modifier.width(8.dp))
+                Image(MoriviaIcons.ChevronDown, contentDescription = null, modifier = Modifier.size(20.dp), colorFilter = ColorFilter.tint(ink))
+            }
+        }
     }
 }

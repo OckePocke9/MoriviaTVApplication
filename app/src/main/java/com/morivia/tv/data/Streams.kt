@@ -159,9 +159,18 @@ class StreamModel(
     /** The source the player last had, so coming back to the list stands on it and not at the top. */
     var played: Stream? = null
 
+    /**
+     * Told of each add-on's answer as it comes, also one asked for ahead of time: the debrid services are asked then
+     * which torrents they hold, so the list has nothing left to wait for when it opens.
+     */
+    var found: (suspend (List<Stream>) -> Unit)? = null
+
     /** Answers asked for ahead of time, for the episode that comes next. */
     private var ahead: Pair<String, Map<String, Deferred<List<Stream>>>>? = null
+    /** When [ahead] was asked for: links from debrid services expire, so answers older than AHEAD_FRESH_MS are asked again. */
+    private var aheadAt = 0L
 
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun open(meta: MetaDetail, video: Video?, upNext: Boolean = false) {
         close()
         val req = StreamRequest(meta, video)
@@ -170,12 +179,22 @@ class StreamModel(
         tried.clear()
         request = req
         val asks = asks(req)
-        val early = ahead?.takeIf { it.first == req.videoId }?.second.orEmpty()
-        // Answers fetched ahead for another episode are no longer wanted.
-        if (early.isEmpty()) ahead?.second?.values?.forEach { it.cancel() }
-        ahead = null
-        answers = asks.map { AddonStreams(it.first, emptyList(), loading = true, failed = false) }
+        val fresh = System.currentTimeMillis() - aheadAt < AHEAD_FRESH_MS
+        val early = ahead?.takeIf { it.first == req.videoId && fresh }?.second.orEmpty()
+        // Answers fetched ahead for another episode are no longer wanted. Those for this one are kept, so coming back
+        // to Play a little later lists them at once again.
+        if (early.isEmpty()) {
+            ahead?.second?.values?.forEach { it.cancel() }
+            ahead = null
+        }
+        // What already came through shows at once, with the page; the rest fill in as each add-on answers.
+        fun ready(name: String): List<Stream>? = early[name]?.takeIf { it.isCompleted && !it.isCancelled }
+            ?.let { runCatching { it.getCompleted() }.getOrNull() }?.takeIf { it.isNotEmpty() }
+        answers = asks.map { (name, _) ->
+            ready(name)?.let { AddonStreams(name, it, loading = false, failed = false) } ?: AddonStreams(name, emptyList(), loading = true, failed = false)
+        }
         jobs = asks.mapIndexed { index, (name, ask) ->
+            if (ready(name) != null) return@mapIndexed scope.launch { }
             scope.launch {
                 // An answer asked for ahead of time is used when it came through; otherwise ask again.
                 val result = runCatching { early[name]?.let { runCatching { it.await() }.getOrNull()?.takeIf { l -> l.isNotEmpty() } } ?: ask() }
@@ -196,13 +215,16 @@ class StreamModel(
                 provider.name to suspend { plugins().streams(repository, provider, req.meta, req.video) }
             }
 
-    /** Looks for the next episode's sources while the current one is still playing. */
-    fun preload(meta: MetaDetail, video: Video) {
+    /** Looks for sources ahead of time: the next episode while one plays, or what Play would open on a title's page. */
+    fun preload(meta: MetaDetail, video: Video?) {
         val req = StreamRequest(meta, video)
-        if (ahead?.first == req.videoId) return
+        if (ahead?.first == req.videoId && System.currentTimeMillis() - aheadAt < AHEAD_FRESH_MS) return
         ahead?.second?.values?.forEach { it.cancel() }
+        aheadAt = System.currentTimeMillis()
         ahead = req.videoId to asks(req).associate { (name, ask) ->
-            name to scope.async { runCatching { ask() }.getOrDefault(emptyList()) }
+            name to scope.async {
+                runCatching { ask() }.getOrDefault(emptyList()).also { list -> runCatching { found?.invoke(list) } }
+            }
         }
     }
 
@@ -275,3 +297,6 @@ object SourceHealth {
 
     fun shaky(addon: String): Boolean = (failures[addon] ?: 0) >= 2
 }
+
+/** How long sources asked for ahead of time are used before they are asked for again. */
+private const val AHEAD_FRESH_MS = 10 * 60 * 1000L

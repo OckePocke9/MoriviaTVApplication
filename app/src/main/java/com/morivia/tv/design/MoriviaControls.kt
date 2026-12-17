@@ -36,12 +36,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.composed
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.input.key.Key
@@ -50,12 +53,66 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.morivia.tv.R
 
 private val RowSide = 20.dp
 
+
+/**
+ * Which setting had focus, so Settings can give it back after a dialog, another screen (a profile, Who's
+ * watching) or a new theme took it away, instead of starting over at the list of sections.
+ */
+object SettingsFocus {
+    /** The setting last in focus. */
+    var last: String? = null
+
+    /** The setting to come back to after another screen (a profile, Who's watching) that it opened. */
+    var returnTo: String? = null
+
+    /** Until when (uptime) [returnTo] holds; 0 for as long as it takes. */
+    var returnBy = 0L
+
+    /** The setting that should take focus again as soon as it is on screen. */
+    var pending by mutableStateOf<String?>(null)
+}
+
+/** Remembers this setting as the one in focus, and takes focus back when Settings asks for it ([SettingsFocus]). */
+fun Modifier.settingsFocus(name: String): Modifier = composed {
+    // Only the settings on Settings' own page: not a profile editor's rows, nor a dialog's.
+    val section = LocalSettingsSection.current
+    if (section == null || LocalInDialog.current) return@composed Modifier
+    val key = "$section/$name"
+    val requester = remember { FocusRequester() }
+    val focused = remember { booleanArrayOf(false) }
+    if (SettingsFocus.pending == key) {
+        LaunchedEffect(Unit) {
+            // Coming back from another screen, the page may still be fading in, or the screen that is going may
+            // still clear focus: ask again each frame, for at most a second, until focus has stayed a few frames.
+            var kept = 0
+            repeat(60) {
+                androidx.compose.runtime.withFrameNanos { }
+                if (SettingsFocus.pending != key) return@LaunchedEffect
+                if (focused[0]) {
+                    if (++kept >= 4) { SettingsFocus.pending = null; return@LaunchedEffect }
+                } else {
+                    kept = 0
+                    runCatching { requester.requestFocus() }
+                }
+            }
+        }
+    }
+    focusRequester(requester).onFocusChanged {
+        focused[0] = it.isFocused
+        if (it.isFocused) SettingsFocus.last = key
+    }
+}
 
 /** A settings row with a title, optional subtitle and something on the right (a switch or a value). */
 @Composable
@@ -75,12 +132,16 @@ fun SettingRow(
     val focused by interaction.collectIsFocusedAsState()
     val surfaces = LocalMoriviaSurfaces.current
     val shape = RoundedCornerShape(16.dp)
+    // Focus lights the row up as softly as the side menu does.
+    val light = focusLight(focused)
+    val rest = restColor ?: surfaces.cardRest
     Row(
         modifier
+            .settingsFocus(title)
             .fillMaxWidth()
             .heightIn(min = 64.dp)
             .clip(shape)
-            .background(if (focused) Color.White else restColor ?: surfaces.cardRest, shape)
+            .drawBehind { drawRect(if (light >= 1f) Color.White else androidx.compose.ui.graphics.lerp(rest, Color.White, light)) }
             .border(1.dp, if (focused || restColor != null || surfaces.cardRest != Color.Black) Color.Transparent else Color.White.copy(alpha = 0.08f), shape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = RowSide, vertical = 12.dp),
@@ -91,17 +152,18 @@ fun SettingRow(
             Spacer(Modifier.width(16.dp))
         }
         Column(Modifier.weight(1f)) {
-            BasicText(title, style = MoriviaText.RowTitle.copy(color = if (focused) MoriviaColors.InkDark else Color.White))
+            BasicText(title, style = MoriviaText.RowTitle.copy(color = androidx.compose.ui.graphics.lerp(Color.White, MoriviaColors.InkDark, light)))
             if (subtitle != null) {
                 Spacer(Modifier.height(3.dp))
                 BasicText(
                     subtitle,
-                    style = MoriviaText.Small.copy(color = if (focused) MoriviaColors.InkDark.copy(alpha = 0.7f) else MoriviaColors.TextSecondary),
+                    style = MoriviaText.Small.copy(color = androidx.compose.ui.graphics.lerp(MoriviaColors.TextSecondary, MoriviaColors.InkDark.copy(alpha = 0.7f), light)),
                 )
             }
         }
         Spacer(Modifier.width(16.dp))
-        trailing(focused)
+        // What sits on the right turns dark halfway through the row lighting up, when it would show either way.
+        trailing(light >= 0.5f)
     }
 }
 
@@ -115,7 +177,9 @@ fun SettingToggle(
     /** How the switch is out of the box. */
     default: Boolean? = null,
 ) {
-    SettingRow(title, modifier, subtitle, onClick = { onChange(!checked) }, isDefault = default?.let { checked == it }) { focused ->
+    // TalkBack hears the row as a switch that is on or off.
+    val described = modifier.semantics { role = Role.Switch; toggleableState = ToggleableState(checked) }
+    SettingRow(title, described, subtitle, onClick = { onChange(!checked) }, isDefault = default?.let { checked == it }) { focused ->
         MoriviaSwitch(checked, focused)
     }
 }
@@ -124,9 +188,9 @@ fun SettingToggle(
 fun MoriviaSwitch(checked: Boolean, focused: Boolean) {
     val theme = LocalMoriviaTheme.current
     // One movement drives the switch: thumb position and colours go together, so it never looks "on"
-    // while the thumb is still at "off". Focus itself changes at once, like the row behind it.
+    // while the thumb is still at "off". Focus changes as softly as the row behind it.
     val on by animateFloatAsState(if (checked) 1f else 0f, focusMotion(), label = "switchOn")
-    val off = if (focused) MoriviaColors.InkDark.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.18f)
+    val off = androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.18f), MoriviaColors.InkDark.copy(alpha = 0.18f), focusLight(focused))
     val track = lerp(off, theme.accent, on)
     val thumb = lerp(Color.White, if (theme.isLight) MoriviaColors.InkDark else Color.White, on)
     val thumbX = lerp(2.dp, 20.dp, on)
@@ -146,7 +210,8 @@ fun MoriviaSwitch(checked: Boolean, focused: Boolean) {
 
 /**
  * Four-digit PIN entry over a dimmed page: on-screen digits for the D-pad, and the remote's number keys also work.
- * [onComplete] gets the four digits; the pad clears itself whenever [resetKey] changes.
+ * [onComplete] gets the four digits; the pad clears itself whenever [resetKey] changes. With [length] and
+ * [shown] it also takes a code to be read back, such as a watch party's six digits.
  */
 @Composable
 fun PinPad(
@@ -155,22 +220,29 @@ fun PinPad(
     resetKey: Any,
     onComplete: (String) -> Unit,
     onCancel: () -> Unit,
+    length: Int = 4,
+    /** The digits are shown as typed, not hidden behind dots. */
+    shown: Boolean = false,
 ) {
     var digits by remember(resetKey) { mutableStateOf("") }
     val first = remember { FocusRequester() }
+    val surfaces = LocalMoriviaSurfaces.current
+    // The pad opens softly, like the dialogs: the page dims while the card fades in and grows the last bit.
+    val opened = remember { androidx.compose.animation.core.Animatable(0f) }
+    LaunchedEffect(Unit) { opened.animateTo(1f, railMotion()) }
     BackHandler(onBack = onCancel)
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 
     fun press(d: Char) {
-        if (digits.length >= 4) return
+        if (digits.length >= length) return
         digits += d
-        if (digits.length == 4) onComplete(digits)
+        if (digits.length == length) onComplete(digits)
     }
 
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.72f))
+            .drawBehind { drawRect(Color.Black, alpha = 0.72f * opened.value) }
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 val n = NUMBER_KEYS.indexOf(e.key)
@@ -185,28 +257,41 @@ fun PinPad(
         Column(
             Modifier
                 .width(420.dp)
+                .graphicsLayer {
+                    val p = opened.value
+                    alpha = p
+                    scaleX = 0.94f + 0.06f * p
+                    scaleY = 0.94f + 0.06f * p
+                }
                 // Focus stays inside the PIN pad until it closes.
                 .focusProperties { onExit = { cancelFocusChange() } }
                 .focusGroup()
                 .clip(RoundedCornerShape(20.dp))
-                .background(MoriviaColors.Dialog)
+                .background(surfaces.dialog)
+                .border(1.dp, surfaces.edge, RoundedCornerShape(20.dp))
                 .padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            BasicText(title, style = MoriviaText.Heading.copy(color = Color.White, textAlign = TextAlign.Center))
+            // Choose, then confirm: the new words fade in over the old ones instead of jumping.
+            androidx.compose.animation.Crossfade(title, animationSpec = railMotion(), label = "pinTitle") { shown ->
+                BasicText(shown, style = MoriviaText.Heading.copy(color = Color.White, textAlign = TextAlign.Center))
+            }
             Spacer(Modifier.height(22.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                repeat(4) { i ->
+            // Six boxes (a party code) are a little narrower than a PIN's four, so they fit the card.
+            val wide = length <= 4
+            Row(horizontalArrangement = Arrangement.spacedBy(if (wide) 14.dp else 10.dp)) {
+                repeat(length) { i ->
                     val filled = i < digits.length
                     Box(
                         Modifier
-                            .size(width = 52.dp, height = 60.dp)
+                            .size(width = if (wide) 52.dp else 44.dp, height = 60.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(MoriviaColors.GlassRest)
+                            .background(if (surfaces.black) Color.Black else MoriviaColors.GlassRest)
                             .border(2.dp, if (i == digits.length) Color.White else Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (filled) Box(Modifier.size(14.dp).clip(CircleShape).background(Color.White))
+                        if (filled && shown) BasicText(digits[i].toString(), style = MoriviaText.Heading.copy(color = Color.White))
+                        else if (filled) Box(Modifier.size(14.dp).clip(CircleShape).background(Color.White))
                     }
                 }
             }
@@ -277,13 +362,28 @@ fun MoriviaDialog(
 ) {
     val theme = LocalMoriviaTheme.current
     val surfaces = LocalMoriviaSurfaces.current
+    // Closing plays the opening backwards before the dialog goes: Back here, and a pick in the dialogs that close
+    // on one (see [LocalDialogClose]). Whatever closes it runs once the card has faded out.
+    val opened = remember { androidx.compose.animation.core.Animatable(0f) }
+    var closing by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val close: (() -> Unit) -> Unit = { then -> if (closing == null) closing = then }
+    androidx.compose.runtime.LaunchedEffect(closing) {
+        val then = closing ?: return@LaunchedEffect
+        opened.animateTo(0f, railMotion())
+        closing = null
+        then()
+        // Still here (what ran kept the dialog open): it comes back.
+        opened.animateTo(1f, railMotion())
+    }
     androidx.compose.ui.window.Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { close(onDismiss) },
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) {
         androidx.compose.runtime.CompositionLocalProvider(
             LocalMoriviaTheme provides theme,
             LocalMoriviaSurfaces provides surfaces,
+            LocalDialogClose provides close,
+            LocalInDialog provides true,
         ) {
             // Dialog windows wrap their height by default; make it the whole screen before the first frame.
             val view = androidx.compose.ui.platform.LocalView.current
@@ -312,9 +412,8 @@ fun MoriviaDialog(
             // The window fills the screen and the card sits in its middle. A window that wraps its card
             // grows after the first frame, and some TVs then leave the lower part of a long list unpainted.
             // The card opens softly: it fades in and grows the last bit into place.
-            val opened = remember { androidx.compose.animation.core.Animatable(0f) }
             androidx.compose.runtime.LaunchedEffect(Unit) {
-                opened.animateTo(1f, androidx.compose.animation.core.tween(220, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                opened.animateTo(1f, railMotion())
             }
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Column(
@@ -327,8 +426,12 @@ fun MoriviaDialog(
                             scaleY = 0.94f + 0.06f * p
                         }
                         .clip(RoundedCornerShape(20.dp))
-                        .background(MoriviaColors.Dialog)
-                        .then(if (accent != null) Modifier.border(2.dp, accent, RoundedCornerShape(20.dp)) else Modifier)
+                        .background(surfaces.dialog)
+                        .then(
+                            if (accent != null) Modifier.border(2.dp, accent, RoundedCornerShape(20.dp))
+                            else if (surfaces.black) Modifier.border(1.dp, surfaces.edge, RoundedCornerShape(20.dp))
+                            else Modifier,
+                        )
                         .padding(32.dp),
                     content = content,
                 )
@@ -336,6 +439,15 @@ fun MoriviaDialog(
         }
     }
 }
+
+/** Closes the dialog around it softly, then runs what is given (such as the pick that closes it). */
+/** The Settings section whose page this is drawn in; null anywhere else. */
+val LocalSettingsSection = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
+
+/** True inside a [MoriviaDialog]: its rows are not the settings that Settings gives focus back to. */
+val LocalInDialog = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+val LocalDialogClose = androidx.compose.runtime.staticCompositionLocalOf<(() -> Unit) -> Unit> { { it() } }
 
 /**
  * A dialog with one text field, such as an add-on address. The keyboard opens at once;
@@ -434,7 +546,7 @@ fun TextEntryDialog(
         BasicText(shownError ?: " ", style = MoriviaText.Small.copy(color = Color(0xFFFF8A8A)))
         Spacer(Modifier.height(14.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            CapsuleButton(confirmLabel, onClick = { if (!busy && (allowBlank || text.isNotBlank())) send(text.trim()) }, primary = true, modifier = Modifier.focusRequester(confirm))
+            CapsuleButton(confirmLabel, onClick = { if (!busy && (allowBlank || text.isNotBlank())) send(text.trim()) }, primary = true, modifier = Modifier.focusRequester(confirm).alpha(if (allowBlank || text.isNotBlank()) 1f else 0.45f))
             CapsuleButton(stringResource(R.string.pin_cancel), onClick = { if (!busy) onDismiss() })
             // Long text is easier on a phone; not for passwords, which stay on the remote.
             if (!password) CapsuleButton(stringResource(R.string.phone_text_button), onClick = { if (!busy) phone = true })
@@ -449,3 +561,20 @@ fun TextEntryDialog(
 private val NUMBER_KEYS = listOf(
     Key.Zero, Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine,
 )
+
+/**
+ * Settings that only count while another one is on: they open and close with the side menu's motion as that
+ * one is switched, so the rows under them slide instead of jumping.
+ */
+@Composable
+fun Reveal(visible: Boolean, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    androidx.compose.animation.AnimatedVisibility(
+        visible = visible,
+        enter = androidx.compose.animation.expandVertically(railMotion(), expandFrom = Alignment.Top) +
+            androidx.compose.animation.fadeIn(railMotion()),
+        exit = androidx.compose.animation.shrinkVertically(railMotion(), shrinkTowards = Alignment.Top) +
+            androidx.compose.animation.fadeOut(railMotion()),
+    ) {
+        androidx.compose.foundation.layout.Column(content = content)
+    }
+}

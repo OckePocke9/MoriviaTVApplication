@@ -18,8 +18,14 @@ data class CatalogExtra(val name: String, val required: Boolean, val options: Li
 
 /** A catalog an add-on offers: a list of titles of one type. */
 data class AddonCatalog(val type: String, val id: String, val name: String, val extras: List<CatalogExtra>) {
-    /** Catalogs that need input (a search word, a year) can't be shown as a plain Home row. */
-    val needsInput: Boolean get() = extras.any { it.required }
+    /**
+     * Catalogs that need input with nothing to pick from (a search word) can't be shown as a plain Home row.
+     * One that needs a genre or a year from its own list is shown with the first one, as Nuvio does.
+     */
+    val needsInput: Boolean get() = extras.any { it.required && it.options.isEmpty() }
+
+    /** The first option of every required extra that has a list, for a row nobody has picked anything for. */
+    val defaults: Map<String, String> get() = extras.filter { it.required && it.options.isNotEmpty() }.associate { it.name to it.options.first() }
     fun supports(extra: String): Boolean = extras.any { it.name == extra }
     fun options(extra: String): List<String> = extras.firstOrNull { it.name == extra }?.options.orEmpty()
 }
@@ -251,14 +257,47 @@ class AddonStore(private val context: Context) {
     }
 
     /** Installs an add-on from its address, or replaces the installed copy with the same id. */
-    suspend fun install(input: String): Addon {
+    suspend fun install(input: String, byUser: Boolean = false): Addon {
         val addon = fetch(normalize(input))
         val existing = addons.indexOfFirst { it.id == addon.id }
+        if (existing >= 0 && !byUser) {
+            // Brought by the account while another copy of the same add-on is here: both stay where they are,
+            // so nothing the viewer did not touch is lost on the account.
+            if (addons[existing].manifestUrl != addon.manifestUrl) return addon
+        }
+        if (byUser) {
+            remembered(addon.manifestUrl, false)
+            if (existing >= 0 && addons[existing].manifestUrl != addon.manifestUrl) remembered(addons[existing].manifestUrl, true)
+        }
         save(if (existing >= 0) addons.toMutableList().also { it[existing] = addon } else addons + addon)
         return addon
     }
 
+    /** Takes an add-on away because the account no longer has it: the account is not told. */
     fun remove(addon: Addon) = save(addons.filter { it.id != addon.id })
+
+    /** The viewer took the add-on away on this TV: the account takes it away too at the next sync. */
+    fun removeByUser(addon: Addon) {
+        addons.filter { it.id == addon.id }.forEach { remembered(it.manifestUrl, true) }
+        remove(addon)
+    }
+
+    /**
+     * Addresses the viewer took away on this TV and the account still has to be told about. Only these are ever
+     * deleted on the account: an add-on missing here for any other reason is fetched again instead.
+     */
+    val removedByUser: Set<String> get() = prefs.getStringSet(KEY_REMOVED, emptySet()).orEmpty()
+
+    /** The account was told, or has no such add-on any more. */
+    fun forgetRemoved(urls: Collection<String>) {
+        if (urls.isEmpty()) return
+        prefs.edit { putStringSet(KEY_REMOVED, removedByUser - urls.toSet()) }
+    }
+
+    private fun remembered(url: String, removed: Boolean) {
+        val now = if (removed) removedByUser + url else removedByUser - url
+        prefs.edit { putStringSet(KEY_REMOVED, now) }
+    }
 
     fun move(addon: Addon, delta: Int) {
         val list = addons.toMutableList()
@@ -273,7 +312,11 @@ class AddonStore(private val context: Context) {
      * Makes the list exactly [urls], in that order, installing the ones that are new. Returns the
      * addresses that could not be added.
      */
-    suspend fun arrange(urls: List<String>): List<String> {
+    suspend fun arrange(urls: List<String>, byUser: Boolean = false): List<String> {
+        if (byUser) {
+            addons.map { it.manifestUrl }.filter { it !in urls }.forEach { remembered(it, true) }
+            urls.forEach { remembered(it, false) }
+        }
         val failed = mutableListOf<String>()
         val next = urls.mapNotNull { url ->
             addons.firstOrNull { it.manifestUrl == url }
@@ -292,8 +335,10 @@ class AddonStore(private val context: Context) {
         save(fresh)
     }
 
-    suspend fun catalog(addon: Addon, catalog: AddonCatalog, extras: Map<String, String> = emptyMap()): List<MetaPreview> {
+    suspend fun catalog(addon: Addon, catalog: AddonCatalog, given: Map<String, String> = emptyMap()): List<MetaPreview> {
+        val extras = catalog.defaults + given
         if (addon.id == TmdbStore.SOURCE_ID) return tmdb?.titles(catalog.type, catalog.id, extras).orEmpty()
+        if (addon.id == DcTitles.SOURCE_ID) return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { DcTitles.titles(context, catalog.type) }
         if (addon.id.startsWith(MediaStore.SOURCE_PREFIX)) return media?.titles(addon, catalog, extras).orEmpty()
         val extraPath = if (extras.isEmpty()) "" else "/" + extras.entries.joinToString("&") { (k, v) -> "${enc(k)}=${enc(v)}" }
         val url = "${addon.baseUrl}/catalog/${enc(catalog.type)}/${enc(catalog.id)}$extraPath.json"
@@ -350,6 +395,7 @@ class AddonStore(private val context: Context) {
     companion object {
         private const val KEY_LIST = "list"
         private const val KEY_DEFAULTS_DONE = "defaults_done"
+        private const val KEY_REMOVED = "removed_by_user"
         /** Add-ons every new profile would start with. Empty on purpose: the viewer chooses their own. */
         val DEFAULTS = emptyList<String>()
 

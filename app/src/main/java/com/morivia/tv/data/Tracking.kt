@@ -60,13 +60,18 @@ internal fun watchlist(context: Context) = TrackList(WATCHLIST, AppLanguage.text
 /** The poster for an IMDb id, from the artwork server the add-on catalogs use. */
 internal fun posterFor(imdb: String) = "https://images.metahub.space/poster/medium/$imdb/img"
 
-internal fun trackedTitle(imdb: String, movie: Boolean, name: String, year: Int) = MetaPreview(
+internal fun trackedTitle(imdb: String, movie: Boolean, name: String, year: Int, genres: List<String> = emptyList()) = MetaPreview(
     id = imdb,
     type = if (movie) "movie" else "series",
     name = name,
     poster = posterFor(imdb),
     releaseInfo = year.takeIf { it > 0 }?.toString(),
+    genres = genres,
 )
+
+/** A Trakt genre ("science-fiction") as it reads on screen ("Science Fiction"). */
+internal fun traktGenre(slug: String): String =
+    slug.split('-').filter { it.isNotBlank() }.joinToString(" ") { word -> word.replaceFirstChar { it.uppercaseChar() } }
 
 internal fun JSONArray?.objectList(): List<JSONObject> =
     if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
@@ -241,7 +246,10 @@ class TraktStore(private val context: Context, private val scope: CoroutineScope
         val item = movie ?: o.optJSONObject("show") ?: return null
         val imdb = item.optJSONObject("ids")?.optString("imdb").orEmpty()
         if (!imdb.startsWith("tt")) return null
-        return trackedTitle(imdb, movie != null, item.optString("title"), item.optInt("year"))
+        // With "extended=full" Trakt names the title's genres, which the Library can then choose between (Oscar, 2026-12-17).
+        val genres = item.optJSONArray("genres")?.let { a -> List(a.length()) { a.optString(it) } }.orEmpty()
+            .filter { it.isNotBlank() }.map { traktGenre(it) }
+        return trackedTitle(imdb, movie != null, item.optString("title"), item.optInt("year"), genres)
     }
 
     private suspend fun array(path: String) = JSONArray(call(path)).objectList()
@@ -272,9 +280,9 @@ class TraktStore(private val context: Context, private val scope: CoroutineScope
 
     override suspend fun items(listId: String): List<MetaPreview> {
         val rows = if (listId == WATCHLIST) {
-            array("sync/watchlist/movies") + array("sync/watchlist/shows")
+            array("sync/watchlist/movies?extended=full") + array("sync/watchlist/shows?extended=full")
         } else {
-            array("users/me/lists/$listId/items/movie,show")
+            array("users/me/lists/$listId/items/movie,show?extended=full")
         }
         return rows.sortedByDescending { it.optString("listed_at") }.mapNotNull { title(it) }.distinctBy { it.id }
     }
@@ -504,6 +512,9 @@ data class MdblistCode(val code: String, val url: String, val qr: String, val de
 class MdblistStore(private val context: Context, private val scope: CoroutineScope) : TrackSource {
     private var profileId: String? = null
     private var key by mutableStateOf<String?>(null)
+
+    /** The API key in use, for the account copy on morivia.app; null when none. */
+    val apiKey: String? get() = key
     private var token by mutableStateOf<String?>(null)
     var keyUser by mutableStateOf("")
         private set

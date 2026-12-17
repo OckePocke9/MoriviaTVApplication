@@ -135,6 +135,8 @@ internal fun SidePanel(
     onPick: (String) -> Unit,
     note: String? = null,
     top: (@Composable () -> Unit)? = null,
+    /** The row that gets the focus when it is not the selected one, such as a safe row ahead of a harmful one. */
+    focusOn: String? = null,
 ) {
     // Flat list positions: a heading takes one place, every row one.
     val flat = remember(sections) {
@@ -146,7 +148,7 @@ internal fun SidePanel(
         }
     }
     // Headings have no choice, so they must not match when nothing is selected.
-    val start = flat.indexOfFirst { it.first != null && it.first?.key == selected }.let { if (it < 0) flat.indexOfFirst { e -> e.first != null } else it }
+    val start = flat.indexOfFirst { it.first != null && it.first?.key == (focusOn ?: selected) }.let { if (it < 0) flat.indexOfFirst { e -> e.first != null } else it }
     val list = rememberLazyListState(initialFirstVisibleItemIndex = (start - 3).coerceAtLeast(0))
     val requester = remember { FocusRequester() }
     LaunchedEffect(sections.isNotEmpty()) {
@@ -328,7 +330,7 @@ internal fun AudioPanel(tracks: Tracks, onTrack: (Tracks.Group, Int) -> Unit, on
                 null,
                 audio.mapIndexed { n, (key, group, i) ->
                     val f = group.getTrackFormat(i)
-                    Choice(key, trackName(f, unknown, n), listOfNotNull(f.label?.takeIf { it.isNotBlank() && it != f.language && !it.equals(Languages.name(f.language, unknown), true) }, codecName(f), channels(f.channelCount)).joinToString(" · ").ifBlank { null })
+                    Choice(key, trackName(f, unknown, n), listOfNotNull(f.label?.takeIf { it.isNotBlank() && it != f.language && !it.equals(Languages.name(f.language, unknown), true) }, *listOfNotNull(codecName(f), channels(f.channelCount)).filterNot { part -> f.label.orEmpty().contains(part, ignoreCase = true) }.toTypedArray()).joinToString(" · ").ifBlank { null })
                 },
             ),
         ),
@@ -418,7 +420,8 @@ internal fun EpisodesPanel(meta: MetaDetail, current: Video?, onPick: (Video) ->
             title = stringResource(R.string.player_episodes),
             top = if (seasons.size > 1) {
                 {
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    val entry423 = androidx.compose.foundation.lazy.rememberLazyListState()
+                    LazyRow(state = entry423, modifier = Modifier.enterAtStart(entry423), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(seasons, key = { it }) { s ->
                             SelectChip(
                                 if (s == 0) specials else stringResource(R.string.detail_season, s),

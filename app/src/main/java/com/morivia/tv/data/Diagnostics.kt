@@ -148,6 +148,8 @@ object Diagnostics {
      * time an answer takes is kept; nothing is sent but a plain request for a public address.
      */
     suspend fun reach(places: List<Pair<String, String>>): List<Reach> = withContext(Dispatchers.IO) {
+        // A place that does not answer within six seconds counts as down, so the list never waits the full connect timeout.
+        val client = MoriviaHttp.client.newBuilder().callTimeout(6, java.util.concurrent.TimeUnit.SECONDS).build()
         kotlinx.coroutines.coroutineScope {
             val scope = this
             places.map { (name, url) ->
@@ -156,7 +158,7 @@ object Diagnostics {
                     val ok = runCatching {
                         val request = Request.Builder().url(url).header("User-Agent", MoriviaHttp.USER_AGENT).build()
                         // Any answer from the server counts: an address may want a key and still be reachable.
-                        MoriviaHttp.client.newCall(request).execute().use { it.code in 100..499 }
+                        client.newCall(request).execute().use { it.code in 100..499 }
                     }.getOrDefault(false)
                     Reach(name, if (ok) (System.nanoTime() - start) / 1_000_000 else null)
                 }

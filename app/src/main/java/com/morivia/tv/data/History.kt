@@ -103,6 +103,7 @@ class HistoryStore(private val context: Context) {
             // sync fills in what was watched in Morivia.
             own = readMarks(markFile(id, KEY_OWN))
         }
+        completed = p.getStringSet(KEY_COMPLETED, emptySet()).orEmpty().toSet()
         ratings = runCatching {
             val stored = JSONObject(p.getString(KEY_RATINGS, null) ?: "{}")
             stored.keys().asSequence().associateWith { stored.optInt(it) }
@@ -306,6 +307,36 @@ class HistoryStore(private val context: Context) {
 
     fun isWatched(videoId: String): Boolean = videoId in watched
 
+    // Series seen to the end: every episode aired so far watched. Worked out where the episodes are known.
+    private var completed by mutableStateOf<Set<String>>(emptySet())
+    // Titles with something under way, or an episode out now waiting next: there is more of them to watch.
+    private val goingOn by androidx.compose.runtime.derivedStateOf {
+        progress.values.filterNot { it.isNextUp && it.unreleased }.mapTo(HashSet()) { it.title.id }
+    }
+
+    /**
+     * True when a title is watched to the end with nothing left: a film seen, or a series whose every aired
+     * episode is watched (or that was marked watched whole). Read from what is kept here, so a card asks no service.
+     */
+    fun isFinished(titleId: String, type: String): Boolean = when (type) {
+        "movie" -> titleId in watched && titleId !in goingOn
+        "series" -> (titleId in completed || titleId in watched) && titleId !in goingOn
+        else -> false
+    }
+
+    /** Series with at least one episode marked watched here ("tt…" ids). */
+    fun seriesWithWatchedEpisodes(): Set<String> =
+        watched.mapNotNullTo(HashSet()) { key -> key.substringBefore(':').takeIf { ':' in key && it.startsWith("tt") } }
+
+    /** Looks again at whether a series is seen to the end, now that its episodes are known. */
+    fun noteSeries(meta: MetaDetail) {
+        if (meta.type != "series") return
+        val done = seriesComplete(meta.videos, watched, SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date()))
+        if (done == (meta.id in completed)) return
+        completed = if (done) completed + meta.id else completed - meta.id
+        profileId?.let { id -> prefs(id).edit { putStringSet(KEY_COMPLETED, completed) } }
+    }
+
     /** Morivia's own watch history, for the counts under Tracking. */
     fun moriviaWatched(): Set<String> = own
 
@@ -375,6 +406,7 @@ class HistoryStore(private val context: Context) {
         progress = next
         saveProgress()
         saveWatched()
+        noteSeries(meta)
     }
 
     fun setWatched(meta: MetaDetail, videos: List<Video?>, value: Boolean) {
@@ -389,6 +421,7 @@ class HistoryStore(private val context: Context) {
             progress = progress - ids.toSet()
             saveProgress()
             saveWatched()
+            noteSeries(meta)
         }
     }
 
@@ -478,17 +511,20 @@ class HistoryStore(private val context: Context) {
      * Copies what a tracking service knows onto this device; newer positions here are kept.
      * [morivia] is true for what comes from the Morivia account, which is Morivia's own history.
      */
-    fun import(history: TrackHistory, morivia: Boolean = false) {
+    fun import(history: TrackHistory, morivia: Boolean = false, rewatching: Set<String> = emptySet()) {
         // An hourly sync of a large library mostly brings what is known already: nothing is copied or written then.
         val newMarks = history.watched.any { it !in watched }
         val newOwn = morivia && history.watched.any { it !in own }
+        // Only a video newly marked watched leaves Continue Watching: one watched before and started again
+        // on this TV keeps its new position, as does one the account says is being watched again.
+        val finished = history.watched.filterTo(HashSet()) { it !in watched } - rewatching
         if (newMarks) watched = watched + history.watched
         if (newOwn) own = own + history.watched
-        var next = progress - history.watched
+        var next = progress - finished
         history.progress.forEach { entry ->
             val here = next[entry.videoId]
             val removed = entry.updatedAt <= (dismissed[entry.title.id] ?: Long.MIN_VALUE)
-            if (!removed && entry.videoId !in watched && (here == null || here.updatedAt < entry.updatedAt)) next = next + (entry.videoId to entry)
+            if (!removed && (entry.videoId !in watched || entry.videoId in rewatching) && (here == null || here.updatedAt < entry.updatedAt)) next = next + (entry.videoId to entry)
         }
         if (next != progress) {
             progress = next
@@ -598,6 +634,7 @@ class HistoryStore(private val context: Context) {
         const val KEY_LIBRARY = "library"
         const val KEY_PROGRESS = "progress"
         const val KEY_WATCHED = "watched"
+        const val KEY_COMPLETED = "completed_series"
         const val KEY_OWN = "watched_own"
         const val KEY_RATINGS = "ratings"
         const val KEY_DISMISSED = "dismissed"
@@ -617,4 +654,13 @@ fun MetaDetail.videoAfter(current: Video): Video? {
     val list = videos.filter { (it.season ?: 0) > 0 }.sortedWith(compareBy({ it.season ?: 0 }, { it.episode ?: 0 }))
     val index = list.indexOfFirst { it.id == current.id }
     return if (index >= 0) list.getOrNull(index + 1) else null
+}
+
+/**
+ * Whether a series is seen to the end: it has aired episodes (specials aside), and every one of them is watched.
+ * A series never started, or left halfway, is not; one whose new episode has aired is not again until it is seen.
+ */
+internal fun seriesComplete(videos: List<Video>, watched: Set<String>, today: String): Boolean {
+    val aired = videos.filter { (it.season ?: 0) > 0 && it.released?.take(10)?.let { day -> day <= today } == true }
+    return aired.isNotEmpty() && aired.all { it.id in watched }
 }

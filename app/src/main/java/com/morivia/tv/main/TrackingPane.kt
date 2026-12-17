@@ -32,6 +32,8 @@ import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -250,12 +252,20 @@ private fun ServiceCard(
                 }
                 if (service.available) {
                     Spacer(Modifier.height(14.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Coming down from the card, focus lands on the first button (Sync now), never on Disconnect.
+                    val firstButton = remember { FocusRequester() }
+                    Row(
+                        Modifier
+                            .focusProperties { onEnter = { runCatching { firstButton.requestFocus() } } }
+                            .focusGroup(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
                         if (!service.connected || service.expired) {
-                            CapsuleButton(stringResource(R.string.tracking_connect_button), onClick = onConnect, primary = true)
+                            CapsuleButton(stringResource(R.string.tracking_connect_button), onClick = onConnect, primary = true, modifier = Modifier.focusRequester(firstButton))
                         } else {
                             CapsuleButton(
                                 stringResource(R.string.tracking_sync),
+                                modifier = Modifier.focusRequester(firstButton),
                                 primary = true,
                                 onClick = {
                                     if (!syncing) {

@@ -1,6 +1,7 @@
 package com.morivia.tv.main
 
 import androidx.compose.runtime.Composable
+import com.morivia.tv.design.Reveal
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,14 +33,14 @@ internal fun AutoplayRules() {
         SourceRules.SCOPE_PLUGINS to stringResource(R.string.rules_scope_plugins),
         SourceRules.SCOPE_CHOSEN to stringResource(R.string.rules_scope_chosen),
     )
-    if (s.autoplay != ProfileSettings.AUTOPLAY_MANUAL) {
+    Reveal(s.autoplay != ProfileSettings.AUTOPLAY_MANUAL) {
         SettingRow(
             stringResource(R.string.rules_scope),
             subtitle = scopes.firstOrNull { it.first == rules.scope }?.second,
             isDefault = rules.scope == d.rules.scope,
             onClick = { dialog = RuleDialog.Scope },
         )
-        if (rules.scope == SourceRules.SCOPE_CHOSEN) {
+        Reveal(rules.scope == SourceRules.SCOPE_CHOSEN) {
             SettingRow(
                 stringResource(R.string.rules_allowed),
                 subtitle = rules.allowed.joinToString().ifBlank { stringResource(R.string.rules_none_chosen) },
@@ -62,7 +63,7 @@ internal fun AutoplayRules() {
         checked = rules.reuseLast,
         onChange = { s.changeRules(rules.copy(reuseLast = it)) },
     )
-    if (rules.reuseLast) {
+    Reveal(rules.reuseLast) {
         SettingRow(stringResource(R.string.rules_keep), subtitle = keepLabel(rules.reuseHours), isDefault = rules.reuseHours == d.rules.reuseHours, onClick = { dialog = RuleDialog.Keep })
     }
     SettingToggle(

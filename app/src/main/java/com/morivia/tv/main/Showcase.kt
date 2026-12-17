@@ -33,17 +33,16 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import com.morivia.tv.AppGraph
 import com.morivia.tv.HomeState
 import com.morivia.tv.Screen
 import com.morivia.tv.data.MetaPreview
 import com.morivia.tv.design.PictureCrossfade
+import com.morivia.tv.design.shadePicture
 import com.morivia.tv.design.joinFacts
 import com.morivia.tv.design.MoriviaColors
 import com.morivia.tv.design.MoriviaText
-import com.morivia.tv.design.MoriviaWordmark
 import kotlinx.coroutines.delay
 
 /** Knows how long the remote has been left alone, and whether the Showcase is on screen. */
@@ -112,12 +111,25 @@ fun ShowcaseHost() {
             }
         }
     }
-    if (ShowcaseClock.showing) Showcase()
+    // It comes and goes with a soft fade instead of jumping onto the screen (Oscar, 2026-12-17).
+    androidx.compose.animation.AnimatedVisibility(
+        visible = ShowcaseClock.showing,
+        enter = androidx.compose.animation.fadeIn(tween(SHOW_FADE_MS)),
+        exit = androidx.compose.animation.fadeOut(tween(HIDE_FADE_MS)),
+    ) { Showcase() }
 }
 
 @Composable
 private fun Showcase() {
-    BackHandler { ShowcaseClock.hide() }
+    BackHandler(enabled = ShowcaseClock.showing) { ShowcaseClock.hide() }
+    // The system keyboard is a window of its own above the app: it is put away so nothing of the app shows on the Showcase.
+    val view = androidx.compose.ui.platform.LocalView.current
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
+    LaunchedEffect(Unit) {
+        keyboard?.hide()
+        val input = view.context.getSystemService(android.content.Context.INPUT_METHOD_SERVICE) as? android.view.inputmethod.InputMethodManager
+        input?.hideSoftInputFromWindow(view.windowToken, 0)
+    }
     val list = remember { slides().shuffled().take(30) }
     if (list.isEmpty()) return
     var index by remember { mutableIntStateOf(0) }
@@ -131,11 +143,6 @@ private fun Showcase() {
         PictureCrossfade(list[index % list.size], Modifier.fillMaxSize(), durationMs = 1200) { item ->
             Slide(item)
         }
-        MoriviaWordmark(
-            markSize = 22.dp,
-            textSize = 16.sp,
-            modifier = Modifier.align(Alignment.TopEnd).padding(36.dp).graphicsLayer { alpha = 0.7f },
-        )
     }
 }
 
@@ -151,7 +158,7 @@ private fun Slide(item: MetaPreview) {
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = zoom.value; scaleY = zoom.value },
         )
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.88f))))
+        Box(Modifier.fillMaxSize().shadePicture(Brush.verticalGradient(0.5f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.88f)), across = false))
         Column(Modifier.align(Alignment.BottomStart).padding(48.dp)) {
             var logoFailed by remember { mutableStateOf(item.logo == null) }
             if (!logoFailed) {
@@ -187,3 +194,5 @@ private fun Slide(item: MetaPreview) {
 
 private const val CHECK_MS = 2_000L
 private const val SLIDE_MS = 10_000L
+private const val SHOW_FADE_MS = 900
+private const val HIDE_FADE_MS = 450

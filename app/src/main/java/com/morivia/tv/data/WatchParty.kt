@@ -510,7 +510,7 @@ class WatchParty(context: Context, private val account: AccountStore, private va
         private const val KEEP_MESSAGES = 50
         /** The most people in one party, this TV included. */
         const val MAX_MEMBERS = 6
-        private const val ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        private const val ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ0123456789"
         private const val POLL_MS = 3_000L
         private const val PRESS_WAIT_MS = 800L
         private const val RESEND_MS = 6_000L

@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.get
 import androidx.core.graphics.scale
 import com.morivia.tv.design.MoriviaText
 import kotlinx.coroutines.Dispatchers
@@ -63,6 +64,15 @@ internal class FrameReader(private val url: String, private val headers: Map<Str
                     r.getFrameAtTime(at, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.scale(WIDTH, HEIGHT)
                 }
             }.onFailure { broken = true }.getOrNull()
+        }?.let { frame ->
+            // Some decoders (AV1 10-bit on the Google TV Streamer) hand back one flat colour instead of a picture:
+            // then no picture is shown, and the reader stops trying for this file.
+            // A black frame, as at a fade, is real: it is only left out.
+            if (flat(frame)) {
+                val c = frame[0, 0]
+                if (android.graphics.Color.red(c) + android.graphics.Color.green(c) + android.graphics.Color.blue(c) > 48) broken = true
+                null
+            } else frame
         }?.also {
             kept[step] = it
             if (kept.size > KEEP) kept.remove(kept.keys.first())
@@ -82,6 +92,17 @@ internal class FrameReader(private val url: String, private val headers: Map<Str
     }
 
     companion object {
+        /** Whether the picture is one colour throughout, as a decoder that could not read the frame leaves it. */
+        internal fun flat(frame: Bitmap): Boolean {
+            val first = frame[0, 0]
+            for (y in 0 until frame.height step frame.height.coerceAtLeast(8) / 8) {
+                for (x in 0 until frame.width step frame.width.coerceAtLeast(8) / 8) {
+                    if (frame[x, y] != first) return false
+                }
+            }
+            return true
+        }
+
         private const val STEP_MS = 10_000L
         private const val WIDTH = 320
         private const val HEIGHT = 180

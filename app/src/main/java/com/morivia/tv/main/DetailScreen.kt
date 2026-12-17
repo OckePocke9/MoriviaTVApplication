@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -27,11 +29,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -69,6 +72,12 @@ import com.morivia.tv.design.joinFacts
 import com.morivia.tv.AppGraph
 import com.morivia.tv.data.SiteRating
 import kotlinx.coroutines.delay
+import com.morivia.tv.design.ActionBall
+import com.morivia.tv.design.MenuIcons
+import androidx.compose.runtime.derivedStateOf
+import com.morivia.tv.design.railMotion
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import com.morivia.tv.R
 import androidx.compose.ui.draw.blur
 import com.morivia.tv.data.toPreview
@@ -80,7 +89,6 @@ import com.morivia.tv.data.Video
 import com.morivia.tv.data.ProfileSettings
 import com.morivia.tv.data.TitleComment
 import com.morivia.tv.data.TraktPublic
-import androidx.compose.foundation.horizontalScroll
 import com.morivia.tv.design.CapsuleButton
 import com.morivia.tv.design.LocalMoriviaSurfaces
 import com.morivia.tv.design.LocalMoriviaTheme
@@ -99,7 +107,7 @@ import java.util.Locale
 fun DetailScreen() {
     val model = AppGraph.detail
     val meta = model.meta ?: return
-    BackHandler { AppGraph.trail.back() }
+    BackHandler { com.morivia.tv.design.ScreenLeave.run { AppGraph.trail.back() } }
 
     val extras = model.extras
     // The card that had focus, so coming back from a person or a related title lands on it again.
@@ -111,14 +119,39 @@ fun DetailScreen() {
     // Coming back to a card further down, the page must not pull itself to the top.
     var topFocused by remember { mutableStateOf(memory.restore.isEmpty()) }
     val rowSpec = LocalBringIntoViewSpec.current
-    val listSpec = remember(listState) { HomeScrollSpec(listState) { topFocused } }
+    // While the seasons or the episodes have focus, the page shows them from their Episodes heading down.
+    var seasonsFocused by remember { mutableStateOf(false) }
+    var episodesFocused by remember { mutableStateOf(false) }
+    val listSpec = remember(listState) { EpisodesScrollSpec(listState, HomeScrollSpec(listState) { topFocused }) { seasonsFocused || episodesFocused } }
     val playRequester = remember { FocusRequester() }
+    // The episodes are known here: the series' check on its cards follows what is watched of them.
+    LaunchedEffect(meta.id, meta.videos.size) { AppGraph.history.noteSeries(meta) }
     LaunchedEffect(meta.id) {
         // Back from another page: wait for the card to take focus again before falling back to Play.
         if (memory.restore.isNotEmpty()) delay(600)
         if (memory.restore.isEmpty() || !anyFocus) runCatching { playRequester.requestFocus() }
     }
     var reading by remember { mutableStateOf(false) }
+
+    // As in Nuvio TV: resting on Play for a while plays the title's trailer by itself, once per visit to the page.
+    // Every key starts the wait again.
+    var playFocused by remember { mutableStateOf(false) }
+    var trailerPlayed by remember(meta.id) { mutableStateOf(false) }
+    var keys by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // With "Play in background" on it plays in place of the backdrop instead, with the page still over it.
+    var backgroundTrailer by remember(meta.id) { mutableStateOf(false) }
+    val covered = com.morivia.tv.design.LocalCovered.current
+    LaunchedEffect(playFocused, keys, meta.trailers, AppGraph.settings.trailerAutoplay, trailerPlayed, covered) {
+        if (covered || !playFocused || trailerPlayed || !AppGraph.settings.trailerAutoplay || meta.trailers.isEmpty()) return@LaunchedEffect
+        delay(AppGraph.settings.trailerDelaySeconds * 1000L)
+        if (AppGraph.trailer == null && AppGraph.playing == null) {
+            trailerPlayed = true
+            if (AppGraph.settings.trailerInBackground) backgroundTrailer = true
+            else AppGraph.playTrailers(meta.trailers, auto = true)
+        }
+    }
+    // A trailer opened full screen takes over from the one in the background.
+    LaunchedEffect(AppGraph.trailer) { if (AppGraph.trailer != null) backgroundTrailer = false }
 
     val settings = AppGraph.settings
     val online = meta.id.startsWith("tt")
@@ -150,9 +183,17 @@ fun DetailScreen() {
     LaunchedEffect(meta.id, shownSeason, extras?.tmdbId) { if (shownSeason != null) model.loadSeason(shownSeason) }
 
     Box(
-        Modifier.fillMaxSize().background(LocalMoriviaSurfaces.current.background).onFocusChanged { anyFocus = it.hasFocus },
+        Modifier.fillMaxSize().background(LocalMoriviaSurfaces.current.background).onFocusChanged { anyFocus = it.hasFocus }
+            .onPreviewKeyEvent { if (it.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) keys++; false },
     ) {
-        DetailBackdrop(meta.background ?: meta.poster)
+        // Scrolled past the top, a trailer in the background pauses and fades out (or, with pausing off, dims).
+        val scrolled by remember { derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > SCROLLED_PAST_PX } }
+        DetailBackdrop(
+            meta.background ?: meta.poster,
+            trailers = if (backgroundTrailer) meta.trailers else emptyList(),
+            scrolled = scrolled,
+            onTrailerEnd = { backgroundTrailer = false },
+        )
         CompositionLocalProvider(LocalBringIntoViewSpec provides listSpec) {
             LazyColumn(
                 state = listState,
@@ -166,20 +207,29 @@ fun DetailScreen() {
                         playRequester = playRequester,
                         onFocusChange = { topFocused = it },
                         onRead = { reading = true },
+                        onPlayFocus = { playFocused = it },
+                        onTrailer = {
+                            backgroundTrailer = false
+                            trailerPlayed = true
+                            AppGraph.playTrailers(meta.trailers)
+                        },
                     )
                 }
                 if (shownSeason != null) {
-                    item("seasons") {
+                    row("seasons") {
                         CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
                             SeasonRow(
+                                Modifier.onFocusChanged { seasonsFocused = it.hasFocus },
                                 seasons, shownSeason, extras?.seasonPosters.orEmpty(), meta.poster,
                                 onRatings = if (online && TraktPublic.available) ({ rated = true }) else null,
                             ) { season = it }
                         }
                     }
-                    item("episodes/$shownSeason") {
-                        CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
-                            EpisodeRow(meta, meta.videos.filter { it.season == shownSeason }, startVideo?.id)
+                    row("episodes/$shownSeason") {
+                        androidx.compose.foundation.layout.Box(Modifier.onFocusChanged { episodesFocused = it.hasFocus }) {
+                            CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
+                                EpisodeRow(meta, meta.videos.filter { it.season == shownSeason })
+                            }
                         }
                     }
                 }
@@ -187,51 +237,42 @@ fun DetailScreen() {
                 val credits = if ("cast" in hidden) emptyList() else extras?.people.orEmpty()
                 val names = if (credits.isEmpty() && "cast" !in hidden) people(meta) else emptyList()
                 if (credits.isNotEmpty()) {
-                    item("credits") {
+                    row("credits") {
                         CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) { CreditsRow(credits, memory) }
                     }
                 }
                 if (names.isNotEmpty()) {
-                    item("cast") {
+                    row("cast") {
                         CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) { CastRow(names) }
                     }
                 }
                 if (extras != null && extras.collection.size > 1 && "collection" !in hidden) {
-                    item("collection") {
+                    row("collection") {
                         CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
                             TitleRow(extras.collectionName.orEmpty(), "collection", extras.collection, memory)
                         }
                     }
                 }
                 if (meta.trailers.size > 1 && "trailers" !in hidden) {
-                    item("trailers") {
+                    row("trailers") {
                         CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) { TrailersRow(meta.trailers.take(12), memory) }
                     }
                 }
                 if (similar.isNotEmpty() && "similar" !in hidden) {
-                    item("similar") {
+                    row("similar") {
                         CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
                             TitleRow(stringResource(R.string.detail_similar), "similar", similar, memory)
                         }
                     }
                 }
                 if (comments.isNotEmpty() && "comments" !in hidden) {
-                    item("comments") {
+                    row("comments") {
                         CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) { CommentsRow(comments) }
                     }
                 }
                 if (extras != null && extras.companies.isNotEmpty() && "companies" !in hidden) {
-                    item("companies") {
+                    row("companies") {
                         CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) { CompanyRow(extras.companies, memory) }
-                    }
-                }
-                if (meta.source.isNotBlank()) {
-                    item("source") {
-                        BasicText(
-                            stringResource(R.string.detail_source, meta.source),
-                            modifier = Modifier.padding(start = 64.dp),
-                            style = MoriviaText.Small.copy(color = MoriviaColors.TextTertiary),
-                        )
                     }
                 }
             }
@@ -246,7 +287,7 @@ fun DetailScreen() {
 }
 
 @Composable
-private fun DetailBackdrop(image: String?) {
+private fun DetailBackdrop(image: String?, trailers: List<String> = emptyList(), scrolled: Boolean = false, onTrailerEnd: () -> Unit = {}) {
     val background = LocalMoriviaSurfaces.current.background
     val context = LocalContext.current
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -267,7 +308,22 @@ private fun DetailBackdrop(image: String?) {
                 val request = remember(url, shade) { ImageRequest.Builder(context).data(url).transformations(shade).build() }
                 AsyncImage(model = request, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
+            trailers.firstOrNull()?.let { first ->
+            val pauseOnScroll = AppGraph.settings.trailerPauseOnScroll
+            val dim by androidx.compose.animation.core.animateFloatAsState(if (scrolled && !pauseOnScroll) 0.15f else 1f, railMotion(), label = "trailerDim")
+            Box(Modifier.fillMaxSize().graphicsLayer { alpha = dim }) {
+                androidx.compose.runtime.key(first) {
+                    BackgroundTrailer(
+                        first, background, rtl,
+                        onEnd = { onTrailerEnd() },
+                        others = trailers.drop(1),
+                        muted = false,
+                        paused = scrolled && pauseOnScroll,
+                    )
+                }
+            }
         }
+    }
     }
 }
 
@@ -277,6 +333,8 @@ private fun DetailTop(
     playRequester: FocusRequester,
     onFocusChange: (Boolean) -> Unit,
     onRead: () -> Unit,
+    onPlayFocus: (Boolean) -> Unit = {},
+    onTrailer: () -> Unit = {},
 ) {
     val context = LocalContext.current
     Column(
@@ -304,8 +362,12 @@ private fun DetailTop(
         }
         Spacer(Modifier.height(16.dp))
         var found by remember(meta.id) { mutableStateOf<List<SiteRating>>(emptyList()) }
+        var ratingsAsked by remember(meta.id) { mutableStateOf(false) }
         val rated = AppGraph.mdblist.showsRatings
-        LaunchedEffect(meta.id, rated) { found = if (rated) AppGraph.mdblist.ratings(meta.id, meta.type == "movie") else emptyList() }
+        LaunchedEffect(meta.id, rated) {
+            found = if (rated) AppGraph.mdblist.ratings(meta.id, meta.type == "movie") else emptyList()
+            ratingsAsked = true
+        }
         // The sites switched off in Settings → Integrations → MDBList are left out.
         val ratings = AppGraph.mdblist.shown(found)
         val facts = buildList {
@@ -318,20 +380,20 @@ private fun DetailTop(
             // The row of site ratings below already says IMDb's; two numbers for it would disagree.
             if (!rated || ratings.none { it.site == "IMDb" }) meta.imdbRating?.let { add("★ $it") }
         }
-        BasicText(joinFacts(facts), style = MoriviaText.Body.copy(color = Color.White.copy(alpha = 0.85f)))
-        seriesProgress(meta)?.let {
-            Spacer(Modifier.height(6.dp))
-            BasicText(it, style = MoriviaText.Body.copy(color = LocalMoriviaTheme.current.accent))
-        }
-        if (rated && ratings.isNotEmpty()) {
-            Spacer(Modifier.height(6.dp))
+        // A series' progress ("3 episodes left", "Next episode: 21 Jan") ends the line of facts instead of a line of its own.
+        val progress = seriesProgress(meta)
+        BasicText(joinFacts(if (progress != null) facts + progress else facts), style = MoriviaText.Body.copy(color = Color.White.copy(alpha = 0.85f)))
+        // One gap between the lines of facts, ratings and description, so they stand evenly spaced.
+        // While the ratings are on their way their line is kept, so nothing moves when they come.
+        if (rated && (ratings.isNotEmpty() || !ratingsAsked)) {
+            Spacer(Modifier.height(INFO_GAP))
             BasicText(
-                ratings.joinToString("    ") { "${it.site} ${it.text}" },
+                ratings.joinToString("    ") { "${it.site} ${it.text}" }.ifEmpty { " " },
                 style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary),
             )
         }
         if (meta.description != null) {
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(INFO_GAP))
             BasicText(
                 meta.description,
                 maxLines = 3,
@@ -341,9 +403,11 @@ private fun DetailTop(
             )
         }
         Spacer(Modifier.height(22.dp))
+        // The actions start at the left, in line with the title and its details (Oscar, 2026-12-15). Each pill is as
+        // wide as its own name, and Down from any of them goes to the first card of the row below.
         Row(
-            Modifier.onFocusChanged { onFocusChange(it.hasFocus) }.keepSideways().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp).padding(end = 48.dp),
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            Modifier.fillMaxWidth().onFocusChanged { onFocusChange(it.hasFocus) }.keepSideways().padding(end = 64.dp).padding(vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.Start),
         ) {
             val history = AppGraph.history
             var saving by remember(meta.id) { mutableStateOf(false) }
@@ -375,23 +439,28 @@ private fun DetailTop(
             } else {
                 ""
             }
-            CapsuleButton(
-                verb + episode,
+            // The sources are asked for while the viewer reads the page, so Play lists them at once (as Nuvio TV does).
+            LaunchedEffect(meta.id, target?.id) {
+                AppGraph.streams.preload(meta, target)
+            }
+            // The actions are round buttons; the one in focus widens to show its name.
+            ActionBall(
+                MenuIcons.PlayArrow,
+                (verb + episode).trim(),
                 onClick = { AppGraph.streams.open(meta, target) },
                 primary = true,
-                modifier = Modifier.focusRequester(playRequester),
+                modifier = Modifier.focusRequester(playRequester).onFocusChanged { onPlayFocus(it.isFocused) },
             )
-            meta.trailers.firstOrNull()?.let { trailer ->
-                CapsuleButton(
-                    stringResource(R.string.detail_trailer),
-                    onClick = { AppGraph.playTrailers(listOf(trailer) + meta.trailers) },
-                )
+            if (meta.trailers.isNotEmpty() && AppGraph.settings.trailerButton) {
+                ActionBall(MenuIcons.Trailer, stringResource(R.string.detail_trailer), onClick = onTrailer)
             }
-            CapsuleButton(
+            val saved = history.inLibrary(meta.id) || savedThere
+            ActionBall(
+                if (saved) MenuIcons.Bookmark else MenuIcons.BookmarkBorder,
                 stringResource(
                     when {
                         history.inLibrary(meta.id) && AppGraph.trackSources.isEmpty() -> R.string.library_remove
-                        history.inLibrary(meta.id) || savedThere -> R.string.library_saved
+                        saved -> R.string.library_saved
                         else -> R.string.library_add
                     },
                 ),
@@ -400,14 +469,22 @@ private fun DetailTop(
             if (saving) SaveDialog(meta.toPreview()) { saving = false }
             if (meta.videos.isEmpty() || meta.type == "movie") {
                 val seen = history.isWatched(meta.id)
-                CapsuleButton(
+                ActionBall(
+                    if (seen) MenuIcons.DoneCircle else MenuIcons.Done,
                     stringResource(if (seen) R.string.watched_unmark else R.string.watched_mark),
                     onClick = { history.setWatched(meta, listOf(null), !seen) },
                 )
             }
+            // Rating goes to Trakt or Simkl, so the button is there only with one of them connected (as in Nuvio TV).
             var rating by remember(meta.id) { mutableStateOf(false) }
             val stars = history.rating(meta.id)
-            CapsuleButton(stars?.let { "★ $it" } ?: stringResource(R.string.detail_rate), onClick = { rating = true })
+            if (AppGraph.trakt.connected || AppGraph.simkl.connected) {
+                ActionBall(
+                    if (stars != null) MenuIcons.Star else MenuIcons.StarBorder,
+                    stars?.let { "★ $it" } ?: stringResource(R.string.detail_rate),
+                    onClick = { rating = true },
+                )
+            }
             if (rating) {
                 RateDialog(
                     meta.name,
@@ -420,7 +497,7 @@ private fun DetailTop(
                 )
             }
             if (meta.description != null || meta.awards != null) {
-                CapsuleButton(stringResource(R.string.detail_more), onClick = onRead)
+                ActionBall(MenuIcons.Notes, stringResource(R.string.detail_more), onClick = onRead)
             }
         }
     }
@@ -428,6 +505,7 @@ private fun DetailTop(
 
 @Composable
 private fun SeasonRow(
+    modifier: Modifier,
     seasons: List<Int>,
     selected: Int,
     posters: Map<Int, String>,
@@ -435,16 +513,18 @@ private fun SeasonRow(
     onRatings: (() -> Unit)?,
     onSelect: (Int) -> Unit,
 ) {
-    Column {
+    Column(modifier) {
         BasicText(
             stringResource(R.string.detail_episodes),
             modifier = Modifier.padding(start = 64.dp, bottom = 12.dp),
             style = MoriviaText.RowTitle.copy(color = Color.White),
         )
-        // Coming into the row from above or below lands on the season shown, not the nearest chip.
+        // Coming into the row from above or below lands on its first season, as every row does.
         val shown = remember { androidx.compose.ui.focus.FocusRequester() }
+        val sideways = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyRow(
-            modifier = Modifier.keepSideways().focusRestorer(shown),
+            state = sideways,
+            modifier = Modifier.keepSideways(sideways),
             contentPadding = PaddingValues(horizontal = 64.dp),
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -452,9 +532,12 @@ private fun SeasonRow(
                 val chip = if (s == selected) Modifier.focusRequester(shown) else Modifier
                 val label = if (s == 0) stringResource(R.string.detail_specials) else stringResource(R.string.detail_season, s)
                 if (posters.isEmpty()) {
-                    SelectChip(label, selected = s == selected, onClick = { onSelect(s) }, modifier = chip)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        SelectChip(label, selected = s == selected, onClick = { onSelect(s) }, modifier = chip)
+                    }
                 } else {
-                    Column(Modifier.width(112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    // The name is at least as wide as the poster column, so the first season lines up with the episodes under it.
+                    Column(Modifier.widthIn(min = 112.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         AsyncImage(
                             model = posters[s] ?: fallback,
                             contentDescription = null,
@@ -465,42 +548,52 @@ private fun SeasonRow(
                                 .background(LocalMoriviaSurfaces.current.cardRest),
                         )
                         Spacer(Modifier.height(8.dp))
-                        SelectChip(label, selected = s == selected, onClick = { onSelect(s) }, modifier = chip)
+                        SelectChip(label, selected = s == selected, onClick = { onSelect(s) }, modifier = chip.widthIn(min = 112.dp))
                     }
                 }
             }
-            if (onRatings != null) {
-                item("ratings") {
-                    Row {
-                        Spacer(Modifier.width(18.dp))
-                        SelectChip(stringResource(R.string.ratings_title), selected = false, onClick = onRatings)
-                    }
-                }
-            }
+        }
+        // Episode ratings sits under the seasons, at the start of the row (under the first season), with no score
+        // of its own: the scores are on the page it opens.
+        if (onRatings != null) {
+            Spacer(Modifier.height(12.dp))
+            SelectChip(
+                stringResource(R.string.ratings_title),
+                selected = false,
+                onClick = onRatings,
+                modifier = Modifier.padding(start = 64.dp),
+            )
         }
     }
 }
 
 
 @Composable
-private fun EpisodeRow(meta: MetaDetail, episodes: List<Video>, startId: String?) {
-    // Opens on the episode Play would start, so it is in view.
-    val state = androidx.compose.foundation.lazy.rememberLazyListState(
-        initialFirstVisibleItemIndex = episodes.indexOfFirst { it.id == startId }.coerceAtLeast(0),
-    )
+private fun EpisodeRow(meta: MetaDetail, episodes: List<Video>) {
+    // Coming down into the episodes lands on the first one, E1 (Oscar, 2026-12-16).
+    val state = androidx.compose.foundation.lazy.rememberLazyListState()
+    val first = remember { FocusRequester() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     LazyRow(
         state = state,
-        modifier = Modifier.keepSideways(),
+        // Left and right stay in the row; up or down into it lands on E1.
+        modifier = Modifier
+            .focusProperties {
+                onExit = { if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) cancelFocusChange() }
+            }
+            .firstOnEnter(state, first, scope, episodes.firstOrNull()?.id),
         contentPadding = PaddingValues(horizontal = 64.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        items(episodes, key = { it.id }) { EpisodeCard(meta, it) { AppGraph.streams.open(meta, it) } }
+        itemsIndexed(episodes, key = { _, v -> v.id }) { i, v ->
+            EpisodeCard(meta, v, if (i == 0) Modifier.focusRequester(first) else Modifier) { AppGraph.streams.open(meta, v) }
+        }
     }
 }
 
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
-private fun EpisodeCard(meta: MetaDetail, video: Video, onClick: () -> Unit) {
+private fun EpisodeCard(meta: MetaDetail, video: Video, modifier: Modifier = Modifier, onClick: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val history = AppGraph.history
     val seen = history.isWatched(video.id)
@@ -518,6 +611,7 @@ private fun EpisodeCard(meta: MetaDetail, video: Video, onClick: () -> Unit) {
                 .clip(shape)
                 .background(LocalMoriviaSurfaces.current.cardRest)
                 .border(2.dp, if (focused) Color.White else Color.Transparent, shape)
+                .then(modifier)
                 .combinedClickable(interactionSource = interaction, indication = null, onLongClick = { menu = true }, onClick = onClick),
         ) {
             // An episode not shown yet often has no picture, or one that does not load: the series picture stands in.
@@ -545,7 +639,7 @@ private fun EpisodeCard(meta: MetaDetail, video: Video, onClick: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
             style = MoriviaText.Body.copy(color = if (focused) Color.White else MoriviaColors.TextSecondary),
         )
-        val facts = listOfNotNull(formatDate(video.released), video.rating?.let { "★ " + String.format(java.util.Locale.ROOT, "%.1f", it) })
+        val facts = listOfNotNull(formatDate(video.released), video.runtime?.let { "$it min" }, video.rating?.let { "★ " + String.format(java.util.Locale.ROOT, "%.1f", it) })
         if (facts.isNotEmpty()) {
             BasicText(facts.joinToString("  ·  "), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MoriviaText.Small.copy(color = MoriviaColors.TextTertiary))
         }
@@ -577,8 +671,10 @@ private fun CastRow(people: List<Person>) {
             modifier = Modifier.padding(start = 64.dp, bottom = 12.dp),
             style = MoriviaText.RowTitle.copy(color = Color.White),
         )
+        val sideways = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyRow(
-            modifier = Modifier.keepSideways(),
+            state = sideways,
+            modifier = Modifier.keepSideways(sideways),
             contentPadding = PaddingValues(horizontal = 64.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
@@ -671,6 +767,7 @@ private fun seriesProgress(meta: MetaDetail): String? {
     return formatDate(next?.released?.take(10))?.let { stringResource(R.string.detail_next_episode, it) }
 }
 
+
 /** "2008-01-21" as the device's own medium date, such as "21 Jan 2008". */
 private fun formatDate(day: String?): String? {
     if (day == null || day.length < 10) return null
@@ -751,3 +848,42 @@ private fun statusLabel(raw: String?): String? {
     }
     return stringResource(id)
 }
+/** How far the page scrolls before a trailer in the background counts as scrolled past. */
+private const val SCROLLED_PAST_PX = 200
+/** The space between the facts line, the ratings and the description on a title's page. */
+private val INFO_GAP = 10.dp
+
+/**
+ * A row of a title's page. A row that arrives after the page has opened (cast, more like this, another season's
+ * episodes) fades in, and the rows under it glide to their new place, as softly as the side menu moves.
+ */
+private fun androidx.compose.foundation.lazy.LazyListScope.row(key: String, content: @Composable () -> Unit) = item(key) {
+    Box(
+        Modifier.animateItem(
+            fadeInSpec = com.morivia.tv.design.railMotion(),
+            placementSpec = com.morivia.tv.design.railMotion(),
+            fadeOutSpec = com.morivia.tv.design.railMotion(),
+        ),
+    ) { content() }
+}
+
+/**
+ * The title page's scrolling, as Home's, except while the seasons or the episodes have focus: then the page rests
+ * with the seasons' Episodes heading near the top, so the heading, the seasons and the episodes are all in view.
+ */
+private class EpisodesScrollSpec(
+    private val list: androidx.compose.foundation.lazy.LazyListState,
+    private val page: androidx.compose.foundation.gestures.BringIntoViewSpec,
+    private val inEpisodes: () -> Boolean,
+) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        if (inEpisodes()) {
+            val seasons = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "seasons" }
+            if (seasons != null) return (seasons.offset - list.layoutInfo.viewportStartOffset - containerSize * EPISODES_TOP).toFloat()
+        }
+        return page.calculateScrollDistance(offset, size, containerSize)
+    }
+}
+
+/** How far down the Episodes heading rests, as a part of the page's height. */
+private const val EPISODES_TOP = 0.05f

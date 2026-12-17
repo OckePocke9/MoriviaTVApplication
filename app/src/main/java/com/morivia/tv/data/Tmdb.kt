@@ -64,6 +64,9 @@ class TmdbStore(private val context: Context) {
     private var prefs: SharedPreferences? = null
     private var key by mutableStateOf<String?>(null)
 
+    /** The API key in use, for the account copy on morivia.app; null when none. */
+    val apiKey: String? get() = key
+
     /** "" follows the app's language. */
     var language by mutableStateOf("")
         private set
@@ -236,9 +239,19 @@ class TmdbStore(private val context: Context) {
         }
         if (uses(TmdbPart.Trailers)) {
             val videos = o.optJSONObject("videos")?.optJSONArray("results").objectList()
-                .filter { it.text("site") == "YouTube" && it.text("type") == "Trailer" }
-                .sortedByDescending { it.text("iso_639_1") == short }
+                .filter { it.text("site").equals("YouTube", ignoreCase = true) && it.text("type") in setOf("Trailer", "Teaser") && it.text("key") != null }
+                // The studio's own (official) videos always come first, so an upload by someone else never wins
+                // because of its language; then trailers before teasers; the viewer's language, then English; then
+                // the largest picture and the newest.
+                .sortedWith(
+                    compareByDescending<org.json.JSONObject> { it.optBoolean("official") }
+                        .thenBy { if (it.text("type") == "Trailer") 0 else 1 }
+                        .thenBy { when (it.text("iso_639_1")) { short -> 0; "en" -> 1; else -> 2 } }
+                        .thenByDescending { it.optInt("size") }
+                        .thenByDescending { it.text("published_at").orEmpty() },
+                )
                 .mapNotNull { it.text("key") }
+                .distinct()
             if (videos.isNotEmpty()) m = m.copy(trailers = videos)
         }
 
@@ -303,7 +316,8 @@ class TmdbStore(private val context: Context) {
             if (job == null || (!movie && job == "Director")) null else person(c, null, if (job == "Director") "Director" else "Writer")
         }.sortedBy { if (it.job == "Director") 0 else 1 }.take(6)
         val cast = credits?.optJSONArray("cast").objectList().take(20).mapNotNull { c ->
-            val character = c.text("character") ?: c.optJSONArray("roles").objectList().firstOrNull()?.text("character")
+            val character = c.text("character") // A series: the part played in the most episodes.
+                ?: c.optJSONArray("roles").objectList().maxByOrNull { it.optInt("episode_count") }?.text("character")
             person(c, character, null)
         }
         // Who made it leads, then the actors; writers come after them so the actors are seen first.

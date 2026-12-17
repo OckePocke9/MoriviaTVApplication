@@ -1,5 +1,6 @@
 package com.morivia.tv.main
 
+import kotlinx.coroutines.launch
 import androidx.core.graphics.get
 import com.morivia.tv.design.focusMotion
 import com.morivia.tv.design.focusZoom
@@ -39,6 +40,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
@@ -64,8 +66,13 @@ import com.morivia.tv.design.MoriviaText
 
 /** Which card on a page had focus ([restore] is what it was when the page was left). */
 internal class FocusMemory(private val holder: MutableState<String>, val restore: String) {
+    /** The card still to take focus back: once any card has had focus, none pulls focus to itself again. */
+    var pending: String = restore
+        private set
+
     fun focused(key: String) {
         holder.value = key
+        pending = ""
     }
 }
 
@@ -73,17 +80,48 @@ internal class FocusMemory(private val holder: MutableState<String>, val restore
 @Composable
 internal fun Modifier.remembered(key: String, memory: FocusMemory): Modifier {
     val requester = remember { FocusRequester() }
-    if (key == memory.restore) LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
+    // Only on the way back: a card scrolled out of the list and in again must not take focus.
+    if (key == memory.pending) LaunchedEffect(Unit) { if (key == memory.pending) runCatching { requester.requestFocus() } }
     return focusRequester(requester).onFocusChanged { if (it.hasFocus) memory.focused(key) }
 }
 
-/** Left and Right stay inside a row: at either end of it nothing happens. */
+/** Left and Right stay inside a row: at either end of it nothing happens. Coming in, it is as [enterAtStart]. */
+internal fun Modifier.keepSideways(state: androidx.compose.foundation.lazy.LazyListState? = null): Modifier =
+    focusProperties {
+        onExit = {
+            if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) cancelFocusChange()
+        }
+    }.enterAtStart(state)
+
+/**
+ * Coming into a row from above or below always lands on its first item (Oscar, 2026-12-16): a row scrolled along
+ * glides back to its start, then focus goes in as on entering a group, to the item at its start. [state] is the
+ * row's scroll state when it is a lazy row.
+ */
 @OptIn(ExperimentalComposeUiApi::class)
-internal fun Modifier.keepSideways(): Modifier = focusProperties {
-    onExit = {
-        if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) cancelFocusChange()
-    }
-}.focusGroup()
+internal fun Modifier.enterAtStart(state: androidx.compose.foundation.lazy.LazyListState? = null): Modifier = composed {
+    val row = remember { FocusRequester() }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    focusRequester(row).focusProperties {
+        onEnter = {
+            val dir = requestedFocusDirection
+            if (dir == FocusDirection.Down || dir == FocusDirection.Up) {
+                val atStart = state == null || (state.firstVisibleItemIndex == 0 && state.firstVisibleItemScrollOffset == 0)
+                // A row already at its start takes focus on its first item in the same move, so the page glides on
+                // without a pause, also to a row still below the screen (the cast under a series' episodes).
+                val moved = atStart && runCatching { row.requestFocus() }.getOrDefault(false)
+                if (!moved) {
+                    cancelFocusChange()
+                    scope.launch {
+                        if (state != null && (state.firstVisibleItemIndex != 0 || state.firstVisibleItemScrollOffset != 0)) state.animateScrollToItem(0)
+                        androidx.compose.runtime.withFrameNanos { }
+                        runCatching { row.requestFocus() }
+                    }
+                }
+            }
+        }
+    }.focusGroup()
+}
 
 @Composable
 private fun RowHeading(text: String) {
@@ -95,8 +133,10 @@ private fun RowHeading(text: String) {
 internal fun CreditsRow(people: List<CreditPerson>, memory: FocusMemory) {
     Column {
         RowHeading(stringResource(R.string.detail_cast))
+        val sideways = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyRow(
-            modifier = Modifier.keepSideways(),
+            state = sideways,
+            modifier = Modifier.keepSideways(sideways),
             contentPadding = PaddingValues(horizontal = 64.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
@@ -143,20 +183,20 @@ private fun CreditCard(person: CreditPerson, modifier: Modifier) {
             }
         }
         Spacer(Modifier.height(10.dp))
+        // Under the name, who they are in the title: the character, or the job. One line each, always kept, so
+        // every card is as tall as the others and the part sits right under the name.
         BasicText(
             person.name,
-            maxLines = 2,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MoriviaText.Small.copy(color = if (focused) Color.White else MoriviaColors.TextSecondary, textAlign = TextAlign.Center),
         )
-        if (role != null) {
-            BasicText(
-                role,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                style = MoriviaText.Small.copy(color = MoriviaColors.TextTertiary, textAlign = TextAlign.Center),
-            )
-        }
+        BasicText(
+            role?.takeIf { it.isNotBlank() } ?: " ",
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MoriviaText.Small.copy(color = MoriviaColors.TextTertiary, textAlign = TextAlign.Center),
+        )
     }
 }
 
@@ -165,8 +205,10 @@ private fun CreditCard(person: CreditPerson, modifier: Modifier) {
 internal fun TitleRow(heading: String, tag: String, titles: List<MetaPreview>, memory: FocusMemory) {
     Column {
         RowHeading(heading)
+        val sideways = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyRow(
-            modifier = Modifier.keepSideways(),
+            state = sideways,
+            modifier = Modifier.keepSideways(sideways),
             contentPadding = PaddingValues(horizontal = 64.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
@@ -198,8 +240,10 @@ private fun isPale(image: coil3.Image): Boolean {
 internal fun CompanyRow(companies: List<TmdbCompany>, memory: FocusMemory) {
     Column {
         RowHeading(stringResource(R.string.detail_companies))
+        val sideways = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyRow(
-            modifier = Modifier.keepSideways(),
+            state = sideways,
+            modifier = Modifier.keepSideways(sideways),
             contentPadding = PaddingValues(horizontal = 64.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {

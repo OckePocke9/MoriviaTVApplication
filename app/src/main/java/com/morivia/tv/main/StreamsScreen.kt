@@ -38,6 +38,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.core.net.toUri
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -89,7 +90,7 @@ fun StreamsScreen() {
     val model = AppGraph.streams
     val request = model.request ?: return
     val context = LocalContext.current
-    BackHandler { model.close() }
+    BackHandler { com.morivia.tv.design.ScreenLeave.run { model.close() } }
 
     var filter by rememberSaveable(request.videoId) { mutableStateOf(ALL) }
     val answers = model.answers
@@ -189,6 +190,7 @@ fun StreamsScreen() {
     }
 
     val hashes = if (AppGraph.debrid.resolving) all.mapNotNull { if (it.isTorrent) it.infoHash else it.debridLink?.second } else emptyList()
+    val checking = AppGraph.debrid.canCheck && hashes.any { it.lowercase() !in AppGraph.debrid.checked }
     LaunchedEffect(request.videoId, hashes.size) {
         if (hashes.isNotEmpty()) AppGraph.debrid.checkCached(hashes)
     }
@@ -263,7 +265,8 @@ fun StreamsScreen() {
             }
             Spacer(Modifier.height(18.dp))
             if ((answers.size > 1 && playable.isNotEmpty()) || filteredOut > 0) {
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val entry268 = androidx.compose.foundation.lazy.rememberLazyListState()
+                LazyRow(state = entry268, modifier = Modifier.enterAtStart(entry268), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     item(ALL) {
                         SelectChip("${stringResource(R.string.streams_all)}  ${playable.size}", filter == ALL, { filter = ALL })
                     }
@@ -282,7 +285,8 @@ fun StreamsScreen() {
             }
             when {
                 answers.isEmpty() -> Note(stringResource(R.string.streams_no_addons))
-                shown.isEmpty() && model.loading -> Row(verticalAlignment = Alignment.CenterVertically) {
+                // Until the debrid services have said which torrents they hold, an empty list only means "not yet".
+                shown.isEmpty() && (model.loading || checking) -> Row(verticalAlignment = Alignment.CenterVertically) {
                     MoriviaSpinner(size = 24.dp)
                     Spacer(Modifier.width(14.dp))
                     Note(stringResource(R.string.streams_looking))
@@ -290,6 +294,25 @@ fun StreamsScreen() {
                 shown.isEmpty() -> Note(stringResource(R.string.streams_none))
                 else -> LazyColumn(
                     state = list,
+                    // Scrolled, the sources fade out under the title instead of being cut in half by it. The fade
+                    // needs a layer of its own, so it is only there while the list is scrolled.
+                    modifier = Modifier
+                        .graphicsLayer {
+                            compositingStrategy = if (list.canScrollBackward) CompositingStrategy.Offscreen else CompositingStrategy.Auto
+                        }
+                        .drawWithContent {
+                            drawContent()
+                            if (list.canScrollBackward) {
+                                drawRect(
+                                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                                        listOf(Color.Transparent, Color.Black),
+                                        endY = SOURCE_FADE.toPx(),
+                                    ),
+                                    size = androidx.compose.ui.geometry.Size(size.width, SOURCE_FADE.toPx()),
+                                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                                )
+                            }
+                        },
                     contentPadding = PaddingValues(bottom = 48.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
@@ -421,7 +444,7 @@ private fun StreamRow(stream: Stream, modifier: Modifier, onClick: () -> Unit) {
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                BasicText(stream.quality ?: "—", style = MoriviaText.Body.copy(color = if (focused && theme.isLight) MoriviaColors.InkDark else Color.White))
+                BasicText(stream.quality ?: kindBadge(stream.release.quality), style = MoriviaText.Body.copy(color = if (focused && theme.isLight) MoriviaColors.InkDark else Color.White))
                 stream.hdr?.let {
                     BasicText(it, style = MoriviaText.Small.copy(color = if (focused && theme.isLight) MoriviaColors.InkDark else Color.White.copy(alpha = 0.8f)))
                 }
@@ -488,3 +511,20 @@ private fun AutoStartCover(onCancel: () -> Unit) {
         }
     }
 }
+
+/**
+ * With no resolution in its name, the badge names the kind of copy instead ("WEB", "BluRay"), so it never shows
+ * an empty dash; only a source that says nothing of either has the dash.
+ */
+private fun kindBadge(quality: String): String = when (quality) {
+    "BluRay REMUX" -> "REMUX"
+    "WEB-DL", "WEBRip" -> "WEB"
+    "HDRip", "HC HD-Rip" -> "HD"
+    "DVDRip" -> "DVD"
+    "HDTV" -> "TV"
+    com.morivia.tv.data.Release.UNKNOWN -> "—"
+    else -> quality
+}
+
+/** How far the list of sources fades out under the title once it is scrolled. */
+private val SOURCE_FADE = 40.dp

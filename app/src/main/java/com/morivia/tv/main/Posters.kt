@@ -8,6 +8,8 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import com.morivia.tv.design.LocalMoriviaTheme
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -127,6 +129,18 @@ fun PosterCard(
     }
     Box(
         sized
+            // Focus sits outside the zoom, so the page scrolls to the card's resting size: the rows do not move
+            // up and down with the zoom as focus passes along them.
+            .onFocusChanged { if (it.isFocused) onFocused() }
+            // A long press opens the title menu.
+            .combinedClickable(
+                interactionSource = interaction,
+                indication = null,
+                onLongClick = { if (item.type != TmdbStore.PERSON) menu = true },
+            ) {
+                beforeOpen()
+                openTitle(item)
+            }
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .drawBehind {
                 if (!glow) return@drawBehind
@@ -144,17 +158,7 @@ fun PosterCard(
             .clip(shape)
             .background(if (focused) MoriviaColors.GlassFocus else LocalMoriviaSurfaces.current.cardRest)
             // Without artwork a faint edge keeps the card visible, also with black cards.
-            .border(2.dp, if (focused) Color.White else if (!shown) Color.White.copy(alpha = 0.10f) else Color.Transparent, shape)
-            .onFocusChanged { if (it.isFocused) onFocused() }
-            // A long press opens the title menu.
-            .combinedClickable(
-                interactionSource = interaction,
-                indication = null,
-                onLongClick = { if (item.type != TmdbStore.PERSON) menu = true },
-            ) {
-                beforeOpen()
-                openTitle(item)
-            },
+            .border(2.dp, if (focused) Color.White else if (!shown) Color.White.copy(alpha = 0.10f) else Color.Transparent, shape),
         contentAlignment = Alignment.Center,
     ) {
         // The name stands in until the artwork is there, so a card is never blank or named twice.
@@ -185,8 +189,20 @@ fun PosterCard(
                 style = MoriviaText.Small.copy(color = Color.White, textAlign = TextAlign.Center),
             )
         }
-        if (shown && item.type != TmdbStore.PERSON && AppGraph.settings.libraryMarks && AppGraph.history.inLibrary(item.id)) {
-            LibraryMark(Modifier.align(Alignment.TopEnd).padding(8.dp))
+        // One mark in the top corner: a check once the title is seen to the end with nothing left, which takes the
+        // place of the library mark; until then the library mark, for a title in the library. They cross-fade.
+        val mark = when {
+            !shown || item.type == TmdbStore.PERSON -> null
+            AppGraph.history.isFinished(item.id, item.type) -> CornerMark.FINISHED
+            AppGraph.settings.libraryMarks && AppGraph.history.inLibrary(item.id) -> CornerMark.LIBRARY
+            else -> null
+        }
+        androidx.compose.animation.Crossfade(mark, Modifier.align(Alignment.TopEnd).padding(8.dp), animationSpec = androidx.compose.animation.core.tween(260), label = "cornerMark") { shownMark ->
+            when (shownMark) {
+                CornerMark.FINISHED -> FinishedMark(Modifier)
+                CornerMark.LIBRARY -> LibraryMark(Modifier)
+                null -> Unit
+            }
         }
     }
     if (menu) TitleMenu(item) { menu = false }
@@ -205,16 +221,54 @@ private fun LibraryMark(modifier: Modifier) {
     }
 }
 
+private enum class CornerMark { LIBRARY, FINISHED }
+
+/**
+ * The mark on a card whose title is watched to the end: a small round in the theme colour with a check, softly
+ * lifted off the picture. Dark ink on a light theme colour, white on the others.
+ */
+@Composable
+private fun FinishedMark(modifier: Modifier) {
+    val theme = LocalMoriviaTheme.current
+    val ink = if (theme.accent.luminance() > 0.6f) MoriviaColors.InkDark else Color.White
+    Box(
+        modifier
+            .size(21.dp)
+            .shadow(10.dp, androidx.compose.foundation.shape.CircleShape, spotColor = Color.Transparent)
+            .clip(androidx.compose.foundation.shape.CircleShape)
+            .background(theme.swatch),
+    ) {
+        androidx.compose.foundation.Canvas(Modifier.align(Alignment.Center).size(20.dp)) {
+            // The check sits on a 24 by 24 grid, drawn at 20 dp.
+            val u = size.minDimension / 24f
+            val check = androidx.compose.ui.graphics.Path().apply {
+                moveTo(5.2f * u, 12.4f * u)
+                lineTo(9.3f * u, 16.4f * u)
+                lineTo(18.8f * u, 6.9f * u)
+            }
+            drawPath(
+                check,
+                ink,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = 2.3f * u,
+                    cap = androidx.compose.ui.graphics.StrokeCap.Square,
+                    join = androidx.compose.ui.graphics.StrokeJoin.Miter,
+                ),
+            )
+        }
+    }
+}
+
 /** The last card of a Home row: opens the whole catalog. */
 @Composable
-fun SeeAllCard(modifier: Modifier = Modifier, onFocused: () -> Unit = {}, onClick: () -> Unit) {
+fun SeeAllCard(modifier: Modifier = Modifier, height: androidx.compose.ui.unit.Dp = RowCardHeight, onFocused: () -> Unit = {}, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(12.dp)
     val ink = if (focused) MoriviaColors.InkDark else Color.White
     Column(
         modifier
-            .size(width = 128.dp, height = RowCardHeight)
+            .size(width = 128.dp, height = height)
             .clip(shape)
             .background(if (focused) Color.White else LocalMoriviaSurfaces.current.cardRest)
             .onFocusChanged { if (it.isFocused) onFocused() }

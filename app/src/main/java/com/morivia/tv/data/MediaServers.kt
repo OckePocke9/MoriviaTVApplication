@@ -483,10 +483,12 @@ class MediaStore(private val context: Context, private val scope: CoroutineScope
         return get(server, "/Users/${server.userId}/Items/$item?Fields=MediaSources").optJSONArray("MediaSources").objectList().map { source ->
             val id = source.optString("Id")
             val container = source.optString("Container").substringBefore(',')
+            val height = source.optJSONArray("MediaStreams").objectList().firstOrNull { it.optString("Type") == "Video" }?.optInt("Height") ?: 0
             stream(
                 server,
                 name = source.optString("Name").ifBlank { meta.name },
-                details = listOfNotNull(container.uppercase().ifBlank { null }, size(source.optLong("Size"))),
+                details = listOfNotNull(linesLabel(height), container.uppercase().ifBlank { null }, sizeLabel(source.optLong("Size"))),
+                bytes = source.optLong("Size"),
                 url = "${server.url}/Videos/$item/stream?static=true&mediaSourceId=$id&api_key=${server.token}",
                 item = ServerItem(server.id, item, id),
             )
@@ -515,18 +517,18 @@ class MediaStore(private val context: Context, private val scope: CoroutineScope
             stream(
                 server,
                 name = resolution.ifBlank { meta.name },
-                details = listOfNotNull(media.optString("container").uppercase().ifBlank { null }, size(part.optLong("size"))),
+                details = listOfNotNull(media.optString("container").uppercase().ifBlank { null }, sizeLabel(part.optLong("size"))),
+                bytes = part.optLong("size"),
                 url = "${server.url}${part.optString("key")}?X-Plex-Token=${server.token}",
                 item = ServerItem(server.id, key, part.optString("id")),
             )
         }
     }
 
-    private fun size(bytes: Long): String? = bytes.takeIf { it > 0 }?.let { "%.1f GB".format(it / 1e9) }
-
-    private fun stream(server: MediaServer, name: String, details: List<String>, url: String, item: ServerItem) = Stream(
+    private fun stream(server: MediaServer, name: String, details: List<String>, url: String, item: ServerItem, bytes: Long) = Stream(
         addon = server.name, name = name, description = details.joinToString("  ·  "), url = url, externalUrl = null,
         ytId = null, infoHash = null, headers = emptyMap(), bingeGroup = "${server.id}", server = item,
+        videoSize = bytes.takeIf { it > 0 },
     )
 
     // Watching ---------------------------------------------------------------------------------
@@ -638,4 +640,20 @@ class MediaStore(private val context: Context, private val scope: CoroutineScope
         private const val FIELDS = "ProviderIds,Overview,Genres,ProductionYear,BackdropImageTags"
         private const val TICKS_PER_MS = 10_000L
     }
+}
+
+/** A file's size the way the source list reads it: in MB below a gigabyte, so a short film is not "0.0 GB". */
+internal fun sizeLabel(bytes: Long): String? = when {
+    bytes <= 0 -> null
+    bytes < 1_000_000_000 -> "${(bytes / 1_000_000).coerceAtLeast(1)} MB"
+    else -> "%.1f GB".format(java.util.Locale.ROOT, bytes / 1e9)
+}
+
+/** The picture's line count as a release name states it, so the source list can show its quality. */
+internal fun linesLabel(height: Int): String? = when {
+    height <= 0 -> null
+    height >= 1600 -> "2160p"
+    height >= 900 -> "1080p"
+    height >= 650 -> "720p"
+    else -> "480p"
 }

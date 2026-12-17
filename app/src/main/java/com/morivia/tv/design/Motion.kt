@@ -5,7 +5,10 @@ import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -16,21 +19,73 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.foundation.focusGroup
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.focus.onFocusChanged
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
 import com.morivia.tv.AppGraph
 
-/** How long focus takes to grow or shrink a card, in milliseconds. */
-const val FOCUS_MS = 160
+/** How long focus takes to grow or shrink a card, in milliseconds: as long as the side menu takes, so all motion feels alike. */
+const val FOCUS_MS = 260
 
 /**
  * The animation for focus moving onto or off an item. With "Fast navigation" on,
  * focus jumps without zooming.
  */
 fun <T> focusMotion(durationMs: Int = FOCUS_MS): FiniteAnimationSpec<T> =
-    if (AppGraph.settings.reduceMotion) snap() else tween(durationMs)
+    if (AppGraph.settings.reduceMotion) snap() else tween(durationMs, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+
+/** How long the side menu takes to open, close and light an item up; Settings and the controls use the same. */
+const val RAIL_MS = 260
+
+/** The side menu's motion, shared by everything that should feel as soft as it. Off with "Fast navigation". */
+fun <T> railMotion(): FiniteAnimationSpec<T> =
+    if (AppGraph.settings.reduceMotion) snap() else tween(RAIL_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+
+/** How lit up a control is: 1 in focus, 0 at rest, moving between them as softly as the side menu does. */
+@Composable
+fun focusLight(focused: Boolean): Float {
+    val light by androidx.compose.animation.core.animateFloatAsState(if (focused) 1f else 0f, railMotion(), label = "focusLight")
+    return light
+}
 
 /** How much a focused item grows; with "Fast navigation" on it keeps its size. */
 fun focusZoom(focused: Boolean, amount: Float): Float =
     if (focused && !AppGraph.settings.reduceMotion) amount else 1f
+
+/**
+ * Paints [brush], a shade that changes in one direction only (side to side with [across], else top to bottom), behind
+ * the content at [alpha]. One line of it is painted once into a picture, which is then stretched over the area: the
+ * Streamer's GPU draws a stretched picture far faster than it works out a shade for every pixel, which made the side
+ * menu and the screens with a shade hitch (Oscar, 2026-12-17). It looks the same.
+ */
+fun Modifier.shadePicture(brush: androidx.compose.ui.graphics.Brush, across: Boolean = true, alpha: () -> Float = { 1f }): Modifier =
+    this.drawWithCache {
+        val width = size.width.toInt()
+        val height = size.height.toInt()
+        val line = if (width > 0 && height > 0) {
+            val lineSize = androidx.compose.ui.geometry.Size(if (across) width.toFloat() else 1f, if (across) 1f else height.toFloat())
+            androidx.compose.ui.graphics.ImageBitmap(lineSize.width.toInt(), lineSize.height.toInt()).also { picture ->
+                androidx.compose.ui.graphics.drawscope.CanvasDrawScope().draw(this, layoutDirection, androidx.compose.ui.graphics.Canvas(picture), lineSize) {
+                    drawRect(brush)
+                }
+            }
+        } else null
+        onDrawBehind {
+            val strength = alpha()
+            if (line == null || strength <= 0f) return@onDrawBehind
+            drawImage(
+                line,
+                dstSize = androidx.compose.ui.unit.IntSize(width, height),
+                alpha = strength.coerceAtMost(1f),
+                filterQuality = androidx.compose.ui.graphics.FilterQuality.Low,
+            )
+        }
+    }
 
 
 /**
@@ -77,5 +132,208 @@ fun <T> PictureCrossfade(
 }
 
 private const val PREPARE_FRAMES = 4
+private const val THROUGH_OUT_MS = 120
+private const val THROUGH_IN_MS = 140
+
+/** Waits for frames to come on time again (two in a row), after a few at least and at most [SETTLE_MAX_FRAMES]. */
+internal suspend fun settle() {
+    var last = androidx.compose.runtime.withFrameNanos { it }
+    var calm = 0
+    for (frame in 1..SETTLE_MAX_FRAMES) {
+        val now = androidx.compose.runtime.withFrameNanos { it }
+        calm = if (now - last < CALM_FRAME_NS) calm + 1 else 0
+        last = now
+        if (frame >= PREPARE_FRAMES && calm >= 2) return
+    }
+}
+
+private const val SETTLE_MAX_FRAMES = 16
+private const val CALM_FRAME_NS = 22_000_000L
 /** Too faint to see, but still drawn, so pictures are ready on the GPU before they fade in. */
 private const val UNSEEN = 0.002f
+
+/** How long a page takes to fade in when it replaces another, in milliseconds. */
+const val PAGE_FADE_MS = 260
+
+/**
+ * Fades content in each time [key] changes, the cheap way: the new page simply comes up from clear, so only
+ * one page is ever drawn. The first key shows at once. Apply it with [pageFade].
+ */
+@Composable
+fun rememberPageFade(key: Any?, enabled: Boolean = true, through: Boolean = false): Animatable<Float, *> {
+    val alpha = remember { Animatable(1f) }
+    val first = remember { booleanArrayOf(true) }
+    LaunchedEffect(key) {
+        if (first[0]) { first[0] = false; return@LaunchedEffect }
+        if (!enabled || AppGraph.settings.reduceMotion) { alpha.snapTo(1f); return@LaunchedEffect }
+        alpha.snapTo(0f)
+        if (through) {
+            // Out, then in: the picture of the page left fades away first, so only one page is ever drawn.
+            androidx.compose.runtime.snapshotFlow { ScreenLeave.shown == null }.first { it }
+            settle()
+            alpha.animateTo(1f, tween(THROUGH_IN_MS, easing = androidx.compose.animation.core.LinearOutSlowInEasing))
+            return@LaunchedEffect
+        }
+        // The new page's first frame is its heaviest; the fade starts after it so no step of the fade is lost.
+        androidx.compose.runtime.withFrameNanos { }
+        alpha.animateTo(1f, tween(PAGE_FADE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    return alpha
+}
+
+/** Draws content at the fade's current strength. */
+fun Modifier.pageFade(fade: Animatable<Float, *>): Modifier = graphicsLayer {
+    alpha = fade.value
+    compositingStrategy = CompositingStrategy.ModulateAlpha
+}
+
+/**
+ * Leaving a screen with Back or for another tab: a picture of the screen as it was stays on top and fades away
+ * over the next one, so nothing ever cuts. The page that comes back is built while the picture still covers it,
+ * so its heavy first frames are never seen.
+ */
+object ScreenLeave {
+    internal var layer: androidx.compose.ui.graphics.layer.GraphicsLayer? = null
+    internal var scope: kotlinx.coroutines.CoroutineScope? = null
+    internal var shown by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
+    internal val alpha = Animatable(0f)
+    private var busy = false
+
+    /** True while a change of screen runs under the picture: the new screen needs no fade of its own then. */
+    val running: Boolean get() = busy
+
+    /**
+     * Runs [action], the change of screen, under a picture of the screen it leaves. With [through] the picture fades
+     * away first and the new page (faded by [rememberPageFade]) comes in after it; otherwise the two cross.
+     */
+    fun run(through: Boolean = false, action: () -> Unit) {
+        val picture = layer
+        val launcher = scope
+        if (picture == null || launcher == null || busy || AppGraph.settings.reduceMotion) { action(); return }
+        busy = true
+        launcher.launch {
+            try {
+                val bitmap = runCatching { picture.toImageBitmap() }.getOrNull()
+                if (bitmap != null) { alpha.snapTo(1f); shown = bitmap }
+                action()
+                if (bitmap != null && through) {
+                    // A page opened for the first time is built in the next frame or two, its heaviest. The picture
+                    // stays whole over them (a still screen shows no hitch), and only then fades.
+                    repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+                    alpha.animateTo(0f, tween(THROUGH_OUT_MS, easing = androidx.compose.animation.core.FastOutLinearInEasing))
+                } else if (bitmap != null) {
+                    settle()
+                    alpha.animateTo(0f, tween(PAGE_FADE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                }
+            } finally {
+                shown = null
+                busy = false
+            }
+        }
+    }
+}
+
+/** Draws the picture of a screen being left, fading, above everything else. */
+@Composable
+fun ScreenLeaveOverlay() {
+    val bitmap = ScreenLeave.shown ?: return
+    androidx.compose.foundation.Image(
+        bitmap = bitmap,
+        contentDescription = null,
+        contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = ScreenLeave.alpha.value },
+    )
+}
+
+/** How many times the screen around has come back from under another one; a page can put its focus back then. */
+val LocalReturns = androidx.compose.runtime.compositionLocalOf { 0 }
+
+/** True while another screen covers this one: things that start by themselves (trailers, the hero) wait. */
+val LocalCovered = androidx.compose.runtime.compositionLocalOf { false }
+
+/**
+ * A screen that stays built while another covers it: hidden (and costing nothing to draw) once the cover has faded
+ * in, closed to focus, and given its focus back, where it was, when the cover goes. A new one fades in over the
+ * screen under it; a new [key] fades in again.
+ */
+@Composable
+fun CoverLayer(covered: Boolean, key: Any? = null, fadeIn: Boolean = true, hideAtOnce: Boolean = false, entry: androidx.compose.ui.focus.FocusRequester? = null, content: @Composable () -> Unit) {
+    val fade = remember { Animatable(if (fadeIn) UNSEEN else 1f) }
+    // [entry] lets the screen around send focus into this layer, where it last was.
+    val requester = entry ?: remember { androidx.compose.ui.focus.FocusRequester() }
+    val focused = remember { booleanArrayOf(false) }
+    // A screen that comes in with nothing to focus yet (sources still loading) holds focus here, so no key reaches
+    // the screen under it. Once focus moves on it can never be focused again.
+    val holder = remember { androidx.compose.ui.focus.FocusRequester() }
+    var holding by remember(key) { mutableStateOf(fadeIn) }
+    val wasHeld = remember(key) { booleanArrayOf(false) }
+    LaunchedEffect(key) {
+        if (!fadeIn) return@LaunchedEffect
+        launch {
+            repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+            if (!focused[0] && !covered) runCatching { holder.requestFocus() } else holding = false
+        }
+        if (AppGraph.settings.reduceMotion) { fade.snapTo(1f); return@LaunchedEffect }
+        fade.snapTo(UNSEEN)
+        // Built and drawn unseen first: the fade starts once the screen's heavy first frames are over, so every
+        // step of it is seen. A slow box waits a little longer, never more than about a quarter of a second.
+        settle()
+        fade.animateTo(1f, tween(PAGE_FADE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+    }
+    var hidden by remember { mutableStateOf(false) }
+    LaunchedEffect(covered, hideAtOnce) {
+        hidden = when {
+            !covered -> false
+            hideAtOnce -> true
+            else -> { kotlinx.coroutines.delay(PAGE_FADE_MS + 200L); true }
+        }
+    }
+    val wasCovered = remember { booleanArrayOf(covered) }
+    var returns by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    // A layer inside another (a tab inside the main screen) passes on the returns of the one around it too.
+    val outerReturns = LocalReturns.current
+    // While covered, a return of the screen around (a title closing over a page that See all still hides) is held
+    // back: the page could not take focus then, and gets the return when it is shown again.
+    val shownReturns = remember { intArrayOf(0) }
+    if (!covered) shownReturns[0] = outerReturns + returns
+    LaunchedEffect(covered) {
+        if (wasCovered[0] && !covered) {
+            // The page may put focus back itself (Home does, on the card it had); only if it has not, the layer does.
+            returns++
+            repeat(4) { androidx.compose.runtime.withFrameNanos { } }
+            if (!focused[0]) runCatching { requester.requestFocus() }
+        }
+        wasCovered[0] = covered
+    }
+    Box(
+        Modifier.fillMaxSize()
+            .graphicsLayer {
+                alpha = if (covered && hidden) 0f else fade.value
+                compositingStrategy = CompositingStrategy.ModulateAlpha
+            }
+            // Covered, nothing in it can take focus: Down or a page asking for focus stays on the screen in front.
+            .focusProperties { onEnter = { if (covered) cancelFocusChange() } }
+            .focusGroup(),
+    ) {
+        // A group of its own, inside the one that keeps focus out, so the two do not overrule each other.
+        Box(
+            Modifier.fillMaxSize()
+                .focusRequester(requester)
+                .focusRestorer()
+                .onFocusChanged { focused[0] = it.hasFocus }
+                .focusGroup(),
+        ) {
+            if (holding) {
+                Box(
+                    Modifier.size(1.dp)
+                        .focusRequester(holder)
+                        .onFocusChanged { state ->
+                            if (state.isFocused) wasHeld[0] = true else if (wasHeld[0]) holding = false
+                        }
+                        .focusable(),
+                )
+            }
+            androidx.compose.runtime.CompositionLocalProvider(LocalReturns provides shownReturns[0], LocalCovered provides covered) { content() }
+        }
+    }
+}

@@ -155,7 +155,9 @@ class AccountStore(context: Context) {
     suspend fun token(): String? = refreshLock.withLock {
         val access = accessToken ?: return@withLock null
         val expires = expiryOf(access)
-        if (expires != null && expires - System.currentTimeMillis() > 60_000) return@withLock access
+        // The TV's clock can be off by hours (after a restart without network time, say); a token the server has
+        // called expired is renewed whatever the clock says.
+        if (access != refused && expires != null && expires - System.currentTimeMillis() > 60_000) return@withLock access
         val refresh = refreshToken ?: return@withLock null
         val before = sessions
         runCatching {
@@ -176,13 +178,32 @@ class AccountStore(context: Context) {
 
     // ---- Requests ----
 
+    /** The access token the server last turned down as expired; [token] renews it even if the clock says it is good. */
+    @Volatile private var refused: String? = null
+
+    /**
+     * Runs [call] with a valid token. When the server says the token has run out although the TV's clock does not
+     * (a clock that is behind), the token is renewed and [call] runs once more.
+     */
+    private suspend fun <T> signedIn(call: suspend (String) -> T): T {
+        val token = token() ?: throw AccountException("signed_out", 401)
+        return try {
+            call(token)
+        } catch (e: AccountException) {
+            if (e.code != 401) throw e
+            refused = token
+            val fresh = token()
+            if (fresh == null || fresh == token) throw e
+            call(fresh)
+        }
+    }
+
     /** Calls a server function that needs no sign-in, such as the codes that bring API keys from morivia.app. */
     suspend fun publicRpc(name: String, args: JSONObject): String = post("/rest/v1/rpc/$name", args)
 
     /** Calls a server function as the signed-in viewer and returns its answer. */
-    suspend fun userRpc(name: String, args: JSONObject = JSONObject()): String {
-        val token = token() ?: throw AccountException("signed_out", 401)
-        return post("/rest/v1/rpc/$name", args, token)
+    suspend fun userRpc(name: String, args: JSONObject = JSONObject()): String = signedIn { token ->
+        post("/rest/v1/rpc/$name", args, token)
     }
 
     /**
@@ -191,13 +212,24 @@ class AccountStore(context: Context) {
      * empty account until then. False when the server no longer knows the session, null when it could not tell.
      */
     suspend fun sessionAlive(): Boolean? = withContext(Dispatchers.IO) {
+        fun ask(token: String) = runCatching {
+            val request = Request.Builder()
+                .url(server.url + "/auth/v1/user")
+                .header("apikey", server.key)
+                .header("Authorization", "Bearer $token")
+                .build()
+            accountClient.newCall(request).execute().use { it.code }
+        }.getOrNull()
         val token = token() ?: return@withContext false
-        val request = Request.Builder()
-            .url(server.url + "/auth/v1/user")
-            .header("apikey", server.key)
-            .header("Authorization", "Bearer $token")
-            .build()
-        runCatching { accountClient.newCall(request).execute().use { it.code } }.getOrNull()?.let { code ->
+        var answer = ask(token)
+        // Turned down: the token may only have run out (a clock that is behind kept it); the session itself is
+        // gone only when a renewed token is turned down too, or cannot be had.
+        if (answer == 401) {
+            refused = token
+            val fresh = token() ?: return@withContext false
+            answer = if (fresh == token) 401 else ask(fresh)
+        }
+        answer?.let { code ->
             when {
                 code in 200..299 -> true
                 code == 401 || code == 403 || code == 404 -> false
@@ -207,8 +239,7 @@ class AccountStore(context: Context) {
     }
 
     /** Reads from the account server's tables as the signed-in viewer. */
-    suspend fun userGet(path: String): String = withContext(Dispatchers.IO) {
-        val token = token() ?: throw AccountException("signed_out", 401)
+    suspend fun userGet(path: String): String = signedIn { token -> withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url(server.url + path)
             .header("apikey", server.key)
@@ -219,11 +250,10 @@ class AccountStore(context: Context) {
             if (!response.isSuccessful) throw AccountException("http", response.code)
             response.body?.string().orEmpty()
         }
-    }
+    } }
 
     /** Writes to the account server's tables as the signed-in viewer: POST, PATCH or DELETE. */
-    suspend fun userSend(method: String, path: String, body: String? = null, prefer: String? = null): String = withContext(Dispatchers.IO) {
-        val token = token() ?: throw AccountException("signed_out", 401)
+    suspend fun userSend(method: String, path: String, body: String? = null, prefer: String? = null): String = signedIn { token -> withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url(server.url + path)
             .header("apikey", server.key)
@@ -237,7 +267,7 @@ class AccountStore(context: Context) {
             if (!response.isSuccessful) throw AccountException(serverMessage(text) ?: "http", response.code)
             text
         }
-    }
+    } }
 
     private suspend fun post(path: String, json: JSONObject, bearer: String? = null): String = withContext(Dispatchers.IO) {
         if (!server.configured) throw AccountException("not_configured")

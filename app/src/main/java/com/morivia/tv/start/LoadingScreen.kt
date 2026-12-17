@@ -15,8 +15,8 @@ import com.morivia.tv.design.MoriviaTheme
 import com.morivia.tv.design.MoriviaWordmark
 
 /**
- * Loading screen: the Morivia name with a loading line under it. Before a profile is chosen it stands on the
- * lit stage of the start screens; once a profile is open it is the app's own grey or black page.
+ * Loading screen: the Morivia name with a loading line under it, on the same lit stage as Who's watching, in the
+ * colour of the profile used last (or just chosen), so nothing changes colour or place from one to the other.
  */
 @Composable
 fun LoadingScreen(theme: MoriviaTheme, lit: Boolean = true) {

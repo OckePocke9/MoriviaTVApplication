@@ -213,6 +213,7 @@ class MpvEngine(context: Context, private val url: String, options: MpvOptions) 
         // hands its pictures straight on, never copied: copying every 4K picture cost the Streamer half its frames.
         set("hwdec", if (canEmbed) "mediacodec" else "no")
         set("ao", "audiotrack,opensles")
+        set("audio-buffer", "0.5")
         set("force-window", "no")
         set("idle", "yes")
         set("keep-open", "yes")

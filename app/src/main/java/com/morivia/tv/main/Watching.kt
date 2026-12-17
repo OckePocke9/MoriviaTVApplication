@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.itemsIndexed as rowItemsIndexed
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -110,14 +111,19 @@ internal fun ContinueRow(entries: List<WatchEntry>, restoreKey: String, onFocuse
             androidx.compose.runtime.withFrameNanos { }
             runCatching { requesters[entries[i].title.id]?.requestFocus() }
         }
+        val first = remember { FocusRequester() }
+        val scope = rememberCoroutineScope()
         LazyRow(
             state = rowState,
+            modifier = Modifier.firstOnEnter(rowState, first, scope, entries.firstOrNull()?.title?.id),
             contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            items(entries, key = { it.title.id }) { entry ->
+            // Ten in the row (Oscar, 2026-12-16); See all at its end shows every one.
+            rowItemsIndexed(entries.take(CONTINUE_ROW), key = { _, it -> it.title.id }) { index, entry ->
                 val key = "continue|${entry.title.id}"
-                val requester = remember(entry.title.id) { requesters.getOrPut(entry.title.id) { FocusRequester() } }
+                val requester = if (index == 0) first else remember(entry.title.id) { requesters.getOrPut(entry.title.id) { FocusRequester() } }
+                if (index == 0) requesters[entry.title.id] = first
                 if (key == restoreKey) LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
                 ContinueCard(
                     entry,
@@ -130,13 +136,66 @@ internal fun ContinueRow(entries: List<WatchEntry>, restoreKey: String, onFocuse
                     },
                 )
             }
+            item("continue_all") {
+                val key = "continue|see_all"
+                val requester = remember { FocusRequester() }
+                if (key == restoreKey) LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
+                SeeAllCard(
+                    modifier = Modifier.focusRequester(requester),
+                    height = 146.dp,
+                    onFocused = { onFocused(key) },
+                    onClick = { AppGraph.continueAll = true },
+                )
+            }
+        }
+    }
+}
+
+private const val CONTINUE_ROW = 10
+
+/** Every title in progress and every next episode, as the row's landscape cards, in a grid. */
+@Composable
+internal fun ContinueAllScreen() {
+    androidx.activity.compose.BackHandler { AppGraph.continueAll = false }
+    val entries = AppGraph.history.continueWatching()
+    var focusKey by rememberSaveable { mutableStateOf("") }
+    var restoreKey by remember { mutableStateOf(focusKey) }
+    val returns = com.morivia.tv.design.LocalReturns.current
+    LaunchedEffect(returns) { if (returns > 0) restoreKey = focusKey }
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { if (entries.none { it.title.id == restoreKey }) runCatching { first.requestFocus() } }
+    Column(Modifier.fillMaxSize()) {
+        BasicText(
+            stringResource(R.string.continue_title),
+            modifier = Modifier.padding(start = 48.dp, top = 36.dp, end = 48.dp),
+            style = MoriviaText.Display.copy(color = Color.White),
+        )
+        Spacer(Modifier.height(12.dp))
+        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
+            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(3),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = 12.dp, bottom = 48.dp),
+            horizontalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(22.dp),
+        ) {
+            items(entries.size, key = { entries[it].title.id }) { i ->
+                val entry = entries[i]
+                val requester = if (i == 0) first else remember { FocusRequester() }
+                if (entry.title.id == restoreKey) LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
+                ContinueCard(
+                    entry,
+                    Modifier.focusRequester(requester).onFocusChanged { if (it.isFocused) { focusKey = entry.title.id; restoreKey = FOCUS_RESTORED } },
+                    fill = true,
+                    onRemove = { AppGraph.removeFromContinue(entry.title.id) },
+                )
+            }
         }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun ContinueCard(entry: WatchEntry, modifier: Modifier, onRemove: () -> Unit) {
+private fun ContinueCard(entry: WatchEntry, modifier: Modifier, fill: Boolean = false, onRemove: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val scale by animateFloatAsState(focusZoom(focused, 1.06f), focusMotion(), label = "continueScale")
@@ -148,21 +207,22 @@ private fun ContinueCard(entry: WatchEntry, modifier: Modifier, onRemove: () -> 
     } else {
         null
     }
-    Column(Modifier.width(260.dp)) {
+    Column(if (fill) Modifier.fillMaxWidth() else Modifier.width(260.dp)) {
         Box(
             modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .graphicsLayer { scaleX = scale; scaleY = scale }
-                .clip(shape)
-                .background(LocalMoriviaSurfaces.current.cardRest)
-                .border(2.dp, if (focused) Color.White else Color.Transparent, shape)
+                // Focus sits outside the zoom, so the page scrolls to the card's resting size and does not move with it.
                 .combinedClickable(
                     interactionSource = interaction,
                     indication = null,
                     onLongClick = { menu = true },
                     onClick = { AppGraph.playEntry(entry) },
-                ),
+                )
+                .graphicsLayer { scaleX = scale; scaleY = scale }
+                .clip(shape)
+                .background(LocalMoriviaSurfaces.current.cardRest)
+                .border(2.dp, if (focused) Color.White else Color.Transparent, shape),
         ) {
             val art = entry.title.background ?: entry.title.poster
             if (art != null) AsyncImage(model = art, contentDescription = entry.title.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -227,7 +287,7 @@ private fun nextUpLabel(entry: WatchEntry): Int {
     }
 }
 
-private enum class LibrarySort(val labelRes: Int) {
+internal enum class LibrarySort(val labelRes: Int) {
     Added(R.string.library_newest),
     Name(R.string.library_name),
     NameBack(R.string.library_name_back),
@@ -235,7 +295,7 @@ private enum class LibrarySort(val labelRes: Int) {
     Rating(R.string.library_by_rating),
 }
 
-private enum class LibraryType(val type: String?, val labelRes: Int) {
+internal enum class LibraryType(val type: String?, val labelRes: Int) {
     All(null, R.string.streams_all),
     Movies("movie", R.string.type_movies),
     Series("series", R.string.type_series),
@@ -255,22 +315,28 @@ internal fun LibraryScreen() {
     var seen by rememberSaveable { mutableStateOf("") }
     var choosing by remember { mutableStateOf("") }
     val services = AppGraph.trackSources
-    // The Library opens on the profile's Library Source (Settings → Tracking → Sources) while it is connected.
-    var source by rememberSaveable {
-        val chosen = when (AppGraph.sources.library) {
-            com.morivia.tv.data.TrackingSources.TRAKT -> AppGraph.trakt
-            com.morivia.tv.data.TrackingSources.SIMKL -> AppGraph.simkl
-            com.morivia.tv.data.TrackingSources.MDBLIST -> AppGraph.mdblist
-            else -> null
-        }
-        mutableStateOf(chosen?.takeIf { it in services }?.label.orEmpty())
-    }
-    val service = services.firstOrNull { it.label == source }
+    // There is no switching between libraries on the page (Oscar, 2026-12-16): it shows the profile's Library Source
+    // (Settings → Tracking → Sources) while that is connected, else the first connected tracking service, else
+    // Morivia's own.
+    val service = when (AppGraph.sources.library) {
+        com.morivia.tv.data.TrackingSources.TRAKT -> AppGraph.trakt
+        com.morivia.tv.data.TrackingSources.SIMKL -> AppGraph.simkl
+        com.morivia.tv.data.TrackingSources.MDBLIST -> AppGraph.mdblist
+        else -> null
+    }?.takeIf { it in services } ?: services.firstOrNull()
     var focusKey by rememberSaveable { mutableStateOf("") }
     var restoreKey by remember { mutableStateOf(focusKey) }
-    // Opening the page from the side menu lands on its first filter.
+    // Back from a title shows this page as it was left; focus goes back to the card that had it.
+    val returns = com.morivia.tv.design.LocalReturns.current
+    // Opening the page from the side menu always lands on the first title, top left (Oscar, 2026-12-17); only Back
+    // from a title goes back to the card that had focus. With no titles it lands on the first filter.
+    val opened = AppGraph.mainTab == MainTab.LIBRARY.name
+    var landFirst by remember { mutableStateOf(false) }
+    LaunchedEffect(opened) { landFirst = opened }
+    LaunchedEffect(returns) { if (returns > 0 && !landFirst) restoreKey = focusKey }
     val firstChip = remember { FocusRequester() }
-    LaunchedEffect(Unit) { if (restoreKey.isEmpty()) runCatching { firstChip.requestFocus() } }
+    val firstTitle = remember { FocusRequester() }
+    val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
     val ofType = history.library.filter { type.type == null || it.title.type == type.type }
     val genres = ofType.flatMap { it.title.genres }.distinct().sorted()
     val years = ofType.mapNotNull { it.title.releaseInfo?.take(4)?.takeIf { y -> y.toIntOrNull() != null } }.distinct().sortedDescending()
@@ -289,41 +355,45 @@ internal fun LibraryScreen() {
         }
         .map { it.title }
 
-    Column(Modifier.fillMaxSize()) {
+    LaunchedEffect(landFirst) {
+        if (!landFirst) return@LaunchedEffect
+        restoreKey = FOCUS_RESTORED
+        if (items.isNotEmpty()) grid.scrollToItem(0)
+        repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+        runCatching { if (items.isNotEmpty()) firstTitle.requestFocus() else firstChip.requestFocus() }
+        // Past the moment the screen around gives the page its focus back, then Back from a title restores again.
+        repeat(LAND_FIRST_FRAMES) { androidx.compose.runtime.withFrameNanos { } }
+        landFirst = false
+    }
+
+    // A card removed from its own menu takes the focus with it; the card now in its place gets it.
+    val requesters = remember { mutableMapOf<String, FocusRequester>() }
+    var pageFocused by remember { mutableStateOf(false) }
+    var shownIds by remember { mutableStateOf(items.map { it.id }) }
+    LaunchedEffect(items) {
+        val ids = items.map { it.id }
+        val gone = shownIds.indexOf(focusKey).takeIf { it >= 0 && focusKey !in ids }
+        shownIds = ids
+        if (gone == null) return@LaunchedEffect
+        delay(150)
+        if (pageFocused) return@LaunchedEffect
+        val next = ids.getOrNull(gone.coerceAtMost(ids.lastIndex))
+        runCatching { if (next != null) requesters.getValue(next).requestFocus() else firstChip.requestFocus() }
+    }
+
+    Column(Modifier.fillMaxSize().onFocusChanged { pageFocused = it.hasFocus }) {
         BasicText(
             stringResource(R.string.tab_library),
             modifier = Modifier.padding(start = 48.dp, top = 36.dp),
             style = MoriviaText.Display.copy(color = Color.White),
         )
         Spacer(Modifier.height(16.dp))
-        // Where the library comes from, and the calendar of the followed series set a little apart, like Manage lists.
-        // One chooser for whose library is shown: Morivia's own, and each connected tracking service.
-        var pickingSource by remember { mutableStateOf(false) }
-        Row(Modifier.padding(start = 48.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (services.isNotEmpty()) {
-                SelectChip((service?.label ?: MORIVIA_LIBRARY) + "  ▾", selected = true, onClick = { pickingSource = true })
-                Spacer(Modifier.width(16.dp))
-            }
-            SelectChip(stringResource(R.string.calendar_title), selected = false, onClick = { AppGraph.calendarOpen = true })
-        }
-        if (pickingSource) {
-            ChoiceDialog(
-                stringResource(R.string.tracking_library_source),
-                listOf(Choice("", MORIVIA_LIBRARY)) + services.map { Choice(it.label, it.label) },
-                service?.label.orEmpty(),
-                onPick = {
-                    source = it
-                    pickingSource = false
-                },
-                onDismiss = { pickingSource = false },
-            )
-        }
-        Spacer(Modifier.height(10.dp))
         if (service != null) {
-            ServiceLists(service)
+            ServiceLists(service, sourceName = service.label)
             return@Column
         }
-        Row(Modifier.padding(start = 48.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.padding(start = 48.dp).enterAtStart(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            SourceLabel(MORIVIA_LIBRARY)
             LibraryType.entries.forEach { t ->
                 SelectChip(
                     stringResource(t.labelRes),
@@ -334,7 +404,7 @@ internal fun LibraryScreen() {
             }
         }
         Spacer(Modifier.height(10.dp))
-        Row(Modifier.padding(start = 48.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.padding(start = 48.dp).enterAtStart(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             SelectChip(stringResource(sort.labelRes), selected = false, onClick = { choosing = "sort" })
             SelectChip(genre.ifEmpty { stringResource(R.string.discover_all_genres) }, selected = genre.isNotEmpty(), onClick = { choosing = "genre" })
             SelectChip(year.ifEmpty { stringResource(R.string.discover_all_years) }, selected = year.isNotEmpty(), onClick = { choosing = "year" })
@@ -355,7 +425,7 @@ internal fun LibraryScreen() {
                 else -> listOf(Choice("", all)) + years.map { Choice(it, it) }
             }
             ChoiceDialog(
-                stringResource(when (choosing) { "sort" -> R.string.rules_sort; "genre" -> R.string.discover_genre; else -> R.string.discover_year }),
+                stringResource(when (choosing) { "sort" -> R.string.library_sort; "genre" -> R.string.discover_genre; else -> R.string.discover_year }),
                 choices,
                 when (choosing) { "sort" -> sort.name; "genre" -> genre; else -> year },
                 onPick = {
@@ -373,19 +443,43 @@ internal fun LibraryScreen() {
             )
         } else {
             LazyVerticalGrid(
+                state = grid,
                 columns = GridCells.Fixed(PosterColumns),
                 modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = 20.dp, bottom = 48.dp),
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
                 verticalArrangement = Arrangement.spacedBy(22.dp),
             ) {
-                itemsIndexed(items, key = { _, item -> item.id }) { _, item ->
-                    val requester = remember { FocusRequester() }
+                itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
+                    val requester = remember(item.id) { requesters.getOrPut(item.id) { FocusRequester() } }
+                    val first = if (index == 0) Modifier.focusRequester(firstTitle) else Modifier
                     if (item.id == restoreKey) LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
-                    PosterCard(item, modifier = Modifier.focusRequester(requester), onFocused = { focusKey = item.id; restoreKey = FOCUS_RESTORED })
+                    PosterCard(item, modifier = first.focusRequester(requester), onFocused = { focusKey = item.id; restoreKey = FOCUS_RESTORED })
                 }
             }
         }
     }
 }
 
+/** Frames after opening the Library during which a return of focus from the screen around is not followed. */
+internal const val LAND_FIRST_FRAMES = 12
+
+
+/**
+ * Whose library the page shows, in the place and look of the old source chooser, but only a label: it cannot be
+ * focused or chosen (Oscar, 2026-12-16).
+ */
+@Composable
+internal fun SourceLabel(name: String) {
+    val theme = LocalMoriviaTheme.current
+    Box(
+        Modifier
+            .height(44.dp)
+            .clip(RoundedCornerShape(50))
+            .background(theme.accent)
+            .padding(horizontal = 22.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(name, maxLines = 1, style = MoriviaText.Body.copy(color = if (theme.isLight) MoriviaColors.InkDark else Color.White))
+    }
+}

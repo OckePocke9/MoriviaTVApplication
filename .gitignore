@@ -1,3 +1,4 @@
+# Android / Google TV
 .gradle/
 build/
 app/build/
@@ -7,3 +8,21 @@ local.properties
 .kotlin/
 native/dovi/target/
 test-shots/
+
+# Signing keys and secrets: never commit
+*.jks
+*.keystore
+*.p12
+*.mobileprovision
+.env
+.env.*
+
+# Apple TV (the Xcode project is made from project.yml by XcodeGen on each build)
+MoriviaTV.xcodeproj/
+Support/Info.plist
+DerivedData/
+*.ipa
+*.apk
+.DS_Store
+xcuserdata/
+out/

@@ -1,0 +1,518 @@
+import SwiftUI
+
+/// The title page: backdrop, title and facts, the actions, then seasons and episodes, the people, the collection and
+/// related titles. The port of `DetailScreen`. The players, the library and ratings join it in later build steps.
+struct DetailScreen: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.moriviaSurfaces) private var surfaces
+    @State private var season = -1
+    @State private var reading = false
+    @FocusState private var playFocused: Bool
+
+    var body: some View {
+        let model = app.detail
+        if let meta = model.meta {
+            let extras = model.extras
+            let seasons = meta.seasons
+            let shownSeason = seasons.contains(season) ? season : (seasons.first { $0 != 0 } ?? seasons.first)
+            let hidden = app.settings.hiddenDetail
+            ZStack(alignment: .topLeading) {
+                surfaces.background.ignoresSafeArea()
+                DetailBackdrop(image: meta.background ?? meta.poster)
+                ScrollView(.vertical) {
+                    LazyVStack(alignment: .leading, spacing: dp(30)) {
+                        DetailTop(meta: meta, playFocus: $playFocused, onRead: { reading = true })
+                        if let shownSeason {
+                            SeasonRow(seasons: seasons, selected: shownSeason, posters: extras?.seasonPosters ?? [:], fallback: meta.poster) {
+                                season = $0
+                            }
+                            EpisodeRow(meta: meta, episodes: meta.videos.filter { $0.season == shownSeason })
+                                .id("episodes/\(shownSeason)")
+                        }
+                        let credits = hidden.contains("cast") ? [] : (extras?.people ?? [])
+                        if !credits.isEmpty {
+                            DetailRow(heading: L("detail_cast")) {
+                                ForEach(credits) { CreditCard(person: $0) }
+                            }
+                        } else if !hidden.contains("cast") {
+                            let names = people(meta)
+                            if !names.isEmpty {
+                                DetailRow(heading: L("detail_cast")) {
+                                    ForEach(names, id: \.name) { NameCard(person: $0) }
+                                }
+                            }
+                        }
+                        if let extras, extras.collection.count > 1, !hidden.contains("collection") {
+                            DetailRow(heading: extras.collectionName ?? "") {
+                                ForEach(extras.collection) { title in PosterCard(item: title) { app.openTitle(title) } }
+                            }
+                        }
+                        if let extras, !extras.similar.isEmpty, !hidden.contains("similar") {
+                            DetailRow(heading: L("detail_similar")) {
+                                ForEach(extras.similar) { title in PosterCard(item: title) { app.openTitle(title) } }
+                            }
+                        }
+                        if let extras, !extras.companies.isEmpty, !hidden.contains("companies") {
+                            DetailRow(heading: L("detail_companies")) {
+                                ForEach(extras.companies) { CompanyCard(company: $0) }
+                            }
+                        }
+                    }
+                    .padding(.bottom, dp(48))
+                }
+                .scrollClipDisabled()
+                if model.loading {
+                    MoriviaSpinner(size: dp(26))
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(dp(32))
+                }
+                if reading {
+                    ReadMoreDialog(meta: meta) { reading = false }
+                }
+            }
+            .onExitCommand(perform: reading ? nil : { app.detail.back() })
+            .task(id: meta.id) {
+                season = -1
+                playFocused = true
+            }
+            .task(id: "\(meta.id)|\(shownSeason ?? -1)|\(extras?.tmdbId ?? 0)") {
+                if let shownSeason { app.detail.loadSeason(shownSeason) }
+            }
+        }
+    }
+
+    /// One card per person, in the order they first appear; someone who both directed and wrote shows once.
+    private func people(_ meta: MetaDetail) -> [NamedPerson] {
+        var order: [String] = []
+        var roles: [String: [String]] = [:]
+        func add(_ name: String, _ role: String) {
+            let key = name.trimmed
+            guard !key.isEmpty else { return }
+            if roles[key] == nil { order.append(key); roles[key] = [] }
+            if !roles[key]!.contains(role) { roles[key]!.append(role) }
+        }
+        meta.directors.forEach { add($0, L("detail_director")) }
+        meta.writers.forEach { add($0, L("detail_writer")) }
+        meta.cast.forEach { add($0, L("detail_actor")) }
+        return order.map { NamedPerson(name: $0, roles: roles[$0] ?? []) }
+    }
+}
+
+struct NamedPerson {
+    let name: String
+    let roles: [String]
+}
+
+// MARK: - Top
+
+private struct DetailBackdrop: View {
+    let image: String?
+    @Environment(\.moriviaSurfaces) private var surfaces
+    @Environment(\.layoutDirection) private var direction
+
+    var body: some View {
+        let page = surfaces.background
+        ZStack {
+            CachedPicture(url: image)
+                .id(image)
+                .transition(.opacity.animation(.easeInOut(duration: 0.3)))
+            LinearGradient(stops: [
+                .init(color: page.opacity(1), location: 0),
+                .init(color: page.opacity(0.75), location: 0.45),
+                .init(color: page.opacity(0), location: 1),
+            ], startPoint: direction == .rightToLeft ? .trailing : .leading, endPoint: direction == .rightToLeft ? .leading : .trailing)
+            LinearGradient(stops: [
+                .init(color: page.opacity(0), location: 0.4),
+                .init(color: page, location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: dp(540))
+        .clipped()
+        .ignoresSafeArea()
+    }
+}
+
+private struct DetailTop: View {
+    let meta: MetaDetail
+    var playFocus: FocusState<Bool>.Binding
+    let onRead: () -> Void
+    @Environment(AppModel.self) private var app
+    @State private var logoFailed = false
+
+    private var facts: [String] {
+        var parts = [typeLabel(meta.type, plural: false)]
+        if let year = meta.releaseInfo { parts.append(year) }
+        if let runtime = meta.runtime { parts.append(runtime) }
+        if let age = meta.ageRating { parts.append(age) }
+        if !meta.genres.isEmpty { parts.append(meta.genres.prefix(3).joined(separator: ", ")) }
+        if let rating = meta.imdbRating { parts.append("★ \(rating)") }
+        return parts
+    }
+
+    /// Play starts the first aired episode of a series; with history (a later build step) it goes on where it was.
+    private var target: Video? {
+        guard meta.type != "movie" else { return nil }
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        let today = formatter.string(from: Date())
+        let regular = meta.videos.filter { ($0.season ?? 1) > 0 && ($0.released.map { String($0.prefix(10)) <= today } ?? true) }
+        return regular.first ?? meta.videos.first
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let logo = meta.logo, !logoFailed {
+                LogoPicture(url: logo, name: meta.name, failed: $logoFailed)
+                    .frame(width: dp(400), height: dp(120), alignment: .bottomLeading)
+            } else {
+                Text(meta.name)
+                    .font(MoriviaText.jakarta(38))
+                    .foregroundStyle(.white)
+                    .lineLimit(2)
+                    .frame(width: dp(600), alignment: .leading)
+            }
+            Spacer().frame(height: dp(16))
+            Text(joinFacts(facts)).font(MoriviaText.body).foregroundStyle(Color.white.opacity(0.85))
+            if let description = meta.description {
+                Spacer().frame(height: dp(10))
+                Text(description)
+                    .font(MoriviaText.body)
+                    .lineSpacing(dp(3))
+                    .foregroundStyle(MoriviaColors.textSecondary)
+                    .lineLimit(3)
+                    .frame(width: dp(560), alignment: .leading)
+            }
+            Spacer().frame(height: dp(22))
+            // The actions start at the left, in line with the title and its details.
+            HStack(spacing: dp(14)) {
+                ActionBall(symbol: "play.fill", label: L("detail_play"), primary: true) { app.play(meta, target) }
+                    .focused(playFocus)
+                if !meta.trailers.isEmpty && app.settings.trailerButton {
+                    ActionBall(symbol: "film", label: L("detail_trailer")) { app.playTrailers(meta.trailers) }
+                }
+                if meta.description != nil || meta.awards != nil {
+                    ActionBall(symbol: "text.alignleft", label: L("detail_more"), action: onRead)
+                }
+            }
+            .padding(.vertical, dp(4))
+            .focusSection()
+        }
+        .padding(.leading, dp(64))
+        .padding(.top, dp(40))
+        .frame(maxWidth: .infinity, minHeight: dp(470), alignment: .bottomLeading)
+    }
+}
+
+/// A round action button; the one in focus widens to show its name.
+struct ActionBall: View {
+    let symbol: String
+    let label: String
+    var primary = false
+    let action: () -> Void
+    @Environment(\.moriviaTheme) private var theme
+
+    var body: some View {
+        FocusButton(action: action) { focused in
+            let fill: Color = primary ? theme.accent : (focused ? .white : MoriviaColors.glassButton)
+            let ink: Color = primary ? (theme.isLight ? MoriviaColors.inkDark : .white) : (focused ? MoriviaColors.inkDark : .white)
+            HStack(spacing: dp(12)) {
+                Image(systemName: symbol)
+                    .font(.system(size: dp(20), weight: .semibold))
+                    .frame(width: dp(26), height: dp(26))
+                if focused {
+                    Text(label)
+                        .font(MoriviaText.body)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .transition(.opacity)
+                }
+            }
+            .foregroundStyle(ink)
+            .padding(.horizontal, focused ? dp(20) : (dp(58) - dp(26)) / 2)
+            .frame(minWidth: dp(58), maxWidth: dp(240), minHeight: dp(58), maxHeight: dp(58))
+            .background(Capsule().fill(fill))
+            .animation(.easeOut(duration: railMotion), value: focused)
+            .accessibilityLabel(label)
+        }
+    }
+}
+
+private struct LogoPicture: View {
+    let url: String
+    let name: String
+    @Binding var failed: Bool
+    @State private var image: UIImage?
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            if let image { Image(uiImage: image).resizable().scaledToFit().accessibilityLabel(name) }
+        }
+        .task(id: url) {
+            image = PictureCache.shared.cached(url)
+            if image != nil { return }
+            let loaded = await PictureCache.shared.load(url)
+            if loaded == nil { failed = true } else { withAnimation(.easeOut(duration: 0.2)) { image = loaded } }
+        }
+    }
+}
+
+// MARK: - Seasons and episodes
+
+private struct SeasonRow: View {
+    let seasons: [Int]
+    let selected: Int
+    let posters: [Int: String]
+    let fallback: String?
+    let onSelect: (Int) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: dp(12)) {
+            Text(L("detail_episodes")).font(MoriviaText.rowTitle).foregroundStyle(.white).padding(.leading, dp(64))
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .bottom, spacing: dp(10)) {
+                    ForEach(seasons, id: \.self) { s in
+                        let label = s == 0 ? L("detail_specials") : L("detail_season", s)
+                        VStack(spacing: dp(8)) {
+                            if !posters.isEmpty {
+                                CachedPicture(url: posters[s] ?? fallback)
+                                    .frame(width: dp(96), height: dp(144))
+                                    .clipShape(RoundedRectangle(cornerRadius: dp(10)))
+                            }
+                            SelectChip(text: label, selected: s == selected) { onSelect(s) }
+                                .frame(minWidth: posters.isEmpty ? nil : dp(112))
+                        }
+                    }
+                }
+                .padding(.horizontal, dp(64))
+            }
+            .scrollClipDisabled()
+            .focusSection()
+        }
+    }
+}
+
+/// A chip in a row of choices; the chosen one has the theme colour, the one in focus is white.
+struct SelectChip: View {
+    let text: String
+    let selected: Bool
+    let onClick: () -> Void
+    @Environment(\.moriviaTheme) private var theme
+
+    var body: some View {
+        FocusButton(action: onClick) { focused in
+            let fill: Color = focused ? .white : (selected ? theme.accent : MoriviaColors.glassButton)
+            let ink: Color = focused || (selected && theme.isLight) ? MoriviaColors.inkDark : .white
+            Text(text)
+                .font(MoriviaText.body)
+                .foregroundStyle(ink)
+                .lineLimit(1)
+                .padding(.horizontal, dp(22))
+                .frame(height: dp(44))
+                .background(Capsule().fill(fill))
+                .animation(.easeOut(duration: focusDuration), value: focused)
+        }
+    }
+}
+
+private struct EpisodeRow: View {
+    let meta: MetaDetail
+    let episodes: [Video]
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        ScrollView(.horizontal) {
+            LazyHStack(alignment: .top, spacing: dp(18)) {
+                ForEach(episodes) { video in
+                    EpisodeCard(meta: meta, video: video) { app.play(meta, video) }
+                }
+            }
+            .padding(.horizontal, dp(64))
+            .padding(.vertical, dp(8))
+        }
+        .scrollClipDisabled()
+        .focusSection()
+    }
+}
+
+private struct EpisodeCard: View {
+    let meta: MetaDetail
+    let video: Video
+    let onClick: () -> Void
+    @Environment(AppModel.self) private var app
+    @Environment(\.moriviaSurfaces) private var surfaces
+
+    var body: some View {
+        FocusButton(action: onClick) { focused in
+            VStack(alignment: .leading, spacing: 0) {
+                // An episode not shown yet often has no picture: the series picture stands in.
+                CachedPicture(url: video.thumbnail ?? meta.background)
+                    .frame(width: dp(232), height: dp(232) * 9 / 16)
+                    .background(surfaces.cardRest)
+                    .clipShape(RoundedRectangle(cornerRadius: dp(12)))
+                    .overlay(RoundedRectangle(cornerRadius: dp(12)).strokeBorder(focused ? Color.white : .clear, lineWidth: dp(2)))
+                    .scaleEffect(focusZoom(focused, 1.06, reduce: app.settings.reduceMotion))
+                Spacer().frame(height: dp(10))
+                Text([video.episode.map { L("detail_episode", $0) }, video.title.trimmed.isEmpty ? nil : video.title]
+                    .compactMap { $0 }.joined(separator: "  ·  "))
+                    .font(MoriviaText.body)
+                    .foregroundStyle(focused ? Color.white : MoriviaColors.textSecondary)
+                    .lineLimit(1)
+                let facts = [formatDay(video.released), video.rating.map { "★ " + String(format: "%.1f", $0) }].compactMap { $0 }
+                if !facts.isEmpty {
+                    Text(facts.joined(separator: "  ·  ")).font(MoriviaText.small).foregroundStyle(MoriviaColors.textTertiary).lineLimit(1)
+                }
+            }
+            .frame(width: dp(232), alignment: .leading)
+            .animation(.easeOut(duration: focusDuration), value: focused)
+        }
+    }
+}
+
+/// "2008-01-21" as the device's own medium date, such as "21 Jan 2008".
+func formatDay(_ day: String?) -> String? {
+    guard let day, day.count >= 10 else { return nil }
+    let parser = DateFormatter()
+    parser.locale = Locale(identifier: "en_US_POSIX")
+    parser.dateFormat = "yyyy-MM-dd"
+    guard let date = parser.date(from: String(day.prefix(10))) else { return nil }
+    return DateFormatter.localizedString(from: date, dateStyle: .medium, timeStyle: .none)
+}
+
+// MARK: - Rows of people and titles
+
+private struct DetailRow<Cards: View>: View {
+    let heading: String
+    @ViewBuilder let cards: () -> Cards
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: dp(12)) {
+            Text(heading).font(MoriviaText.rowTitle).foregroundStyle(.white).padding(.leading, dp(64))
+            ScrollView(.horizontal) {
+                LazyHStack(alignment: .top, spacing: dp(16)) { cards() }
+                    .padding(.horizontal, dp(64))
+                    .padding(.vertical, dp(8))
+            }
+            .scrollClipDisabled()
+            .focusSection()
+        }
+    }
+}
+
+private struct CreditCard: View {
+    let person: CreditPerson
+    @Environment(AppModel.self) private var app
+
+    private var role: String? {
+        switch person.job {
+        case nil: return person.character
+        case "Director": return L("detail_director")
+        case "Creator": return L("detail_creator")
+        default: return L("detail_writer")
+        }
+    }
+
+    var body: some View {
+        FocusButton(action: {}) { focused in
+            VStack(spacing: 0) {
+                ZStack {
+                    Circle().fill(MoriviaColors.glassButton)
+                    Text(initials(person.name)).font(MoriviaText.title).foregroundStyle(.white)
+                    if let photo = person.photo { CachedPicture(url: photo).clipShape(Circle()) }
+                }
+                .frame(width: dp(100), height: dp(100))
+                .overlay(Circle().strokeBorder(focused ? Color.white : .clear, lineWidth: dp(2)))
+                .scaleEffect(focusZoom(focused, 1.08, reduce: app.settings.reduceMotion))
+                Spacer().frame(height: dp(10))
+                // Under the name, who they are in the title: one line each, always kept, so every card is as tall.
+                Text(person.name).font(MoriviaText.small).foregroundStyle(focused ? Color.white : MoriviaColors.textSecondary).lineLimit(1)
+                Text(role?.trimmed.isEmpty == false ? role! : " ").font(MoriviaText.small).foregroundStyle(MoriviaColors.textTertiary).lineLimit(1)
+            }
+            .frame(width: dp(124))
+            .animation(.easeOut(duration: focusDuration), value: focused)
+        }
+    }
+}
+
+/// A person known only by name (no TMDB key): the initials and what they did.
+private struct NameCard: View {
+    let person: NamedPerson
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        FocusButton(action: {}) { focused in
+            VStack(spacing: 0) {
+                Text(initials(person.name))
+                    .font(MoriviaText.title)
+                    .foregroundStyle(focused ? MoriviaColors.inkDark : .white)
+                    .frame(width: dp(100), height: dp(100))
+                    .background(Circle().fill(focused ? Color.white : MoriviaColors.glassButton))
+                    .scaleEffect(focusZoom(focused, 1.08, reduce: app.settings.reduceMotion))
+                Spacer().frame(height: dp(10))
+                Text(person.name).font(MoriviaText.small).foregroundStyle(focused ? Color.white : MoriviaColors.textSecondary).lineLimit(1)
+                Text(person.roles.joined(separator: ", ")).font(MoriviaText.small).foregroundStyle(MoriviaColors.textTertiary).lineLimit(1)
+            }
+            .frame(width: dp(124))
+            .animation(.easeOut(duration: focusDuration), value: focused)
+        }
+    }
+}
+
+private struct CompanyCard: View {
+    let company: TmdbCompany
+
+    var body: some View {
+        FocusButton(action: {}) { focused in
+            ZStack {
+                RoundedRectangle(cornerRadius: dp(12)).fill(focused ? Color.white : Color.white.opacity(0.9))
+                if let logo = company.logo {
+                    CachedPicture(url: logo).scaledToFit().padding(dp(16))
+                } else {
+                    Text(company.name).font(MoriviaText.small).foregroundStyle(MoriviaColors.inkDark).multilineTextAlignment(.center).padding(dp(10))
+                }
+            }
+            .frame(width: dp(160), height: dp(90))
+            .scaleEffect(focused ? 1.06 : 1)
+            .animation(.easeOut(duration: focusDuration), value: focused)
+        }
+    }
+}
+
+private func initials(_ name: String) -> String {
+    name.split(separator: " ").prefix(2).compactMap { $0.first.map { String($0).uppercased() } }.joined()
+}
+
+// MARK: - Read more
+
+private struct ReadMoreDialog: View {
+    let meta: MetaDetail
+    let onDismiss: () -> Void
+    @FocusState private var close: Bool
+
+    var body: some View {
+        MoriviaDialog(width: dp(680), onDismiss: onDismiss) {
+            Text(meta.name).font(MoriviaText.title).foregroundStyle(.white)
+            ScrollView {
+                VStack(alignment: .leading, spacing: dp(14)) {
+                    if let description = meta.description {
+                        Text(description).font(MoriviaText.body).lineSpacing(dp(4)).foregroundStyle(MoriviaColors.textSecondary)
+                    }
+                    if let awards = meta.awards { fact(L("detail_awards"), awards) }
+                    if let country = meta.country { fact(L("detail_country"), country) }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .frame(maxHeight: dp(300))
+            CapsuleButton(L("addons_close"), action: onDismiss).focused($close)
+        }
+        .onAppear { close = true }
+    }
+
+    private func fact(_ label: String, _ value: String) -> some View {
+        VStack(alignment: .leading, spacing: dp(2)) {
+            Text(label).font(MoriviaText.small).foregroundStyle(MoriviaColors.textTertiary)
+            Text(value).font(MoriviaText.body).foregroundStyle(.white)
+        }
+    }
+}

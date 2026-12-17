@@ -11,7 +11,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The titles of one type (Movies, Series…) found by a search. */
+/** One row of results: the titles of one kind (Movies, Series…) found by a search. */
 data class SearchGroup(val type: String, val items: List<MetaPreview>)
 
 sealed interface SearchResult {
@@ -23,7 +23,8 @@ sealed interface SearchResult {
 
     data class Done(
         val query: String,
-        val top: MetaPreview?,
+        /** The best known titles of the name, up to five. */
+        val top: List<MetaPreview>,
         val groups: List<SearchGroup>,
     ) : SearchResult
 }
@@ -81,9 +82,27 @@ class SearchModel(
         private set
     private var job: Job? = null
 
+    /** Starts over with an empty field, as when another profile is picked. */
+    fun reset() {
+        job?.cancel()
+        query = ""
+        loading = false
+        result = SearchResult.Idle
+    }
+
     fun type(text: String) {
+        // While letters are being deleted no search runs in between: the results it would show made the keyboard
+        // stop deleting every few letters (Oscar, 2026-12-17). The search runs once deleting has paused a while.
+        val deleting = text.length < query.length && query.startsWith(text)
         query = text
-        start(TYPING_PAUSE_MS)
+        start(if (deleting) DELETING_PAUSE_MS else TYPING_PAUSE_MS)
+    }
+
+    /** Words heard so far while the viewer talks: shown at once and searched after a very short pause. */
+    fun hear(text: String) {
+        if (text == query) return
+        query = text
+        start(SPEAKING_PAUSE_MS)
     }
 
     fun submit() {
@@ -95,7 +114,8 @@ class SearchModel(
     private fun start(wait: Long) {
         job?.cancel()
         val q = query.trim()
-        if (q.isEmpty()) {
+        // Only commas, dots or other marks (one keyboard press too many) is no search, and finds nothing to report.
+        if (q.none { it.isLetterOrDigit() }) {
             loading = false
             result = SearchResult.Idle
             return
@@ -133,10 +153,11 @@ class SearchModel(
                 if (item.type == TmdbStore.PERSON || names.add(sameTitle(item))) byType.getOrPut(item.type) { mutableListOf() }.add(item)
             }
             val order = listOf("movie", "series")
-            val groups = byType.entries
-                .sortedBy { (type, _) -> order.indexOf(type).let { if (it < 0) order.size else it } }
-                .map { (type, items) -> SearchGroup(type, if (type in order) newestFirst(items, q) else items) }
-            val all = groups.flatMap { it.items }
+            val votes = known.await().associate { (item, n) -> sameTitle(item) to n }
+            // Names written a little differently at TMDB and in the add-on (an apostrophe, a year range) still match.
+            val votesByName = known.await().groupBy({ (item, _) -> "${item.type}/${core(item.name)}" }, { it.second }).mapValues { it.value.max() }
+            fun votesOf(item: MetaPreview) = votes[sameTitle(item)] ?: votesByName["${item.type}/${core(item.name)}"] ?: 0
+            val all = byType.values.flatten()
             // Of the titles named exactly so, the best known: TMDB lists its search by popularity,
             // so its order decides (the series "Dexter" wins over a little-known film of the same name);
             // without TMDB, one with a poster and the highest rating.
@@ -146,8 +167,14 @@ class SearchModel(
             // "Batman" still gives The Batman); without TMDB, the newest.
             val named = all.filter { it.type in order && core(it.name) == core(q) }
             val out = named.filter { released(it) }
-            val votes = known.await().associate { (item, n) -> sameTitle(item) to n }
-            val top = out.filter { (votes[sameTitle(it)] ?: 0) > 0 }.maxByOrNull { votes.getValue(sameTitle(it)) }
+            // A far better known title that begins with the words ("Frieren" gives Frieren: Beyond Journey's End,
+            // not a little-known 1996 film named just Frieren without a poster).
+            val exactBest = out.maxOfOrNull { votesOf(it) } ?: 0
+            val begins = all.filter { it.type in order && released(it) && core(it.name).startsWith(core(q) + " ") }
+            val longer = begins.maxByOrNull { votesOf(it) }
+                ?.takeIf { votesOf(it).let { n -> n >= 100 && n > exactBest * 20 } }
+            val top = longer
+                ?: out.filter { (votes[sameTitle(it)] ?: 0) > 0 }.maxByOrNull { votes.getValue(sameTitle(it)) }
                 ?: out.maxByOrNull { year(it) }
                 ?: named.maxByOrNull { year(it) }
                 ?: all.filter { it.name.equals(q, ignoreCase = true) }
@@ -159,43 +186,70 @@ class SearchModel(
                 .firstOrNull()
                 ?: lists.firstOrNull { it.isNotEmpty() }?.first()
                 ?: all.firstOrNull()
-            result = SearchResult.Done(q, top, groups)
+            // Top results: the best known titles of the name, movies and series together, up to MAX_TOP. The one picked
+            // above leads; then the famous ones with every word searched for, by TMDB's vote count.
+            val most = all.maxOfOrNull { votesOf(it) } ?: 0
+            // A person named just so ("adam sandler") leads the top results with their photo (Oscar, 2026-12-17).
+            val person = all.firstOrNull { it.type == TmdbStore.PERSON && core(it.name) == core(q) }
+            val tops = (listOfNotNull(person, top) + all
+                .filter { it.type in order && matchesWords(q, it) && votesOf(it).let { n -> n >= FAMOUS_VOTES && n * 20 >= most } }
+                .sortedByDescending { votesOf(it) })
+                .distinct()
+                .take(MAX_TOP)
+            // Then one row per kind (Movies, Series, …), without the top results, in the order the add-ons gave them.
+            val groups = byType.entries
+                .sortedBy { (type, _) -> order.indexOf(type).let { if (it < 0) order.size else it } }
+                // A person among the top results stays in People too, under Series (Oscar, 2026-12-17).
+                .mapNotNull { (type, items) -> searchRow(type, items.filterNot { it in tops && it.type != TmdbStore.PERSON }) }
+            Diag.log { "search '$q' top=${tops.joinToString(" | ") { "${it.name} (${year(it)})" }}" }
+            groups.forEach { g -> Diag.log { "search '$q' row ${g.type}: " + g.items.joinToString(" | ") { "${it.name} (${year(it)})" } } }
+            result = SearchResult.Done(q, tops, groups)
             loading = false
             if (groups.isNotEmpty() && q.length >= MIN_REMEMBERED) remember(q.replace('\n', ' '))
         }
     }
 
-    /**
-     * Movies or series with every word searched for in their name, newest out first and those not out yet after them;
-     * the rest follow in the order they were found.
-     */
-    private fun newestFirst(items: List<MetaPreview>, q: String): List<MetaPreview> {
-        val words = core(q).split(' ').filter { it.isNotEmpty() }
-        if (words.isEmpty()) return items
-        val (named, rest) = items.partition { item -> core(item.name).split(' ').let { name -> words.all { it in name } } }
-        val ordered = named.sortedWith(compareByDescending<MetaPreview> { released(it) }.thenByDescending { year(it) })
-        return ordered + rest
-    }
-
-    /** The year a title came out, or 0 when not known. */
-    private fun year(item: MetaPreview): Int = item.releaseInfo?.take(4)?.toIntOrNull() ?: 0
-
     /** Out by now, as far as the year tells; a title with no year counts as not out. */
     private fun released(item: MetaPreview): Boolean = year(item) in 1..java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
-
-    /** A name to compare: lower case, letters and digits only, without a leading "The", "A" or "An". */
-    private fun core(name: String): String = name.lowercase()
-        .replace(NOT_WORD, " ").trim()
-        .removePrefix("the ").removePrefix("an ").removePrefix("a ")
-        .trim()
 
     private fun sameTitle(item: MetaPreview) = "${item.type}/${item.name.lowercase()}/${item.releaseInfo?.take(4)}"
 
     private companion object {
         const val TYPING_PAUSE_MS = 700L
+        const val DELETING_PAUSE_MS = 1500L
+        const val SPEAKING_PAUSE_MS = 250L
         const val KEY_RECENT = "recent"
         const val MAX_RECENT = 8
+        /** At least this many votes at TMDB, and a twentieth of the best known, makes a title famous. */
+        const val FAMOUS_VOTES = 500
         const val MIN_REMEMBERED = 2
-        val NOT_WORD = Regex("[^\\p{L}\\p{N}]+")
+        /** At most this many top results. */
+        const val MAX_TOP = 5
     }
 }
+
+/** The row of one kind of title, in the add-ons' own order. None when empty. */
+internal fun searchRow(type: String, items: List<MetaPreview>): SearchGroup? =
+    if (items.isEmpty()) null else SearchGroup(type, items)
+
+/** Every word searched for is in the title's name ("batman" is in "The Lego Batman Movie"). */
+internal fun matchesWords(q: String, item: MetaPreview): Boolean {
+    val name = core(item.name).split(' ')
+    return core(q).split(' ').filter { it.isNotEmpty() }.all { it in name }
+}
+
+/** The year a title came out, or 0 when not known. */
+internal fun year(item: MetaPreview): Int = item.releaseInfo?.take(4)?.toIntOrNull() ?: 0
+
+/**
+ * A name to compare: lower case, letters and digits only, accents dropped ("Amélie" is "amelie"), without a
+ * leading "The", "A" or "An".
+ */
+internal fun core(name: String): String = java.text.Normalizer.normalize(name.lowercase(), java.text.Normalizer.Form.NFD)
+    .replace(MARKS, "")
+    .replace(NOT_WORD, " ").trim()
+    .removePrefix("the ").removePrefix("an ").removePrefix("a ")
+    .trim()
+
+private val NOT_WORD = Regex("[^\\p{L}\\p{N}]+")
+private val MARKS = Regex("\\p{M}+")

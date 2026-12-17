@@ -1,6 +1,7 @@
 package com.morivia.tv.main
 
 import androidx.compose.foundation.text.BasicText
+import com.morivia.tv.design.Reveal
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -63,7 +64,7 @@ internal fun MediaServersSection() {
         )
     }
     SettingRow(title = stringResource(R.string.media_add), onClick = { dialog = ServerDialog.Kind })
-    if (media.servers.isNotEmpty()) {
+    Reveal(media.servers.isNotEmpty()) {
         SettingToggle(
             stringResource(R.string.media_addon_metadata),
             media.addonMetadata,
@@ -239,6 +240,8 @@ private fun PasswordDialog(open: ServerDialog.Password, onDone: () -> Unit) {
         busy = busy,
         error = error,
         password = true,
+        // Jellyfin and Emby users may have no password at all.
+        allowBlank = true,
         message = stringResource(R.string.media_password_note),
         onConfirm = { password ->
             busy = true

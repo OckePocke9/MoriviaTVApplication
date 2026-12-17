@@ -1,6 +1,7 @@
 package com.morivia.tv.main
 
 import androidx.compose.runtime.mutableLongStateOf
+import com.morivia.tv.design.Reveal
 import com.morivia.tv.data.UpdateState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -156,7 +157,7 @@ internal fun AdvancedPane() {
             SettingRow(title = stringResource(R.string.report_delete), onClick = { askDeleteReports = true })
         }
         val report = remember(context) { Diagnostics.lastPlayback(context) }
-        if (report.isNotEmpty()) {
+        Reveal(report.isNotEmpty()) {
             Heading(stringResource(R.string.advanced_last_playback))
             report.forEach { (label, value) -> SettingRow(title = label, subtitle = value, onClick = {}) }
         }
@@ -243,6 +244,7 @@ internal fun AdvancedPane() {
 private val LICENCES = listOf(
     "AndroidX, Jetpack Compose and Media3" to "Apache License 2.0",
     "Kotlin and kotlinx.coroutines" to "Apache License 2.0",
+    "Material Icons (side menu icons)" to "Apache License 2.0",
     "OkHttp" to "Apache License 2.0",
     "Coil" to "Apache License 2.0",
     "ZXing" to "Apache License 2.0",

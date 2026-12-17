@@ -1,6 +1,7 @@
 package com.morivia.tv.main
 
 import androidx.compose.foundation.layout.Spacer
+import com.morivia.tv.design.Reveal
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
@@ -58,7 +59,7 @@ internal fun PluginsSection() {
     Spacer(Modifier.height(14.dp))
     BasicText(stringResource(R.string.plugins_title), style = MoriviaText.RowTitle.copy(color = Color.White))
     BasicText(stringResource(R.string.plugins_intro), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
-    if (store.repositories.isNotEmpty()) {
+    Reveal(store.repositories.isNotEmpty()) {
         SettingToggle(stringResource(R.string.plugins_use), default = true, checked = store.enabled, onChange = store::changeEnabled)
     }
     store.repositories.forEach { repository ->

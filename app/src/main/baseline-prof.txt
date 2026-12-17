@@ -1,0 +1,14 @@
+HSPLcom/morivia/tv/**->**(**)**
+Lcom/morivia/tv/**;
+HSPLandroidx/compose/**->**(**)**
+Landroidx/compose/**;
+HSPLandroidx/tv/**->**(**)**
+Landroidx/tv/**;
+HSPLcoil3/**->**(**)**
+Lcoil3/**;
+HSPLkotlinx/coroutines/**->**(**)**
+Lkotlinx/coroutines/**;
+HSPLandroidx/media3/**->**(**)**
+Landroidx/media3/**;
+HSPLokhttp3/**->**(**)**
+Lokhttp3/**;

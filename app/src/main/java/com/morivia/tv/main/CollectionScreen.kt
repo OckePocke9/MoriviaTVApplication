@@ -57,6 +57,7 @@ import com.morivia.tv.AppGraph
 import com.morivia.tv.HomeRow
 import com.morivia.tv.R
 import com.morivia.tv.data.MetaPreview
+import com.morivia.tv.data.rowTitles
 import com.morivia.tv.data.TitleCollection
 import com.morivia.tv.design.LocalMoriviaSurfaces
 import com.morivia.tv.design.LocalMoriviaTheme
@@ -92,7 +93,10 @@ internal fun FolderRow(row: HomeRow, restoreKey: String, onFocused: (String) -> 
     val all = stringResource(R.string.collections_all)
     Column {
         BasicText(row.name, style = MoriviaText.RowTitle.copy(color = Color.White), modifier = Modifier.padding(start = 48.dp, bottom = 2.dp))
+        val entry96 = androidx.compose.foundation.lazy.rememberLazyListState()
         LazyRow(
+            state = entry96,
+            modifier = Modifier.enterAtStart(entry96),
             contentPadding = PaddingValues(horizontal = 48.dp, vertical = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(20.dp),
         ) {
@@ -134,6 +138,9 @@ private fun FolderCard(
     Box(
         modifier
             .size(width = 236.dp, height = 132.dp)
+            // Focus sits outside the zoom, so the page scrolls to the card's resting size and does not move with it.
+            .onFocusChanged { if (it.isFocused) onFocused() }
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .drawBehind {
                 if (focused && glow) {
@@ -151,9 +158,7 @@ private fun FolderCard(
             }
             .clip(shape)
             .background(if (focused) MoriviaColors.GlassFocus else LocalMoriviaSurfaces.current.cardRest)
-            .border(2.dp, if (focused) Color.White else Color.Transparent, shape)
-            .onFocusChanged { if (it.isFocused) onFocused() }
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+            .border(2.dp, if (focused) Color.White else Color.Transparent, shape),
     ) {
         if (picture != null) {
             AsyncImage(model = picture, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -187,7 +192,7 @@ internal fun CollectionScreen(row: HomeRow) {
         val loaded = coroutineScope {
             keys.mapNotNull { key -> all.firstOrNull { AppGraph.catalogKey(it.first, it.second) == key } }
                 .map { (addon, catalog) ->
-                    async { runCatching { HomeRow(addon, catalog, AppGraph.addons.catalog(addon, catalog), parent = row) }.getOrNull() }
+                    async { runCatching { HomeRow(addon, catalog, AppGraph.addons.rowTitles(addon, catalog), parent = row) }.getOrNull() }
                 }
                 .awaitAll()
                 .filterNotNull()
@@ -242,6 +247,9 @@ private fun together(lists: List<HomeRow>): List<MetaPreview> = buildList {
 private fun CollectionRows(pageKey: String, lists: List<HomeRow>) {
     var focusKey by rememberSaveable(pageKey) { mutableStateOf("${lists.first().key}|${lists.first().items.first().id}") }
     var restoreKey by remember { mutableStateOf(focusKey) }
+    // Back from a title shows this page as it was left; focus goes back to the card that had it.
+    val returns = com.morivia.tv.design.LocalReturns.current
+    LaunchedEffect(returns) { if (returns > 0) restoreKey = focusKey }
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = PaddingValues(top = 8.dp, bottom = 48.dp),
@@ -264,7 +272,10 @@ private fun CollectionTabs(row: HomeRow, lists: List<HomeRow>, combine: Boolean)
     var changed by remember { mutableStateOf(false) }
     val index = picked.coerceIn(0, tabs.lastIndex)
     val shown = tabs[index]
+    val entry272 = androidx.compose.foundation.lazy.rememberLazyListState()
     LazyRow(
+        state = entry272,
+        modifier = Modifier.enterAtStart(entry272),
         contentPadding = PaddingValues(horizontal = 48.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {

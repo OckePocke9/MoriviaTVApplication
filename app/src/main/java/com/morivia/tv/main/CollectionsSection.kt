@@ -100,11 +100,10 @@ internal fun CollectionsSection() {
     store.collections.forEach { c ->
         SettingRow(
             title = c.title,
-            subtitle = if (c.folders.isEmpty()) {
-                countLabel(R.string.collections_catalogs, c.catalogs.size)
-            } else {
-                countLabel(R.string.collections_folders, c.folders.size)
-            },
+            subtitle = listOfNotNull(
+                countLabel(R.string.collections_catalogs, c.catalogs.size).takeIf { c.catalogs.isNotEmpty() || c.folders.isEmpty() },
+                countLabel(R.string.collections_folders, c.folders.size).takeIf { c.folders.isNotEmpty() },
+            ).joinToString("  ·  "),
             onClick = { openId = c.id; menuAt = "catalogs"; ask = Ask.Menu },
         )
     }

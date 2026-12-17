@@ -1,6 +1,7 @@
 package com.morivia.tv.main
 
 import androidx.compose.foundation.background
+import com.morivia.tv.design.Reveal
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -187,7 +188,7 @@ internal fun SubtitleStyleRows() {
         cycle(R.string.subtitle_outline_width, OUTLINE_WIDTHS, style.outlineWidth, usual.outlineWidth) { s.changeSubtitleStyle(style.copy(outlineWidth = it)) }
     }
     SettingToggle(stringResource(R.string.playback_subtitle_background), default = d.subtitleBackground, checked = s.subtitleBackground, onChange = s::changeSubtitleBackground)
-    if (s.subtitleBackground) {
+    Reveal(s.subtitleBackground) {
         cycle(R.string.subtitle_back_color, BACK_COLORS, style.backColor, usual.backColor) { s.changeSubtitleStyle(style.copy(backColor = it)) }
         percent(R.string.subtitle_back_opacity, listOf(35, 50, 65, 80, 100), style.backAlpha, usual.backAlpha) { s.changeSubtitleStyle(style.copy(backAlpha = it)) }
         val corners = listOf(0, 4, 8, 14)

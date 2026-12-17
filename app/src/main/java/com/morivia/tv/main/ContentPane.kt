@@ -129,7 +129,7 @@ internal fun ContentPane() {
                 installBusy = true
                 installError = null
                 scope.launch {
-                    val result = runCatching { store.install(url) }
+                    val result = runCatching { store.install(url, byUser = true) }
                     installBusy = false
                     if (result.isSuccess) {
                         installing = false
@@ -153,7 +153,7 @@ internal fun ContentPane() {
             count = store.addons.size,
             onMove = { store.move(open, it) },
             onRemove = {
-                store.remove(open)
+                store.removeByUser(open)
                 openAddonId = null
                 removed++
             },

@@ -46,6 +46,7 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -63,12 +64,14 @@ import com.morivia.tv.design.LocalMoriviaTheme
 import com.morivia.tv.design.MORIVIA_AVATARS
 import com.morivia.tv.design.MoriviaColors
 import com.morivia.tv.design.MoriviaStage
-import com.morivia.tv.design.MoriviaSurfaces
 import com.morivia.tv.design.MoriviaText
 import com.morivia.tv.design.MoriviaTheme
 import com.morivia.tv.design.PinPad
 import com.morivia.tv.design.SettingRow
+import com.morivia.tv.design.Choice
+import com.morivia.tv.design.ChoiceDialog
 import com.morivia.tv.design.SettingToggle
+import kotlinx.coroutines.launch
 
 /** Profile editor: name and theme; delete for an existing profile. New profiles start in Original. */
 @Composable
@@ -96,11 +99,28 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
     var pinRemoved by remember { mutableStateOf(false) }
     // Deleting a profile takes two presses.
     var confirmDelete by remember { mutableStateOf(false) }
+    // Another profile whose API keys this one takes on Save; null copies nothing.
+    var keysFrom by remember { mutableStateOf<String?>(null) }
+    var choosingKeys by remember { mutableStateOf(false) }
+    // Another profile whose own settings (Live TV, tracking choices) this one takes on Save.
+    var settingsFrom by remember { mutableStateOf<String?>(null) }
+    var choosingSettings by remember { mutableStateOf(false) }
+    val others = store.profiles.filter { it.id != profileId }
     var pinStep by remember { mutableIntStateOf(0) }
     var firstPin by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf<String?>(null) }
     var pinAttempt by remember { mutableIntStateOf(0) }
     val pinMismatch = stringResource(R.string.pin_mismatch)
+    val wrongPin = stringResource(R.string.pin_wrong)
+    // Turning a lock off asks for the PIN it has now, so nobody else can take it away.
+    var removingPin by remember { mutableStateOf(false) }
+    // Changing the PIN of a profile that is already locked asks for the old one first, too.
+    var changingPin by remember { mutableStateOf(false) }
+    var pinChecked by remember { mutableStateOf(false) }
+    val pinScope = androidx.compose.runtime.rememberCoroutineScope()
+    // The running check of an entered PIN: one at a time, and stopped when the pad is closed.
+    var pinCheck by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val surfaces = LocalMoriviaSurfaces.current
     val lockOn = newPin != null || (!pinRemoved && existing?.locked == true)
     val pinRowRequester = remember { FocusRequester() }
     val saveRequester = remember { FocusRequester() }
@@ -126,6 +146,8 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
             if (existing.id == store.activeId) graph.refreshLauncherIcon()
             updated
         }
+        settingsFrom?.let { graph.copySettings(it, saved.id) }
+        keysFrom?.let { graph.copyKeys(it, saved.id) }
         // The account follows a new name or colour, so the site and the other TVs show the same.
         graph.sync.profilesChanged()
         // On an account the lock is the account's, so every TV asks for the same PIN.
@@ -163,11 +185,7 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
         }
     }
 
-    CompositionLocalProvider(
-        LocalMoriviaTheme provides shownTheme,
-        // The editor panel keeps the neutral glass whatever the profile in use has chosen.
-        LocalMoriviaSurfaces provides MoriviaSurfaces.of(blackBackground = false, blackCards = false),
-    ) {
+    CompositionLocalProvider(LocalMoriviaTheme provides shownTheme) {
         MoriviaStage(shownTheme) {
             Row(
                 Modifier.fillMaxSize().padding(horizontal = 56.dp, vertical = 28.dp),
@@ -178,6 +196,8 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     Modifier
                         .width(240.dp)
                         .clip(RoundedCornerShape(20.dp))
+                        // The profile card keeps its glass on the lit stage, whatever AMOLED black says; only the form
+                        // beside it and the menus follow it.
                         .background(MoriviaColors.GlassRest)
                         .padding(vertical = 32.dp, horizontal = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -196,7 +216,8 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(MoriviaColors.Dialog.copy(alpha = 0.94f))
+                        .background(if (surfaces.black) surfaces.dialog else MoriviaColors.Dialog.copy(alpha = 0.94f))
+                        .border(1.dp, surfaces.edge, RoundedCornerShape(20.dp))
                         .verticalScroll(rememberScrollState())
                         .padding(32.dp),
                 ) {
@@ -271,23 +292,64 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                         onSelect = { theme = it; previewTheme = null },
                     )
                     Spacer(Modifier.height(20.dp))
+                    if (others.isNotEmpty()) {
+                        SettingRow(
+                            title = stringResource(R.string.editor_copy_settings),
+                            subtitle = others.firstOrNull { it.id == settingsFrom }?.name ?: stringResource(R.string.editor_copy_settings_sub),
+                            modifier = Modifier.focusProperties { up = chosenTheme },
+                            onClick = { choosingSettings = true },
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        SettingRow(
+                            title = stringResource(R.string.editor_copy_keys),
+                            subtitle = others.firstOrNull { it.id == keysFrom }?.name ?: stringResource(R.string.editor_copy_keys_sub),
+                            onClick = { choosingKeys = true },
+                        )
+                        Spacer(Modifier.height(10.dp))
+                    }
                     SettingToggle(
                         title = stringResource(R.string.editor_pin_lock),
                         subtitle = stringResource(if (lockOn) R.string.editor_pin_lock_on else R.string.editor_pin_lock_off),
                         checked = lockOn,
-                        modifier = Modifier.focusRequester(pinRowRequester).focusProperties { up = chosenTheme },
+                        modifier = Modifier.focusRequester(pinRowRequester).let { if (others.isEmpty()) it.focusProperties { up = chosenTheme } else it },
                         onChange = { on ->
                             if (on) {
                                 startPinChoice()
+                            } else if (existing?.locked == true && !pinRemoved && !pinChecked) {
+                                pinWasOpen = true
+                                pinError = null
+                                pinAttempt++
+                                removingPin = true
                             } else {
+                                // Off after the old PIN was given: no PIN at all, not back to the old one.
                                 newPin = null
-                                pinRemoved = true
+                                if (existing?.locked == true) pinRemoved = true
                             }
                         },
                     )
-                    if (lockOn) {
-                        Spacer(Modifier.height(10.dp))
-                        SettingRow(title = stringResource(R.string.editor_change_pin), onClick = ::startPinChoice)
+                    // Change PIN slides open under the lock when it is turned on, and away when it is turned off.
+                    androidx.compose.animation.AnimatedVisibility(
+                        lockOn,
+                        enter = androidx.compose.animation.expandVertically(com.morivia.tv.design.railMotion()) + androidx.compose.animation.fadeIn(com.morivia.tv.design.railMotion()),
+                        exit = androidx.compose.animation.shrinkVertically(com.morivia.tv.design.railMotion()) + androidx.compose.animation.fadeOut(com.morivia.tv.design.railMotion()),
+                    ) {
+                        Column {
+                            Spacer(Modifier.height(10.dp))
+                            SettingRow(
+                                title = stringResource(R.string.editor_change_pin),
+                                onClick = {
+                                    if (existing?.locked == true && !pinRemoved && newPin == null && !pinChecked) {
+                                        pinWasOpen = true
+                                        pinError = null
+                                        pinAttempt++
+                                        changingPin = true
+                                        removingPin = true
+                                    } else {
+                                        startPinChoice()
+                                    }
+                                },
+                            )
+                        }
                     }
                     Spacer(Modifier.height(20.dp))
                     Row(
@@ -321,6 +383,26 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     }
                 }
             }
+            if (choosingSettings) {
+                ChoiceDialog(
+                    title = stringResource(R.string.editor_copy_settings),
+                    choices = listOf(Choice(NO_COPY, stringResource(R.string.editor_copy_keys_none))) +
+                        others.map { Choice(it.id, it.name) },
+                    selected = settingsFrom ?: NO_COPY,
+                    onPick = { settingsFrom = it.takeIf { k -> k != NO_COPY }; choosingSettings = false },
+                    onDismiss = { choosingSettings = false },
+                )
+            }
+            if (choosingKeys) {
+                ChoiceDialog(
+                    title = stringResource(R.string.editor_copy_keys),
+                    choices = listOf(Choice(NO_COPY, stringResource(R.string.editor_copy_keys_none))) +
+                        others.map { Choice(it.id, it.name) },
+                    selected = keysFrom ?: NO_COPY,
+                    onPick = { keysFrom = it.takeIf { k -> k != NO_COPY }; choosingKeys = false },
+                    onDismiss = { choosingKeys = false },
+                )
+            }
             if (pinStep > 0) {
                 PinPad(
                     title = stringResource(if (pinStep == 1) R.string.pin_choose else R.string.pin_confirm),
@@ -345,12 +427,44 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     onCancel = { pinStep = 0 },
                 )
             }
+            if (removingPin && existing != null) {
+                PinPad(
+                    title = stringResource(R.string.pin_enter_for, existing.name),
+                    error = pinError,
+                    resetKey = pinAttempt,
+                    onComplete = { pin ->
+                        if (pinCheck?.isActive == true) return@PinPad
+                        pinCheck = pinScope.launch {
+                            // A lock from the account is checked there; offline, the last PIN that was right.
+                            val answer = if (existing.accountPin) graph.sync.checkPin(existing, pin) else null
+                            // Closed with Back while the account was asked: the answer changes nothing.
+                            if (!removingPin) return@launch
+                            if (answer ?: existing.pinMatches(pin)) {
+                                pinError = null
+                                removingPin = false
+                                pinChecked = true
+                                if (changingPin) {
+                                    changingPin = false
+                                    startPinChoice()
+                                } else {
+                                    newPin = null
+                                    pinRemoved = true
+                                }
+                            } else {
+                                pinError = wrongPin
+                                pinAttempt++
+                            }
+                        }
+                    },
+                    onCancel = { pinCheck?.cancel(); removingPin = false; changingPin = false; pinError = null },
+                )
+            }
         }
     }
 
     // Back on the PIN row after the PIN pad closes.
-    LaunchedEffect(pinStep) {
-        if (pinStep == 0 && pinWasOpen) {
+    LaunchedEffect(pinStep, removingPin) {
+        if (pinStep == 0 && !removingPin && pinWasOpen) {
             pinWasOpen = false
             runCatching { pinRowRequester.requestFocus() }
         }
@@ -411,6 +525,7 @@ private fun AvatarCircle(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val light = com.morivia.tv.design.focusLight(focused)
     Column(
         if (label != null) Modifier.width(AVATAR_CELL) else Modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -422,7 +537,8 @@ private fun AvatarCircle(
                 up?.let { this.up = it }
                 down?.let { this.down = it }
             }
-            .border(2.dp, if (focused) Color.White else if (key == selected) theme.accent else Color.Transparent, CircleShape)
+            .graphicsLayer { val z = 1f + 0.08f * light; scaleX = z; scaleY = z }
+            .border(2.dp, androidx.compose.ui.graphics.lerp(if (key == selected) theme.accent else Color.Transparent, Color.White, light), CircleShape)
             .padding(4.dp)
             .clip(CircleShape)
             .clickable(interactionSource = interaction, indication = null) { onSelect(key) }
@@ -452,13 +568,15 @@ private fun CircleName(name: String, focused: Boolean) {
 private fun NameRow(name: String, modifier: Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val light = com.morivia.tv.design.focusLight(focused)
+    val surfaces = LocalMoriviaSurfaces.current
     val shape = RoundedCornerShape(14.dp)
     Box(
         modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(if (focused) MoriviaColors.GlassFocus else MoriviaColors.GlassRest)
-            .border(2.dp, if (focused) Color.White else Color.Transparent, shape)
+            .background(androidx.compose.ui.graphics.lerp(surfaces.cardRest, MoriviaColors.GlassFocus, light))
+            .border(2.dp, androidx.compose.ui.graphics.lerp(surfaces.edge, Color.White, light), shape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 14.dp),
     ) {
@@ -487,11 +605,13 @@ private fun ThemeGrid(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         rows.forEachIndexed { rowIndex, row ->
-            Row {
+            // Two rows of ten, spread from the left edge of the panel to the right one.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 row.forEachIndexed { column, t ->
                     val index = rowIndex * THEME_COLUMNS + column
                     val interaction = remember { MutableInteractionSource() }
                     val focused by interaction.collectIsFocusedAsState()
+                    val light = com.morivia.tv.design.focusLight(focused)
                     Column(Modifier.width(THEME_CELL), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
                         Modifier
@@ -503,13 +623,14 @@ private fun ThemeGrid(
                                 own.getOrNull(index + THEME_COLUMNS)?.let { down = it }
                             }
                             .size(42.dp)
+                            .graphicsLayer { val z = 1f + 0.08f * light; scaleX = z; scaleY = z }
                             .border(
                                 width = 2.dp,
-                                color = when {
-                                    focused -> Color.White
-                                    t == selected -> Color.White.copy(alpha = 0.55f)
-                                    else -> Color.Transparent
-                                },
+                                color = androidx.compose.ui.graphics.lerp(
+                                    if (t == selected) Color.White.copy(alpha = 0.55f) else Color.Transparent,
+                                    Color.White,
+                                    light,
+                                ),
                                 shape = CircleShape,
                             )
                             .padding(5.dp)
@@ -528,6 +649,9 @@ private fun ThemeGrid(
 }
 
 private const val AVATAR_COLUMNS = 7
+// 20 themes in two even rows of ten, from edge to edge.
 private const val THEME_COLUMNS = 10
 private val AVATAR_CELL = 60.dp
-private val THEME_CELL = 52.dp
+private val THEME_CELL = 50.dp
+
+private const val NO_COPY = ""

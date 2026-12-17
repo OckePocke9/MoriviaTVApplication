@@ -1,6 +1,7 @@
 package com.morivia.tv.main
 
 import androidx.compose.foundation.layout.Arrangement
+import com.morivia.tv.design.Reveal
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
@@ -128,7 +129,7 @@ internal fun IntegrationsPane() {
                 )
             }
         }
-        if (debrid.connected && !debridShared) {
+        Reveal(debrid.connected && !debridShared) {
             SettingToggle(
                 stringResource(R.string.debrid_resolve),
                 subtitle = stringResource(R.string.debrid_resolve_sub),
@@ -137,7 +138,7 @@ internal fun IntegrationsPane() {
                 onChange = debrid::changeResolveOn,
             )
         }
-        if (debrid.resolving) {
+        Reveal(debrid.resolving) {
             SettingRow(
                 title = stringResource(R.string.debrid_prepare),
                 subtitle = if (debrid.prepareCount == 0) stringResource(R.string.player_off) else countLabel(R.string.player_sources, debrid.prepareCount),

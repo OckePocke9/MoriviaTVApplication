@@ -1,5 +1,7 @@
 package com.morivia.tv.main
 
+import androidx.compose.ui.draw.drawWithContent
+import com.morivia.tv.design.Reveal
 import androidx.compose.ui.text.style.TextOverflow
 import com.morivia.tv.data.AppLanguage
 import com.morivia.tv.data.ProfileSettings
@@ -29,6 +31,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.FastOutSlowInEasing
+import com.morivia.tv.design.railMotion
+import com.morivia.tv.design.RAIL_MS
+import androidx.compose.runtime.withFrameNanos
+import com.morivia.tv.design.SettingsFocus
+import com.morivia.tv.design.settingsFocus
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -38,6 +54,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
@@ -116,8 +133,42 @@ fun SettingsScreen() {
     var inPane by remember { mutableStateOf(false) }
     BackHandler(enabled = inPane) { runCatching { requesters.getValue(current).requestFocus() } }
 
+    // Moving down the list only lights the sections up; the section under the light is built once the list
+    // rests for a moment, so passing several sections in a row never waits for each one to be laid out.
+    // Right before that moment builds it at once and goes into it.
+    var shown by remember { mutableStateOf(current) }
+    var enterPane by remember { mutableStateOf(false) }
+    // The section that is going starts fading out at once, so a move always shows something happening; the
+    // next one is built when the fade has ended (the list has rested that long) and fades in.
+    val paneAlpha = remember { Animatable(1f) }
+    LaunchedEffect(current) {
+        if (shown != current) {
+            if (graph.settings.reduceMotion) kotlinx.coroutines.delay(SECTION_SETTLE_MS)
+            else paneAlpha.animateTo(0f, tween(SECTION_SETTLE_MS.toInt(), easing = FastOutSlowInEasing))
+            shown = current
+        } else if (paneAlpha.value < 1f) {
+            // Back on the section that is shown before it went: it comes back.
+            paneAlpha.animateTo(1f, railMotion())
+        }
+    }
+    LaunchedEffect(shown, enterPane) {
+        if (enterPane && shown == current) {
+            withFrameNanos { }
+            enterPane = false
+            runCatching { pane.requestFocus() }
+        }
+    }
+    // A new section fades in, with the side menu's own motion, instead of appearing at once.
+    val opened = remember { booleanArrayOf(false) }
+    LaunchedEffect(shown) {
+        // The section the page opens on shows at once.
+        if (!opened[0]) { opened[0] = true; return@LaunchedEffect }
+        if (graph.settings.reduceMotion) paneAlpha.snapTo(1f) else {
+            paneAlpha.animateTo(1f, railMotion())
+        }
+    }
     // Each section opens at its top.
-    val paneScroll = key(current) { rememberScrollState() }
+    val paneScroll = key(shown) { rememberScrollState() }
     // Right from the list goes back to the setting that was left, or to the section's first one, not to whatever
     // happens to be level with it.
     // A dialog is a window of its own; when it closes, focus goes back to the setting that opened it, not to the list.
@@ -127,7 +178,36 @@ fun SettingsScreen() {
         if (!windowFocused) paneWhenLeft = inPane
         else if (paneWhenLeft) {
             paneWhenLeft = false
-            runCatching { pane.requestFocus() }
+            // The setting that opened the dialog usually still has focus: then nothing moves at all. Otherwise
+            // straight to it, since focus going into the page first would scroll it.
+            withFrameNanos { }
+            if (inPane) return@LaunchedEffect
+            SettingsFocus.pending = SettingsFocus.last
+            repeat(8) { withFrameNanos { } }
+            if (SettingsFocus.pending != null) {
+                SettingsFocus.pending = null
+                runCatching { pane.requestFocus() }
+            }
+        }
+    }
+    // Left for another screen (a profile, Who's watching) from a setting: back here, that setting has focus again,
+    // or the section's first one when it is gone (a deleted profile).
+    LaunchedEffect(Unit) {
+        val back = SettingsFocus.returnTo
+        val inTime = SettingsFocus.returnBy == 0L || android.os.SystemClock.uptimeMillis() < SettingsFocus.returnBy
+        SettingsFocus.returnTo = null
+        SettingsFocus.returnBy = 0L
+        SettingsFocus.pending = back?.takeIf { inTime } ?: return@LaunchedEffect
+        // The setting asks for focus itself ([settingsFocus]); if it is gone (a deleted profile), the section's
+        // first setting takes it once the page can.
+        repeat(70) { withFrameNanos { } }
+        if (SettingsFocus.pending != null) {
+            SettingsFocus.pending = null
+            repeat(60) {
+                if (inPane) return@LaunchedEffect
+                runCatching { pane.requestFocus() }
+                withFrameNanos { }
+            }
         }
     }
     Row(Modifier.fillMaxSize()) {
@@ -138,12 +218,42 @@ fun SettingsScreen() {
                 // Coming in from the rail always lands on the open section.
                 .focusProperties { onEnter = { runCatching { requesters.getValue(current).requestFocus() } } }
                 .focusGroup()
+                .onPreviewKeyEvent {
+                    if (it.type == KeyEventType.KeyDown && it.key == Key.DirectionRight && shown != current) {
+                        shown = current
+                        enterPane = true
+                        true
+                    } else false
+                }
                 .padding(start = 32.dp, end = 12.dp, top = 36.dp),
         ) {
             // The title stays put; only the list of sections scrolls.
             BasicText(stringResource(R.string.tab_settings), style = MoriviaText.Display.copy(color = Color.White))
             Spacer(Modifier.height(18.dp))
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(bottom = 36.dp)) {
+            val listScroll = rememberScrollState()
+            val pageColour = com.morivia.tv.design.LocalMoriviaSurfaces.current.background
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(listScroll)
+                    .padding(bottom = 36.dp)
+                    // Scrolled, the sections fade out under the title instead of being cut in half by it.
+                    .drawWithContent {
+                        drawContent()
+                        if (listScroll.value > 0) {
+                            val fade = LIST_FADE.toPx()
+                            drawRect(
+                                androidx.compose.ui.graphics.Brush.verticalGradient(
+                                    listOf(pageColour, pageColour.copy(alpha = 0f)),
+                                    startY = listScroll.value.toFloat(),
+                                    endY = listScroll.value + fade,
+                                ),
+                                topLeft = androidx.compose.ui.geometry.Offset(0f, listScroll.value.toFloat()),
+                                size = androidx.compose.ui.geometry.Size(size.width, fade),
+                            )
+                        }
+                    },
+            ) {
                 sections.groupBy { it.group }.forEach { (group, items) ->
                     BasicText(
                         stringResource(group.titleRes),
@@ -171,9 +281,12 @@ fun SettingsScreen() {
                 // The scrolling area is a focus group of its own, and it is the one that holds the settings.
                 .focusRestorer()
                 .verticalScroll(paneScroll)
-                .padding(start = 24.dp, end = 48.dp, top = 36.dp, bottom = 48.dp),
+                .padding(start = 24.dp, end = 48.dp, top = 36.dp, bottom = 48.dp)
+                // Faded without an offscreen layer: each part is drawn with the alpha, which is cheap.
+                .graphicsLayer { alpha = paneAlpha.value; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha },
         ) {
-            when (current) {
+            androidx.compose.runtime.CompositionLocalProvider(com.morivia.tv.design.LocalSettingsSection provides shown.name) {
+            when (shown) {
                 SettingsSection.ACCOUNT -> AccountPane()
                 SettingsSection.WATCH_PARTY -> WatchPartyPane()
                 SettingsSection.PROFILES -> ProfilesPane()
@@ -187,6 +300,7 @@ fun SettingsScreen() {
                 SettingsSection.ADVANCED -> AdvancedPane()
                 SettingsSection.EXPERIENCE -> ExperiencePane()
             }
+            }
         }
     }
 }
@@ -196,19 +310,14 @@ private fun SectionItem(title: String, modifier: Modifier, selected: Boolean, on
     val theme = LocalMoriviaTheme.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val light = com.morivia.tv.design.focusLight(focused)
     val shape = RoundedCornerShape(50)
     Box(
         modifier
             .fillMaxWidth()
             .height(42.dp)
             .clip(shape)
-            .background(
-                when {
-                    focused -> Color.White
-                    selected -> MoriviaColors.GlassButton
-                    else -> Color.Transparent
-                },
-            )
+            .drawBehind { drawRect(androidx.compose.ui.graphics.lerp(if (selected && !focused) MoriviaColors.GlassButton else Color.Transparent, Color.White, light)) }
             .onFocusChanged { if (it.isFocused) onFocused() }
             .clickable(interactionSource = interaction, indication = null) { onFocused() }
             .padding(horizontal = 14.dp),
@@ -219,11 +328,8 @@ private fun SectionItem(title: String, modifier: Modifier, selected: Boolean, on
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MoriviaText.Body.copy(
-                color = when {
-                    focused -> MoriviaColors.InkDark
-                    selected -> if (theme.isLight) Color.White else theme.accent
-                    else -> MoriviaColors.TextSecondary
-                },
+                // The section moved onto lights up from grey, not from the accent colour (which flashed red moving down).
+                color = androidx.compose.ui.graphics.lerp(if (selected && !focused) (if (theme.isLight) Color.White else theme.accent) else MoriviaColors.TextSecondary, MoriviaColors.InkDark, light),
             ),
         )
     }
@@ -251,7 +357,7 @@ private fun AccountPane() {
             style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary),
         )
         Spacer(Modifier.height(20.dp))
-        if (!guest) {
+        Reveal(!guest) {
             val sync = graph.sync
             androidx.compose.runtime.LaunchedEffect(graph.profiles.activeId) { sync.showProfile() }
             SettingRow(
@@ -271,11 +377,11 @@ private fun AccountPane() {
         }
         // Only the first profile signs the app out of the account (or, as a guest, into one).
         if (graph.profiles.activeId == null || graph.profiles.activeId != graph.profiles.primaryId) return@Column
-        // A guest who signs out takes everything saved on this TV along, so that is asked first.
+        // Signing out is asked first; a guest who signs out also takes everything saved on this TV along.
         var ask by remember { mutableStateOf(false) }
         // A guest can move to an account from here, as from the start menu.
         var askSignIn by remember { mutableStateOf(false) }
-        if (guest) {
+        Reveal(guest) {
             SettingRow(title = stringResource(R.string.account_sign_in), onClick = { askSignIn = true })
             Spacer(Modifier.height(10.dp))
         }
@@ -295,10 +401,11 @@ private fun AccountPane() {
                 },
             )
         }
-        SettingRow(title = stringResource(R.string.settings_sign_out), onClick = { if (guest) ask = true else graph.signOut() })
+        SettingRow(title = stringResource(R.string.settings_sign_out), onClick = { ask = true })
         if (ask) {
             com.morivia.tv.design.ChoiceDialog(
-                title = stringResource(R.string.guest_sign_out_title),
+                // Signing out always asks first, so one press of OK never signs the TV out by itself.
+                title = stringResource(if (guest) R.string.guest_sign_out_title else R.string.account_sign_out_title),
                 choices = listOf(
                     com.morivia.tv.design.Choice("cancel", stringResource(R.string.editor_cancel)),
                     com.morivia.tv.design.Choice("out", stringResource(R.string.settings_sign_out)),
@@ -329,7 +436,7 @@ private fun ProfilesPane() {
             SettingRow(
                 title = profile.name,
                 subtitle = details,
-                onClick = { graph.screen = Screen.ProfileEditor(profile.id, fromSettings = true) },
+                onClick = { SettingsFocus.returnTo = SettingsFocus.last; graph.screen = Screen.ProfileEditor(profile.id, fromSettings = true) },
             ) { focused ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     BasicText(
@@ -341,15 +448,15 @@ private fun ProfilesPane() {
                 }
             }
         }
-        if (store.profiles.size < MAX_PROFILES) {
+        Reveal(store.profiles.size < MAX_PROFILES) {
             SettingRow(
                 title = stringResource(R.string.settings_add_profile),
-                onClick = { graph.screen = Screen.ProfileEditor(null, fromSettings = true) },
+                onClick = { SettingsFocus.returnTo = SettingsFocus.last; graph.screen = Screen.ProfileEditor(null, fromSettings = true) },
             )
         }
         SettingRow(
             title = stringResource(R.string.settings_switch_profile),
-            onClick = { graph.screen = Screen.WhoIsWatching },
+            onClick = { SettingsFocus.returnTo = SettingsFocus.last; graph.whoFromSettings = true; graph.screen = Screen.WhoIsWatching },
         )
     }
 }
@@ -392,7 +499,6 @@ private fun AppearancePane() {
     val settings = graph.settings
     val d = AppGraph.defaults
     val active = graph.profiles.active?.theme ?: MoriviaTheme.ORIGINAL
-    val shown = graph.previewTheme ?: active
 
     // Leaving Appearance always ends a preview.
     DisposableEffect(Unit) { onDispose { graph.previewTheme = null } }
@@ -401,30 +507,38 @@ private fun AppearancePane() {
         PaneTitle(stringResource(R.string.settings_appearance))
         BasicText(stringResource(R.string.appearance_theme), style = MoriviaText.RowTitle.copy(color = Color.White))
         Spacer(Modifier.height(14.dp))
+        // The colours spread over the whole width of the pane: two rows of ten where the tiles fit with their names,
+        // else three even rows.
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = if (maxWidth >= THEME_TILE_MIN * THEME_ROW_WIDE + THEME_GAP * (THEME_ROW_WIDE - 1)) THEME_ROW_WIDE else THEME_ROW_NARROW
+        val tile = ((maxWidth - THEME_GAP * (columns - 1)) / columns).coerceAtMost(THEME_TILE_MAX)
         Column(
-            Modifier.onFocusChanged { if (!it.hasFocus) graph.previewTheme = null },
+            Modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) graph.previewTheme = null },
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            MoriviaTheme.entries.chunked(7).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MoriviaTheme.entries.chunked(columns).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     row.forEach { t ->
                         ThemeTile(
                             theme = t,
+                            width = tile,
                             selected = t == active,
                             // Only a press changes the theme: resting on a colour shows nothing new.
                             onFocused = { },
                             onClick = {
+                                // The new app icon may make the system rebuild the page: then this colour has focus again.
+                                SettingsFocus.returnTo = SettingsFocus.last
+                                SettingsFocus.returnBy = android.os.SystemClock.uptimeMillis() + 3_000
                                 graph.setActiveTheme(t)
                                 graph.previewTheme = null
                             },
                         )
                     }
+                    // A shorter last row keeps the same spacing as the rows above it.
+                    repeat(columns - row.size) { Spacer(Modifier.width(tile)) }
                 }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            BasicText(shown.displayName, style = MoriviaText.Body.copy(color = Color.White))
         }
         Spacer(Modifier.height(24.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -505,17 +619,19 @@ private fun FontRow() {
 }
 
 @Composable
-private fun ThemeTile(theme: MoriviaTheme, selected: Boolean, onFocused: () -> Unit, onClick: () -> Unit) {
+private fun ThemeTile(theme: MoriviaTheme, width: androidx.compose.ui.unit.Dp, selected: Boolean, onFocused: () -> Unit, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
+    val light = com.morivia.tv.design.focusLight(focused)
     val surfaces = LocalMoriviaSurfaces.current
     val shape = RoundedCornerShape(16.dp)
     Column(
         Modifier
-            .width(70.dp)
+            .width(width)
             .clip(shape)
-            .background(if (focused) Color.White else surfaces.cardRest)
+            .drawBehind { drawRect(androidx.compose.ui.graphics.lerp(surfaces.cardRest, Color.White, light)) }
             .border(2.dp, if (selected && !focused) Color.White.copy(alpha = 0.6f) else Color.Transparent, shape)
+            .settingsFocus("theme:" + theme.name)
             .onFocusChanged { if (it.isFocused) onFocused() }
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(vertical = 10.dp),
@@ -532,9 +648,26 @@ private fun ThemeTile(theme: MoriviaTheme, selected: Boolean, onFocused: () -> U
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MoriviaText.Small.copy(
-                color = if (focused) MoriviaColors.InkDark else MoriviaColors.TextSecondary,
+                color = androidx.compose.ui.graphics.lerp(MoriviaColors.TextSecondary, MoriviaColors.InkDark, light),
                 textAlign = TextAlign.Center,
             ),
         )
     }
 }
+
+/** The 20 themes: two rows of ten across the pane, or three even rows where ten do not fit with their names. */
+private const val THEME_ROW_WIDE = 10
+private const val THEME_ROW_NARROW = 7
+private val THEME_TILE_MIN = 56.dp
+private val THEME_TILE_MAX = 70.dp
+private val THEME_GAP = 6.dp
+
+/** How far the list of sections fades out under the Settings title. */
+private val LIST_FADE = 40.dp
+
+/**
+ * How long the list of sections rests before the lit section is built: as long as the highlight takes to move, so
+ * building the section (a few frames of work) never lands in the middle of a movement, and the old section has
+ * faded out by then.
+ */
+private const val SECTION_SETTLE_MS = RAIL_MS.toLong()

@@ -158,7 +158,7 @@ internal fun PhoneDialog(onDone: () -> Unit) {
                         if (busy) return@CapsuleButton
                         busy = true
                         scope.launch {
-                            val problems = addons.arrange(pending.addons).toMutableList()
+                            val problems = addons.arrange(pending.addons, byUser = true).toMutableList()
                             collections.arrange(pending.collections)
                             goneRepositories.forEach(plugins::remove)
                             newRepositories.forEach { url -> if (runCatching { plugins.add(url) }.isFailure) problems += url }

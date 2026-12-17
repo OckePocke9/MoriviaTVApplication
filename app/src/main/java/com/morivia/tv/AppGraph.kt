@@ -11,6 +11,7 @@ import androidx.core.content.edit
 import com.morivia.tv.data.Addon
 import com.morivia.tv.data.AddonCatalog
 import com.morivia.tv.data.AddonStore
+import com.morivia.tv.data.rowTitles
 import com.morivia.tv.data.DebridStore
 import com.morivia.tv.data.HistoryStore
 import com.morivia.tv.data.CollectionStore
@@ -21,6 +22,9 @@ import com.morivia.tv.data.SessionMode
 import com.morivia.tv.data.SessionStore
 import com.morivia.tv.data.MetaPreview
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -106,6 +110,10 @@ object AppGraph {
     lateinit var sync: com.morivia.tv.data.AccountSync
     /** The first profile's settings, plugins and collections on the account, and the connected TVs. */
     lateinit var shared: com.morivia.tv.data.SharedSync
+        private set
+
+    /** API keys both ways with morivia.app. */
+    lateinit var keys: com.morivia.tv.data.KeySync
         private set
     lateinit var party: com.morivia.tv.data.WatchParty
         private set
@@ -203,9 +211,28 @@ object AppGraph {
         val since = System.currentTimeMillis() - days * 86_400_000L
         val progress = if (days > 0) found.progress.filter { it.updatedAt >= since } else found.progress
         importTracked(com.morivia.tv.data.TrackingSources.TRAKT, found.copy(progress = progress))
+        noteWatchedSeries(profile)
         runCatching { trakt.refreshName() }
         pullRatings()
         return true
+    }
+
+    /**
+     * Every series with a watched episode is held against its aired episodes, so one seen to the end gets its
+     * mark on the poster without its page being opened first. A few at a time; one that cannot be read is skipped.
+     */
+    private suspend fun noteWatchedSeries(profile: String?) {
+        val ids = history.seriesWithWatchedEpisodes()
+        if (ids.isEmpty()) return
+        val gate = kotlinx.coroutines.sync.Semaphore(SERIES_CHECK_AT_ONCE)
+        kotlinx.coroutines.coroutineScope {
+            ids.forEach { id ->
+                launch {
+                    val meta = gate.withPermit { runCatching { addons.meta("series", id) }.getOrNull() } ?: return@launch
+                    if (profiles.activeId == profile) history.noteSeries(meta)
+                }
+            }
+        }
     }
 
     /**
@@ -401,7 +428,13 @@ object AppGraph {
     val discover = DiscoverModel(scope, { addons }) { tmdb }
 
     /** The Movies and Series tabs. */
-    val browse = BrowseModel { addons }
+    val browse = BrowseModel(
+        store = { addons },
+        homeSources = {
+            settings.arranged(homeCatalogs()) { (addon, catalog) -> catalogKey(addon, catalog) }
+                .filter { (addon, catalog) -> catalogKey(addon, catalog) !in settings.hiddenCatalogs }
+        },
+    )
 
     /** The open title page. */
     val detail = DetailModel(scope, { addons }, { tmdb }) { simkl }
@@ -411,17 +444,20 @@ object AppGraph {
 
     /** Every catalog a collection can use: the add-ons' and, with a TMDB key, TMDB's lists. */
     fun collectionCatalogs(): List<Pair<Addon, AddonCatalog>> =
-        homeCatalogs() + if (tmdb.connected) tmdb.source.catalogs.map { tmdb.source to it } else emptyList()
+        homeCatalogs() + (if (tmdb.connected) tmdb.source.catalogs.map { tmdb.source to it } else emptyList()) +
+            com.morivia.tv.data.DcTitles.source(appContext).let { dc -> dc.catalogs.map { dc to it } }
 
     /** The source list for the title or episode about to play. */
-    val streams = StreamModel(scope, { addons }, { media }) { plugins }
+    val streams = StreamModel(scope, { addons }, { media }) { plugins }.also { model ->
+        model.found = { list ->
+            if (debrid.resolving) debrid.checkCached(list.mapNotNull { if (it.isTorrent) it.infoHash else it.debridLink?.second })
+        }
+    }
 
     /** What the player is showing, or null. */
     var playing by mutableStateOf<PlayRequest?>(null)
 
     var screen by mutableStateOf<Screen>(Screen.Loading)
-    /** True while the loading screen waits for a profile just chosen: it is then a plain page, not the start stage. */
-    var loadingChosenProfile by mutableStateOf(false)
 
     /** A theme being previewed app-wide in Appearance (resting on a colour), or null. */
     var previewTheme by mutableStateOf<MoriviaTheme?>(null)
@@ -432,6 +468,9 @@ object AppGraph {
 
     /** Set by "Open add-ons" and the like: Settings opens with focus on the section's first setting, not on the list. */
     var settingsIntoPane = false
+
+    /** Who's watching was opened from Settings ("Switch profile"): Back returns there instead of leaving the app. */
+    var whoFromSettings = false
 
     /** Which sign-in button had focus, so focus returns to it. */
     var signInFocus by mutableIntStateOf(0)
@@ -447,11 +486,13 @@ object AppGraph {
     private var homeRevision = -1
     private var homeArrangement = ""
     private var homeJob: Job? = null
+    private var homeRetryJob: Job? = null
 
     /** A catalog opened with "See All", shown over the current tab, or null. */
     var seeAll by mutableStateOf<HomeRow?>(null)
-    /** The episode calendar is open over the current tab. */
-    var calendarOpen by mutableStateOf(false)
+
+    /** Continue Watching's own page, with every title in progress. */
+    var continueAll by mutableStateOf(false)
 
     /** The YouTube id of the trailer playing over everything, or null. */
     var trailer by mutableStateOf<String?>(null)
@@ -459,11 +500,15 @@ object AppGraph {
     /** The title's other trailers, tried in turn when YouTube does not allow the one playing outside its own app. */
     var trailerOthers: List<String> = emptyList()
 
-    /** Plays the first of [ids]; the rest wait in case YouTube refuses it. */
-    fun playTrailers(ids: List<String>) {
+    /** True while the trailer playing started by itself on a title's page: any key stops it. */
+    var trailerAuto by mutableStateOf(false)
+
+    /** Plays the first of [ids]; the rest wait in case it cannot play. [auto]: started by itself, without controls. */
+    fun playTrailers(ids: List<String>, auto: Boolean = false) {
         val list = ids.distinct()
         if (list.isEmpty()) return
         trailerOthers = list.drop(1)
+        trailerAuto = auto
         trailer = list.first()
     }
 
@@ -505,10 +550,10 @@ object AppGraph {
     )
 
     /** Plays the first trailer of a title known only from its card, reading its page first. */
-    fun playTrailerOf(item: MetaPreview) {
+    fun playTrailerOf(item: MetaPreview, auto: Boolean = false) {
         scope.launch {
             val ids = runCatching { addons.meta(item.type, item.id) }.getOrNull()?.trailers.orEmpty()
-            if (ids.isNotEmpty()) playTrailers(ids) else showNotice(R.string.trailer_none)
+            if (ids.isNotEmpty()) playTrailers(ids, auto) else if (!auto) showNotice(R.string.trailer_none)
         }
     }
 
@@ -587,6 +632,20 @@ object AppGraph {
         experience = com.morivia.tv.data.ExperienceStore(appContext)
         shared = com.morivia.tv.data.SharedSync(appContext, account, profiles, scope)
         shared.applied = { kind -> sharedArrived(kind) }
+        keys = com.morivia.tv.data.KeySync(appContext, account, profiles)
+        keys.slots = ::keySlots
+        keys.takeOwnLogin = { changeOwnLogin(it, true) }
+        keys.refused = { showNotice(R.string.account_key_refused) }
+        // A key typed, changed or cleared on this TV goes to the account a moment later.
+        scope.launch {
+            androidx.compose.runtime.snapshotFlow { keySnapshot() }
+                .distinctUntilChanged()
+                .drop(1)
+                .collectLatest {
+                    kotlinx.coroutines.delay(KEY_PUSH_AFTER_MS)
+                    syncKeys()
+                }
+        }
         // A failure here (an older account database without these tables) never marks the account sync as failed.
         sync.alsoPull = {
             try {
@@ -596,6 +655,7 @@ object AppGraph {
             } catch (e: Exception) {
                 android.util.Log.w("MoriviaSync", "Shared sync skipped: ${e.message}")
             }
+            syncKeys()
         }
         separateAccountProfiles()
         dropRemovedFeatureKeys()
@@ -609,15 +669,15 @@ object AppGraph {
      */
     private fun dropRemovedFeatureKeys() {
         val done = appContext.getSharedPreferences("morivia_cleanup", Context.MODE_PRIVATE)
-        if (done.getBoolean("removed_features_1", false)) return
+        if (done.getBoolean("removed_features_2", false)) return
         val folder = java.io.File(appContext.applicationInfo.dataDir, "shared_prefs")
         folder.listFiles().orEmpty().map { it.name.removeSuffix(".xml") }.forEach { name ->
             when {
-                name.startsWith("morivia_settings_") -> appContext.getSharedPreferences(name, Context.MODE_PRIVATE).edit { remove("card_ratings") }
+                name.startsWith("morivia_settings_") -> appContext.getSharedPreferences(name, Context.MODE_PRIVATE).edit { remove("card_ratings").remove("search_newest") }
                 name.startsWith("morivia_debrid_") -> appContext.getSharedPreferences(name, Context.MODE_PRIVATE).edit { remove("cloud") }
             }
         }
-        done.edit { putBoolean("removed_features_1", true) }
+        done.edit { putBoolean("removed_features_2", true) }
     }
 
     /**
@@ -743,6 +803,10 @@ object AppGraph {
     private const val WALL_AT_ONCE = 3
     private const val PROFILES_WAIT_MS = 6_000L
     private const val HOME_WAIT_MS = 15_000L
+    /** How often, and how far apart (times the attempt), a Home row that could not be read is asked for again. */
+    private const val HOME_ROW_RETRIES = 10
+    private const val HOME_ROW_RETRY_MS = 15_000L
+    private const val SERIES_CHECK_AT_ONCE = 4
     /**
      * Until the start menu has faded in. Clearing waits for that: a guest's sign-out deletes what was
      * saved, and doing it in the middle of the fade made the fade stutter.
@@ -755,6 +819,7 @@ object AppGraph {
     private const val HOME_CARDS_READY = 9
     /** The loading screen between the profile picker and Home never just flashes by. */
     private const val PROFILE_LOADING_MIN_MS = 700L
+    private const val KEY_PUSH_AFTER_MS = 2_000L
 
     fun continueAsGuest() {
         finishSignOut()
@@ -836,6 +901,7 @@ object AppGraph {
     }
 
     fun enterProfile(profile: com.morivia.tv.data.Profile, navigate: Boolean = true) {
+        whoFromSettings = false
         val other = profiles.activeId != profile.id
         if (other) {
             party.leave()
@@ -855,7 +921,6 @@ object AppGraph {
             return
         }
         // Another profile: the loading screen stays until its Home is ready to use.
-        loadingChosenProfile = true
         screen = Screen.Loading
         scope.launch {
             val started = System.currentTimeMillis()
@@ -863,6 +928,66 @@ object AppGraph {
             kotlinx.coroutines.delay((PROFILE_LOADING_MIN_MS - (System.currentTimeMillis() - started)).coerceAtLeast(0))
             if (screen == Screen.Loading && profiles.activeId == profile.id) screen = Screen.Main
         }
+    }
+
+    private suspend fun syncKeys() {
+        try {
+            keys.sync { sync.numberOf(it) }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // An older account database without the table: the keys simply stay on this TV.
+            android.util.Log.w("MoriviaSync", "Key sync skipped")
+        }
+    }
+
+    /** What the keys of the profile in use are now, read as state, so a change shows. */
+    private fun keySnapshot(): List<Any?> = listOf(
+        profiles.activeId, tmdb.apiKey, mdblist.apiKey, settings.introDbKey, settings.animeSkipId, debrid.accounts,
+    )
+
+    /** The services whose API keys go both ways with morivia.app, for the profile in use. */
+    private fun keySlots(): List<com.morivia.tv.data.KeySync.Slot> {
+        fun debridSlot(service: com.morivia.tv.data.DebridService) = com.morivia.tv.data.KeySync.Slot(
+            service.key, com.morivia.tv.data.SharedLogin.DEBRID,
+            read = { debrid.pastedKey(service) },
+            apply = { key ->
+                try {
+                    debrid.connectWithKey(service, key)
+                    true
+                } catch (e: com.morivia.tv.data.DebridException) {
+                    if (e.reason == com.morivia.tv.data.DebridException.Reason.BadKey) false else throw e
+                }
+            },
+            clear = { debrid.disconnect(service) },
+        )
+        return listOf(
+            com.morivia.tv.data.KeySync.Slot(
+                "tmdb", com.morivia.tv.data.SharedLogin.TMDB, read = { tmdb.apiKey.orEmpty() }, apply = { tmdb.connect(it) }, clear = { tmdb.disconnect() },
+            ),
+            com.morivia.tv.data.KeySync.Slot(
+                "mdblist", com.morivia.tv.data.SharedLogin.MDBLIST_KEY, read = { mdblist.apiKey.orEmpty() },
+                apply = { key ->
+                    try {
+                        mdblist.connectKey(key)
+                        true
+                    } catch (e: com.morivia.tv.data.TrackingRefused) {
+                        false
+                    }
+                },
+                clear = { mdblist.removeKey() },
+            ),
+            com.morivia.tv.data.KeySync.Slot(
+                "introdb", com.morivia.tv.data.SharedLogin.SKIP_TIMES, read = { settings.introDbKey },
+                apply = { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { settings.changeIntroDbKey(it) }; true },
+                clear = { settings.changeIntroDbKey("") },
+            ),
+            com.morivia.tv.data.KeySync.Slot(
+                "animeskip", com.morivia.tv.data.SharedLogin.SKIP_TIMES, read = { settings.animeSkipId },
+                apply = { kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { settings.changeAnimeSkipId(it) }; true },
+                clear = { settings.changeAnimeSkipId("") },
+            ),
+        ) + com.morivia.tv.data.DebridService.entries.map(::debridSlot)
     }
 
     /** Whose login a profile uses for an integration: its own, or the first profile's. */
@@ -922,9 +1047,12 @@ object AppGraph {
         addons.loadFor(shared)
         debrid.loadFor(loginsOf(id, com.morivia.tv.data.SharedLogin.DEBRID))
         history.loadFor(id)
+        // One viewer's search is not left on the screen for the next.
+        search.reset()
         calendar.clear()
         live.loadFor(id)
         collections.loadFor(shared)
+        com.morivia.tv.data.DcTitles.addOnce(appContext, collections, shared)
         simkl.loadFor(id)
         trakt.loadFor(id)
         mdblist.loadFor(id, keyFrom = loginsOf(id, com.morivia.tv.data.SharedLogin.MDBLIST_KEY))
@@ -987,7 +1115,7 @@ object AppGraph {
         streams.close()
         trail.clear()
         seeAll = null
-        calendarOpen = false
+        continueAll = false
         trailer = null
         mainTab = "HOME"
         if (entry != null) playEntry(entry)
@@ -1078,6 +1206,80 @@ object AppGraph {
         }
     }
 
+    /**
+     * Gives profile [to] the settings [from] keeps for itself: its Live TV sources and favourite channels, and which
+     * service each tracking feature uses. Everything else in Settings is one for all profiles already. Sign-ins to
+     * Trakt, Simkl and MDBList stay with each profile.
+     */
+    fun copySettings(from: String, to: String) {
+        if (from == to) return
+        settings.saveLiveData(to, settings.liveData(from))
+        val source = appContext.getSharedPreferences("morivia_sources_$from", Context.MODE_PRIVATE).all
+        appContext.getSharedPreferences("morivia_sources_$to", Context.MODE_PRIVATE).edit {
+            clear()
+            source.forEach { (key, value) ->
+                when (value) {
+                    is String -> putString(key, value)
+                    is Boolean -> putBoolean(key, value)
+                    is Int -> putInt(key, value)
+                    is Long -> putLong(key, value)
+                    is Float -> putFloat(key, value)
+                }
+            }
+        }
+        if (profiles.activeId == to) loadProfileData(to)
+    }
+
+    /**
+     * Gives profile [to] the same API keys as profile [from]: TMDB, MDBList, IntroDB and Anime-Skip, and the debrid
+     * services. Keys [from] shares with the first profile are shared by [to] too; keys of its own are copied as
+     * [to]'s own. Sign-ins to Trakt, Simkl and MDBList lists stay with each profile; settings are already one for all.
+     */
+    fun copyKeys(from: String, to: String) {
+        if (from == to) return
+        val first = profiles.primaryId ?: return
+        fun copyFile(name: String, source: String, only: Set<String>? = null) {
+            val values = appContext.getSharedPreferences(name + source, Context.MODE_PRIVATE).all
+                .filterKeys { only == null || it in only }
+            appContext.getSharedPreferences(name + to, Context.MODE_PRIVATE).edit {
+                if (only == null) clear() else only.forEach { remove(it) }
+                values.forEach { (key, value) ->
+                    @Suppress("UNCHECKED_CAST")
+                    when (value) {
+                        is String -> putString(key, value)
+                        is Boolean -> putBoolean(key, value)
+                        is Int -> putInt(key, value)
+                        is Long -> putLong(key, value)
+                        is Float -> putFloat(key, value)
+                        is Set<*> -> putStringSet(key, value as Set<String>)
+                    }
+                }
+            }
+        }
+        com.morivia.tv.data.SharedLogin.entries.forEach { login ->
+            val source = loginsOf(from, login)
+            if (to != first && source == first) {
+                // [from] uses the shared keys: so does [to] from now on.
+                profiles.setOwnLogin(to, login, false)
+                return@forEach
+            }
+            if (source == to) return@forEach
+            if (to != first) {
+                profiles.startsOwnLogin(to, login)
+                profiles.setOwnLogin(to, login, true)
+            }
+            when (login) {
+                com.morivia.tv.data.SharedLogin.DEBRID -> copyFile("morivia_debrid_", source)
+                com.morivia.tv.data.SharedLogin.TMDB -> copyFile("morivia_tmdb_", source)
+                com.morivia.tv.data.SharedLogin.SKIP_TIMES -> copyFile("morivia_settings_", source, SKIP_KEYS)
+                com.morivia.tv.data.SharedLogin.MDBLIST_KEY -> copyFile("morivia_mdblist_", source, setOf("key", "user"))
+            }
+        }
+        // The profile in use takes up its new keys at once; the account gets them as every key change does.
+        if (profiles.activeId == to || to == first) profiles.activeId?.let { loadProfileData(it) }
+        scope.launch { syncKeys() }
+    }
+
     private val SKIP_KEYS = setOf("anime_skip_id", "introdb_key", "poster_pattern")
 
     private fun forgetProfileData(id: String) {
@@ -1107,6 +1309,7 @@ object AppGraph {
         if (!force && homeJob?.isActive == true) return
         if (!force && home is HomeState.Ready && homeRevision == addons.revision && homeArrangement == arrangementNow()) return
         homeJob?.cancel()
+        homeRetryJob?.cancel()
         if (home !is HomeState.Ready) home = HomeState.Loading
         homeJob = scope.launch {
             addons.ensureDefaults()
@@ -1122,14 +1325,16 @@ object AppGraph {
             }
             val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
             val hide = settings.hideUnreleased
-            val rows = sources.map { (addon, catalog) ->
-                async {
-                    runCatching {
-                        val items = addons.catalog(addon, catalog)
-                        HomeRow(addon, catalog, if (hide) items.filterNot { it.unreleased(today) } else items)
-                    }.getOrNull()
-                }
-            }.awaitAll().filterNotNull().filter { it.items.isNotEmpty() }
+            suspend fun fetchRow(addon: Addon, catalog: AddonCatalog) = runCatching {
+                val items = addons.rowTitles(addon, catalog)
+                HomeRow(addon, catalog, if (hide) items.filterNot { it.unreleased(today) } else items)
+            }
+            val loaded = sources.map { (addon, catalog) -> async { fetchRow(addon, catalog) } }.awaitAll()
+            val found = HashMap<Pair<Addon, AddonCatalog>, HomeRow>()
+            sources.forEachIndexed { i, source -> loaded[i].getOrNull()?.takeIf { it.items.isNotEmpty() }?.let { found[source] = it } }
+            // A catalog that could not be read (a slow or busy add-on) is asked for again below instead of staying out.
+            var missing = sources.filterIndexed { i, _ -> loaded[i].isFailure }
+            val rows = sources.mapNotNull { found[it] }
             homeArrangement = arrangement
             homeRevision = revision
             // Collections go above or below the add-on rows, from every catalog (hidden ones too).
@@ -1141,6 +1346,24 @@ object AppGraph {
             val (above, below) = built.filterNotNull().partition { row -> row.collectionId in pinned }
             val shown = above + rows + below
             home = if (shown.isEmpty()) HomeState.Failed else HomeState.Ready(heroFrom(rows.ifEmpty { shown }), shown, revision)
+            if (missing.isEmpty()) return@launch
+            // Rows that could not be read are asked for again a while later; each one that comes through takes
+            // its place in the add-on order. The hero and the rows already shown stay as they are.
+            homeRetryJob = scope.launch {
+                for (attempt in 1..HOME_ROW_RETRIES) {
+                    delay(HOME_ROW_RETRY_MS * attempt)
+                    val again = missing.map { source -> async { source to fetchRow(source.first, source.second) } }.awaitAll()
+                    missing = again.filter { it.second.isFailure }.map { it.first }
+                    val came = again.mapNotNull { (source, result) -> result.getOrNull()?.takeIf { it.items.isNotEmpty() }?.let { source to it } }
+                    if (came.isNotEmpty()) {
+                        val current = home as? HomeState.Ready ?: return@launch
+                        if (current.revision != revision) return@launch
+                        found.putAll(came)
+                        home = HomeState.Ready(current.hero, above + sources.mapNotNull { found[it] } + below, revision)
+                    }
+                    if (missing.isEmpty()) return@launch
+                }
+            }
         }
     }
 
@@ -1158,7 +1381,7 @@ object AppGraph {
         }
         val sources = find(c.catalogs)
         if (sources.isEmpty()) return null
-        val lists = sources.map { (addon, catalog) -> runCatching { addons.catalog(addon, catalog) }.getOrDefault(emptyList()) }
+        val lists = sources.map { (addon, catalog) -> runCatching { addons.rowTitles(addon, catalog) }.getOrDefault(emptyList()) }
         val items = buildList {
             for (i in 0 until (lists.maxOfOrNull { it.size } ?: 0)) lists.forEach { list -> list.getOrNull(i)?.let(::add) }
         }.distinctBy { it.id }
@@ -1167,9 +1390,17 @@ object AppGraph {
     }
 
     /** Featured titles for the hero: taken in turn from the first two rows, only titles with a backdrop. */
-    private fun heroFrom(rows: List<HomeRow>): List<MetaPreview> {
-        val chosen = rows.filter { catalogKey(it.addon, it.catalog) in settings.heroCatalogs }
-        val pools = chosen.ifEmpty { rows.take(2) }.map { row -> row.items.filter { it.background != null }.take(HERO_SIZE) }
+    private fun heroFrom(rows: List<HomeRow>): List<MetaPreview> =
+        heroOf(rows.map { catalogKey(it.addon, it.catalog) to it.items })
+
+    /**
+     * The hero for a page, from its catalogs (each a catalog key and its titles, in the page's order): the
+     * catalogs chosen for the hero in Settings when the page has any of them, otherwise its first two, taken in
+     * turn, only titles with a backdrop. Home, Movies and Series all use it, so they follow the same settings.
+     */
+    fun heroOf(catalogs: List<Pair<String, List<MetaPreview>>>): List<MetaPreview> {
+        val chosen = catalogs.filter { it.first in settings.heroCatalogs }
+        val pools = chosen.ifEmpty { catalogs.take(2) }.map { (_, items) -> items.filter { it.background != null }.take(HERO_SIZE) }
         return buildList {
             var i = 0
             while (size < HERO_SIZE && pools.any { i < it.size }) {
@@ -1184,7 +1415,7 @@ object AppGraph {
         loadHome(force = true)
     }
 
-    private const val HERO_SIZE = 8
+    private const val HERO_SIZE = 10
     private const val HOURLY_MS = 3_600_000L
 
     /** The launcher icon and banner follow the active profile's theme, without restarting the app. */
@@ -1207,6 +1438,12 @@ object AppGraph {
             }
             if (effective != wanted) {
                 pm.setComponentEnabledSetting(component, wanted, PackageManager.DONT_KILL_APP)
+            }
+        }
+        MoriviaTheme.RETIRED_LAUNCHERS.forEach { label ->
+            val component = ComponentName(appContext, "com.morivia.tv.Launcher$label")
+            if (pm.getComponentEnabledSetting(component) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED) {
+                pm.setComponentEnabledSetting(component, PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
             }
         }
     }

@@ -86,6 +86,8 @@ class LiveTvStore(private val settings: ProfileSettings) {
     var guide by mutableStateOf<Map<String, List<LiveProgramme>>>(emptyMap())
         private set
     private var loadedFor: String? = null
+    /** The guide an M3U playlist names in its first line (url-tvg), by source. */
+    private val playlistGuides = mutableMapOf<String, String>()
 
     private var profile = ""
 
@@ -190,7 +192,10 @@ class LiveTvStore(private val settings: ProfileSettings) {
     private suspend fun channelsOf(source: LiveSource): List<LiveChannel> = withContext(Dispatchers.IO) {
         when (source.kind) {
             LiveSource.XTREAM -> xtreamChannels(source)
-            else -> parseM3u(source.id, MoriviaHttp.getText(source.url))
+            else -> MoriviaHttp.getText(source.url).let { text ->
+                playlistGuide(text)?.let { playlistGuides[source.id] = it } ?: playlistGuides.remove(source.id)
+                parseM3u(source.id, text)
+            }
         }
     }
 
@@ -220,7 +225,7 @@ class LiveTvStore(private val settings: ProfileSettings) {
 
     private suspend fun guideOf(source: LiveSource): Map<String, List<LiveProgramme>> = withContext(Dispatchers.IO) {
         val address = source.guide.ifBlank {
-            if (source.kind == LiveSource.XTREAM) "${source.server}/xmltv.php?username=${enc(source.user)}&password=${enc(source.password)}" else ""
+            if (source.kind == LiveSource.XTREAM) "${source.server}/xmltv.php?username=${enc(source.user)}&password=${enc(source.password)}" else playlistGuides[source.id].orEmpty()
         }
         if (address.isBlank()) return@withContext emptyMap()
         val wanted = channels.filter { it.sourceId == source.id }.mapNotNull { it.guideId }.toSet()
@@ -239,6 +244,14 @@ class LiveTvStore(private val settings: ProfileSettings) {
         private fun enc(text: String) = java.net.URLEncoder.encode(text, "UTF-8")
 
         private val ATTRIBUTE = Regex("([\\w-]+)=\"([^\"]*)\"")
+
+        /** The guide address in a playlist's #EXTM3U line (url-tvg or x-tvg-url); the first when several are listed. */
+        fun playlistGuide(text: String): String? {
+            val head = text.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() } ?: return null
+            if (!head.startsWith("#EXTM3U", ignoreCase = true)) return null
+            val attrs = ATTRIBUTE.findAll(head).associate { it.groupValues[1].lowercase() to it.groupValues[2] }
+            return (attrs["url-tvg"] ?: attrs["x-tvg-url"])?.split(',')?.map { it.trim() }?.firstOrNull { it.startsWith("http") }
+        }
 
         /** Reads an M3U playlist: #EXTINF lines with tvg-id, tvg-logo, group-title and catchup-days. */
         fun parseM3u(sourceId: String, text: String): List<LiveChannel> {

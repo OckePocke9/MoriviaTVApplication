@@ -1,0 +1,204 @@
+import Foundation
+import Observation
+
+/// Settings that belong to one profile, with the Android app's file name ("morivia_settings_<profile>") and keys,
+/// so the account's shared settings mean the same on both. Reloaded whenever another profile is chosen.
+/// Every setting is read through [revision], so a change shows at once wherever it is used.
+@MainActor @Observable
+final class ProfileSettings {
+    @ObservationIgnored private var prefs: Prefs?
+    /// Where the Anime-Skip and IntroDB keys are kept: the shared settings, or a profile's own.
+    @ObservationIgnored private var keyPrefs: Prefs?
+    private(set) var revision = 0
+
+    func loadFor(_ profileId: String, keysFrom: String? = nil) {
+        prefs = Prefs.named("morivia_settings_\(profileId)")
+        keyPrefs = Prefs.named("morivia_settings_\(keysFrom ?? profileId)")
+        revision += 1
+    }
+
+    func deleteFor(_ profileId: String) { Prefs.named("morivia_settings_\(profileId)").clear() }
+
+    /// Empties a profile's own Anime-Skip and IntroDB keys, before it starts using keys of its own.
+    func clearKeysOf(_ profileId: String) { Prefs.named("morivia_settings_\(profileId)").edit { $0.remove("anime_skip_id").remove("introdb_key") } }
+
+    // MARK: Reading and writing
+
+    func bool(_ key: String, _ fallback: Bool) -> Bool { _ = revision; return prefs?.bool(key, fallback) ?? fallback }
+    func int(_ key: String, _ fallback: Int) -> Int { _ = revision; return prefs?.int(key, fallback) ?? fallback }
+    func string(_ key: String, _ fallback: String) -> String { _ = revision; return prefs?.string(key) ?? fallback }
+    func stringSet(_ key: String) -> Set<String> { _ = revision; return prefs?.stringSet(key) ?? [] }
+
+    func set(_ key: String, _ value: Any?) {
+        prefs?.put(key, value)
+        revision += 1
+        onChanged?(key)
+    }
+
+    /// Told after every change, so the account's shared settings can follow.
+    @ObservationIgnored var onChanged: ((String) -> Void)?
+
+    // MARK: Appearance
+
+    var blackBackground: Bool { bool("black_background", false) }
+    var blackCards: Bool { bool("black_cards", false) }
+    /// All text a size larger, for reading from further away.
+    var largeText: Bool { bool("large_text", false) }
+    var iconFollowsTheme: Bool { bool("icon_follows_theme", true) }
+    /// The app's typeface: Morivia's own pair, Plus Jakarta Sans everywhere, or the device's.
+    var appFont: String { string("app_font", Self.fontMorivia) }
+    var focusGlow: Bool { bool("focus_glow", false) }
+    var sidebarNames: Bool { bool("sidebar_names", false) }
+    /// The closed side menu names its icons under them.
+    var railLabels: Bool { bool("rail_labels", true) }
+    /// Live TV has its tab in the side menu.
+    var liveTv: Bool { bool("live_tv", true) }
+    /// "Fast navigation": focus jumps without zooming.
+    var reduceMotion: Bool { bool("reduce_motion", false) }
+    var hiddenDetail: Set<String> { stringSet("hidden_detail") }
+    /// The title page has a Trailer button.
+    var trailerButton: Bool { bool("trailer_button", true) }
+
+    // MARK: Layout and Home
+
+    var cardSize: String { string("card_size", Self.cardMedium) }
+    var landscapeCards: Bool { bool("landscape_cards", false) }
+    var posterLabels: Bool { bool("poster_labels", false) }
+    /// A small mark on cards of titles in this profile's library.
+    var libraryMarks: Bool { bool("library_marks", true) }
+    /// The title's trailer plays silently behind the Home hero after resting on it for a moment.
+    var heroTrailers: Bool { bool("hero_trailers", false) }
+    var showHero: Bool { bool("show_hero", true) }
+    var showContinue: Bool { bool("show_continue", true) }
+    /// New episodes of followed series as a row on Home.
+    var showNewEpisodes: Bool { bool("show_new_episodes", true) }
+    /// Favourite live channels as a row on Home.
+    var showLiveRow: Bool { bool("show_live_row", true) }
+    /// Idle minutes before the Showcase starts; 0 for never.
+    var showcaseMinutes: Int { int("showcase_minutes", Self.showcaseDefault) }
+    var showCatalogType: Bool { bool("show_catalog_type", true) }
+    var showAddonName: Bool { bool("show_addon_name", false) }
+    var blurUnwatched: Bool { bool("blur_unwatched", false) }
+    var catalogOrder: [String] { string("catalog_order", "").split(separator: "\n").map(String.init).filter { !$0.isEmpty } }
+    var hiddenCatalogs: Set<String> { stringSet("hidden_catalogs") }
+    /// Catalogs whose titles are featured at the top of Home; none chosen means the first rows.
+    var heroCatalogs: Set<String> { stringSet("hero_catalogs") }
+    var hideUnreleased: Bool { bool("hide_unreleased", false) }
+    /// The featured picture covers the whole screen.
+    var fullHero: Bool { bool("full_hero", false) }
+    /// Next up follows the furthest episode seen instead of the one just finished.
+    var nextFromFurthest: Bool { bool("next_from_furthest", false) }
+    var showUnaired: Bool { bool("show_unaired", false) }
+    /// When the next episode's card appears.
+    var upNextAt: String { string("up_next_at", "end") }
+    /// How far back Trakt's paused playback counts for Continue Watching, in days; 0 for all of it.
+    var continueDays: Int { int("continue_days", 0) }
+    /// Where "More like this" comes from.
+    var similarSource: String { string("similar_source", Self.similarAuto) }
+    var hiddenServiceLists: Set<String> { stringSet("hidden_service_lists") }
+    var homeScreenRow: Bool { bool("home_screen_row", true) }
+
+    /// Changes whenever Home has to be rebuilt for a new arrangement.
+    var catalogArrangement: String {
+        catalogOrder.joined(separator: ",") + "|" + hiddenCatalogs.sorted().joined(separator: ",") + "|"
+            + heroCatalogs.sorted().joined(separator: ",") + "|" + String(hideUnreleased)
+    }
+
+    /// Sorts by the viewer's order; catalogs they have not placed keep the add-on order, after the placed ones.
+    func arranged<T>(_ items: [T], key: (T) -> String) -> [T] {
+        let order = catalogOrder
+        return items.enumerated().sorted { a, b in
+            let ia = order.firstIndex(of: key(a.element)) ?? Int.max, ib = order.firstIndex(of: key(b.element)) ?? Int.max
+            return ia != ib ? ia < ib : a.offset < b.offset
+        }.map(\.element)
+    }
+
+    func changeCatalogOrder(_ keys: [String]) { set("catalog_order", keys.joined(separator: "\n")) }
+
+    func setCatalogHidden(_ key: String, _ hidden: Bool) {
+        var s = hiddenCatalogs
+        if hidden { s.insert(key) } else { s.remove(key) }
+        set("hidden_catalogs", s)
+    }
+
+    func setHeroCatalog(_ key: String, _ featured: Bool) {
+        var s = heroCatalogs
+        if featured { s.insert(key) } else { s.remove(key) }
+        set("hero_catalogs", s)
+    }
+
+    func setServiceListHidden(_ key: String, _ hidden: Bool) {
+        var s = hiddenServiceLists
+        if hidden { s.insert(key) } else { s.remove(key) }
+        set("hidden_service_lists", s)
+    }
+
+    // MARK: Keys of the profile's own (or the shared ones)
+
+    var animeSkipId: String { _ = revision; return keyPrefs?.string("anime_skip_id") ?? "" }
+    var introDbKey: String { _ = revision; return keyPrefs?.string("introdb_key") ?? "" }
+    /// An address for posters with {imdb} where the title's IMDb id goes, such as a rating-poster service.
+    var posterPattern: String { _ = revision; return keyPrefs?.string("poster_pattern") ?? "" }
+
+    func changeAnimeSkipId(_ v: String) { keyPrefs?.put("anime_skip_id", v.trimmed); revision += 1 }
+    func changeIntroDbKey(_ v: String) { keyPrefs?.put("introdb_key", v.trimmed); revision += 1 }
+    func changePosterPattern(_ v: String) { keyPrefs?.put("poster_pattern", v.trimmed); revision += 1 }
+
+    /// The poster from [posterPattern] for an IMDb title, or nil to use the usual one.
+    func posterFor(_ id: String) -> String? {
+        let pattern = posterPattern
+        guard !pattern.trimmed.isEmpty, id.hasPrefix("tt"), pattern.contains("{imdb}") else { return nil }
+        return pattern.replacingOccurrences(of: "{imdb}", with: id.substringBefore(":"))
+    }
+
+    // MARK: Playback
+
+    var autoplay: String { string("autoplay", Self.autoplayManual) }
+    var autoplayRegex: String { string("autoplay_regex", "") }
+    var sourceWaitSeconds: Int { int("source_wait", 15) }
+    var playerChoice: String { string("player", Self.playerInternal) }
+    var autoplayNext: Bool { bool("autoplay_next", true) }
+    /// Whether torrent (peer-to-peer) sources are played without a debrid account.
+    var p2pAllowed: Bool { bool("p2p_allowed", false) }
+    var skipIntroAuto: Bool { bool("skip_auto_intro", bool("skip_auto", false)) }
+    var skipRecapAuto: Bool { bool("skip_auto_recap", bool("skip_auto", false)) }
+    var skipCreditsAuto: Bool { bool("skip_auto_credits", bool("skip_auto", false)) }
+    /// A source the standard player cannot start is opened in MPV before another source is tried.
+    var mpvOnFail: Bool { bool("mpv_on_fail", true) }
+    var animePlayer: String { string("anime_player", Self.animePlayerSame) }
+    var matchFrameRate: Bool { bool("match_frame_rate", true) }
+    var matchResolution: Bool { bool("match_resolution", false) }
+    var nightLevel: Int { int("night_level", 0) }
+    var stillWatchingAfter: Int { int("still_watching", 3) }
+    var subtitleLanguage: String { string("subtitle_language", Self.languageDefault) }
+    var secondSubtitleLanguage: String { string("subtitle_language_2", Self.languageOff) }
+    var audioLanguage: String { string("audio_language", Self.languageDefault) }
+    var subtitleSize: Int { int("subtitle_size", 100) }
+    var subtitleColor: String { string("subtitle_color", Self.subtitleWhite) }
+    var subtitleBackground: Bool { bool("subtitle_background", false) }
+    var subtitleOutline: Bool { bool("subtitle_outline", true) }
+    var subtitleBold: Bool { bool("subtitle_bold", false) }
+    var subtitleRaise: Int { int("subtitle_raise", 0) }
+    var addonSubtitlesFirst: Bool { bool("addon_subtitles_first", true) }
+    var subtitlesPreferredOnly: Bool { bool("subtitles_preferred_only", false) }
+    var forcedSubtitles: Bool { bool("forced_subtitles", false) }
+    var hideSoundDescriptions: Bool { bool("hide_sdh", false) }
+    var audioDelayMs: Int { int("audio_delay", 0) }
+    var volumeBoost: Int { int("volume_boost", 0) }
+    var externalSkipTimes: Bool { bool("external_skip_times", true) }
+    var mpvDecoding: String { string("mpv_decoding", Self.mpvAuto) }
+    var dimControlsOnHdr: Bool { bool("dim_hdr_controls", true) }
+
+    // MARK: Constants (the Android values)
+
+    static let showcaseDefault = 5
+    static let mpvAuto = "auto", mpvDirect = "direct", mpvOff = "off"
+    static let similarAuto = "auto", similarTmdb = "tmdb", similarTrakt = "trakt", similarSimkl = "simkl"
+    static let subtitleWhite = "white", subtitleYellow = "yellow", subtitleCyan = "cyan", subtitleGreen = "green"
+    static let cardSmall = "small", cardMedium = "medium", cardLarge = "large"
+    static let autoplayManual = "manual", autoplayFirst = "first", autoplayMatch = "match"
+    static let playerInternal = "internal", playerMpv = "mpv", playerExternal = "external", playerAsk = "ask"
+    static let animePlayerSame = "same"
+    static let fontMorivia = "morivia", fontJakarta = "jakarta", fontDevice = "device"
+    static let languageAuto = "auto", languageDefault = "en", languageOff = "off", languageDevice = "device"
+}

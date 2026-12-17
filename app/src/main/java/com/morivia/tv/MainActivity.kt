@@ -16,6 +16,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.graphicsLayer
+import com.morivia.tv.design.moriviaGlow
 import com.morivia.tv.design.PictureCrossfade
 import com.morivia.tv.design.LocalMoriviaTheme
 import com.morivia.tv.design.LocalMoriviaSurfaces
@@ -33,6 +36,7 @@ import coil3.ImageLoader
 import coil3.SingletonImageLoader
 import coil3.request.allowHardware
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 
 class MoriviaApplication : Application() {
     override fun onCreate() {
@@ -79,7 +83,18 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         takeLink(intent)
+        // Back from the TV home screen through the app tile: with two or more profiles the app opens on
+        // Who is watching, as it does at a fresh start; with one profile it carries on where it was.
+        val graph = AppGraph
+        if (intent.getBooleanExtra(EXTRA_FROM_TILE, false) && wasStopped && graph.playing == null &&
+            graph.profiles.profiles.size >= 2 && graph.screen == Screen.Main
+        ) {
+            graph.screen = Screen.WhoIsWatching
+        }
+        wasStopped = false
     }
+
+    private var wasStopped = false
 
     private fun takeLink(intent: Intent) {
         intent.data?.takeIf { it.scheme == HomeScreenRow.SCHEME }?.let { AppGraph.pendingLink = it }
@@ -87,6 +102,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        wasStopped = true
         AppGraph.publishHomeRow()
         AppGraph.sync.foreground(false)
     }
@@ -110,7 +126,11 @@ class MainActivity : ComponentActivity() {
                 return true
             }
         }
-        val handled = super.dispatchKeyEvent(event)
+        var handled = super.dispatchKeyEvent(event)
+        // After a touch nothing may have focus, and a direction key would go nowhere.
+        if (!handled && event.action == android.view.KeyEvent.ACTION_DOWN && event.keyCode in DIRECTION_KEYS && AppGraph.playing == null) {
+            handled = com.morivia.tv.main.FocusRescue.rescue()
+        }
         // A direction held down moves faster the longer it is held: two steps per repeat, then three.
         if (handled && event.action == android.view.KeyEvent.ACTION_DOWN && AppGraph.playing == null && event.keyCode in DIRECTION_KEYS) {
             val extra = when {
@@ -126,13 +146,14 @@ class MainActivity : ComponentActivity() {
 
     private var backHeld = false
 
-    private companion object {
-        val DIRECTION_KEYS = setOf(
+    companion object {
+        const val EXTRA_FROM_TILE = "com.morivia.tv.FROM_TILE"
+        private val DIRECTION_KEYS = setOf(
             android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_DPAD_DOWN,
             android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT,
         )
-        const val FASTER_AFTER_REPEATS = 8
-        const val FASTEST_AFTER_REPEATS = 24
+        private const val FASTER_AFTER_REPEATS = 8
+        private const val FASTEST_AFTER_REPEATS = 24
     }
 
     override fun onResume() {
@@ -168,14 +189,48 @@ private fun MoriviaRoot() {
         Box(Modifier.fillMaxSize().background(surfaces.background)) {
             // The sign-in pages are one screen here: the wall keeps gliding while its pages change on top of it.
             val shown = graph.screen.let { if (it.signIn) Screen.SignInMenu else it }
+            // Loading, Who's watching and the profile editor stand on one stage, drawn once under the fade between
+            // them: the light and its colour carry on from one to the next instead of going dark in between.
+            val onStage = shown == Screen.Loading || shown == Screen.WhoIsWatching || shown is Screen.ProfileEditor
+            // From the stage into Home, the stage's light stays lit under Home until Home's big picture is there,
+            // so the TV never shows black just before Home (Oscar, 2026-12-17). At most a moment, if no picture comes.
+            val holdForHome = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            val wasOnStage = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(onStage) }
+            LaunchedEffect(shown) {
+                val fromStage = wasOnStage.value
+                wasOnStage.value = onStage
+                if (shown != Screen.Main || !fromStage) return@LaunchedEffect
+                holdForHome.value = true
+                kotlinx.coroutines.withTimeoutOrNull(HOME_PICTURE_WAIT_MS) {
+                    androidx.compose.runtime.snapshotFlow { com.morivia.tv.design.SharedStage.homePicture }.first { it }
+                }
+                holdForHome.value = false
+            }
+            val stageAlpha by androidx.compose.animation.core.animateFloatAsState(
+                if (onStage || holdForHome.value) 1f else 0f,
+                // Leaving the stage, its light stays until the old page has faded out and then gives way as the new
+                // page fades in, so the screen never goes black in between (Oscar, 2026-12-17).
+                if (graph.settings.reduceMotion) androidx.compose.animation.core.snap()
+                else androidx.compose.animation.core.tween(STAGE_FADE_MS, delayMillis = if (onStage) 0 else STAGE_HOLD_MS),
+                label = "stage",
+            )
+            if (stageAlpha > 0f) {
+                Box(
+                    Modifier.fillMaxSize()
+                        .graphicsLayer { alpha = stageAlpha; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha }
+                        .moriviaGlow(com.morivia.tv.design.SharedStage.theme ?: graph.profiles.lastTheme),
+                )
+            }
             PictureCrossfade(shown, Modifier.fillMaxSize(), durationMs = 420, prepare = true) { screen ->
+              CompositionLocalProvider(com.morivia.tv.design.LocalSharedStage provides (screen == Screen.Loading || screen == Screen.WhoIsWatching || screen is Screen.ProfileEditor)) {
                 when (screen) {
-                    Screen.Loading -> LoadingScreen(graph.profiles.lastTheme, lit = !graph.loadingChosenProfile)
+                    Screen.Loading -> LoadingScreen(graph.profiles.lastTheme)
                     Screen.SignInMenu, Screen.SignInQr, Screen.SignUpQr, is Screen.SignInEmail -> com.morivia.tv.start.SignInPages()
                     Screen.WhoIsWatching -> WhoIsWatchingScreen()
                     is Screen.ProfileEditor -> ProfileEditorScreen(screen.profileId, screen.fromSettings)
                     Screen.Main -> MainShell()
                 }
+              }
             }
             if (graph.askExit) {
                 val activity = androidx.activity.compose.LocalActivity.current
@@ -192,6 +247,12 @@ private fun MoriviaRoot() {
 }
 
 private const val LOADING_MIN_MS = 1200L
+/** The shared stage fades as fast as the old page fades out under [PictureCrossfade] (half of its 420 ms). */
+private const val STAGE_FADE_MS = 210
+/** How long the stage's light holds when a page off the stage comes: the few unseen frames and the old page's fade. */
+private const val STAGE_HOLD_MS = 280
+/** The longest the stage waits under Home for Home's big picture. */
+private const val HOME_PICTURE_WAIT_MS = 2500L
 private const val BACK_HOLD_MS = 500L
 
 private const val LARGE_TEXT_SCALE = 1.18f

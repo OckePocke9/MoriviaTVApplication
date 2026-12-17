@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -48,9 +47,9 @@ import kotlinx.coroutines.launch
 
 private const val ALL_GENRES = "\u0000all"
 
-private enum class Picker { TYPE, CATALOG, GENRE, YEAR }
+private enum class Picker { TYPE, GENRE, YEAR }
 
-/** The Discover tab: choose a type, a catalog and a genre, and browse the titles as a grid. */
+/** The Discover tab: choose a type and a genre, and browse the titles of every catalog of that type as a grid. */
 @Composable
 fun DiscoverScreen() {
     val model = AppGraph.discover
@@ -58,6 +57,9 @@ fun DiscoverScreen() {
 
     var focusKey by rememberSaveable { mutableStateOf("chip_type") }
     var restoreKey by remember { mutableStateOf(focusKey) }
+    // Back from a title shows this page as it was left; focus goes back to the card that had it.
+    val returns = com.morivia.tv.design.LocalReturns.current
+    LaunchedEffect(returns) { if (returns > 0) restoreKey = focusKey }
     var picker by remember { mutableStateOf<Picker?>(null) }
     val grid = rememberLazyGridState()
     val scope = rememberCoroutineScope()
@@ -71,14 +73,14 @@ fun DiscoverScreen() {
         }
     }
 
-    val sources = remember(AppGraph.addons.revision, AppGraph.tmdb.revision, model.source) { model.sources }
+    val sources = remember(AppGraph.addons.revision, AppGraph.tmdb.revision) { model.sources }
     val type = model.type
-    val source = model.source
+    val genres = remember(sources, type) { model.genres(sources) }
+    val years = remember(sources, type) { model.years(sources) }
     val allGenres = stringResource(R.string.discover_all_genres)
-    // Morivia's own TMDB lists get translated genre names; add-on genres are shown as the add-on names them.
-    val ownGenres = source?.addon?.id == TmdbStore.SOURCE_ID
+    // Genres Morivia knows are shown in the app's language; any other genre is shown as the add-on names it.
     val genreNames = TmdbStore.GENRE_NAMES.mapValues { stringResource(it.value) }
-    val genreLabel: (String) -> String = { g -> if (ownGenres) genreNames[g] ?: g else g }
+    val genreLabel: (String) -> String = { g -> genreNames[g] ?: g }
 
     LazyVerticalGrid(
         columns = GridCells.Fixed(PosterColumns),
@@ -92,25 +94,17 @@ fun DiscoverScreen() {
             Column {
                 BasicText(stringResource(R.string.tab_discover), style = MoriviaText.Display.copy(color = Color.White))
                 Spacer(Modifier.height(18.dp))
-                if (type != null && source != null) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                if (type != null) {
+                    Row(Modifier.enterAtStart(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                         Chip("chip_type", restoreKey, { focusKey = it; restoreKey = FOCUS_RESTORED }) { m ->
                             FilterChip(stringResource(R.string.discover_type), typeLabel(type), { picker = Picker.TYPE }, m)
                         }
-                        Chip("chip_catalog", restoreKey, { focusKey = it; restoreKey = FOCUS_RESTORED }) { m ->
-                            FilterChip(
-                                stringResource(R.string.discover_catalog),
-                                "${source.catalog.name}  ·  ${source.addon.name}",
-                                { picker = Picker.CATALOG },
-                                m.widthIn(max = 460.dp),
-                            )
-                        }
-                        if (source.genres.isNotEmpty()) {
+                        if (genres.isNotEmpty()) {
                             Chip("chip_genre", restoreKey, { focusKey = it; restoreKey = FOCUS_RESTORED }) { m ->
                                 FilterChip(stringResource(R.string.discover_genre), model.genre?.let(genreLabel) ?: allGenres, { picker = Picker.GENRE }, m)
                             }
                         }
-                        if (source.catalog.options("year").isNotEmpty()) {
+                        if (years.isNotEmpty()) {
                             Chip("chip_year", restoreKey, { focusKey = it; restoreKey = FOCUS_RESTORED }) { m ->
                                 FilterChip(
                                     stringResource(R.string.discover_year),
@@ -161,22 +155,11 @@ fun DiscoverScreen() {
             },
             onDismiss = { picker = null },
         )
-        Picker.CATALOG -> ChoiceDialog(
-            title = stringResource(R.string.discover_catalog),
-            choices = sources.filter { it.catalog.type == type }.map { Choice(it.key, it.catalog.name, it.addon.name) },
-            selected = source?.key,
-            onPick = {
-                picker = null
-                scope.launch { grid.scrollToItem(0) }
-                model.chooseSource(it)
-            },
-            onDismiss = { picker = null },
-        )
         Picker.GENRE -> ChoiceDialog(
             title = stringResource(R.string.discover_genre),
             choices = buildList {
-                if (source?.genreRequired == false) add(Choice(ALL_GENRES, allGenres))
-                source?.genres.orEmpty().forEach { add(Choice(it, genreLabel(it))) }
+                add(Choice(ALL_GENRES, allGenres))
+                genres.forEach { add(Choice(it, genreLabel(it))) }
             },
             selected = model.genre ?: ALL_GENRES,
             onPick = {
@@ -190,7 +173,7 @@ fun DiscoverScreen() {
             title = stringResource(R.string.discover_year),
             choices = buildList {
                 add(Choice(ALL_GENRES, stringResource(R.string.discover_all_years)))
-                source?.catalog?.options("year").orEmpty().forEach { add(Choice(it, it)) }
+                years.forEach { add(Choice(it, it)) }
             },
             selected = model.year ?: ALL_GENRES,
             onPick = {

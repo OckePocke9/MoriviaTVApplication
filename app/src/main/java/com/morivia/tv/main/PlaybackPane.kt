@@ -1,6 +1,7 @@
 package com.morivia.tv.main
 
 import androidx.compose.foundation.layout.Arrangement
+import com.morivia.tv.design.Reveal
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -44,7 +45,7 @@ internal val PLAYBACK_LANGUAGES = listOf(
 /** [PLAYBACK_LANGUAGES] as choices, named in the app's language and in its alphabetical order. */
 internal fun languageChoices(unknown: String): List<Choice> {
     val order = java.text.Collator.getInstance(java.util.Locale.getDefault())
-    return languageChoices(unknown).sortedWith { a, b -> order.compare(a.label, b.label) }
+    return PLAYBACK_LANGUAGES.map { Choice(it, Languages.name(it, unknown)) }.sortedWith { a, b -> order.compare(a.label, b.label) }
 }
 
 /** Ready-made rules for Smart match: a name and the pattern a source's name and details must contain. */
@@ -122,10 +123,10 @@ internal fun PlaybackPane() {
         PaneTitle(stringResource(R.string.settings_playback))
         Heading(stringResource(R.string.playback_sources))
         SettingRow(stringResource(R.string.playback_autoplay), subtitle = autoplayLabel, isDefault = s.autoplay == d.autoplay, onClick = { dialog = PlaybackDialog.Autoplay })
-        if (s.autoplay == ProfileSettings.AUTOPLAY_MATCH) {
+        Reveal(s.autoplay == ProfileSettings.AUTOPLAY_MATCH) {
             SettingRow(stringResource(R.string.playback_rule), subtitle = ruleLabel, isDefault = s.autoplayRegex == MATCH_PRESETS[1].second, onClick = { dialog = PlaybackDialog.Rule })
         }
-        if (s.autoplay != ProfileSettings.AUTOPLAY_MANUAL) {
+        Reveal(s.autoplay != ProfileSettings.AUTOPLAY_MANUAL) {
             SettingRow(
                 stringResource(R.string.playback_wait),
                 subtitle = stringResource(R.string.playback_seconds, s.sourceWaitSeconds),
@@ -133,10 +134,10 @@ internal fun PlaybackPane() {
                 onClick = { dialog = PlaybackDialog.Wait },
             )
         }
-        if (!essential) {
+        Reveal(!essential) {
             AutoplayRules()
             SettingRow(stringResource(R.string.playback_player), subtitle = playerLabel, isDefault = s.playerChoice == d.playerChoice, onClick = { dialog = PlaybackDialog.Player })
-            if (com.morivia.tv.data.MpvEngine.supported) {
+            Reveal(com.morivia.tv.data.MpvEngine.supported) {
                 SettingRow(stringResource(R.string.playback_anime_player), subtitle = animeLabel, isDefault = s.animePlayer == d.animePlayer, onClick = { dialog = PlaybackDialog.AnimePlayer })
                 SettingToggle(
                     stringResource(R.string.playback_mpv_on_fail),
@@ -152,7 +153,7 @@ internal fun PlaybackPane() {
             default = d.autoplayNext, checked = s.autoplayNext,
             onChange = s::changeAutoplayNext,
         )
-        if (s.autoplayNext) {
+        Reveal(s.autoplayNext) {
             SettingRow(stringResource(R.string.up_next_when), subtitle = upNextLabel(s.upNextAt), isDefault = s.upNextAt == d.upNextAt, onClick = { dialog = PlaybackDialog.UpNext })
         }
         SettingToggle(
@@ -176,7 +177,7 @@ internal fun PlaybackPane() {
             default = d.subtitlesPreferredOnly, checked = s.subtitlesPreferredOnly,
             onChange = s::changeSubtitlesPreferredOnly,
         )
-        if (!essential) {
+        Reveal(!essential) {
             SettingRow(
                 stringResource(R.string.playback_second_subtitles),
                 subtitle = languageLabel(s.secondSubtitleLanguage),
@@ -187,7 +188,7 @@ internal fun PlaybackPane() {
         SettingRow(stringResource(R.string.player_audio), subtitle = languageLabel(s.audioLanguage), isDefault = s.audioLanguage == d.audioLanguage, onClick = { dialog = PlaybackDialog.Audio })
         SettingRow(stringResource(R.string.playback_subtitle_size), subtitle = java.text.NumberFormat.getPercentInstance().format(s.subtitleSize / 100.0), isDefault = s.subtitleSize == d.subtitleSize, onClick = { dialog = PlaybackDialog.Size })
         // The rest is for the Advanced experience.
-        if (!essential) {
+        Reveal(!essential) {
         Heading(stringResource(R.string.playback_player_section))
         SettingToggle(stringResource(R.string.playback_skip_auto), default = d.skipIntroAuto, checked = s.skipIntroAuto, onChange = s::changeSkipIntroAuto)
         SettingToggle(stringResource(R.string.playback_skip_recap_auto), default = d.skipRecapAuto, checked = s.skipRecapAuto, onChange = s::changeSkipRecapAuto)
@@ -239,11 +240,11 @@ internal fun PlaybackPane() {
         SettingToggle(stringResource(R.string.playback_delay_per_output), subtitle = stringResource(R.string.playback_delay_per_output_sub), default = d.delayPerOutput, checked = s.delayPerOutput, onChange = s::changeDelayPerOutput)
         SettingRow(stringResource(R.string.playback_decoders), subtitle = decoderLabel(s.audioDecoders), isDefault = s.audioDecoders == d.audioDecoders, onClick = { dialog = PlaybackDialog.Decoders })
         SettingRow(stringResource(R.string.playback_channels), subtitle = channelLabel(s.maxAudioChannels), isDefault = s.maxAudioChannels == d.maxAudioChannels, onClick = { dialog = PlaybackDialog.Channels })
-        if (!s.downmix) {
+        Reveal(!s.downmix) {
             SettingToggle(stringResource(R.string.playback_passthrough), subtitle = stringResource(R.string.playback_passthrough_sub), default = d.passthrough, checked = s.passthrough, onChange = s::changePassthrough)
         }
         SettingToggle(stringResource(R.string.playback_downmix), subtitle = stringResource(R.string.playback_downmix_sub), default = d.downmix, checked = s.downmix, onChange = s::changeDownmix)
-        if (s.downmix) {
+        Reveal(s.downmix) {
             SettingRow(
                 stringResource(R.string.playback_center),
                 subtitle = decibels(s.centerLevel),
@@ -264,7 +265,7 @@ internal fun PlaybackPane() {
         SettingToggle(stringResource(R.string.playback_hide_sdh), subtitle = stringResource(R.string.playback_hide_sdh_sub), default = d.hideSoundDescriptions, checked = s.hideSoundDescriptions, onChange = s::changeHideSoundDescriptions)
         SettingToggle(stringResource(R.string.playback_ass_styles), subtitle = stringResource(R.string.playback_ass_styles_sub), default = d.assStyles, checked = s.assStyles, onChange = s::changeAssStyles)
         SettingToggle(stringResource(R.string.playback_auto_sync), subtitle = stringResource(R.string.playback_auto_sync_sub), default = d.autoSyncSubtitles, checked = s.autoSyncSubtitles, onChange = s::changeAutoSyncSubtitles)
-        if (s.assStyles) {
+        Reveal(s.assStyles) {
             SettingToggle(stringResource(R.string.playback_ass_into_video), subtitle = stringResource(R.string.playback_ass_into_video_sub), default = d.assIntoVideo, checked = s.assIntoVideo, onChange = s::changeAssIntoVideo)
         }
         SubtitleStyleRows()

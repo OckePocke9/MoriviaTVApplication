@@ -179,6 +179,16 @@ class DebridStore(private val context: Context) {
 
     // ---- Connecting ----
 
+    /**
+     * The pasted API key of [service], for the account copy on morivia.app. Null when the service is
+     * connected by a code sign-in instead (its token is not a key to share); "" when not connected.
+     */
+    fun pastedKey(service: DebridService): String? {
+        val p = store ?: return ""
+        if (p.getString("${service.key}_refresh", null) != null || p.getString("${service.key}_client", null) != null) return null
+        return p.getString("${service.key}_token", null).orEmpty()
+    }
+
     /** Checks a pasted API key against the service and connects it. */
     suspend fun connectWithKey(service: DebridService, key: String) {
         val name = accountName(service, key.trim())

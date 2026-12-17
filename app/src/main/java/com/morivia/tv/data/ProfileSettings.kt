@@ -40,10 +40,19 @@ class ProfileSettings(private val context: Context) {
         posterLabels = p.getBoolean("poster_labels", false)
         libraryMarks = p.getBoolean("library_marks", true)
         heroTrailers = p.getBoolean("hero_trailers", false)
+        trailer4k = p.getBoolean("trailer_4k", bigMemory)
+        trailerAutoplay = p.getBoolean("trailer_autoplay", true)
+        trailerDelaySeconds = p.getInt("trailer_delay_seconds", TRAILER_DELAY_DEFAULT)
+        trailerInBackground = p.getBoolean("trailer_in_background", false)
+        trailerPauseOnScroll = p.getBoolean("trailer_pause_on_scroll", true)
+        trailerButton = p.getBoolean("trailer_button", true)
+        heroTrailersMuted = p.getBoolean("hero_trailers_muted", true)
         showHero = p.getBoolean("show_hero", true)
         showContinue = p.getBoolean("show_continue", true)
         showNewEpisodes = p.getBoolean("show_new_episodes", true)
         showLiveRow = p.getBoolean("show_live_row", true)
+        liveTv = p.getBoolean("live_tv", true)
+        railLabels = p.getBoolean("rail_labels", true)
         showcaseMinutes = p.getInt("showcase_minutes", SHOWCASE_DEFAULT)
         showCatalogType = p.getBoolean("show_catalog_type", true)
         showAddonName = p.getBoolean("show_addon_name", false)
@@ -159,6 +168,37 @@ class ProfileSettings(private val context: Context) {
     /** The title's trailer plays silently behind the Home hero after resting on it for a moment. */
     var heroTrailers by mutableStateOf(false)
         private set
+    /** Trailers up to 4K; off keeps them at 1080p. On by default unless the device has little memory (2.3 GB or less). */
+    var trailer4k by mutableStateOf(bigMemory)
+        private set
+    /** On a title's page, after resting on Play for a while, the title's trailer plays by itself. */
+    var trailerAutoplay by mutableStateOf(true)
+        private set
+    /** Seconds Play rests in focus before the trailer plays by itself (3 to 15). */
+    var trailerDelaySeconds by mutableIntStateOf(TRAILER_DELAY_DEFAULT)
+        private set
+    /** The trailer that plays by itself takes the backdrop's place, with the page still shown over it. */
+    var trailerInBackground by mutableStateOf(false)
+        private set
+    /** A trailer in the background pauses while the page is scrolled down and goes on at the top. */
+    var trailerPauseOnScroll by mutableStateOf(true)
+        private set
+    /** The Trailer button on a title's page. */
+    var trailerButton by mutableStateOf(true)
+        private set
+    /** Trailers behind the Home hero play without sound. */
+    var heroTrailersMuted by mutableStateOf(true)
+        private set
+
+    private val bigMemory: Boolean
+        get() {
+            val total = runCatching {
+                val info = android.app.ActivityManager.MemoryInfo()
+                (context.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager).getMemoryInfo(info)
+                info.totalMem
+            }.getOrDefault(0L)
+            return total <= 0L || total > SMALL_MEMORY_BYTES
+        }
     var showHero by mutableStateOf(true)
         private set
     var showContinue by mutableStateOf(true)
@@ -166,6 +206,13 @@ class ProfileSettings(private val context: Context) {
     /** Favourite live channels as a row on Home. */
     var showLiveRow by mutableStateOf(true)
         private set
+    /** Live TV in the menu and on Home; off hides it everywhere, its sources are kept. */
+    var liveTv by mutableStateOf(true)
+        private set
+    /** Small names under the icons of the closed side menu. */
+    var railLabels by mutableStateOf(true)
+        private set
+
     /** New episodes of followed series as a row on Home. */
     var showNewEpisodes by mutableStateOf(true)
         private set
@@ -189,10 +236,19 @@ class ProfileSettings(private val context: Context) {
     fun changePosterLabels(v: Boolean) { posterLabels = v; keep("poster_labels", v) }
     fun changeLibraryMarks(v: Boolean) { libraryMarks = v; keep("library_marks", v) }
     fun changeHeroTrailers(v: Boolean) { heroTrailers = v; keep("hero_trailers", v) }
+    fun changeTrailer4k(v: Boolean) { trailer4k = v; keep("trailer_4k", v) }
+    fun changeTrailerAutoplay(v: Boolean) { trailerAutoplay = v; keep("trailer_autoplay", v) }
+    fun changeTrailerDelaySeconds(v: Int) { trailerDelaySeconds = v; prefs?.edit { putInt("trailer_delay_seconds", v) } }
+    fun changeTrailerInBackground(v: Boolean) { trailerInBackground = v; keep("trailer_in_background", v) }
+    fun changeTrailerPauseOnScroll(v: Boolean) { trailerPauseOnScroll = v; keep("trailer_pause_on_scroll", v) }
+    fun changeTrailerButton(v: Boolean) { trailerButton = v; keep("trailer_button", v) }
+    fun changeHeroTrailersMuted(v: Boolean) { heroTrailersMuted = v; keep("hero_trailers_muted", v) }
     fun changeShowHero(v: Boolean) { showHero = v; keep("show_hero", v) }
     fun changeShowContinue(v: Boolean) { showContinue = v; keep("show_continue", v) }
     fun changeShowNewEpisodes(v: Boolean) { showNewEpisodes = v; keep("show_new_episodes", v) }
     fun changeShowLiveRow(v: Boolean) { showLiveRow = v; keep("show_live_row", v) }
+    fun changeLiveTv(v: Boolean) { liveTv = v; keep("live_tv", v) }
+    fun changeRailLabels(v: Boolean) { railLabels = v; keep("rail_labels", v) }
 
     /** Idle minutes before the Showcase starts; 0 for never. */
     var showcaseMinutes by mutableIntStateOf(SHOWCASE_DEFAULT)
@@ -756,6 +812,9 @@ class ProfileSettings(private val context: Context) {
     }
 
     companion object {
+        /** At or below this much memory (2355 MiB) trailers stay at 1080p unless 4K is chosen. */
+        private const val SMALL_MEMORY_BYTES = 2355L * 1024 * 1024
+        const val TRAILER_DELAY_DEFAULT = 7
         const val SHOWCASE_DEFAULT = 5
         const val MPV_AUTO = "auto"
         const val MPV_DIRECT = "direct"

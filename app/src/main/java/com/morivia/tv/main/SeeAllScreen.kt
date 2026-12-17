@@ -76,6 +76,8 @@ internal fun CatalogGrid(row: HomeRow, fixed: Boolean = false, takeFocus: Boolea
     // Back from a title's page lands on that title again; otherwise the grid starts at the first one.
     var focusKey by rememberSaveable(row.key) { mutableStateOf("") }
     var restoreKey by remember { mutableStateOf(focusKey) }
+    val returns = com.morivia.tv.design.LocalReturns.current
+    LaunchedEffect(returns) { if (returns > 0) restoreKey = focusKey }
     LaunchedEffect(row.key) { if (takeFocus && items.none { it.id == restoreKey }) runCatching { first.requestFocus() } }
 
     // Ask for the next page when the last visible title is near the end of what we have.

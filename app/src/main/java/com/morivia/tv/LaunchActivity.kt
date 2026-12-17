@@ -18,6 +18,8 @@ class LaunchActivity : Activity() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
         // A home-screen card carries a morivia:// link; the app gets it.
         intent?.data?.takeIf { it.scheme == HomeScreenRow.SCHEME }?.let { open.data = it }
+        // Opened from the app tile itself: with more than one profile the app asks who is watching again.
+        if (open.data == null) open.putExtra(MainActivity.EXTRA_FROM_TILE, true)
         startActivity(open)
         finish()
         @Suppress("DEPRECATION")

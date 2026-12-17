@@ -1,0 +1,102 @@
+import Foundation
+import Observation
+
+/// One add-on's answer in the source list.
+struct AddonStreams: Equatable {
+    let addon: String
+    var streams: [Stream]
+    var loading: Bool
+    var failed: Bool
+}
+
+/// The title (and episode) whose sources are being looked for.
+struct StreamRequest: Equatable {
+    let meta: MetaDetail
+    let video: Video?
+    var type: String { meta.type }
+    var videoId: String { video?.id ?? meta.id }
+}
+
+/// What the player is playing: the source, the names shown, the title and episode, and where to start.
+struct PlayRequest: Equatable {
+    let stream: Stream
+    let title: String
+    let subtitle: String?
+    var meta: MetaDetail? = nil
+    var video: Video? = nil
+    var startMs: Int64 = 0
+
+    /// The episode after this one, in season order; specials are left out.
+    var nextVideo: Video? { video.flatMap { meta?.videoAfter($0) } }
+}
+
+/// The source list: asks every add-on with streams at the same time and shows answers as they arrive. The port of
+/// `StreamModel`; debrid services, media servers and plugins join it in later build steps.
+@MainActor @Observable
+final class StreamModel {
+    private(set) var request: StreamRequest?
+    private(set) var answers: [AddonStreams] = []
+    /// The source the player last had, so coming back to the list stands on it and not at the top.
+    var played: Stream?
+
+    var loading: Bool { answers.contains { $0.loading } }
+
+    @ObservationIgnored private let addons: AddonStore
+    @ObservationIgnored private var tasks: [Task<Void, Never>] = []
+    /// Answers asked for ahead of time (what Play would open on a title's page), with when they were asked.
+    @ObservationIgnored private var ahead: (videoId: String, at: Date, answers: [String: Task<[Stream], Never>])?
+    /// How long sources asked for ahead of time are used before they are asked for again.
+    private static let aheadFresh: TimeInterval = 10 * 60
+
+    init(addons: AddonStore) { self.addons = addons }
+
+    private func asks(_ req: StreamRequest) -> [(String, () async throws -> [Stream])] {
+        addons.addons.filter { $0.serves("stream", req.type, req.videoId) }.map { addon in
+            (addon.name, { try await AddonStore.streams(addon, req.type, req.videoId) })
+        }
+    }
+
+    func open(_ meta: MetaDetail, _ video: Video?) {
+        close()
+        let req = StreamRequest(meta: meta, video: video)
+        request = req
+        let asks = asks(req)
+        let early = ahead.flatMap { $0.videoId == req.videoId && Date().timeIntervalSince($0.at) < Self.aheadFresh ? $0.answers : nil } ?? [:]
+        if early.isEmpty {
+            ahead?.answers.values.forEach { $0.cancel() }
+            ahead = nil
+        }
+        answers = asks.map { AddonStreams(addon: $0.0, streams: [], loading: true, failed: false) }
+        tasks = asks.enumerated().map { index, ask in
+            Task { [self] in
+                var found: [Stream] = []
+                var failed = false
+                // An answer asked for ahead of time is used when it came through; otherwise ask again.
+                if let waiting = early[ask.0] { found = await waiting.value }
+                if found.isEmpty {
+                    do { found = try await ask.1() } catch { failed = true }
+                }
+                guard !Task.isCancelled, request == req, index < answers.count else { return }
+                answers[index] = AddonStreams(addon: ask.0, streams: found, loading: false, failed: failed)
+            }
+        }
+    }
+
+    /// Looks for sources ahead of time: what Play would open on a title's page.
+    func preload(_ meta: MetaDetail, _ video: Video?) {
+        let req = StreamRequest(meta: meta, video: video)
+        if let ahead, ahead.videoId == req.videoId, Date().timeIntervalSince(ahead.at) < Self.aheadFresh { return }
+        ahead?.answers.values.forEach { $0.cancel() }
+        var started: [String: Task<[Stream], Never>] = [:]
+        for (name, ask) in asks(req) { started[name] = Task { (try? await ask()) ?? [] } }
+        ahead = (req.videoId, Date(), started)
+    }
+
+    func close() {
+        tasks.forEach { $0.cancel() }
+        tasks = []
+        request = nil
+        answers = []
+        played = nil
+    }
+}

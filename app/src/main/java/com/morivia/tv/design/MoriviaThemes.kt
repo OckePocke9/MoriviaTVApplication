@@ -15,48 +15,48 @@ import com.morivia.tv.R
 enum class MoriviaTheme(val key: String, val label: String, val accent: Color) {
     AMBER("amber", "Amber", Color(0xFFF28A1A)),
     AQUA("aqua", "Aqua", Color(0xFF16C5E0)),
-    BRONZE("bronze", "Bronze", Color(0xFFB8763A)),
-    CORAL("coral", "Coral", Color(0xFFFF6B5A)),
+    CERULEAN("cerulean", "Cerulean", Color(0xFF0A8FD0)),
+    COCOA("cocoa", "Cocoa", Color(0xFF8A5A33)),
     CRIMSON("crimson", "Crimson", Color(0xFFDC2342)),
     EMERALD("emerald", "Emerald", Color(0xFF12A15E)),
+    FOREST("forest", "Forest", Color(0xFF2F8F3E)),
     GOLD("gold", "Gold", Color(0xFFE8A91C)),
     INDIGO("indigo", "Indigo", Color(0xFF4F57D8)),
-    LAVENDER("lavender", "Lavender", Color(0xFF9D7CF4)),
-    LIME("lime", "Lime", Color(0xFF7CC41A)),
     MAGENTA("magenta", "Magenta", Color(0xFFCC2FD6)),
-    MINT("mint", "Mint", Color(0xFF22D37C)),
+    MIDNIGHT("midnight", "Midnight", Color(0xFF233A8C)),
     OCEAN("ocean", "Ocean", Color(0xFF1A6FD8)),
+    OLIVE("olive", "Olive", Color(0xFF7D8C17)),
     ORIGINAL("original", "Original", Color(0xFF2F5BF0)),
+    PLUM("plum", "Plum", Color(0xFF9C2F7C)),
     PURPLE("purple", "Purple", Color(0xFF7536E8)),
-    ROSE("rose", "Rose", Color(0xFFE83E7A)),
-    SKY("sky", "Sky", Color(0xFF2E9BF0)),
-    SLATE("slate", "Slate", Color(0xFF6B7A90)),
+    SCARLET("scarlet", "Scarlet", Color(0xFFE8361E)),
     TEAL("teal", "Teal", Color(0xFF0FA597)),
-    WHITE("white", "White", Color(0xFFF3F5F7));
+    WHITE("white", "White", Color(0xFFF3F5F7)),
+    WINE("wine", "Wine", Color(0xFF8C1F3A));
 
     /** Translated colour name shown on screen; [label] stays English for launcher alias names. */
     val nameRes: Int
         get() = when (this) {
             AMBER -> R.string.theme_amber
             AQUA -> R.string.theme_aqua
-            BRONZE -> R.string.theme_bronze
-            CORAL -> R.string.theme_coral
+            CERULEAN -> R.string.theme_cerulean
+            COCOA -> R.string.theme_cocoa
             CRIMSON -> R.string.theme_crimson
             EMERALD -> R.string.theme_emerald
+            FOREST -> R.string.theme_forest
             GOLD -> R.string.theme_gold
             INDIGO -> R.string.theme_indigo
-            LAVENDER -> R.string.theme_lavender
-            LIME -> R.string.theme_lime
             MAGENTA -> R.string.theme_magenta
-            MINT -> R.string.theme_mint
+            MIDNIGHT -> R.string.theme_midnight
             OCEAN -> R.string.theme_ocean
+            OLIVE -> R.string.theme_olive
             ORIGINAL -> R.string.theme_original
+            PLUM -> R.string.theme_plum
             PURPLE -> R.string.theme_purple
-            ROSE -> R.string.theme_rose
-            SKY -> R.string.theme_sky
-            SLATE -> R.string.theme_slate
+            SCARLET -> R.string.theme_scarlet
             TEAL -> R.string.theme_teal
             WHITE -> R.string.theme_white
+            WINE -> R.string.theme_wine
         }
 
     /** The colour name in the app language, e.g. "Amber". */
@@ -110,7 +110,12 @@ enum class MoriviaTheme(val key: String, val label: String, val accent: Color) {
         val OriginalBlue = Color(0xFF2F5BF0)
         val OriginalCyan = Color(0xFF00D0FA)
 
+        /** A theme that is gone (Bronze, Coral, Lavender, Lime, Mint, Rose, Sky, Slate) or unknown is Original. */
         fun fromKey(key: String?): MoriviaTheme = entries.firstOrNull { it.key == key } ?: ORIGINAL
+
+        /** The launcher tiles of themes that were removed; they stay in the manifest, switched off, so a TV that
+         *  showed one of them keeps a tile until the app starts and moves it to the profile's theme. */
+        val RETIRED_LAUNCHERS = listOf("Bronze", "Coral", "Lavender", "Lime", "Mint", "Rose", "Sky", "Slate")
     }
 }
 
@@ -129,11 +134,18 @@ object MoriviaColors {
 val LocalMoriviaTheme = staticCompositionLocalOf { MoriviaTheme.ORIGINAL }
 
 /** Page and card colours: neutral dark grey and glass, or pure black when the profile chooses it. */
-data class MoriviaSurfaces(val background: Color, val cardRest: Color) {
+data class MoriviaSurfaces(val background: Color, val cardRest: Color, val black: Boolean = false) {
+    /** Dialogs, menus and panels: pure black with AMOLED black on (black background or black cards), dark grey off. */
+    val dialog: Color get() = if (black) Color.Black else MoriviaColors.Dialog
+
+    /** A black panel on a black page gets a faint edge, so it can still be told apart. */
+    val edge: Color get() = if (black) Color.White.copy(alpha = 0.12f) else Color.Transparent
+
     companion object {
         fun of(blackBackground: Boolean, blackCards: Boolean) = MoriviaSurfaces(
             background = if (blackBackground) Color.Black else MoriviaColors.Background,
             cardRest = if (blackCards) Color.Black else MoriviaColors.GlassRest,
+            black = blackBackground || blackCards,
         )
     }
 }

@@ -19,6 +19,8 @@ data class Video(
     val released: String?,
     /** The episode's rating out of 10, when the add-on or TMDB gives one. */
     val rating: Double? = null,
+    /** The running time in minutes, when the add-on or TMDB gives one. */
+    val runtime: Int? = null,
 )
 
 /** Everything the detail page shows about a title, as an add-on describes it. */
@@ -76,6 +78,7 @@ data class MetaDetail(
                             thumbnail = v.optText("thumbnail"),
                             released = (v.optText("released") ?: v.optText("firstAired"))?.take(10),
                             rating = v.optText("rating")?.toDoubleOrNull()?.takeIf { it > 0 },
+                            runtime = v.optText("runtime")?.let(::minutesOf),
                         ),
                     )
                 }
@@ -198,6 +201,24 @@ class DetailModel(
         }
     }
 
+    /** A title's full details as its page loads them, for the source list opened from the hero (Oscar, 2026-12-16). */
+    suspend fun full(title: MetaPreview): MetaDetail {
+        cache[key(title)]?.let { return it.meta }
+        var wanted = title
+        if (wanted.id.startsWith("tmdb:") || wanted.id.startsWith("simkl:")) {
+            val imdb = runCatching { if (wanted.id.startsWith("tmdb:")) tmdb().imdbId(wanted.type, wanted.id) else simkl().imdbId(wanted.type, wanted.id) }.getOrNull()
+            if (imdb != null) wanted = wanted.copy(id = imdb)
+        }
+        val found = try {
+            store().meta(wanted.type, wanted.id)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        return found ?: MetaDetail.from(wanted)
+    }
+
     /** Adds TMDB's episode names, descriptions and pictures to the season being looked at. */
     fun loadSeason(season: Int) {
         val title = item ?: return
@@ -230,6 +251,7 @@ class DetailModel(
                             thumbnail = e.still ?: v.thumbnail,
                             released = v.released ?: e.released,
                             rating = v.rating ?: e.vote.takeIf { it > 0 },
+                            runtime = v.runtime ?: e.runtime.takeIf { it > 0 },
                         )
                     }
                 },
@@ -247,4 +269,11 @@ class DetailModel(
         extras = null
         loading = false
     }
+}
+
+/** Minutes from an add-on's runtime, such as "45", "45 min" or "1h 5m"; null when it reads as none. */
+internal fun minutesOf(text: String): Int? {
+    val hours = Regex("""(\d+)\s*h""").find(text)?.groupValues?.get(1)?.toIntOrNull() ?: 0
+    val minutes = Regex("""(\d+)\s*(m|min|$)""").find(text.substringAfter('h', text))?.groupValues?.get(1)?.toIntOrNull() ?: 0
+    return (hours * 60 + minutes).takeIf { it > 0 }
 }

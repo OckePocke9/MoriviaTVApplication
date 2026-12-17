@@ -1,11 +1,9 @@
 package com.morivia.tv.main
 
-import android.annotation.SuppressLint
-import android.webkit.JavascriptInterface
-import android.webkit.WebChromeClient
-import android.webkit.WebView
 import androidx.activity.compose.BackHandler
+import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -21,10 +19,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -40,49 +39,105 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.ui.compose.PlayerSurface
+import androidx.media3.ui.compose.SURFACE_TYPE_TEXTURE_VIEW
+import androidx.media3.ui.compose.modifiers.resizeWithContentScale
+import androidx.media3.ui.compose.state.rememberPresentationState
 import com.morivia.tv.AppGraph
 import com.morivia.tv.R
-import com.morivia.tv.data.ProfileSettings
+import com.morivia.tv.data.TrailerSource
+import com.morivia.tv.data.YouTubeTrailers
 import com.morivia.tv.design.CapsuleButton
 import com.morivia.tv.design.MoriviaColors
 import com.morivia.tv.design.MoriviaSpinner
 import com.morivia.tv.design.MoriviaText
+import com.morivia.tv.design.railMotion
 import kotlinx.coroutines.delay
 import java.util.Locale
 
 /**
- * Morivia's trailer player. The video comes from YouTube's own embedded player (an official source);
- * the screen around it, the keys and the progress line are Morivia's. OK pauses, Left and Right move
- * ten seconds, Back closes. When YouTube refuses the video, the YouTube app is offered instead.
+ * Morivia's trailer player. The trailer's video files are read from YouTube by Morivia's own code and played
+ * in Morivia's own player. OK pauses, Left and Right move back and forward (further the longer the key is
+ * held), Up shows the progress line and Down hides it; Back closes. Up to three of the title's trailers are
+ * tried; when none plays, the YouTube app is offered instead.
  */
-@SuppressLint("SetJavaScriptEnabled")
+@OptIn(UnstableApi::class)
 @Composable
 fun TrailerScreen(id: String) {
     val context = LocalContext.current
     val focus = remember { FocusRequester() }
-    var web by remember { mutableStateOf<WebView?>(null) }
-    var state by remember { mutableIntStateOf(STATE_LOADING) }
-    var position by remember { mutableFloatStateOf(0f) }
-    var length by remember { mutableFloatStateOf(0f) }
+    // A 4K trailer that YouTube stops serving is tried again at 1080p, as on a TV that cannot show 4K.
+    var maxHeight by remember { mutableIntStateOf(YouTubeTrailers.maxHeight(AppGraph.settings.trailer4k)) }
+    var found by remember { mutableStateOf<TrailerSource?>(null) }
+    var shownId by remember { mutableStateOf<String?>(null) }
+    var dropped by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var failed by remember { mutableStateOf(false) }
-    // The controls show for a moment after each key and while paused.
+    LaunchedEffect(id, maxHeight) {
+        dropped?.let { (gone, height) -> YouTubeTrailers.forget(gone, height) }
+        val picked = YouTubeTrailers.firstPlayable(listOfNotNull(shownId) + id + AppGraph.trailerOthers, maxHeight)
+        if (picked == null) failed = true else { shownId = picked.first; found = picked.second }
+    }
+    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    // A trailer that started by itself and cannot play just closes, as at its end.
+    LaunchedEffect(failed) { if (failed && AppGraph.trailerAuto) AppGraph.trailer = null }
+    BackHandler { AppGraph.trailer = null }
+
+    val source = found
+    val player = remember(source) { source?.let { trailerPlayer(context, it, maxHeight).apply { playWhenReady = true } } }
+    var playing by remember { mutableStateOf(false) }
+    var started by remember { mutableStateOf(false) }
+    var position by remember { mutableLongStateOf(0L) }
+    var length by remember { mutableLongStateOf(0L) }
+    // The progress line shows for a moment after each key and while paused.
     var touched by remember { mutableIntStateOf(0) }
     var controls by remember { mutableStateOf(true) }
-    LaunchedEffect(touched, state) {
+    LaunchedEffect(touched, playing) {
         controls = true
-        if (state == STATE_PLAYING) {
+        if (playing) {
             delay(CONTROLS_MS)
             controls = false
         }
     }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    BackHandler { AppGraph.trailer = null }
-
-    fun run(script: String) = web?.evaluateJavascript("if (window.player && player.$script) player.$script", null)
+    if (player != null) {
+        DisposableEffect(player) {
+            val listener = object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) { playing = isPlaying }
+                override fun onRenderedFirstFrame() { started = true }
+                override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) AppGraph.trailer = null }
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    val lower = YouTubeTrailers.maxHeight(false)
+                    val shown = shownId
+                    if (maxHeight > lower && shown != null) {
+                        dropped = shown to maxHeight
+                        found = null
+                        maxHeight = lower
+                    } else {
+                        failed = true
+                    }
+                }
+            }
+            player.addListener(listener)
+            onDispose {
+                player.removeListener(listener)
+                player.release()
+            }
+        }
+        LaunchedEffect(player) {
+            while (true) {
+                position = player.currentPosition
+                length = player.duration.coerceAtLeast(0L)
+                delay(TICK_MS)
+            }
+        }
+    }
+    val shown by animateFloatAsState(if (started) 1f else 0f, railMotion(), label = "trailerIn")
 
     Box(
         Modifier
@@ -90,60 +145,45 @@ fun TrailerScreen(id: String) {
             .background(Color.Black)
             .focusRequester(focus)
             .onPreviewKeyEvent { event ->
-                if (event.type != KeyEventType.KeyDown || failed) return@onPreviewKeyEvent false
+                // A trailer that started by itself takes no keys but Back, which stops it (as in Nuvio TV).
+                if (AppGraph.trailerAuto) return@onPreviewKeyEvent event.key != Key.Back && event.key != Key.Escape
+                if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                if (failed || player == null) return@onPreviewKeyEvent false
                 touched++
                 when (event.key) {
-                    Key.DirectionCenter, Key.Enter, Key.MediaPlayPause, Key.Spacebar ->
-                        run(if (state == STATE_PLAYING) "pauseVideo()" else "playVideo()")
-                    Key.MediaPlay -> run("playVideo()")
-                    Key.MediaPause -> run("pauseVideo()")
-                    Key.DirectionRight, Key.MediaFastForward -> run("seekTo(player.getCurrentTime() + $STEP_S, true)")
-                    Key.DirectionLeft, Key.MediaRewind -> run("seekTo(Math.max(0, player.getCurrentTime() - $STEP_S), true)")
+                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter, Key.MediaPlayPause, Key.Spacebar ->
+                        if (player.isPlaying) player.pause() else player.play()
+                    Key.MediaPlay -> player.play()
+                    Key.MediaPause -> player.pause()
+                    Key.DirectionRight, Key.MediaFastForward -> player.seekTo((player.currentPosition + step(event.nativeKeyEvent.repeatCount)).coerceAtMost(player.duration.coerceAtLeast(0L)))
+                    Key.DirectionLeft, Key.MediaRewind -> player.seekTo((player.currentPosition - step(event.nativeKeyEvent.repeatCount)).coerceAtLeast(0L))
+                    Key.DirectionUp -> controls = true
+                    Key.DirectionDown -> { controls = false; return@onPreviewKeyEvent true }
                     else -> return@onPreviewKeyEvent false
                 }
                 true
             }
             .focusable(),
     ) {
-        if (!failed) {
-            AndroidView(
-                factory = { ctx ->
-                    WebView(ctx).apply {
-                        isFocusable = false
-                        isFocusableInTouchMode = false
-                        setBackgroundColor(android.graphics.Color.BLACK)
-                        settings.javaScriptEnabled = true
-                        settings.mediaPlaybackRequiresUserGesture = false
-                        webChromeClient = WebChromeClient()
-                        addJavascriptInterface(
-                            Bridge(
-                                onState = { s -> post { if (s == STATE_ENDED) AppGraph.trailer = null else state = s } },
-                                onTime = { p, l -> post { position = p; length = l } },
-                                onError = {
-                                    post {
-                                        // Another of the title's trailers may be allowed here; the error shows when none is.
-                                        val next = AppGraph.trailerOthers.firstOrNull()
-                                        if (next != null) {
-                                            AppGraph.trailerOthers = AppGraph.trailerOthers.drop(1)
-                                            AppGraph.trailer = next
-                                        } else {
-                                            failed = true
-                                        }
-                                    }
-                                },
-                            ),
-                            "Morivia",
-                        )
-                        // A real address as the page's origin: YouTube refuses embeds that have none.
-                        loadDataWithBaseURL(ORIGIN, page(id, captions()), "text/html", "utf-8", null)
-                        web = this
-                    }
-                },
-                onRelease = { it.destroy() },
-                modifier = Modifier.fillMaxSize(),
+        if (player != null && !failed) {
+            val presentation = rememberPresentationState(player)
+            PlayerSurface(
+                player = player,
+                surfaceType = SURFACE_TYPE_TEXTURE_VIEW,
+                modifier = Modifier
+                    .resizeWithContentScale(ContentScale.Fit, presentation.videoSizeDp)
+                    .graphicsLayer { alpha = shown }
+                    .align(Alignment.Center),
             )
         }
-        if (state == STATE_LOADING && !failed) MoriviaSpinner(Modifier.align(Alignment.Center), size = 40.dp)
+        if (!started && !failed) MoriviaSpinner(Modifier.align(Alignment.Center), size = 40.dp)
+        if (AppGraph.trailerAuto && !failed) {
+            BasicText(
+                stringResource(R.string.trailer_back_hint),
+                style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary),
+                modifier = Modifier.align(Alignment.TopEnd).padding(top = 36.dp, end = 48.dp).graphicsLayer { alpha = shown },
+            )
+        }
         if (failed) {
             Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
                 BasicText(stringResource(R.string.trailer_failed), style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary))
@@ -163,7 +203,7 @@ fun TrailerScreen(id: String) {
                 )
             }
         }
-        AnimatedVisibility(controls && !failed && state != STATE_LOADING, Modifier.align(Alignment.BottomCenter), enter = fadeIn(), exit = fadeOut()) {
+        AnimatedVisibility(controls && started && !failed && !AppGraph.trailerAuto, Modifier.align(Alignment.BottomCenter), enter = fadeIn(railMotion()), exit = fadeOut(railMotion())) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -172,115 +212,117 @@ fun TrailerScreen(id: String) {
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     BasicText(stringResource(R.string.detail_trailer), style = MoriviaText.Title.copy(color = Color.White))
-                    BasicText("${clock(position)} / ${clock(length)}", style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary))
+                    BasicText("${trailerClock(position)} / ${trailerClock(length)}", style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary))
                 }
                 Spacer(Modifier.height(14.dp))
-                WatchBar(if (length > 0f) (position / length).coerceIn(0f, 1f) else 0f)
+                WatchBar(if (length > 0L) (position.toFloat() / length).coerceIn(0f, 1f) else 0f)
             }
         }
     }
 }
 
-/** Calls from the page; they come on a background thread. */
-private class Bridge(
-    val onState: (Int) -> Unit,
-    val onTime: (Float, Float) -> Unit,
-    val onError: () -> Unit,
-) {
-    @JavascriptInterface fun state(value: Int) = onState(value)
-    @JavascriptInterface fun time(position: Float, length: Float) = onTime(position, length)
-    @JavascriptInterface fun failed(code: Int) {
-        android.util.Log.w("MoriviaTrailer", "YouTube refused the trailer: error $code")
-        onError()
-    }
+/** How far Left or Right moves: 3 seconds, and further while the key is held (5, 8, then 12 seconds). */
+private fun step(repeat: Int): Long = when {
+    repeat >= 12 -> 12_000L
+    repeat >= 6 -> 8_000L
+    repeat >= 2 -> 5_000L
+    else -> 3_000L
 }
 
-/** The language for captions, from the profile's subtitle setting; null leaves them off. */
-private fun captions(): String? = when (val wanted = AppGraph.settings.subtitleLanguage) {
-    ProfileSettings.LANGUAGE_OFF, ProfileSettings.LANGUAGE_AUTO -> null
-    else -> wantedLanguage(wanted)?.take(2) ?: Locale.getDefault().language
-}
-
-private fun clock(seconds: Float): String {
-    val s = seconds.toInt().coerceAtLeast(0)
+private fun trailerClock(ms: Long): String {
+    val s = (ms / 1000).toInt().coerceAtLeast(0)
     return String.format(Locale.ROOT, "%d:%02d", s / 60, s % 60)
 }
 
-private fun page(id: String, captions: String?, muted: Boolean = false): String {
-    val video = id.filter { it.isLetterOrDigit() || it == '-' || it == '_' }
-    val cc = if (captions != null) "cc_load_policy: 1, cc_lang_pref: '$captions', hl: '$captions'," else ""
-    return """
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width, initial-scale=1">
-<style>html, body, #p { margin: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }</style></head>
-<body><div id="p"></div>
-<script src="https://www.youtube.com/iframe_api"></script>
-<script>
-var player;
-function onYouTubeIframeAPIReady() {
-  player = new YT.Player('p', {
-    width: '100%', height: '100%', videoId: '$video', host: 'https://www.youtube-nocookie.com',
-    playerVars: { autoplay: 1, controls: 0, rel: 0, playsinline: 1, iv_load_policy: 3, fs: 0, disablekb: 1, origin: '$ORIGIN', $cc },
-    events: {
-      onReady: function (e) { ${if (muted) "e.target.mute(); " else ""}e.target.playVideo(); },
-      onStateChange: function (e) { Morivia.state(e.data); if (e.data === 0) Morivia.state(-2); },
-      onError: function (e) { Morivia.failed(e.data); }
-    }
-  });
-  setInterval(function () {
-    if (player && player.getCurrentTime) Morivia.time(player.getCurrentTime() || 0, player.getDuration() || 0);
-  }, 500);
-}
-</script></body></html>
-""".trimIndent()
-}
-
-private const val ORIGIN = "https://morivia.app"
-private const val STATE_LOADING = -1
-private const val STATE_PLAYING = 1
-private const val STATE_ENDED = -2
-private const val STEP_S = 10
 private const val CONTROLS_MS = 3_000L
+private const val TICK_MS = 500L
 
 /**
- * A trailer playing silently behind the Home hero. It fades in once it plays, under the same fade into the page
- * colour as the picture, and reports when it ends ([onEnd] with true) or cannot play (false).
+ * A trailer playing behind a page (the Home hero, or a title's page) in Morivia's own player. It fades in once its
+ * first picture shows, under the same fade into the page colour as the picture, and reports when it ends ([onEnd]
+ * with true) or cannot play (false). [others] are tried when [id] cannot play. While [paused] it holds its place
+ * and fades out; it goes on from there when [paused] turns false again. When the app leaves the screen it pauses.
  */
-@SuppressLint("SetJavaScriptEnabled")
+@OptIn(UnstableApi::class)
 @Composable
-internal fun BackgroundTrailer(id: String, page: Color, rtl: Boolean, onEnd: (ended: Boolean) -> Unit) {
-    var playing by remember { mutableStateOf(false) }
-    val shown by androidx.compose.animation.core.animateFloatAsState(if (playing) 1f else 0f, androidx.compose.animation.core.tween(900), label = "trailer fade")
-    Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown }) {
-        AndroidView(
-            factory = { ctx ->
-                WebView(ctx).apply {
-                    isFocusable = false
-                    isFocusableInTouchMode = false
-                    setBackgroundColor(android.graphics.Color.BLACK)
-                    settings.javaScriptEnabled = true
-                    settings.mediaPlaybackRequiresUserGesture = false
-                    webChromeClient = WebChromeClient()
-                    addJavascriptInterface(
-                        Bridge(
-                            onState = { s ->
-                                post {
-                                    when (s) {
-                                        STATE_PLAYING -> playing = true
-                                        STATE_ENDED -> { playing = false; onEnd(true) }
-                                    }
-                                }
-                            },
-                            onTime = { _, _ -> },
-                            onError = { post { playing = false; onEnd(false) } },
-                        ),
-                        "Morivia",
-                    )
-                    loadDataWithBaseURL(ORIGIN, page(id, null, muted = true), "text/html", "utf-8", null)
+internal fun BackgroundTrailer(
+    id: String,
+    page: Color,
+    rtl: Boolean,
+    onEnd: (ended: Boolean) -> Unit,
+    others: List<String> = emptyList(),
+    muted: Boolean = true,
+    paused: Boolean = false,
+    zoom: Float = HERO_ZOOM,
+    onStarted: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    // A 4K trailer that YouTube stops serving is tried again at 1080p, as on a TV that cannot show 4K.
+    var maxHeight by remember { mutableIntStateOf(YouTubeTrailers.maxHeight(AppGraph.settings.trailer4k)) }
+    var source by remember { mutableStateOf<TrailerSource?>(null) }
+    var shownId by remember { mutableStateOf<String?>(null) }
+    var dropped by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    LaunchedEffect(id, maxHeight) {
+        dropped?.let { (gone, height) -> YouTubeTrailers.forget(gone, height) }
+        val picked = YouTubeTrailers.firstPlayable(listOfNotNull(shownId) + id + others, maxHeight)
+        if (picked == null) onEnd(false) else { shownId = picked.first; source = picked.second }
+    }
+    val player: ExoPlayer? = remember(source) {
+        source?.let { trailerPlayer(context, it, maxHeight).apply { volume = if (muted) 0f else 1f; playWhenReady = !paused } }
+    }
+    var started by remember { mutableStateOf(false) }
+    var away by remember { mutableStateOf(false) }
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    DisposableEffect(owner) {
+        val watcher = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_PAUSE) away = true
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) away = false
+        }
+        owner.lifecycle.addObserver(watcher)
+        onDispose { owner.lifecycle.removeObserver(watcher) }
+    }
+    if (player != null) {
+        LaunchedEffect(player, muted) { player.volume = if (muted) 0f else 1f }
+        LaunchedEffect(player, paused, away) { player.playWhenReady = !paused && !away }
+        LaunchedEffect(started) { if (started) onStarted() }
+        DisposableEffect(player) {
+            val listener = object : Player.Listener {
+                override fun onRenderedFirstFrame() { started = true }
+                override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) { started = false; onEnd(true) } }
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    started = false
+                    val lower = YouTubeTrailers.maxHeight(false)
+                    val shown = shownId
+                    if (maxHeight > lower && shown != null) {
+                        dropped = shown to maxHeight
+                        source = null
+                        maxHeight = lower
+                    } else {
+                        onEnd(false)
+                    }
                 }
-            },
-            onRelease = { it.destroy() },
-            modifier = Modifier.fillMaxSize(),
-        )
+            }
+            player.addListener(listener)
+            onDispose {
+                player.removeListener(listener)
+                player.release()
+            }
+        }
+    }
+    val shown by animateFloatAsState(if (started && !paused) 1f else 0f, railMotion(), label = "heroTrailer")
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown }) {
+        if (player != null) {
+            val presentation = rememberPresentationState(player)
+            PlayerSurface(
+                player = player,
+                surfaceType = SURFACE_TYPE_TEXTURE_VIEW,
+                // Filling the hero, a little enlarged so no black bars of the video itself show.
+                modifier = Modifier
+                    .fillMaxSize()
+                    .resizeWithContentScale(ContentScale.Crop, presentation.videoSizeDp)
+                    .graphicsLayer { scaleX = zoom; scaleY = zoom },
+            )
+        }
         // The same fade into the page as the hero picture: from the text side and from below.
         val edge = if (rtl) Brush.horizontalGradient(0.35f to Color.Transparent, 0.75f to page)
         else Brush.horizontalGradient(0.25f to page, 0.65f to Color.Transparent)
@@ -288,3 +330,5 @@ internal fun BackgroundTrailer(id: String, page: Color, rtl: Boolean, onEnd: (en
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.55f to Color.Transparent, 1f to page)))
     }
 }
+
+private const val HERO_ZOOM = 1.35f

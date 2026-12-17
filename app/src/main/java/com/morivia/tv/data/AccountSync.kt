@@ -111,7 +111,7 @@ class AccountSync(
     /** The account's number for the active profile, or null when the account has none for it yet. */
     private fun number(): Int? = numberOf(profiles.activeId)
 
-    private fun numberOf(id: String?): Int? {
+    fun numberOf(id: String?): Int? {
         if (id == null) return null
         return prefs.getInt("number_$id", 0).takeIf { it > 0 }
     }
@@ -300,8 +300,9 @@ class AccountSync(
             val row = onAccount[n]
             // Name, theme and picture: what this TV last sent, and what it last saw on the account.
             val here = profileState(local.name, local.theme.key, local.avatar)
-            val sent = prefs.getString("sent_${local.id}", null)
-            val seen = prefs.getString("seen_${local.id}", null)
+            // A theme that was removed from Morivia reads as Original here, so it is not sent up as a change.
+            val sent = prefs.getString("sent_${local.id}", null)?.let(::withoutRetiredTheme)
+            val seen = prefs.getString("seen_${local.id}", null)?.let(::withoutRetiredTheme)
             val theirs = row?.optString("name")?.trim().orEmpty()
             val theirTheme = row?.let { accountTheme(it) }
             val theirAvatar = row?.let { accountAvatar(it) }
@@ -342,9 +343,24 @@ class AccountSync(
 
     private fun profileState(name: String, theme: String, avatar: String) = "$STATE_V2$name|$theme|$avatar"
 
+    /** A saved profile state with a removed theme (Bronze, Coral, Lime, Mint, Sky, Teal) as Original. */
+    private fun withoutRetiredTheme(state: String): String {
+        if (!state.startsWith(STATE_V2)) return state
+        val parts = state.removePrefix(STATE_V2).split("|")
+        if (parts.size < 3) return state
+        val theme = parts[parts.size - 2]
+        if (MoriviaTheme.RETIRED_LAUNCHERS.none { it.equals(theme, ignoreCase = true) }) return state
+        return profileState(parts.dropLast(2).joinToString("|"), MoriviaTheme.ORIGINAL.key, parts.last())
+    }
+
     /** The profile's theme on the account, or null when it has none or one this Morivia does not know. */
     private fun accountTheme(row: JSONObject): MoriviaTheme? =
-        if (!row.has("theme") || row.isNull("theme")) null else MoriviaTheme.entries.firstOrNull { it.key == row.optString("theme") }
+        if (!row.has("theme") || row.isNull("theme")) null
+        else row.optString("theme").let { key ->
+            // A theme Morivia no longer has (Bronze, Coral, Lime, Mint, Sky, Teal) is Original.
+            MoriviaTheme.entries.firstOrNull { it.key == key }
+                ?: MoriviaTheme.ORIGINAL.takeIf { MoriviaTheme.RETIRED_LAUNCHERS.any { it.equals(key, ignoreCase = true) } }
+        }
 
     /** The profile's picture on the account ("" for the initial), or null when it has none or one this Morivia does not draw. */
     private fun accountAvatar(row: JSONObject): String? =
@@ -370,7 +386,7 @@ class AccountSync(
         val user = account.userId ?: return
         // [profile] is the first profile, whose list every profile shares; the one in use may be another.
         val inUse = profiles.activeId
-        val rows = JSONArray(account.userGet("/rest/v1/addons?user_id=eq.$user&profile_id=eq.$n&select=url,sort_order,enabled"))
+        val rows = JSONArray(account.userGet("/rest/v1/addons?user_id=eq.$user&profile_id=eq.$n&select=*"))
             .objects()
             .sortedBy { it.optInt("sort_order") }
         fun clean(url: String): String? = runCatching { AddonStore.normalize(url) }.getOrNull()
@@ -390,26 +406,35 @@ class AccountSync(
         }
         applying = true
         try {
+            val removed = addons.removedByUser
+            val plan = planAddons(remote.keys, on, known, here(), removed)
+            android.util.Log.i(
+                "MoriviaSync",
+                "Add-ons: account ${remote.size} (${on.size} on), known ${known.size}, here ${here().size}, " +
+                    "removing ${plan.removeHere.size}, fetching ${plan.installHere.size}, deleting ${plan.deleteRemote.size}",
+            )
             // Taken away or switched off on the account: goes from this TV too.
-            val gone = addons.addons.filter { (it.manifestUrl in known && it.manifestUrl !in remote) || (it.manifestUrl in remote && it.manifestUrl !in on) }
-            android.util.Log.i("MoriviaSync", "Add-ons: account ${remote.size} (${on.size} on), known ${known.size}, here ${here().size}, removing ${gone.size}")
-            gone.forEach { addons.remove(it) }
+            addons.addons.filter { it.manifestUrl in plan.removeHere }.forEach { addons.remove(it) }
             known.retainAll(on.toSet())
-            // New on the account: installed here.
-            for (url in on) {
-                if (url in known) continue
-                val installed = url in here() || runCatching { addons.install(url) }
+            // On the account and not here (new, or lost here without the viewer taking it away): installed here.
+            for (url in plan.installHere) {
+                runCatching { addons.install(url) }
                     .onFailure { e -> android.util.Log.w("MoriviaSync", "Add-on from the account not installed (${runCatching { java.net.URI(url).host }.getOrNull()}): ${e.javaClass.simpleName}") }
-                    .isSuccess
-                if (installed) known += url
+                if (url in here()) known += url
             }
             if (profiles.activeId != inUse) return
-            // Taken away here: goes from the account.
-            for (url in known.filter { it !in here() }) {
-                val theirs = remote[url]?.optString("url") ?: url
-                account.userSend("DELETE", "/rest/v1/addons?user_id=eq.$user&profile_id=eq.$n&url=eq." + java.net.URLEncoder.encode(theirs, "UTF-8"))
+            // Taken away here by the viewer, and only that: goes from the account. The row is named by its id
+            // where the account gives one, so the address (which can hold a key) stays out of the request line.
+            for (url in plan.deleteRemote) {
+                val row = remote[url]
+                val id = row?.opt("id")?.takeIf { it != JSONObject.NULL }?.toString()
+                val filter = if (id != null) "id=eq." + java.net.URLEncoder.encode(id, "UTF-8")
+                else "url=eq." + java.net.URLEncoder.encode(row?.optString("url") ?: url, "UTF-8")
+                account.userSend("DELETE", "/rest/v1/addons?user_id=eq.$user&profile_id=eq.$n&$filter")
                 known -= url
             }
+            // Told, or the account has no such add-on any more.
+            addons.forgetRemoved(removed.filter { it in plan.deleteRemote || it !in remote })
             val mine = here().filter { it !in skip && (it !in remote || it in on) }
             val theirs = on.filter { it in mine }
             val last = prefs.getString("addons_order_$profile", null)
@@ -441,11 +466,17 @@ class AccountSync(
     private suspend fun pullHistory(n: Int, profile: String) {
 
         val watched = HashSet<String>()
+        // When each video was last marked watched, so a film started again afterwards stays in Continue Watching.
+        val watchedAt = HashMap<String, Long>()
         var page = 1
         while (page <= MAX_PAGES) {
             val body = JSONObject().put("p_profile_id", n).put("p_page", page).put("p_page_size", WATCHED_PAGE)
             val rows = JSONArray(account.userRpc("sync_pull_watched_items", body)).objects()
-            rows.forEach { watched += videoId(it) }
+            rows.forEach {
+                val id = videoId(it)
+                watched += id
+                watchedAt[id] = maxOf(watchedAt[id] ?: 0L, it.optLong("watched_at"))
+            }
             if (rows.isEmpty()) break
             page++
         }
@@ -453,11 +484,18 @@ class AccountSync(
         val rows = JSONArray(account.userRpc("sync_pull_watch_progress", JSONObject().put("p_profile_id", n)))
             .objects()
             .sortedByDescending { it.optLong("last_watched") }
+        // Videos watched before and started again: their new position counts.
+        val rewatching = rows.filter {
+            val id = it.optString("video_id").ifBlank { videoId(it) }
+            // Watched on the account before and started again since, or marked watched only by a tracking
+            // service such as Trakt while the account says it is being watched now.
+            if (id in watched) it.optLong("last_watched") > (watchedAt[id] ?: Long.MAX_VALUE) else history.isWatched(id)
+        }.map { it.optString("video_id").ifBlank { videoId(it) } }.toSet()
         // The account keeps only ids and positions, so titles are looked up for the newest ones.
         val wanted = rows.filter {
             val id = it.optString("video_id").ifBlank { videoId(it) }
             val here = history.entry(id)
-            id !in watched && !history.isWatched(id) && it.optLong("duration") > 0 &&
+            (id in rewatching || (id !in watched && !history.isWatched(id))) && it.optLong("duration") > 0 &&
                 (here == null || here.updatedAt < it.optLong("last_watched"))
         }.distinctBy { it.optString("content_id") }.take(MAX_LOOKUPS)
         val progress = coroutineScope {
@@ -470,7 +508,7 @@ class AccountSync(
         val known = prefs.getStringSet("progress_$profile", emptySet()).orEmpty()
         history.dropProgress(removedElsewhere(history.positions(), known, onAccount, prefs.getLong("at_$profile", 0)))
         prefs.edit { putStringSet("progress_$profile", onAccount) }
-        history.import(TrackHistory(watched, progress), morivia = true)
+        history.import(TrackHistory(watched, progress), morivia = true, rewatching = rewatching)
     }
 
     private suspend fun entry(row: JSONObject): WatchEntry? {
@@ -585,17 +623,77 @@ class AccountSync(
         }
     }
 
-    /** While the app is open, a look every 15 minutes even if nobody touches anything. */
+    /**
+     * While the app is open: a small look at what the account changed every half minute, so what is
+     * edited on the website or another TV shows here within seconds, and the library every 15 minutes
+     * even if nobody touches anything. Nothing runs while the app is in the background.
+     */
     fun foreground(open: Boolean) {
         ticking?.cancel()
         ticking = null
-        if (!open) return
+        if (!open) {
+            live.stop()
+            return
+        }
+        live.start()
         nudgeLibrary()
         ticking = scope.launch {
+            var libraryDue = System.currentTimeMillis() + TICK_EVERY_MS
             while (true) {
-                delay(TICK_EVERY_MS)
-                libraryOnly()
+                // The live channel says at once; this look is only for when it is down.
+                if (!live.listening) lookForChanges() else seen = null
+                delay(LOOK_EVERY_MS)
+                if (System.currentTimeMillis() >= libraryDue) {
+                    libraryDue = System.currentTimeMillis() + TICK_EVERY_MS
+                    libraryOnly()
+                }
             }
+        }
+    }
+
+    /** The account server's live channel, which says straight away when the account changed elsewhere. */
+    private val live = AccountLive(account, scope) { heard() }
+    private var hearing: Job? = null
+
+    /** A change was heard: fetched once the burst of changes is over. */
+    private fun heard() {
+        hearing?.cancel()
+        hearing = scope.launch {
+            delay(HEARD_AFTER_MS)
+            pull(force = true)
+        }
+    }
+
+    /** What the account last looked like, as a hash of when each part last changed; null until the first look. */
+    private var seen: String? = null
+    private var seenUser: String? = null
+
+    /**
+     * Asks only when each synced part last changed, and fetches everything when any of it did.
+     * The first look after the app opens only remembers what it saw.
+     */
+    private suspend fun lookForChanges() {
+        if (!active || syncing) return
+        val user = account.userId ?: return
+        val n = number()
+        val now = runCatching {
+            val parts = listOf(
+                "/rest/v1/account_data?user_id=eq.$user&select=kind,updated_at&order=kind",
+                "/rest/v1/account_keys?user_id=eq.$user&select=profile_index,service,updated_at&order=profile_index,service",
+                "/rest/v1/profiles?user_id=eq.$user&select=profile_index,name,avatar_color_hex,theme,avatar,updated_at&order=profile_index",
+                "/rest/v1/addons?user_id=eq.$user&select=profile_id,url,enabled,sort_order&order=profile_id,sort_order,url",
+                "/rest/v1/tracking_accounts?user_id=eq.$user&select=profile_id,provider,created_at&order=profile_id,provider",
+            ) + listOfNotNull(n?.let { "/rest/v1/library?user_id=eq.$user&profile_id=eq.$it&select=content_type,content_id&order=content_type,content_id" })
+            val digest = java.security.MessageDigest.getInstance("SHA-256")
+            parts.forEach { digest.update(account.userGet(it).toByteArray()) }
+            digest.digest().joinToString("") { "%02x".format(it) }
+        }.getOrNull() ?: return
+        val before = seen.takeIf { seenUser == user }
+        seen = now
+        seenUser = user
+        if (before != null && before != now) {
+            android.util.Log.i("MoriviaSync", "The account changed elsewhere: fetching it")
+            pull(force = true)
         }
     }
 
@@ -759,6 +857,8 @@ class AccountSync(
         private const val NUDGE_EVERY_MS = 2 * 60_000L
         private const val NUDGE_AFTER_MS = 2_500L
         private const val TICK_EVERY_MS = 15 * 60_000L
+        private const val LOOK_EVERY_MS = 30_000L
+        private const val HEARD_AFTER_MS = 300L
         private const val SEND_AFTER_MS = 20_000L
         private const val ADDONS_AFTER_MS = 3_000L
         private const val LIBRARY_PAGE = 500
@@ -766,4 +866,24 @@ class AccountSync(
         private const val MAX_PAGES = 20
         private const val MAX_LOOKUPS = 30
     }
+}
+
+/** What one add-on sync does: the account wins, and only add-ons the viewer took away here are deleted there. */
+internal data class AddonPlan(val removeHere: List<String>, val installHere: List<String>, val deleteRemote: List<String>)
+
+/**
+ * [remote] is every add-on on the account, [on] those switched on, [known] what this TV has seen on the account,
+ * [here] what this TV has now and [removedByUser] what the viewer took away on this TV.
+ */
+internal fun planAddons(
+    remote: Collection<String>,
+    on: Collection<String>,
+    known: Set<String>,
+    here: Collection<String>,
+    removedByUser: Set<String>,
+): AddonPlan {
+    val removeHere = here.filter { (it in known && it !in remote) || (it in remote && it !in on) }
+    val installHere = on.filter { it !in here && it !in removedByUser }
+    val deleteRemote = remote.filter { it !in here && it in removedByUser }
+    return AddonPlan(removeHere, installHere, deleteRemote)
 }

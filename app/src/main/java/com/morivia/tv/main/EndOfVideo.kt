@@ -34,6 +34,11 @@ import com.morivia.tv.data.MetaPreview
 import com.morivia.tv.data.ProfileSettings
 import com.morivia.tv.design.MoriviaText
 import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.focus.onFocusChanged
+import com.morivia.tv.design.CapsuleButton
 
 /** When the next episode's card appears, as stored with the profile, and its name in Settings. */
 internal val UP_NEXT_CHOICES = listOf("end", "p98", "p95", "s30", "m1", "m2", "m3")
@@ -81,26 +86,57 @@ internal fun FilmRecommendations(meta: MetaDetail) {
         delay(150)
         runCatching { first.requestFocus() }
     }
+    // As in Nuvio TV: with trailers on title pages on, the chosen title's trailer plays after a 5 second count,
+    // full screen with sound. Moving to another title, or pressing Trailer, ends the counting for this film.
+    var selected by remember(titles) { mutableIntStateOf(0) }
+    var autoOff by remember(meta.id) { mutableStateOf(!AppGraph.settings.trailerAutoplay) }
+    var countdown by remember(meta.id) { mutableIntStateOf(0) }
+    LaunchedEffect(titles, autoOff) {
+        countdown = 0
+        if (autoOff) return@LaunchedEffect
+        for (n in POST_PLAY_COUNT downTo 1) {
+            countdown = n
+            delay(1000)
+        }
+        countdown = 0
+        if (!autoOff && AppGraph.trailer == null) {
+            autoOff = true
+            AppGraph.playTrailerOf(titles[selected], auto = true)
+        }
+    }
     Box(
         Modifier.fillMaxSize().background(Brush.verticalGradient(0.35f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.95f))),
         contentAlignment = Alignment.BottomStart,
     ) {
         Column(Modifier.padding(bottom = 36.dp)) {
-            BasicText(
-                stringResource(R.string.player_recommended),
-                style = MoriviaText.RowTitle.copy(color = Color.White),
-                modifier = Modifier.padding(start = 48.dp),
-            )
+            Row(Modifier.padding(start = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+                BasicText(stringResource(R.string.player_recommended), style = MoriviaText.RowTitle.copy(color = Color.White))
+                Spacer(Modifier.width(24.dp))
+                CapsuleButton(
+                    if (countdown > 0) stringResource(R.string.trailer_in, countdown) else stringResource(R.string.detail_trailer),
+                    onClick = {
+                        autoOff = true
+                        AppGraph.playTrailerOf(titles[selected])
+                    },
+                )
+            }
             Spacer(Modifier.height(14.dp))
+            val entry124 = androidx.compose.foundation.lazy.rememberLazyListState()
             LazyRow(
-                Modifier.focusGroup(),
+                state = entry124,
+                modifier = Modifier.enterAtStart(entry124),
                 contentPadding = PaddingValues(horizontal = 48.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 itemsIndexed(titles) { index, title ->
                     PosterCard(
                         title,
-                        modifier = if (index == 0) Modifier.focusRequester(first) else Modifier,
+                        modifier = (if (index == 0) Modifier.focusRequester(first) else Modifier).onFocusChanged {
+                            if (it.isFocused && index != selected) {
+                                selected = index
+                                autoOff = true
+                            }
+                        },
                         height = 150.dp,
                         beforeOpen = {
                             AppGraph.playing = null
@@ -112,3 +148,5 @@ internal fun FilmRecommendations(meta: MetaDetail) {
         }
     }
 }
+
+private const val POST_PLAY_COUNT = 5
