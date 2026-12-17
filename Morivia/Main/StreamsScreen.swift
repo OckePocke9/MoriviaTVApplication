@@ -1,21 +1,32 @@
 import SwiftUI
 
-/// The source list for a movie or an episode: every add-on's answers, filterable by add-on. The port of
-/// `StreamsScreen`; autoplay, source rules and debrid come in later build steps.
+/// The source list for a movie or an episode: every add-on's answers, filterable by add-on, after the profile's
+/// source rules, with the automatic start. The port of `StreamsScreen`; debrid comes in a later build step.
 struct StreamsScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(\.moriviaSurfaces) private var surfaces
     @State private var filter = ""
+    @State private var showFiltered = false
+    @State private var autoPending = false
     @FocusState private var focus: String?
+
+    /// The same release group gets this long to answer before another source is taken.
+    private static let groupWait: TimeInterval = 5
 
     var body: some View {
         let model = app.streams
         if let request = model.request {
-            let answers = model.answers
+            let answers: [AddonStreams] = model.answers
+            let rules: SourceRules = app.settings.rules
             // Only what opens in the player is listed: web links. Torrents wait for a debrid service.
-            let playable = answers.flatMap(\.streams).filter { $0.url != nil || $0.externalUrl != nil }
-            let shown = playable.filter { filter.isEmpty || $0.addon == filter }
-            let hiddenTorrents = answers.flatMap(\.streams).filter(\.isTorrent).count
+            let listedAll: [Stream] = answers.flatMap { $0.streams }.filter { $0.url != nil || $0.externalUrl != nil }
+            let passing: [Stream] = listedAll.filter { rules.allows($0) }
+            let filteredOut: Int = listedAll.count - passing.count
+            let ordered: [Stream] = rules.sorted(showFiltered ? listedAll : passing)
+            // "Show hidden" lists everything, past the limits too.
+            let playable: [Stream] = showFiltered ? ordered : rules.limited(ordered)
+            let shown: [Stream] = playable.filter { filter.isEmpty || $0.addon == filter }
+            let hiddenTorrents: Int = answers.flatMap { $0.streams }.filter { $0.isTorrent }.count
             let subtitle = episodeLine(request)
             ZStack(alignment: .topLeading) {
                 surfaces.background.ignoresSafeArea()
@@ -38,14 +49,19 @@ struct StreamsScreen: View {
                     }
                     Spacer().frame(height: dp(18))
                     let withAnswers = answers.filter { a in a.streams.contains { s in playable.contains(s) } }
-                    if answers.count > 1 && !playable.isEmpty {
+                    if (answers.count > 1 && !playable.isEmpty) || filteredOut > 0 {
                         ScrollView(.horizontal) {
                             HStack(spacing: dp(10)) {
                                 SelectChip(text: "\(L("streams_all"))  \(playable.count)", selected: filter.isEmpty) { filter = "" }
-                                ForEach(withAnswers, id: \.addon) { a in
-                                    SelectChip(text: "\(a.addon)  \(a.streams.filter { playable.contains($0) }.count)", selected: filter == a.addon) {
-                                        filter = a.addon
+                                if answers.count > 1 {
+                                    ForEach(withAnswers, id: \.addon) { a in
+                                        SelectChip(text: "\(a.addon)  \(a.streams.filter { playable.contains($0) }.count)", selected: filter == a.addon) {
+                                            filter = a.addon
+                                        }
                                     }
+                                }
+                                if filteredOut > 0 {
+                                    SelectChip(text: L("streams_filtered", filteredOut), selected: showFiltered) { showFiltered.toggle() }
                                 }
                             }
                         }
@@ -67,7 +83,7 @@ struct StreamsScreen: View {
                         ScrollView(.vertical) {
                             LazyVStack(spacing: dp(10)) {
                                 ForEach(shown) { stream in
-                                    StreamRow(stream: stream) { start(request, stream, subtitle) }
+                                    StreamRow(stream: stream, rules: rules) { start(request, stream, subtitle) }
                                         .focused($focus, equals: stream.id)
                                 }
                                 if model.loading { MoriviaSpinner(size: dp(24)).padding(dp(12)) }
@@ -82,8 +98,24 @@ struct StreamsScreen: View {
                 .padding(.horizontal, dp(64))
                 .padding(.top, dp(40))
             }
-            .onExitCommand { app.streams.close() }
+            .overlay {
+                if autoPending {
+                    AutoStartCover {
+                        autoPending = false
+                        app.streams.autoplayHandled = true
+                    }
+                }
+            }
+            .onExitCommand {
+                if autoPending {
+                    autoPending = false
+                    app.streams.autoplayHandled = true
+                } else {
+                    app.streams.close()
+                }
+            }
             .onAppear { if let played = model.played { focus = played.id } }
+            .task(id: request.videoId) { await autoStart(request, subtitle) }
         }
     }
 
@@ -101,9 +133,62 @@ struct StreamsScreen: View {
         ].compactMap { $0 }.joined(separator: "  ·  ")
     }
 
+    /// Automatic start: waits for the add-ons' answers and starts the first source that fits. Autoplay modes start a
+    /// source; so do the remembered link and the same release group of a series.
+    private func autoStart(_ request: StreamRequest, _ subtitle: String?) async {
+        let model = app.streams
+        let settings = app.settings
+        let rules: SourceRules = settings.rules
+        let group: String? = rules.binge && request.video != nil ? settings.bingeFor(request.meta.id) : nil
+        let remembered: Stream? = rules.reuseLast ? settings.lastLink(request.videoId) : nil
+        let automatic: Bool = settings.autoplay != ProfileSettings.autoplayManual || remembered != nil
+        guard automatic, !model.autoplayHandled else { return }
+        autoPending = true
+        if let remembered, remembered.url != nil, !model.tried.contains(remembered.identity) {
+            begin(request, remembered, subtitle)
+            return
+        }
+        let rule: NSRegularExpression? = try? NSRegularExpression(pattern: settings.autoplayRegex, options: [.caseInsensitive])
+        let began = Date()
+        let deadline: Date = began.addingTimeInterval(TimeInterval(settings.sourceWaitSeconds))
+        while autoPending && !Task.isCancelled {
+            let all: [Stream] = model.answers.flatMap { $0.streams }
+            let fitting: [Stream] = all.filter { $0.url != nil && rules.allows($0) && !model.tried.contains($0.identity) }
+            let candidates: [Stream] = rules.limited(rules.sorted(fitting))
+            let sameGroup: Stream? = group.flatMap { key in candidates.first { ($0.addon + "\n" + ($0.bingeGroup ?? "")) == key } }
+            let scoped: [Stream] = candidates.filter { rules.autoplayFrom($0) }
+            var byMode: Stream? = nil
+            if settings.autoplay == ProfileSettings.autoplayFirst {
+                byMode = scoped.first
+            } else if settings.autoplay == ProfileSettings.autoplayMatch, let rule {
+                byMode = scoped.first { releaseFound(rule, $0.name + " " + $0.description) }
+            }
+            let groupWaitOver: Bool = group == nil || !model.loading || Date().timeIntervalSince(began) > Self.groupWait
+            let pick: Stream? = sameGroup ?? (groupWaitOver ? byMode : nil)
+            if let pick {
+                begin(request, pick, subtitle)
+                return
+            }
+            if !model.loading || Date() > deadline {
+                model.autoplayHandled = true
+                autoPending = false
+                return
+            }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+    }
+
+    private func begin(_ request: StreamRequest, _ stream: Stream, _ subtitle: String?) {
+        app.streams.autoplayHandled = true
+        app.streams.tried.insert(stream.identity)
+        autoPending = false
+        start(request, stream, subtitle)
+    }
+
     private func start(_ request: StreamRequest, _ stream: Stream, _ subtitle: String?) {
         app.streams.played = stream
         if stream.url != nil {
+            app.settings.rememberStart(request.videoId, request.meta.id, stream)
             app.playing = PlayRequest(stream: stream, title: request.meta.name, subtitle: subtitle, meta: request.meta, video: request.video)
         } else if let id = stream.ytId {
             app.playTrailers([id])
@@ -116,6 +201,7 @@ struct StreamsScreen: View {
 /// One source: a quality badge, the add-on's name for it and its details, and the size.
 private struct StreamRow: View {
     let stream: Stream
+    let rules: SourceRules
     let onClick: () -> Void
     @Environment(\.moriviaTheme) private var theme
     @Environment(\.moriviaSurfaces) private var surfaces
@@ -127,16 +213,15 @@ private struct StreamRow: View {
             let badgeInk: Color = focused && theme.isLight ? MoriviaColors.inkDark : .white
             HStack(spacing: dp(18)) {
                 VStack(spacing: 0) {
-                    Text(stream.quality ?? "SD").font(MoriviaText.body).foregroundStyle(badgeInk)
+                    Text(stream.quality ?? kindBadge(stream.release.quality)).font(MoriviaText.body).foregroundStyle(badgeInk)
                     if let hdr = stream.hdr { Text(hdr).font(MoriviaText.small).foregroundStyle(badgeInk.opacity(0.8)) }
                 }
                 .frame(width: dp(78), height: dp(44))
                 .background(RoundedRectangle(cornerRadius: dp(12)).fill(focused ? theme.accent : MoriviaColors.glassButton))
                 VStack(alignment: .leading, spacing: dp(2)) {
-                    Text([stream.addon, stream.name.replacingOccurrences(of: "\n", with: " ")].filter { !$0.trimmed.isEmpty }
-                        .joined(separator: "  ·  "))
+                    Text(title)
                         .font(MoriviaText.body).foregroundStyle(ink).lineLimit(1)
-                    let details = stream.url == nil ? L("streams_external") : stream.description
+                    let details: String = stream.url == nil ? L("streams_external") : (rules.detailsOf(stream) ?? stream.description)
                     if !details.trimmed.isEmpty {
                         Text(details).font(MoriviaText.small).foregroundStyle(soft).lineLimit(2)
                     }
@@ -150,5 +235,44 @@ private struct StreamRow: View {
             .background(RoundedRectangle(cornerRadius: dp(18)).fill(focused ? Color.white : surfaces.cardRest))
             .animation(.easeOut(duration: focusDuration), value: focused)
         }
+    }
+
+    private var title: String {
+        if let own = rules.nameOf(stream) { return own }
+        let parts: [String] = [stream.addon, stream.name.replacingOccurrences(of: "\n", with: " ")]
+        return parts.filter { !$0.trimmed.isEmpty }.distinct { $0 }.joined(separator: "  ·  ")
+    }
+}
+
+/// With no resolution in its name, the badge names the kind of copy instead ("WEB", "BluRay").
+private func kindBadge(_ quality: String) -> String {
+    switch quality {
+    case "BluRay REMUX": return "REMUX"
+    case "WEB-DL", "WEBRip": return "WEB"
+    case "HDRip", "HC HD-Rip": return "HD"
+    case "DVDRip": return "DVD"
+    case "HDTV": return "TV"
+    case Release.unknown: return "—"
+    default: return quality
+    }
+}
+
+/// Shown while Morivia waits for the first source that fits; the button shows the list instead.
+private struct AutoStartCover: View {
+    let onCancel: () -> Void
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.72).ignoresSafeArea()
+            VStack(spacing: dp(18)) {
+                MoriviaSpinner(size: dp(40))
+                Text(L("streams_autoplay")).font(MoriviaText.heading).foregroundStyle(.white)
+                CapsuleButton(L("streams_autoplay_cancel"), action: onCancel)
+                    .focused($focused)
+                    .padding(.top, dp(4))
+            }
+        }
+        .onAppear { focused = true }
     }
 }

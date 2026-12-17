@@ -38,6 +38,10 @@ final class StreamModel {
     private(set) var answers: [AddonStreams] = []
     /// The source the player last had, so coming back to the list stands on it and not at the top.
     var played: Stream?
+    /// True once the automatic start was tried (or skipped) for this request, so coming back shows the list.
+    var autoplayHandled = false
+    /// Sources that autoplay has already tried for this request.
+    @ObservationIgnored var tried: Set<String> = []
 
     var loading: Bool { answers.contains { $0.loading } }
 
@@ -59,6 +63,8 @@ final class StreamModel {
     func open(_ meta: MetaDetail, _ video: Video?) {
         close()
         let req = StreamRequest(meta: meta, video: video)
+        autoplayHandled = false
+        tried = []
         request = req
         let asks = asks(req)
         let early = ahead.flatMap { $0.videoId == req.videoId && Date().timeIntervalSince($0.at) < Self.aheadFresh ? $0.answers : nil } ?? [:]

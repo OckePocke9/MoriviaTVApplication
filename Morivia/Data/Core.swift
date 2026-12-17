@@ -152,6 +152,14 @@ extension Dictionary where Key == String, Value == Any {
         }
     }
 
+    func long(_ key: String) -> Int64? {
+        switch self[key] {
+        case let n as NSNumber: return n.int64Value
+        case let s as String: return Int64(s)
+        default: return nil
+        }
+    }
+
     func double(_ key: String) -> Double? {
         switch self[key] {
         case let n as NSNumber: return n.doubleValue

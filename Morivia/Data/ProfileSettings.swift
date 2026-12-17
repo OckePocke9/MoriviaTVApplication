@@ -158,6 +158,54 @@ final class ProfileSettings {
     var sourceWaitSeconds: Int { int("source_wait", 15) }
     var playerChoice: String { string("player", Self.playerInternal) }
     var autoplayNext: Bool { bool("autoplay_next", true) }
+    /// Filters, sorting and the finer points of autoplay.
+    var rules: SourceRules { SourceRules.parse(string("source_rules", "")) }
+    func changeRules(_ value: SourceRules) { set("source_rules", value.toJson()) }
+
+    /// The add-on and release group last watched of a series, as "addon\ngroup".
+    func bingeFor(_ titleId: String) -> String? {
+        let v: String = string("binge_\(titleId)", "")
+        return v.isEmpty ? nil : v
+    }
+
+    /// Keeps the link that started a video and the release group of its series. Not shared with the account.
+    func rememberStart(_ videoId: String, _ titleId: String, _ stream: Stream) {
+        guard let prefs else { return }
+        if let group = stream.bingeGroup { prefs.put("binge_\(titleId)", stream.addon + "\n" + group) }
+        if stream.url == nil && !stream.isTorrent { return }
+        var links: JSONObject = parseObject(prefs.string("last_links", "{}")) ?? [:]
+        let entry: JSONObject = [
+            "at": nowMs(), "addon": stream.addon, "name": stream.name, "description": stream.description,
+            "url": stream.url ?? "", "infoHash": stream.infoHash ?? "", "fileIdx": stream.fileIdx ?? -1,
+            "binge": stream.bingeGroup ?? "", "headers": stream.headers,
+        ]
+        links[videoId] = entry
+        // Only the most recent fifty are kept.
+        while links.count > 50 {
+            let oldest: String? = links.keys.min { a, b in
+                let ta: Int64 = (links[a] as? JSONObject)?.long("at") ?? 0
+                let tb: Int64 = (links[b] as? JSONObject)?.long("at") ?? 0
+                return ta < tb
+            }
+            guard let oldest else { break }
+            links.removeValue(forKey: oldest)
+        }
+        prefs.put("last_links", jsonString(links))
+    }
+
+    /// The link that played this video last, if it is still young enough.
+    func lastLink(_ videoId: String) -> Stream? {
+        _ = revision
+        guard let prefs, let links = parseObject(prefs.string("last_links", "{}")), let o = links.obj(videoId) else { return nil }
+        let age: Int64 = nowMs() - (o.long("at") ?? 0)
+        if age > Int64(rules.reuseHours) * 3_600_000 { return nil }
+        var headers: [String: String] = [:]
+        if let h = o.obj("headers") { for key in h.keys { headers[key] = h.str(key) } }
+        let file: Int = o.int("fileIdx") ?? -1
+        return Stream(addon: o.str("addon"), name: o.str("name"), description: o.str("description"),
+                      url: o.text("url"), externalUrl: nil, ytId: nil, infoHash: o.text("infoHash"),
+                      headers: headers, bingeGroup: o.text("binge"), fileIdx: file >= 0 ? file : nil)
+    }
     /// Whether torrent (peer-to-peer) sources are played without a debrid account.
     var p2pAllowed: Bool { bool("p2p_allowed", false) }
     var skipIntroAuto: Bool { bool("skip_auto_intro", bool("skip_auto", false)) }
