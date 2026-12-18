@@ -1,6 +1,6 @@
 <h1>MoriviaTV <img src="assets/branding/morivia-symbol.png" alt="" height="52" align="right" /><br clear="right" /></h1>
 
-A free, open-source TV app from Morivia, for Google TV, Android TV, Fire TV and Apple TV. You choose the add-ons and sources, and MoriviaTV gathers them into one library with posters, trailers and subtitles, while your Morivia account keeps your progress the same on every TV. Each platform has its own native app: Kotlin and Jetpack Compose on Android, Swift and SwiftUI on Apple TV. Licensed GPL-3.0.
+A free, open-source TV app from Morivia, for Google TV, Android TV, Fire TV and Apple TV. You choose the add-ons and sources, and MoriviaTV gathers them into one library with posters, trailers and subtitles, while your Morivia account keeps your progress the same on every TV. Each platform has its own native app: Kotlin and Jetpack Compose on Android TV, Swift and SwiftUI on Apple TV. Licensed GPL-3.0.
 
 ## Install
 
@@ -20,19 +20,19 @@ cd MoriviaTVApplication
 ./gradlew :app:assembleDebug
 ```
 
-The Android app is written in Kotlin with Jetpack Compose and plays through Media3 and mpv. You need Android Studio, a JDK and the Android SDK. The Apple TV app is written in Swift with SwiftUI, and GitHub Actions compiles it for free after every push, so you do not need a Mac.
+The Android TV app is written in Kotlin with Jetpack Compose and plays through Media3 and mpv. You need Android Studio, a JDK and the Android SDK. The Apple TV app is written in Swift with SwiftUI, and GitHub Actions compiles it for free after every push, so you do not need a Mac.
 
 ## Player
 
 MoriviaTV has its own controls, and the engine underneath depends on the device and the file:
 
 - **Media3** — the first choice on Android TV, Google TV and Fire TV. It decodes in hardware and plays HDR and Dolby Vision.
-- **mpv** — the backup on Android, for files and codecs Media3 cannot play. When a source does not start, MoriviaTV tries it again in mpv and then goes on to the next source. The engine can also be changed by hand in the controls.
+- **mpv** — the backup on Android TV, for files and codecs Media3 cannot play. When a source does not start, MoriviaTV tries it again in mpv and then goes on to the next source. The engine can also be changed by hand in the controls.
 - **AVPlayer** — the engine on Apple TV, shown with MoriviaTV's controls in place of Apple's player.
 
-The controls show the title and episode, a progress bar in the color of your profile, and round buttons for **subtitles**, **audio**, **speed**, **aspect**, **sources** and **episodes**. On Apple TV, subtitles, audio and speed are there so far. On Android, holding a direction on the timeline makes bigger jumps and shows preview pictures from the video when the file has them.
+The controls show the title and episode, a progress bar in the color of your profile, and round buttons for **subtitles**, **audio**, **speed**, **aspect**, **sources** and **episodes**. On Apple TV, subtitles, audio and speed are there so far. On Android TV, holding a direction on the timeline makes bigger jumps and shows preview pictures from the video when the file has them.
 
-The Android player also sets the TV to the frame rate of the video and skips intros, recaps and credits using times from **IntroDB** and **AniSkip**. Before an episode ends it shows the next one, after a film it suggests similar titles, and after a few seconds of pause it shows the title's details. Subtitles can come from the video or from add-ons, are drawn in your profile's style, and have a delay setting to line them up with the speech.
+The Android TV player also sets the TV to the frame rate of the video and skips intros, recaps and credits using times from **IntroDB** and **AniSkip**. Before an episode ends it shows the next one, after a film it suggests similar titles, and after a few seconds of pause it shows the title's details. Subtitles can come from the video or from add-ons, are drawn in your profile's style, and have a delay setting to line them up with the speech.
 
 ## Remote guide
 
@@ -40,11 +40,11 @@ The Android player also sets the TV to the frame rate of the video and skips int
 |---|---|
 | OK / Play-Pause | Pauses or resumes |
 | Left / Right | Goes 10 seconds back or forward |
-| Hold Left / Right on the timeline | Moves 30 seconds per step (Android) |
+| Hold Left / Right on the timeline | Moves 30 seconds per step (Android TV) |
 | Up / Down | Brings up the controls (Down goes to the buttons) |
-| Rewind / Fast-forward | Goes 10 seconds back or forward (Android) |
-| Audio / Subtitle key | Opens that panel (on Android remotes with those keys) |
-| Channel up / down | Changes channel in Live TV (Android) |
+| Rewind / Fast-forward | Goes 10 seconds back or forward (Android TV) |
+| Audio / Subtitle key | Opens that panel (on Android TV remotes with those keys) |
+| Channel up / down | Changes channel in Live TV (Android TV) |
 | Back / Menu | Closes the open panel, then the controls, then the player |
 
 ## Building
@@ -64,5 +64,5 @@ The address and key of the account server are build settings, `MORIVIA_ACCOUNT_U
 ## Known limitations
 
 - The Apple TV app is still being made. mpv, the next-episode card, skipping of intros and credits, Live TV, watch party and tracking are not in it yet.
-- On Apple TV, torrent and Usenet sources only play through a debrid service. The Android app can also play torrents directly.
+- On Apple TV, torrent and Usenet sources only play through a debrid service. The Android TV app can also play torrents directly.
 - MoriviaTV comes with no add-ons or sources. The ones you add are your own choice and your own responsibility.
