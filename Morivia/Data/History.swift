@@ -309,7 +309,8 @@ final class HistoryStore {
     func record(_ meta: MetaDetail, _ video: Video?, _ positionMs: Int64, _ durationMs: Int64) {
         guard durationMs > 0, positionMs >= Self.minProgressMs else { return }
         let videoId: String = video?.id ?? meta.id
-        if Double(positionMs) >= Double(durationMs) * Self.watchedAt {
+        let inCredits: Bool = meta.type == "movie" && EndCredits.reached(videoId, positionMs: positionMs)
+        if Double(positionMs) >= Double(durationMs) * Self.watchedAt || inCredits {
             if !isWatched(videoId) || progress[videoId] != nil {
                 finish(meta, video)
                 report(meta, [video], true)

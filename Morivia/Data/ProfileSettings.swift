@@ -14,6 +14,7 @@ final class ProfileSettings {
     func loadFor(_ profileId: String, keysFrom: String? = nil) {
         prefs = Prefs.named("morivia_settings_\(profileId)")
         keyPrefs = Prefs.named("morivia_settings_\(keysFrom ?? profileId)")
+        output = ""
         revision += 1
     }
 
@@ -239,6 +240,24 @@ final class ProfileSettings {
     /// A source the standard player cannot start is opened in MPV before another source is tried.
     var mpvOnFail: Bool { bool("mpv_on_fail", true) }
     var animePlayer: String { string("anime_player", Self.animePlayerSame) }
+
+    /// The engine anime opens in, or nil when anime follows the usual choice.
+    func animeEngine(_ meta: MetaDetail?) -> String? {
+        guard animePlayer != Self.animePlayerSame, let meta, Self.isAnime(meta) else { return nil }
+        return animePlayer
+    }
+
+    /// Whether the standard player or MPV opens this title when nothing else decides.
+    func usesMpv(_ meta: MetaDetail?) -> Bool { (animeEngine(meta) ?? playerChoice) == Self.playerMpv }
+
+    /// Anime: an anime database id, an "Anime" genre, or Japanese animation.
+    static func isAnime(_ meta: MetaDetail) -> Bool {
+        if ["kitsu:", "mal:", "anilist:", "anidb:"].contains(where: { meta.id.hasPrefix($0) }) { return true }
+        if meta.genres.contains(where: { $0.lowercased() == "anime" }) { return true }
+        let animation: Bool = meta.genres.contains { $0.lowercased() == "animation" }
+        let japan: Bool = (meta.country ?? "").lowercased().contains("japan")
+        return animation && japan
+    }
     var matchFrameRate: Bool { bool("match_frame_rate", true) }
     var matchResolution: Bool { bool("match_resolution", false) }
     var nightLevel: Int { int("night_level", 0) }
@@ -256,11 +275,115 @@ final class ProfileSettings {
     var subtitlesPreferredOnly: Bool { bool("subtitles_preferred_only", false) }
     var forcedSubtitles: Bool { bool("forced_subtitles", false) }
     var hideSoundDescriptions: Bool { bool("hide_sdh", false) }
-    var audioDelayMs: Int { int("audio_delay", 0) }
+    /// The sound delay: the one kept for where the sound goes now when each output keeps its own, else the shared one.
+    var audioDelayMs: Int {
+        let shared: Int = int("audio_delay", 0)
+        if !delayPerOutput || output.isEmpty { return shared }
+        return int("audio_delay_\(output)", shared)
+    }
     var volumeBoost: Int { int("volume_boost", 0) }
     var externalSkipTimes: Bool { bool("external_skip_times", true) }
     var mpvDecoding: String { string("mpv_decoding", Self.mpvAuto) }
     var dimControlsOnHdr: Bool { bool("dim_hdr_controls", true) }
+    var skipSilence: Bool { bool("skip_silence", false) }
+    /// Tunneled playback: picture and sound are handed to the TV together.
+    var tunneling: Bool { bool("tunneling", false) }
+    /// Each loudspeaker or headphone keeps its own sound delay.
+    var delayPerOutput: Bool { bool("delay_per_output", false) }
+    /// Where the sound goes now, set as a video starts; only used while [delayPerOutput] is on.
+    @ObservationIgnored private var output = ""
+
+    /// Called as a video starts: takes up the sound delay kept for where the sound goes now.
+    func useOutput(_ key: String) {
+        guard delayPerOutput else { return }
+        output = key
+        revision += 1
+    }
+
+    func changeAudioDelay(_ ms: Int) {
+        let value: Int = min(max(ms, -2000), 2000)
+        let key: String = delayPerOutput && !output.isEmpty ? "audio_delay_\(output)" : "audio_delay"
+        set(key, value)
+    }
+
+    func changeDelayPerOutput(_ value: Bool) { set("delay_per_output", value) }
+
+    func changeAutoplay(_ mode: String, _ regex: String) {
+        prefs?.edit { e in
+            e.put("autoplay", mode)
+            e.put("autoplay_regex", regex)
+        }
+        revision += 1
+        onChanged?("autoplay_regex")
+        onChanged?("autoplay")
+    }
+
+    // Buffers and the network.
+    var buffer: BufferChoices {
+        // The old switch for a longer buffer becomes four minutes ahead.
+        let oldAhead: Int = bool("long_buffer", false) ? 240 : BufferChoices.standardAhead
+        var b = BufferChoices()
+        b.aheadSeconds = int("buffer_ahead", oldAhead)
+        b.startMs = int("buffer_start", 0)
+        b.memoryMb = int("buffer_memory", 0)
+        b.diskMb = int("buffer_disk", 0)
+        b.connections = int("buffer_connections", 1)
+        b.chunkMb = int("buffer_chunk", 8)
+        return b
+    }
+
+    func changeBuffer(_ v: BufferChoices) {
+        prefs?.edit { e in
+            e.put("buffer_ahead", v.aheadSeconds)
+            e.put("buffer_start", v.startMs)
+            e.put("buffer_memory", v.memoryMb)
+            e.put("buffer_disk", v.diskMb)
+            e.put("buffer_connections", v.connections)
+            e.put("buffer_chunk", v.chunkMb)
+        }
+        revision += 1
+        for key in ["buffer_ahead", "buffer_start", "buffer_memory", "buffer_disk", "buffer_connections", "buffer_chunk"] {
+            onChanged?(key)
+        }
+    }
+
+    // Dolby Vision, HDR10+ and the display.
+    var dolbyVision: String { string("dolby_vision", Self.dolbyAuto) }
+    var convertProfile5: Bool { bool("dv5_convert", false) }
+    var dropHdr10Plus: Bool { bool("drop_hdr10_plus", false) }
+
+    // Decoding and mixing of surround sound.
+    var audioDecoders: String { string("audio_decoders", Self.decodersAuto) }
+    var maxAudioChannels: Int { int("max_channels", 0) }
+    var downmix: Bool { bool("downmix", false) }
+    /// Dolby Digital (AC-3) and Dolby Digital Plus go to the TV or receiver undecoded when it takes them.
+    var passthrough: Bool { bool("dolby_passthrough", true) }
+    var centerLevel: Int { int("mix_center", -3) }
+    var lfeLevel: Int { int("mix_lfe", Self.lfeOff) }
+    var keepMixVolume: Bool { bool("mix_keep_volume", false) }
+
+    // Subtitles.
+    /// ASS/SSA subtitles keep the file's own fonts, colours and positions.
+    var assStyles: Bool { bool("ass_styles", true) }
+    /// An add-on's subtitle file is matched to the film by itself once, soon after it starts.
+    var autoSyncSubtitles: Bool { bool("auto_sync_subtitles", false) }
+    /// Styled subtitles are drawn into the picture at the video's size instead of over it at the screen's.
+    var assIntoVideo: Bool { bool("ass_into_video", false) }
+    /// The player's list shows only the languages chosen here.
+    var onlyPreferredSubtitles: Bool { bool("only_preferred_subtitles", false) }
+
+    func changeSubtitleStyle(_ v: SubtitleStyle) { set("subtitle_style", v.toJson()) }
+
+    /// How subtitles look goes back to how Morivia comes.
+    func resetSubtitleStyle() {
+        changeSubtitleStyle(SubtitleStyle())
+        set("subtitle_color", Self.subtitleWhite)
+        set("subtitle_bold", false)
+        set("subtitle_outline", true)
+        set("subtitle_background", false)
+        set("subtitle_raise", 0)
+        set("subtitle_size", 100)
+    }
 
     // MARK: Constants (the Android values)
 
@@ -274,4 +397,38 @@ final class ProfileSettings {
     static let animePlayerSame = "same"
     static let fontMorivia = "morivia", fontJakarta = "jakarta", fontDevice = "device"
     static let languageAuto = "auto", languageDefault = "en", languageOff = "off", languageDevice = "device"
+    static let decodersDevice = "device", decodersAuto = "auto", decodersApp = "app"
+    /// Dolby Vision handling (Android's `DolbyVision` values).
+    static let dolbyAuto = "auto", dolbyBase = "base", dolbyConvert = "convert", dolbyPass = "pass", dolbyStrip = "strip"
+    /// The LFE level that leaves the low-frequency channel out of a stereo mix.
+    static let lfeOff = -100
+}
+
+/// The profile's choices about buffering and the network, kept under the same keys as on Android.
+struct BufferChoices: Equatable, Sendable {
+    /// How many seconds are kept ready ahead of the picture.
+    var aheadSeconds = BufferChoices.standardAhead
+    /// How much has to be ready before the picture starts, 0 for the player's own choice.
+    var startMs = 0
+    /// Most memory the buffer may take, in MB, 0 to let Morivia decide.
+    var memoryMb = 0
+    /// Room on the device's storage for what has been downloaded of the film, in MB, 0 for none.
+    var diskMb = 0
+    /// How many pieces of a file are downloaded at the same time.
+    var connections = 1
+    var chunkMb = 8
+
+    static let standardAhead = 50
+}
+
+extension SubtitleStyle {
+    /// The same JSON as Android's `SubtitleStyle.toJson`.
+    func toJson() -> String {
+        let o: JSONObject = [
+            "font": font, "textAlpha": textAlpha, "outlineColor": outlineColor, "outlineWidth": outlineWidth,
+            "backColor": backColor, "backAlpha": backAlpha, "corner": corner, "shadow": shadow,
+            "hdrColor": hdrColor, "hdrBrightness": hdrBrightness
+        ]
+        return jsonString(o)
+    }
 }

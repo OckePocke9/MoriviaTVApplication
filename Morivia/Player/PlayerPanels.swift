@@ -204,12 +204,21 @@ struct SubtitlePanel: View {
             }
             sections.append(PanelSection(id: "own", heading: L("player_built_in"), choices: choices))
         }
+        let mpvOwn: [MpvTrack] = engine.mpvSubtitles.filter { !$0.external }
+        if engine.usingMpv && !mpvOwn.isEmpty {
+            let choices: [Choice] = mpvOwn.enumerated().map { i, t in
+                Choice(id: "m\(t.id)", label: mpvTrackName(t, unknown, i), detail: t.forced ? L("player_forced") : nil)
+            }
+            sections.append(PanelSection(id: "own", heading: L("player_built_in"), choices: choices))
+        }
         sections.append(contentsOf: addonSections(unknown))
         var selected: String = offKey
         if let chosen = engine.chosenAddon {
             selected = "a" + chosen.url
         } else if let option = engine.selectedLegible, let i = own.firstIndex(of: option) {
             selected = "t\(i)"
+        } else if let chosen = mpvOwn.first(where: { $0.selected }) {
+            selected = "m\(chosen.id)"
         }
         return SidePanel(title: L("player_subtitles"), sections: sections, selected: selected,
                          note: engine.subtitlesLoading ? L("player_looking_subtitles") : nil, onPick: { pick($0, own) }) {
@@ -224,6 +233,8 @@ struct SubtitlePanel: View {
         } else if key.hasPrefix("a") {
             let url: String = String(key.dropFirst())
             if let sub = engine.addonSubtitles.first(where: { $0.url == url }) { Task { await engine.chooseAddon(sub) } }
+        } else if key.hasPrefix("m"), let id = Int(key.dropFirst()) {
+            engine.selectMpvSubtitle(id)
         } else if let i = Int(key.dropFirst()), i < own.count {
             engine.selectLegible(own[i])
         }
@@ -289,11 +300,21 @@ struct AudioPanel: View {
     var body: some View {
         let unknown: String = L("player_unknown_language")
         let options: [AVMediaSelectionOption] = engine.audible?.options ?? []
-        let choices: [Choice] = options.enumerated().map { i, option in Choice(id: "t\(i)", label: trackName(option, unknown, i)) }
-        let selected: String? = engine.selectedAudible.flatMap { options.firstIndex(of: $0) }.map { "t\($0)" }
+        var choices: [Choice] = options.enumerated().map { i, option in Choice(id: "t\(i)", label: trackName(option, unknown, i)) }
+        var selected: String? = engine.selectedAudible.flatMap { options.firstIndex(of: $0) }.map { "t\($0)" }
+        if engine.usingMpv {
+            choices = engine.mpvAudio.enumerated().map { i, t in
+                Choice(id: "m\(t.id)", label: mpvTrackName(t, unknown, i), detail: channelsLabel(t.channels))
+            }
+            selected = engine.mpvAudio.first(where: { $0.selected }).map { "m\($0.id)" }
+        }
         return SidePanel(title: L("player_audio"), sections: [PanelSection(id: "audio", heading: nil, choices: choices)],
-                         selected: selected, note: options.count <= 1 ? L("player_no_tracks") : nil) { key in
-            if let i = Int(key.dropFirst()), i < options.count { engine.selectAudio(options[i]) }
+                         selected: selected, note: choices.count <= 1 ? L("player_no_tracks") : nil) { key in
+            if key.hasPrefix("m"), let id = Int(key.dropFirst()) {
+                engine.selectMpvAudio(id)
+            } else if let i = Int(key.dropFirst()), i < options.count {
+                engine.selectAudio(options[i])
+            }
             onDismiss()
         }
         .onExitCommand(perform: onDismiss)
@@ -323,4 +344,26 @@ private func trackName(_ option: AVMediaSelectionOption, _ unknown: String, _ in
     let label: String = option.displayName
     if !label.trimmed.isEmpty { return label }
     return L("player_track", index + 1)
+}
+
+/// An MPV track's name: its language, else its own title, else "Track n".
+private func mpvTrackName(_ track: MpvTrack, _ unknown: String, _ index: Int) -> String {
+    if let lang = track.language, !lang.isEmpty {
+        let name: String = Languages.name(lang, unknown: unknown)
+        if let title = track.title, !title.isEmpty, title != name { return name + "  ·  " + title }
+        return name
+    }
+    if let title = track.title, !title.isEmpty { return title }
+    return L("player_track", index + 1)
+}
+
+/// 2.0, 5.1 or 7.1 for a sound track's channels.
+private func channelsLabel(_ channels: Int) -> String? {
+    switch channels {
+    case 1: return "1.0"
+    case 2: return "2.0"
+    case 6: return "5.1"
+    case 8: return "7.1"
+    default: return nil
+    }
 }

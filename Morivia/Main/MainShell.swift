@@ -31,6 +31,10 @@ struct MainShell: View {
                         .allowsHitTesting(each == tab)
                         .disabled(each != tab)
                 }
+                // Live TV is never kept: it is built again each time it shows, so the guide is fresh.
+                if tab == .live {
+                    MainPage(tab: .live)
+                }
             }
             .opacity(pageShown)
             .padding(.leading, app.settings.sidebarNames ? Self.railOpenWidth : closedWidth)
@@ -88,6 +92,7 @@ struct MainShell: View {
                 TitleMenu(item: item)
             }
 
+            PartyHost()
             if let notice = app.notice {
                 NoticePill(text: L(notice))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
@@ -105,8 +110,8 @@ struct MainShell: View {
         .animation(.easeInOut(duration: 0.26), value: app.streams.request)
         .animation(.easeInOut(duration: 0.26), value: app.playing)
         .animation(.easeInOut(duration: 0.26), value: app.trailer)
-        .onAppear { if !kept.contains(tab) { kept.append(tab) } }
-        .onChange(of: tab) { _, now in if !kept.contains(now) { kept.append(now) } }
+        .onAppear { if !kept.contains(tab) && tab != .live { kept.append(tab) } }
+        .onChange(of: tab) { _, now in if !kept.contains(now) && now != .live { kept.append(now) } }
         .onChange(of: railOpen) { _, open in
             // Entering the rail always lands on the tab that is open.
             if open && railFocus != tab { railFocus = tab }
@@ -293,6 +298,7 @@ private struct MainPage: View {
         case .series: BrowseScreen(type: "series", title: L(tab.labelKey))
         case .library: LibraryScreen()
         case .settings: SettingsScreen()
+        case .live: LiveScreen()
         default: placeholder
         }
     }

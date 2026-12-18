@@ -161,6 +161,7 @@ struct SettingsScreen: View {
         case .about: AboutPane()
         case .experience: ExperiencePane()
         case .advanced: AdvancedPane()
+        case .watchParty: WatchPartyPane()
         default: PaneTitle(text: L(section.titleKey))
         }
     }

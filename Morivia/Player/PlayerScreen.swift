@@ -3,7 +3,7 @@ import AVFoundation
 
 /// The side panels the player's buttons open.
 enum PlayerPanel: Equatable {
-    case subtitles, audio, speed
+    case subtitles, audio, speed, party
 }
 
 /**
@@ -22,6 +22,8 @@ struct PlayerScreen: View {
     @State private var hideTask: Task<Void, Never>?
     @FocusState private var focus: String?
     @State private var segments: [SkipSegment] = []
+    /// What IntroDB, AniSkip and Anime-Skip know; chapter names fill in the kinds they lack.
+    @State private var databaseSegments: [SkipSegment] = []
     @State private var skipped: Set<SkipSegment> = []
     @State private var upNextCancelled = false
     @State private var countdown = 0
@@ -66,7 +68,11 @@ struct PlayerScreen: View {
         let shown: Bool = (controls || engine.error != nil || !engine.playing || panel != nil) && !recommend
         ZStack {
             Color.black.ignoresSafeArea()
-            VideoLayer(player: engine.player).ignoresSafeArea()
+            if engine.usingMpv, let mpv = engine.mpv {
+                MpvLayer(engine: mpv).ignoresSafeArea()
+            } else {
+                VideoLayer(player: engine.player).ignoresSafeArea()
+            }
             SubtitleLayer(text: engine.subtitleText, lift: shown ? dp(190) : dp(44))
             if engine.buffering && engine.error == nil {
                 MoriviaSpinner()
@@ -76,11 +82,15 @@ struct PlayerScreen: View {
                     Text(L("player_error")).font(MoriviaText.title).foregroundStyle(.white)
                     Text(error).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary).lineLimit(3)
                         .multilineTextAlignment(.center)
+                    if !engine.usingMpv {
+                        CapsuleButton(L("player_switch_mpv"), primary: true) { engine.switchToMpv() }
+                    }
                 }
                 .padding(dp(40))
                 .frame(maxWidth: dp(600))
             }
-            ControlsOverlay(request: request, engine: engine, focus: $focus) { open($0) }
+            ControlsOverlay(request: request, engine: engine, focus: $focus, partyShown: partyButtonShown(app),
+                            partyBadge: partyBadge(app.party)) { open($0) }
                 .opacity(shown ? 1 : 0)
                 .animation(.easeOut(duration: railMotion), value: shown)
                 .disabled(panel != nil || recommend)
@@ -92,6 +102,9 @@ struct PlayerScreen: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .transition(.opacity)
             }
+            PartyPlayback(request: request, hooks: hooks, started: engine.hasStarted, controls: shown,
+                          quiet: panel == nil && !upNext && engine.error == nil && !recommend,
+                          restoreFocus: { focus = Self.surface })
             if upNext, !askStill, let next = request.nextVideo {
                 UpNextCard(video: next, seconds: countdown, focus: $focus, focusKey: Self.upNextKey) { openNext() }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -107,6 +120,7 @@ struct PlayerScreen: View {
             }
         }
         .animation(.easeOut(duration: railMotion), value: recommend)
+        .onChange(of: shown) { _, lifted in engine.liftSubtitles(lifted) }
         .fullScreenCover(isPresented: Binding(get: { askStill }, set: { _ in })) {
             MoriviaDialog(width: dp(520), onDismiss: { stopWatching() }) {
                 Text(L("still_title")).font(MoriviaText.title).foregroundStyle(.white)
@@ -122,7 +136,21 @@ struct PlayerScreen: View {
         }
         .task(id: durationMs > 0) {
             guard durationMs > 0, let meta = request.meta, let video = request.video else { return }
-            segments = await SkipDatabase.segments(meta, video, durationMs: durationMs, animeSkipId: app.settings.animeSkipId)
+            databaseSegments = await SkipDatabase.segments(meta, video, durationMs: durationMs, animeSkipId: app.settings.animeSkipId)
+        }
+        .onChange(of: engine.picture) { _, format in
+            guard format.height > 0 else { return }
+            DisplayMatch.apply(frameRate: format.frameRate, height: format.height, width: format.width,
+                               range: VideoRange.of(gamma: format.gamma, dolbyVision: false),
+                               matchFrameRate: app.settings.matchFrameRate, matchResolution: app.settings.matchResolution)
+        }
+        .onDisappear { DisplayMatch.reset() }
+        .onChange(of: SegmentInputs(database: databaseSegments, chapters: engine.chapters, durationMs: durationMs), initial: true) { _, inputs in
+            let fromChapters: [SkipSegment] = chapterSegments(inputs.chapters, durationMs: inputs.durationMs).filter { part in
+                !inputs.database.contains { $0.kind == part.kind }
+            }
+            segments = inputs.database + fromChapters
+            if inputs.durationMs > 0 { noteCredits(request, segments: segments, durationMs: inputs.durationMs) }
         }
         .onChange(of: segment) { _, now in
             guard let now else {
@@ -154,8 +182,11 @@ struct PlayerScreen: View {
             Task { await engine.start(request, app: app) }
             showControls()
         }
-        .onDisappear { engine.stop() }
-        .onPlayPauseCommand { engine.toggle(); showControls() }
+        .onDisappear {
+            partyVideoClosing(request, party: app.party, state: hooks.current())
+            engine.stop()
+        }
+        .onPlayPauseCommand { togglePlay() }
         .onExitCommand {
             if recommend {
                 recommendationsDismissed = true
@@ -182,14 +213,23 @@ struct PlayerScreen: View {
                 .focused($focus, equals: Self.surface)
                 .onMoveCommand { direction in
                     switch direction {
-                    case .left: engine.seek(by: -Self.seekStep)
-                    case .right: engine.seek(by: Self.seekStep)
+                    case .left:
+                        engine.seek(by: -Self.seekStep)
+                        announce()
+                    case .right:
+                        engine.seek(by: Self.seekStep)
+                        announce()
+                    // A live channel: up and down change channel, as the channel keys do on Android.
+                    case .up where app.playingChannel != nil:
+                        app.stepChannel(1)
+                    case .down where app.playingChannel != nil:
+                        app.stepChannel(-1)
                     case .down: focus = "button.subtitles"
                     default: break
                     }
                     showControls()
                 }
-                .onTapGesture { engine.toggle(); showControls() }
+                .onTapGesture { togglePlay() }
         }
         .onChange(of: focus) { _, now in if now != Self.surface && now != nil { showControls(keep: true) } }
     }
@@ -205,7 +245,27 @@ struct PlayerScreen: View {
     private func skip(_ part: SkipSegment) {
         skipped.insert(part)
         engine.seek(toMs: part.endMs)
+        announce()
         if focus == Self.skipKey { focus = Self.surface }
+    }
+
+    /// The player as the watch party sees and moves it.
+    private var hooks: PartyPlayerHooks {
+        let engine: PlayerEngine = engine
+        return PartyPlayerHooks(
+            current: { PartyPlayerState(playing: engine.meantToPlay, positionMs: Int64(engine.position * 1000), rate: engine.speed) },
+            seek: { engine.seek(toMs: $0) },
+            setPlaying: { wanted in if wanted != engine.meantToPlay { engine.toggle() } },
+            setRate: { engine.setSpeed($0) }
+        )
+    }
+
+    private func announce() { announceToParty(request, party: app.party, state: hooks.current()) }
+
+    private func togglePlay() {
+        engine.toggle()
+        announce()
+        showControls()
     }
 
     /// Goes on to the next episode; this one counts as watched even when the card was used before the very end.
@@ -231,8 +291,11 @@ struct PlayerScreen: View {
         case .speed:
             SpeedPanel(speed: engine.speed) { picked in
                 engine.setSpeed(picked)
+                announce()
                 close()
             }
+        case .party:
+            PartyPanel(request: request, hooks: hooks) { close() }
         }
     }
 
@@ -248,6 +311,7 @@ struct PlayerScreen: View {
         case .subtitles: focus = "button.subtitles"
         case .audio: focus = "button.audio"
         case .speed: focus = "button.speed"
+        case .party: focus = "button.party"
         case nil: focus = Self.surface
         }
         showControls()
@@ -270,6 +334,8 @@ private struct ControlsOverlay: View {
     let request: PlayRequest
     let engine: PlayerEngine
     var focus: FocusState<String?>.Binding
+    let partyShown: Bool
+    let partyBadge: String?
     let onOpen: (PlayerPanel) -> Void
     @Environment(\.moriviaTheme) private var theme
 
@@ -302,6 +368,10 @@ private struct ControlsOverlay: View {
                 PlayerButton(symbol: "gauge.with.dots.needle.50percent", label: L("player_speed"),
                              badge: engine.speed == 1 ? nil : speedLabel(engine.speed)) { onOpen(.speed) }
                     .focused(focus, equals: "button.speed")
+                if partyShown {
+                    PlayerButton(symbol: "person.2", label: L("party_title"), badge: partyBadge) { onOpen(.party) }
+                        .focused(focus, equals: "button.party")
+                }
             }
             .padding(.top, dp(8))
             .focusSection()
@@ -359,6 +429,8 @@ final class PlayerEngine {
     private(set) var position: Double = 0
     private(set) var duration: Double = 0
     private(set) var playing = false
+    /// The viewer wants it playing: true while it buffers after a jump.
+    private(set) var meantToPlay = true
     private(set) var buffering = true
     private(set) var error: String?
     private(set) var speed: Float = 1
@@ -381,6 +453,20 @@ final class PlayerEngine {
     private(set) var selectedLegible: AVMediaSelectionOption?
     private(set) var selectedAudible: AVMediaSelectionOption?
     private(set) var hideSoundDescriptions = false
+    /// MPV plays this video instead of AVPlayer.
+    private(set) var usingMpv = false
+    /// MPV's sound and subtitle tracks, and the chosen ones by id.
+    private(set) var mpvAudio: [MpvTrack] = []
+    private(set) var mpvSubtitles: [MpvTrack] = []
+    /// What the picture is, for matching the TV to it.
+    private(set) var picture = PictureFormat()
+    /// The video's chapters, when it has more than one.
+    private(set) var chapters: [Chapter] = []
+    @ObservationIgnored private(set) var mpv: MpvEngine?
+    @ObservationIgnored private var mpvPoll: Task<Void, Never>?
+    @ObservationIgnored private var request: PlayRequest?
+    @ObservationIgnored private weak var app: AppModel?
+    @ObservationIgnored private var link = ""
 
     @ObservationIgnored private var track: SubtitleTrack?
     @ObservationIgnored private var item: AVPlayerItem?
@@ -418,8 +504,151 @@ final class PlayerEngine {
             }
         }
         app.lastStream = (link, request.stream.headers)
+        self.request = request
+        self.app = app
+        self.link = link
+        if request.mpv ?? app.settings.usesMpv(request.meta) {
+            startMpv(request, app: app, startMs: request.startMs)
+            await loadAddonSubtitles(request, app: app)
+            return
+        }
         load(request, link: link)
         await chooseTracks(request, app: app)
+    }
+
+    // MARK: MPV
+
+    /// Hands the video to MPV: chosen in Settings, or after AVPlayer could not open it.
+    private func startMpv(_ request: PlayRequest, app: AppModel, startMs: Int64) {
+        let settings = app.settings
+        var options = MpvOptions()
+        options.headers = request.stream.headers
+        options.startMs = startMs
+        options.audioLanguage = settings.wantedLanguage(settings.audioLanguage)
+        options.subtitleLanguages = settings.wantedSubtitleLanguages
+        options.subtitlesOff = settings.subtitleLanguage == ProfileSettings.languageOff
+        options.subtitleScale = Double(settings.subtitleSize) / 100
+        options.subtitleColor = mpvHex(subtitleColor(settings.subtitleColor))
+        options.subtitleBold = settings.subtitleBold
+        options.subtitleOutlineSize = settings.subtitleOutline ? 3 : 0
+        options.subtitleBackground = settings.subtitleBackground
+        options.subtitleRaise = settings.subtitleRaise
+        options.hideSoundDescriptions = settings.hideSoundDescriptions
+        options.downmix = settings.downmix
+        options.assStyles = settings.assStyles
+        let buffer: BufferChoices = settings.buffer
+        options.bufferSeconds = buffer.aheadSeconds
+        options.bufferMb = buffer.memoryMb > 0 ? buffer.memoryMb : 64
+        let engine = MpvEngine(url: link, options: options)
+        mpv = engine
+        usingMpv = true
+        error = nil
+        buffering = true
+        engine.setNightLevel(settings.nightLevel)
+        engine.setBoost(settings.volumeBoost)
+        if settings.audioDelayMs != 0 { engine.setAudioDelay(ms: Int64(settings.audioDelayMs)) }
+        if speed != 1 { engine.setSpeed(speed) }
+        mpvPoll?.cancel()
+        mpvPoll = Task { [weak self] in
+            var waited: Double = 0
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(500))
+                guard let self, let reading = await engine.snapshot() else { return }
+                self.follow(reading, engine: engine)
+                if !engine.started { waited += 0.5 }
+                if !engine.started && (engine.failed || waited >= Self.mpvStartLimit) {
+                    self.buffering = false
+                    self.error = L("player_retry")
+                    return
+                }
+            }
+        }
+    }
+
+    private func follow(_ reading: (MpvState, [MpvTrack], [Chapter]), engine: MpvEngine) {
+        let (state, tracks, found) = reading
+        if found != chapters { chapters = found }
+        let format = PictureFormat(frameRate: (state.frameRate * 1000).rounded() / 1000, width: state.width, height: state.height, gamma: state.gamma)
+        if engine.started && format != picture { picture = format }
+        if engine.started {
+            let seconds: Double = Double(state.positionMs) / 1000
+            if abs(seconds - position) >= 0.4 || seconds < position { position = seconds }
+            if state.durationMs > 0 { duration = Double(state.durationMs) / 1000 }
+            started = true
+            if abs(seconds - savedAt) >= Self.saveEvery {
+                savedAt = seconds
+                save(seconds)
+            }
+        }
+        playing = engine.started && !state.paused && !state.buffering && !state.ended
+        buffering = !engine.started || state.buffering
+        if state.ended && !ended {
+            ended = true
+            let length: Int64 = Int64(duration * 1000)
+            remember(length, length)
+        }
+        let audio: [MpvTrack] = tracks.filter { $0.type == "audio" }
+        let subs: [MpvTrack] = tracks.filter { $0.type == "sub" }
+        if audio != mpvAudio { mpvAudio = audio }
+        if subs != mpvSubtitles { mpvSubtitles = subs }
+    }
+
+    func selectMpvAudio(_ id: Int) { mpv?.selectAudio(id) }
+
+    func selectMpvSubtitle(_ id: Int) {
+        chosenAddon = nil
+        mpv?.selectSubtitle(id)
+    }
+
+    /// Lifts MPV's subtitles above the controls while they show.
+    func liftSubtitles(_ lifted: Bool) { mpv?.setSubtitleLifted(lifted) }
+
+    /// Plays the same source in MPV from where it is now: the viewer's choice, or after AVPlayer failed.
+    func switchToMpv() {
+        guard !usingMpv, let request, let app else { return }
+        let at: Int64 = started ? Int64(position * 1000) : request.startMs
+        let addon: AddonSubtitle? = chosenAddon
+        tearDownStandard()
+        legible = nil
+        audible = nil
+        selectedLegible = nil
+        selectedAudible = nil
+        track = nil
+        subtitleText = ""
+        startMpv(request, app: app, startMs: at)
+        if let addon { Task { await chooseAddon(addon) } }
+    }
+
+    private func mpvHex(_ color: Color) -> String {
+        let resolved = UIColor(color)
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        resolved.getRed(&r, green: &g, blue: &b, alpha: &a)
+        return String(format: "#FF%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
+    }
+
+    /// Subtitle files from every add-on that has them for this title or episode.
+    private func loadAddonSubtitles(_ request: PlayRequest, app: AppModel) async {
+        guard let meta = request.meta else { return }
+        let type: String = meta.type
+        let videoId: String = request.video?.id ?? meta.id
+        let sources: [Addon] = app.addons.addons.filter { $0.serves("subtitles", type, videoId) }
+        subtitlesLoading = !sources.isEmpty
+        var found: [AddonSubtitle] = []
+        await withTaskGroup(of: [AddonSubtitle].self) { group in
+            for addon in sources {
+                group.addTask { (try? await AddonStore.subtitles(addon, type, videoId)) ?? [] }
+            }
+            for await list in group { found.append(contentsOf: list) }
+        }
+        addonSubtitles = found.distinct { $0.url }
+        subtitlesLoading = false
+        // With the profile's language not in the video, the first add-on file in it.
+        let settings = app.settings
+        guard usingMpv, let first = settings.wantedSubtitleLanguages.first else { return }
+        try? await Task.sleep(for: .seconds(2))
+        let inVideo: Bool = mpvSubtitles.contains { Languages.matches($0.language, first) }
+        if inVideo && !settings.addonSubtitlesFirst { return }
+        if let sub = addonSubtitles.first(where: { Languages.matches($0.lang, first) }) { await chooseAddon(sub) }
     }
 
     private func load(_ request: PlayRequest, link: String) {
@@ -438,7 +667,7 @@ final class PlayerEngine {
             let seconds: Double = observed.duration.seconds
             Task { @MainActor in
                 guard let self else { return }
-                if status == .failed { self.error = message }
+                if status == .failed { self.standardFailed(message) }
                 if status == .readyToPlay { self.duration = seconds.isFinite ? seconds : 0 }
             }
         }
@@ -468,6 +697,15 @@ final class PlayerEngine {
             player.seek(to: CMTime(value: request.startMs, timescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero)
         }
         player.play()
+    }
+
+    /// AVPlayer could not open the source: MPV gets one go first when the profile allows it.
+    private func standardFailed(_ message: String) {
+        if !started, let request, let app, app.settings.mpvOnFail, request.mpv != false {
+            switchToMpv()
+            return
+        }
+        error = message
     }
 
     private func tick(_ seconds: Double) {
@@ -537,6 +775,11 @@ final class PlayerEngine {
     }
 
     func chooseAddon(_ sub: AddonSubtitle) async {
+        if let mpv {
+            chosenAddon = sub
+            mpv.addSubtitle(sub.url, title: sub.addon, language: sub.lang)
+            return
+        }
         if let group = legible { item?.select(nil, in: group) }
         selectedLegible = nil
         chosenAddon = sub
@@ -558,6 +801,7 @@ final class PlayerEngine {
 
     func subtitlesOff() {
         chosenAddon = nil
+        mpv?.selectSubtitle(nil)
         track = nil
         subtitleText = ""
         if let group = legible { item?.select(nil, in: group) }
@@ -572,28 +816,46 @@ final class PlayerEngine {
 
     func moveSubtitles(by seconds: Double) {
         subtitleDelay = (subtitleDelay + seconds).rounded(toPlaces: 1)
+        mpv?.setSubtitleDelay(ms: Int64(subtitleDelay * 1000))
         tick(player.currentTime().seconds)
     }
 
     func resetSubtitleDelay() {
         subtitleDelay = 0
+        mpv?.setSubtitleDelay(ms: 0)
         tick(player.currentTime().seconds)
     }
 
     func setSpeed(_ value: Float) {
         speed = value
+        if let mpv {
+            mpv.setSpeed(value)
+            return
+        }
         player.defaultRate = value
         if player.timeControlStatus != .paused { player.rate = value }
     }
 
     func toggle() {
-        if player.timeControlStatus == .paused { player.playImmediately(atRate: speed) } else { player.pause() }
+        meantToPlay.toggle()
+        if let mpv {
+            mpv.setPaused(!meantToPlay)
+            playing = meantToPlay
+            return
+        }
+        // AVPlayer says itself whether it is paused, which a jump or a stall can change.
+        meantToPlay = player.timeControlStatus == .paused
+        if meantToPlay { player.playImmediately(atRate: speed) } else { player.pause() }
     }
 
     func seek(toMs ms: Int64) {
         let target: Double = Double(ms) / 1000
         position = target
         ended = false
+        if let mpv {
+            mpv.seek(toMs: ms)
+            return
+        }
         player.seek(to: CMTime(value: ms, timescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero)
     }
 
@@ -609,6 +871,10 @@ final class PlayerEngine {
         let upper: Double = duration > 0 ? duration - 1 : .infinity
         let target: Double = max(0, min(upper, position + seconds))
         position = target
+        if let mpv {
+            mpv.seek(toMs: Int64(target * 1000))
+            return
+        }
         player.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
     }
 
@@ -618,7 +884,18 @@ final class PlayerEngine {
     }
 
     func stop() {
+        if let mpv {
+            save(position)
+            mpvPoll?.cancel()
+            mpv.release()
+            self.mpv = nil
+            return
+        }
         save(player.currentTime().seconds)
+        tearDownStandard()
+    }
+
+    private func tearDownStandard() {
         player.pause()
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
@@ -634,6 +911,8 @@ extension PlayerEngine {
     /// Shorter than this is a clip, not kept in the history.
     static let clipBelowMs: Int64 = 3 * 60_000
     static let saveEvery: Double = 5
+    /// How long MPV may take to start a source.
+    static let mpvStartLimit: Double = 60
 }
 
 private extension Double {
@@ -641,6 +920,30 @@ private extension Double {
         let factor: Double = pow(10, Double(places))
         return (self * factor).rounded() / factor
     }
+}
+
+/// The picture's frame rate, size and transfer, as mpv reports them.
+struct PictureFormat: Equatable {
+    var frameRate: Double = 0
+    var width: Int = 0
+    var height: Int = 0
+    var gamma = ""
+}
+
+/// What the skip buttons are worked out from.
+private struct SegmentInputs: Equatable {
+    let database: [SkipSegment]
+    let chapters: [Chapter]
+    let durationMs: Int64
+}
+
+/// The video drawn by MPV, on its Metal layer.
+private struct MpvLayer: UIViewRepresentable {
+    let engine: MpvEngine
+
+    func makeUIView(context: Context) -> MpvVideoView { MpvVideoView(engine: engine) }
+
+    func updateUIView(_ view: MpvVideoView, context: Context) {}
 }
 
 /// The video itself, drawn by an AVPlayerLayer.

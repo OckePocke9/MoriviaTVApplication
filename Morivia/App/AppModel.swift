@@ -62,6 +62,10 @@ final class AppModel {
     /// Essential or Advanced: how much of Settings shows.
     let experience = ExperienceStore()
     @ObservationIgnored private(set) lazy var sharedSync = SharedSync(account: account, profiles: profiles)
+    /// The profile's live TV sources, channels and guide.
+    @ObservationIgnored private(set) lazy var live = LiveTvStore(settings: settings)
+    /// The watch party this TV is in, if any.
+    @ObservationIgnored private(set) lazy var party = WatchParty(account: account)
     /// Search, with the open profile's recent searches.
     @ObservationIgnored private(set) lazy var search = SearchModel(addons: addons, tmdb: tmdb) { [weak self] in
         self?.profiles.activeId.map { Prefs.named("morivia_search_\($0)") }
@@ -255,6 +259,7 @@ final class AppModel {
     private func finishSignOut() {
         guard signingOut else { return }
         signingOut = false
+        party.leave()
         mainTab = .home
         settingsSection = ""
         if session.mode == .account { account.signOut() }
@@ -273,6 +278,7 @@ final class AppModel {
         whoFromSettings = false
         let other = profiles.activeId != profile.id
         if other {
+            party.leave()
             // Another viewer starts on Home, not on the page the last one left open.
             mainTab = .home
             settingsSection = ""
@@ -316,6 +322,7 @@ final class AppModel {
     func loadProfileData(_ id: String) {
         let shared: String = profiles.primaryId ?? id
         settings.loadFor(shared, keysFrom: loginsOf(id, .skipTimes))
+        live.loadFor(id)
         tmdb.loadFor(loginsOf(id, .tmdb))
         addons.loadFor(shared)
         debrid.loadFor(loginsOf(id, .debrid))

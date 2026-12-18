@@ -31,6 +31,9 @@ struct HomeScreen: View {
                         let entries: [WatchEntry] = app.history.continueWatching()
                         if !entries.isEmpty { ContinueRow(entries: entries) }
                     }
+                    if app.settings.liveTv && app.settings.showLiveRow && !app.live.sources.isEmpty {
+                        LiveChannelsRow()
+                    }
                     ForEach(rows) { row in CatalogRow(row: row) }
                 }
                 .id(revision)

@@ -25,6 +25,8 @@ struct PlayRequest: Equatable {
     var meta: MetaDetail? = nil
     var video: Video? = nil
     var startMs: Int64 = 0
+    /// Which engine plays it: nil follows the profile's player choice.
+    var mpv: Bool? = nil
 
     /// The episode after this one, in season order; specials are left out.
     var nextVideo: Video? { video.flatMap { meta?.videoAfter($0) } }

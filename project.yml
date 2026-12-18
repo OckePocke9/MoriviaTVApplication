@@ -17,12 +17,25 @@ settings:
     # The account server's address and public key; the workflow sets them from its secrets.
     MORIVIA_ACCOUNT_URL: ""
     MORIVIA_ACCOUNT_KEY: ""
+    # The tracking services' app ids; empty leaves a service out. The workflow sets them from its secrets.
+    MORIVIA_TRAKT_ID: ""
+    MORIVIA_TRAKT_SECRET: ""
+    MORIVIA_SIMKL_ID: ""
+    MORIVIA_MDBLIST_ID: ""
+packages:
+  # mpv for files AVPlayer cannot play (Matroska, many sound and subtitle formats), as on Android.
+  MPVKit:
+    url: https://github.com/mpvkit/MPVKit
+    from: 1.1.1
 targets:
   MoriviaTV:
     type: application
     platform: tvOS
     sources:
       - path: Morivia
+    dependencies:
+      - package: MPVKit
+        product: MPVKit
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.morivia.tv
@@ -50,6 +63,10 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         MoriviaAccountURL: $(MORIVIA_ACCOUNT_URL)
         MoriviaAccountKey: $(MORIVIA_ACCOUNT_KEY)
+        MoriviaTraktID: $(MORIVIA_TRAKT_ID)
+        MoriviaTraktSecret: $(MORIVIA_TRAKT_SECRET)
+        MoriviaSimklID: $(MORIVIA_SIMKL_ID)
+        MoriviaMdblistID: $(MORIVIA_MDBLIST_ID)
         CFBundleURLTypes:
           - CFBundleURLName: com.morivia.tv
             CFBundleURLSchemes:
