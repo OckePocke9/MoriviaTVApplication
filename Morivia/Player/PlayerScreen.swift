@@ -41,7 +41,7 @@ struct PlayerScreen: View {
         .focused($focused)
         .onAppear {
             focused = true
-            engine.load(request)
+            Task { await engine.start(request, debrid: app.debrid) }
             showControls()
         }
         .onDisappear { engine.stop() }
@@ -130,9 +130,24 @@ final class PlayerEngine {
     @ObservationIgnored private var statusObservation: NSKeyValueObservation?
     @ObservationIgnored private var waitObservation: NSKeyValueObservation?
 
-    func load(_ request: PlayRequest) {
-        guard let address = request.stream.url.flatMap(URL.init(string:)) else {
-            error = request.stream.url ?? ""
+    /// Plays the source: a web link at once, a torrent or Usenet release once the debrid service gave its link.
+    func start(_ request: PlayRequest, debrid: DebridStore) async {
+        if request.stream.url != nil {
+            load(request, link: request.stream.url ?? "")
+            return
+        }
+        do {
+            let link: String = try await debrid.resolve(request.stream, request.video)
+            load(request, link: link)
+        } catch {
+            buffering = false
+            self.error = (error as? DebridError)?.reason == .notCached ? L("streams_none") : L("player_retry")
+        }
+    }
+
+    private func load(_ request: PlayRequest, link: String) {
+        guard let address = URL(string: link) else {
+            error = link
             return
         }
         // The add-on's request headers go with every request for the video.

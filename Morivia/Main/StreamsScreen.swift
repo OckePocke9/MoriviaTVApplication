@@ -18,15 +18,20 @@ struct StreamsScreen: View {
         if let request = model.request {
             let answers: [AddonStreams] = model.answers
             let rules: SourceRules = app.settings.rules
-            // Only what opens in the player is listed: web links. Torrents wait for a debrid service.
-            let listedAll: [Stream] = answers.flatMap { $0.streams }.filter { $0.url != nil || $0.externalUrl != nil }
+            let debrid: DebridStore = app.debrid
+            // Web links, and torrents a connected debrid service already holds. Never peer to peer.
+            let listedAll: [Stream] = answers.flatMap { $0.streams }.filter { listed($0, debrid) }
             let passing: [Stream] = listedAll.filter { rules.allows($0) }
             let filteredOut: Int = listedAll.count - passing.count
-            let ordered: [Stream] = rules.sorted(showFiltered ? listedAll : passing)
+            // Sources that start at once come first: web links, then torrents a debrid service already holds.
+            let ruled: [Stream] = rules.sorted(showFiltered ? listedAll : passing)
+            let ordered: [Stream] = ruled.filter { !waits($0, debrid) } + ruled.filter { waits($0, debrid) }
             // "Show hidden" lists everything, past the limits too.
             let playable: [Stream] = showFiltered ? ordered : rules.limited(ordered)
             let shown: [Stream] = playable.filter { filter.isEmpty || $0.addon == filter }
-            let hiddenTorrents: Int = answers.flatMap { $0.streams }.filter { $0.isTorrent }.count
+            let hiddenTorrents: Int = debrid.resolving ? 0 : answers.flatMap { $0.streams }.filter { $0.isTorrent }.count
+            let hashes: [String] = debrid.resolving ? answers.flatMap { $0.streams }.compactMap { torrentHash($0) } : []
+            let checking: Bool = debrid.canCheck && hashes.contains { !debrid.checked.contains($0.lowercased()) }
             let subtitle = episodeLine(request)
             ZStack(alignment: .topLeading) {
                 surfaces.background.ignoresSafeArea()
@@ -71,7 +76,7 @@ struct StreamsScreen: View {
                     }
                     if answers.isEmpty {
                         note(L("streams_no_addons"))
-                    } else if shown.isEmpty && model.loading {
+                    } else if shown.isEmpty && (model.loading || checking) {
                         HStack(spacing: dp(14)) {
                             MoriviaSpinner(size: dp(24))
                             note(L("streams_looking"))
@@ -83,7 +88,9 @@ struct StreamsScreen: View {
                         ScrollView(.vertical) {
                             LazyVStack(spacing: dp(10)) {
                                 ForEach(shown) { stream in
-                                    StreamRow(stream: stream, rules: rules) { start(request, stream, subtitle) }
+                                    StreamRow(stream: stream, rules: rules, held: debrid.holds(stream), resolving: debrid.resolving) {
+                                        start(request, stream, subtitle)
+                                    }
                                         .focused($focus, equals: stream.id)
                                 }
                                 if model.loading { MoriviaSpinner(size: dp(24)).padding(dp(12)) }
@@ -116,6 +123,7 @@ struct StreamsScreen: View {
             }
             .onAppear { if let played = model.played { focus = played.id } }
             .task(id: request.videoId) { await autoStart(request, subtitle) }
+            .task(id: hashes.count) { if !hashes.isEmpty { await app.debrid.checkCached(hashes) } }
         }
     }
 
@@ -144,7 +152,7 @@ struct StreamsScreen: View {
         let automatic: Bool = settings.autoplay != ProfileSettings.autoplayManual || remembered != nil
         guard automatic, !model.autoplayHandled else { return }
         autoPending = true
-        if let remembered, remembered.url != nil, !model.tried.contains(remembered.identity) {
+        if let remembered, plays(remembered, app.debrid), app.debrid.offers(remembered), !model.tried.contains(remembered.identity) {
             begin(request, remembered, subtitle)
             return
         }
@@ -153,8 +161,11 @@ struct StreamsScreen: View {
         let deadline: Date = began.addingTimeInterval(TimeInterval(settings.sourceWaitSeconds))
         while autoPending && !Task.isCancelled {
             let all: [Stream] = model.answers.flatMap { $0.streams }
-            let fitting: [Stream] = all.filter { $0.url != nil && rules.allows($0) && !model.tried.contains($0.identity) }
-            let candidates: [Stream] = rules.limited(rules.sorted(fitting))
+            let debrid: DebridStore = app.debrid
+            let fitting: [Stream] = all.filter { plays($0, debrid) && debrid.offers($0) && rules.allows($0) && !model.tried.contains($0.identity) }
+            let sortedFit: [Stream] = rules.sorted(fitting)
+            let held: [Stream] = sortedFit.filter { !waits($0, debrid) } + sortedFit.filter { waits($0, debrid) }
+            let candidates: [Stream] = rules.limited(held)
             let sameGroup: Stream? = group.flatMap { key in candidates.first { ($0.addon + "\n" + ($0.bingeGroup ?? "")) == key } }
             let scoped: [Stream] = candidates.filter { rules.autoplayFrom($0) }
             var byMode: Stream? = nil
@@ -178,6 +189,28 @@ struct StreamsScreen: View {
         }
     }
 
+    /// Listed: a web link, or what a connected debrid service can open.
+    private func listed(_ s: Stream, _ debrid: DebridStore) -> Bool {
+        guard debrid.offers(s) else { return false }
+        return s.url != nil || s.externalUrl != nil || s.ytId != nil || (debrid.resolving && (s.isTorrent || s.isUsenet))
+    }
+
+    /// Opens in the player: a web link, or a torrent or Usenet release through a debrid service.
+    private func plays(_ s: Stream, _ debrid: DebridStore) -> Bool {
+        s.url != nil || (debrid.resolving && (s.isTorrent || s.isUsenet))
+    }
+
+    /// A torrent no service has said it holds yet, while some service has said what it holds.
+    private func waits(_ s: Stream, _ debrid: DebridStore) -> Bool {
+        guard debrid.resolving, s.isTorrent, !debrid.cached.isEmpty, let hash = s.infoHash?.lowercased() else { return false }
+        return !debrid.cached.contains(hash)
+    }
+
+    private func torrentHash(_ s: Stream) -> String? {
+        if s.isTorrent { return s.infoHash }
+        return s.debridLink?.hash
+    }
+
     private func begin(_ request: StreamRequest, _ stream: Stream, _ subtitle: String?) {
         app.streams.autoplayHandled = true
         app.streams.tried.insert(stream.identity)
@@ -187,7 +220,7 @@ struct StreamsScreen: View {
 
     private func start(_ request: StreamRequest, _ stream: Stream, _ subtitle: String?) {
         app.streams.played = stream
-        if stream.url != nil {
+        if plays(stream, app.debrid) {
             app.settings.rememberStart(request.videoId, request.meta.id, stream)
             app.playing = PlayRequest(stream: stream, title: request.meta.name, subtitle: subtitle, meta: request.meta, video: request.video)
         } else if let id = stream.ytId {
@@ -202,6 +235,9 @@ struct StreamsScreen: View {
 private struct StreamRow: View {
     let stream: Stream
     let rules: SourceRules
+    /// A debrid service has said it holds this torrent.
+    let held: Bool
+    let resolving: Bool
     let onClick: () -> Void
     @Environment(\.moriviaTheme) private var theme
     @Environment(\.moriviaSurfaces) private var surfaces
@@ -219,9 +255,19 @@ private struct StreamRow: View {
                 .frame(width: dp(78), height: dp(44))
                 .background(RoundedRectangle(cornerRadius: dp(12)).fill(focused ? theme.accent : MoriviaColors.glassButton))
                 VStack(alignment: .leading, spacing: dp(2)) {
+                    if held {
+                        Text(L("stream_cached"))
+                            .font(MoriviaText.small)
+                            .foregroundStyle(theme.isLight ? MoriviaColors.inkDark : .white)
+                            .padding(.horizontal, dp(8))
+                            .padding(.vertical, dp(1))
+                            .background(RoundedRectangle(cornerRadius: dp(8)).fill(theme.accent))
+                            .padding(.bottom, dp(1))
+                    }
                     Text(title)
                         .font(MoriviaText.body).foregroundStyle(ink).lineLimit(1)
-                    let details: String = stream.url == nil ? L("streams_external") : (rules.detailsOf(stream) ?? stream.description)
+                    let opensElsewhere: Bool = stream.url == nil && !stream.isTorrent && !stream.isUsenet
+                    let details: String = opensElsewhere ? L("streams_external") : (rules.detailsOf(stream) ?? stream.description)
                     if !details.trimmed.isEmpty {
                         Text(details).font(MoriviaText.small).foregroundStyle(soft).lineLimit(2)
                     }
@@ -239,7 +285,9 @@ private struct StreamRow: View {
 
     private var title: String {
         if let own = rules.nameOf(stream) { return own }
-        let parts: [String] = [stream.addon, stream.name.replacingOccurrences(of: "\n", with: " ")]
+        var kind: String = ""
+        if stream.isUsenet { kind = "Usenet" } else if stream.isTorrent { kind = resolving ? "Debrid" : "P2P" }
+        let parts: [String] = [stream.addon, stream.name.replacingOccurrences(of: "\n", with: " "), kind]
         return parts.filter { !$0.trimmed.isEmpty }.distinct { $0 }.joined(separator: "  ·  ")
     }
 }

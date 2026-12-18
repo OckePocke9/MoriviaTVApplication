@@ -53,6 +53,8 @@ final class AppModel {
     let account = AccountStore()
     let profiles = ProfileStore()
     let settings = ProfileSettings()
+    /// The profile's debrid accounts, which turn torrent sources into links.
+    let debrid = DebridStore()
     let tmdb = TmdbStore()
     let addons = AddonStore()
     /// Search, with the open profile's recent searches.
@@ -255,12 +257,14 @@ final class AppModel {
         settings.loadFor(id)
         tmdb.loadFor(id)
         addons.loadFor(id)
+        debrid.loadFor(id)
         sync.showProfile()
     }
 
     /// Removes what a profile kept on this TV.
     func forgetProfileData(_ id: String) {
         settings.deleteFor(id)
+        debrid.deleteFor(id)
         Prefs.named("morivia_search_\(id)").clear()
         Prefs.named("morivia_tmdb_\(id)").clear()
         Prefs.named("morivia_addons_\(id)", .file).clear()
