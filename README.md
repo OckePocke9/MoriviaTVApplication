@@ -1,4 +1,4 @@
-# Morivia
+<h1>Morivia <img src="assets/branding/morivia-symbol.png" alt="" height="52" align="right" /><br clear="right" /></h1>
 
 Morivia is a TV app for watching films and series from the sources you choose, on **Android TV / Google TV / Fire TV** and **Apple TV**. It is made for a remote: every screen works with the arrow keys, OK and Back, and focus always lands where you expect it.
 
