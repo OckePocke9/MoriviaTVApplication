@@ -4,6 +4,7 @@
 #   MoriviaTV-v<version>.Sideload.ipa    bundle id com.morivia.tv.dev
 #   MoriviaTV-v<version>.Sideloadly.ipa  bundle id com.morivia.tv
 # Repository secrets MORIVIA_SUPABASE_URL and MORIVIA_SUPABASE_KEY turn on sign-in in the build.
+# MORIVIA_TRAKT_ID, MORIVIA_TRAKT_SECRET, MORIVIA_SIMKL_ID and MORIVIA_MDBLIST_ID turn on the tracking services.
 name: Apple TV app
 
 on:
@@ -36,6 +37,11 @@ jobs:
       # The account server's address and public key (the same as Android's local.properties); empty when the secrets are not set.
       MORIVIA_ACCOUNT_URL: ${{ secrets.MORIVIA_SUPABASE_URL }}
       MORIVIA_ACCOUNT_KEY: ${{ secrets.MORIVIA_SUPABASE_KEY }}
+      # Client IDs for the tracking services (the same as TRAKT_ID, TRAKT_SECRET, SIMKL_ID and MDBLIST_ID in Android's local.properties); a service whose ID is empty is hidden.
+      MORIVIA_TRAKT_ID: ${{ secrets.MORIVIA_TRAKT_ID }}
+      MORIVIA_TRAKT_SECRET: ${{ secrets.MORIVIA_TRAKT_SECRET }}
+      MORIVIA_SIMKL_ID: ${{ secrets.MORIVIA_SIMKL_ID }}
+      MORIVIA_MDBLIST_ID: ${{ secrets.MORIVIA_MDBLIST_ID }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -59,6 +65,8 @@ jobs:
             -derivedDataPath build/device \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             MORIVIA_ACCOUNT_URL="$MORIVIA_ACCOUNT_URL" MORIVIA_ACCOUNT_KEY="$MORIVIA_ACCOUNT_KEY" \
+            MORIVIA_TRAKT_ID="$MORIVIA_TRAKT_ID" MORIVIA_TRAKT_SECRET="$MORIVIA_TRAKT_SECRET" \
+            MORIVIA_SIMKL_ID="$MORIVIA_SIMKL_ID" MORIVIA_MDBLIST_ID="$MORIVIA_MDBLIST_ID" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee build/device.log | grep -E "error|warning: .*Morivia|BUILD" || true
           # Xcode makes the .app folder even when compiling fails, so check that the build really succeeded.
           grep -q "\*\* BUILD SUCCEEDED \*\*" build/device.log
@@ -75,6 +83,8 @@ jobs:
             -sdk appletvsimulator -destination 'generic/platform=tvOS Simulator' \
             -derivedDataPath build/sim \
             MORIVIA_ACCOUNT_URL="$MORIVIA_ACCOUNT_URL" MORIVIA_ACCOUNT_KEY="$MORIVIA_ACCOUNT_KEY" \
+            MORIVIA_TRAKT_ID="$MORIVIA_TRAKT_ID" MORIVIA_TRAKT_SECRET="$MORIVIA_TRAKT_SECRET" \
+            MORIVIA_SIMKL_ID="$MORIVIA_SIMKL_ID" MORIVIA_MDBLIST_ID="$MORIVIA_MDBLIST_ID" \
             CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/sim.log | grep -E "error|BUILD" || true
           grep -q "\*\* BUILD SUCCEEDED \*\*" build/sim.log
           test -f build/sim/Build/Products/Debug-appletvsimulator/MoriviaTV.app/MoriviaTV
