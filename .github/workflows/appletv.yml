@@ -98,6 +98,11 @@ jobs:
           for f in out/ipa/*.ipa; do
             d=$(mktemp -d); unzip -q "$f" -d "$d"
             echo "$(basename "$f"): $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$d/Payload/MoriviaTV.app/Info.plist") $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$d/Payload/MoriviaTV.app/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$d/Payload/MoriviaTV.app/Info.plist")) $(du -h "$f" | cut -f1)"
+            # Only whether each server value came with the build, never the value itself.
+            for k in MoriviaAccountURL MoriviaAccountKey MoriviaTraktID MoriviaTraktSecret MoriviaSimklID MoriviaMdblistID; do
+              v=$(/usr/libexec/PlistBuddy -c "Print :$k" "$d/Payload/MoriviaTV.app/Info.plist" 2>/dev/null || true)
+              if [ -n "$v" ]; then echo "  $k: set"; else echo "  $k: empty"; fi
+            done
           done
           # Small copies of the screenshots in the log, so they can be checked without downloading the run's files.
           for f in out/screenshots/*.png; do
