@@ -27,7 +27,7 @@ android {
         minSdk = 24
         targetSdk = 37
         // versionCode +1 per build.
-        versionCode = 252
+        versionCode = 253
         versionName = "0.1.1"
         // The TV's processors and the emulator's.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86") }
@@ -35,7 +35,7 @@ android {
         buildConfigField("String", "ACCOUNT_URL", "\"${localProps.getProperty("MORIVIA_SUPABASE_URL", "")}\"")
         buildConfigField("String", "ACCOUNT_KEY", "\"${localProps.getProperty("MORIVIA_SUPABASE_KEY", "")}\"")
         // Where new versions are published: nowhere yet, so the app does not look for updates.
-        buildConfigField("String", "UPDATE_URL", "\"${localProps.getProperty("MORIVIA_UPDATE_URL", "https://api.github.com/repos/OckePocke9/MoriviaTVApplications/releases")}\"")
+        buildConfigField("String", "UPDATE_URL", "\"${localProps.getProperty("MORIVIA_UPDATE_URL", "https://api.github.com/repos/OckePocke9/MoriviaTVApplication/releases")}\"")
         buildConfigField("String", "SIMKL_ID", "\"${localProps.getProperty("SIMKL_CLIENT_ID", "")}\"")
         buildConfigField("String", "MDBLIST_ID", "\"${localProps.getProperty("MDBLIST_CLIENT_ID", "")}\"")
         buildConfigField("String", "TRAKT_ID", "\"${localProps.getProperty("TRAKT_CLIENT_ID", "")}\"")
