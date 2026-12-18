@@ -63,10 +63,10 @@ Requires Android 7.0 (API 24) or later on the TV. Every push to `main` also runs
 
 The Apple TV app is built by GitHub Actions on GitHub's macOS runners (`.github/workflows/appletv.yml`). Every push to `main` builds two unsigned files, kept as downloads on the workflow run:
 
-- `MoriviaTV-V<version>.Sideload.ipa` with bundle id `com.morivia.tv.dev`
-- `MoriviaTV-V<version>.Sideloadly.ipa` with bundle id `com.morivia.tv`
+- `MoriviaTV-v<version>.Sideload.ipa` with bundle id `com.morivia.tv.dev`
+- `MoriviaTV-v<version>.Sideloadly.ipa` with bundle id `com.morivia.tv`
 
-In a release they are named `MoriviaTV-v<version>.Sideload.ipa` and `MoriviaTV-v<version>.Sideloadly.ipa`. Both are unsigned: the sideloading tool signs them with your own Apple ID. To build on a Mac yourself, install [XcodeGen](https://github.com/yonaskolb/XcodeGen), run `xcodegen generate` and open `MoriviaTV.xcodeproj`.
+Releases use the same names. Both are unsigned: the sideloading tool signs them with your own Apple ID. To build on a Mac yourself, install [XcodeGen](https://github.com/yonaskolb/XcodeGen), run `xcodegen generate` and open `MoriviaTV.xcodeproj`.
 
 ### Releases
 

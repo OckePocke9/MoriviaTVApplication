@@ -1,8 +1,8 @@
 # Builds the Apple TV app on GitHub's free macOS runners (free for public repositories).
 # Every push to main (and every manual run) makes two unsigned .ipa files and simulator screenshots,
 # kept as downloads on the workflow run. Nothing is published as a release.
-#   MoriviaTV-V<version>.Sideload.ipa    bundle id com.morivia.tv.dev
-#   MoriviaTV-V<version>.Sideloadly.ipa  bundle id com.morivia.tv
+#   MoriviaTV-v<version>.Sideload.ipa    bundle id com.morivia.tv.dev
+#   MoriviaTV-v<version>.Sideloadly.ipa  bundle id com.morivia.tv
 # Repository secrets MORIVIA_SUPABASE_URL and MORIVIA_SUPABASE_KEY turn on sign-in in the build.
 name: Apple TV app
 
@@ -79,6 +79,14 @@ jobs:
           for f in out/ipa/*.ipa; do
             d=$(mktemp -d); unzip -q "$f" -d "$d"
             echo "$(basename "$f"): $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$d/Payload/MoriviaTV.app/Info.plist") $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$d/Payload/MoriviaTV.app/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$d/Payload/MoriviaTV.app/Info.plist")) $(du -h "$f" | cut -f1)"
+          done
+          # Small copies of the screenshots in the log, so they can be checked without downloading the run's files.
+          for f in out/screenshots/*.png; do
+            [ -e "$f" ] || continue
+            sips -Z 960 -s format jpeg -s formatOptions 70 "$f" --out /tmp/small.jpg >/dev/null
+            echo "SCREENSHOT-BEGIN $(basename "$f" .png)"
+            base64 -i /tmp/small.jpg | fold -w 4000
+            echo "SCREENSHOT-END"
           done
 
       - name: Keep the build logs when something fails
