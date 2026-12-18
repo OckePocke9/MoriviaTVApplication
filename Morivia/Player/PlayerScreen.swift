@@ -1,83 +1,148 @@
 import SwiftUI
 import AVFoundation
 
+/// The side panels the player's buttons open.
+enum PlayerPanel: Equatable {
+    case subtitles, audio, speed
+}
+
 /**
  * The player: AVPlayer with Morivia's own controls (not AVPlayerViewController's). OK or Play/Pause pauses and plays,
- * Left and Right jump 10 seconds, any key shows the controls, Back hides them and then leaves. The port of the
- * standard player in `PlayerScreen`; mpv for MKV and what AVPlayer cannot open, subtitles, tracks and Up next come in
- * the next build steps.
+ * Left and Right jump 10 seconds, Down reaches the buttons (Subtitles, Audio, Speed), Back closes a panel, hides the
+ * controls and then leaves. Add-on subtitles are drawn by Morivia in the profile's style, with a delay to match the
+ * speech. The port of the standard player in `PlayerScreen`; mpv, Up next and skipping come in later build steps.
  */
 struct PlayerScreen: View {
     let request: PlayRequest
     @Environment(AppModel.self) private var app
     @State private var engine = PlayerEngine()
     @State private var controls = true
+    @State private var panel: PlayerPanel?
     @State private var hideTask: Task<Void, Never>?
-    @FocusState private var focused: Bool
+    @FocusState private var focus: String?
 
     private static let seekStep: Double = 10
     private static let controlsFor: Duration = .seconds(4)
+    private static let surface = "surface"
+    static let speeds: [Float] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
     var body: some View {
+        let shown: Bool = controls || engine.error != nil || !engine.playing || panel != nil
         ZStack {
             Color.black.ignoresSafeArea()
             VideoLayer(player: engine.player).ignoresSafeArea()
+            SubtitleLayer(text: engine.subtitleText, lift: shown ? dp(190) : dp(44))
             if engine.buffering && engine.error == nil {
                 MoriviaSpinner()
             }
             if let error = engine.error {
                 VStack(spacing: dp(18)) {
                     Text(L("player_error")).font(MoriviaText.title).foregroundStyle(.white)
-                    Text(error).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary).lineLimit(3).multilineTextAlignment(.center)
+                    Text(error).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary).lineLimit(3)
+                        .multilineTextAlignment(.center)
                 }
                 .padding(dp(40))
                 .frame(maxWidth: dp(600))
             }
-            ControlsOverlay(request: request, engine: engine)
-                .opacity(controls || engine.error != nil || !engine.playing ? 1 : 0)
-                .animation(.easeOut(duration: railMotion), value: controls)
+            ControlsOverlay(request: request, engine: engine, focus: $focus) { open($0) }
+                .opacity(shown ? 1 : 0)
+                .animation(.easeOut(duration: railMotion), value: shown)
+                .disabled(panel != nil)
+            if let panel {
+                panelView(panel)
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
+            }
         }
-        .focusable()
-        .focused($focused)
+        .animation(.easeOut(duration: railMotion), value: panel)
         .onAppear {
-            focused = true
-            Task { await engine.start(request, debrid: app.debrid) }
+            focus = Self.surface
+            Task { await engine.start(request, app: app) }
             showControls()
         }
         .onDisappear { engine.stop() }
         .onPlayPauseCommand { engine.toggle(); showControls() }
-        .onTapGesture { engine.toggle(); showControls() }
-        .onMoveCommand { direction in
-            switch direction {
-            case .left: engine.seek(by: -Self.seekStep)
-            case .right: engine.seek(by: Self.seekStep)
-            default: break
-            }
-            showControls()
-        }
         .onExitCommand {
-            if controls && engine.playing && engine.error == nil {
+            if panel != nil {
+                close()
+            } else if focus != Self.surface && focus != nil {
+                focus = Self.surface
+                showControls()
+            } else if controls && engine.playing && engine.error == nil {
                 controls = false
             } else {
                 app.playing = nil
             }
         }
+        .overlay(alignment: .topLeading) {
+            // The video surface: takes the arrows and OK while no button has focus.
+            Color.clear
+                .frame(width: 1, height: 1)
+                .focusable(panel == nil)
+                .focused($focus, equals: Self.surface)
+                .onMoveCommand { direction in
+                    switch direction {
+                    case .left: engine.seek(by: -Self.seekStep)
+                    case .right: engine.seek(by: Self.seekStep)
+                    case .down: focus = "button.subtitles"
+                    default: break
+                    }
+                    showControls()
+                }
+                .onTapGesture { engine.toggle(); showControls() }
+        }
+        .onChange(of: focus) { _, now in if now != Self.surface && now != nil { showControls(keep: true) } }
     }
 
-    private func showControls() {
+    @ViewBuilder
+    private func panelView(_ which: PlayerPanel) -> some View {
+        switch which {
+        case .subtitles:
+            SubtitlePanel(engine: engine) { close() }
+        case .audio:
+            AudioPanel(engine: engine) { close() }
+        case .speed:
+            SpeedPanel(speed: engine.speed) { picked in
+                engine.setSpeed(picked)
+                close()
+            }
+        }
+    }
+
+    private func open(_ which: PlayerPanel) {
+        panel = which
+        hideTask?.cancel()
+    }
+
+    private func close() {
+        let was: PlayerPanel? = panel
+        panel = nil
+        switch was {
+        case .subtitles: focus = "button.subtitles"
+        case .audio: focus = "button.audio"
+        case .speed: focus = "button.speed"
+        case nil: focus = Self.surface
+        }
+        showControls()
+    }
+
+    /// Shows the controls; they hide again after a while of playing, unless a button has focus ([keep]).
+    private func showControls(keep: Bool = false) {
         controls = true
         hideTask?.cancel()
+        if keep { return }
         hideTask = Task {
             try? await Task.sleep(for: Self.controlsFor)
-            if !Task.isCancelled && engine.playing { controls = false }
+            if !Task.isCancelled && engine.playing && panel == nil && (focus == Self.surface || focus == nil) { controls = false }
         }
     }
 }
 
-/// The title, the time and the progress bar over a shade at the bottom.
+/// The title, the time and the progress bar over a shade at the bottom, with the player's buttons.
 private struct ControlsOverlay: View {
     let request: PlayRequest
     let engine: PlayerEngine
+    var focus: FocusState<String?>.Binding
+    let onOpen: (PlayerPanel) -> Void
     @Environment(\.moriviaTheme) private var theme
 
     var body: some View {
@@ -88,7 +153,7 @@ private struct ControlsOverlay: View {
                 Text(subtitle).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary).lineLimit(1)
             }
             GeometryReader { geo in
-                let share = engine.duration > 0 ? min(1, max(0, engine.position / engine.duration)) : 0
+                let share: Double = engine.duration > 0 ? min(1, max(0, engine.position / engine.duration)) : 0
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.white.opacity(0.25))
                     Capsule().fill(theme.accent).frame(width: geo.size.width * share)
@@ -101,6 +166,20 @@ private struct ControlsOverlay: View {
                 Spacer()
                 Text(clock(engine.duration)).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
             }
+            HStack(spacing: dp(12)) {
+                PlayerButton(symbol: "captions.bubble", label: L("player_subtitles")) { onOpen(.subtitles) }
+                    .focused(focus, equals: "button.subtitles")
+                PlayerButton(symbol: "speaker.wave.2", label: L("player_audio")) { onOpen(.audio) }
+                    .focused(focus, equals: "button.audio")
+                PlayerButton(symbol: "gauge.with.dots.needle.50percent", label: L("player_speed"),
+                             badge: engine.speed == 1 ? nil : speedLabel(engine.speed)) { onOpen(.speed) }
+                    .focused(focus, equals: "button.speed")
+            }
+            .padding(.top, dp(8))
+            .focusSection()
+            .onMoveCommand { direction in
+                if direction == .up { focus.wrappedValue = "surface" }
+            }
         }
         .padding(.horizontal, dp(48))
         .padding(.bottom, dp(36))
@@ -112,11 +191,40 @@ private struct ControlsOverlay: View {
     private func clock(_ seconds: Double) -> String {
         guard seconds.isFinite, seconds > 0 else { return "0:00" }
         let s = Int(seconds)
-        return s >= 3600 ? String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) : String(format: "%d:%02d", s / 60, s % 60)
+        if s >= 3600 { return String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) }
+        return String(format: "%d:%02d", s / 60, s % 60)
     }
 }
 
-/// AVPlayer and what the controls show of it.
+func speedLabel(_ speed: Float) -> String {
+    let whole: Bool = speed.rounded() == speed
+    let number: String = whole ? String(Int(speed)) : String(format: "%g", Double(speed))
+    return number + "×"
+}
+
+/// A round glass button with an icon and its name; white in focus.
+private struct PlayerButton: View {
+    let symbol: String
+    let label: String
+    var badge: String? = nil
+    let action: () -> Void
+
+    var body: some View {
+        FocusButton(action: action) { focused in
+            HStack(spacing: dp(8)) {
+                Image(systemName: symbol).font(.system(size: dp(15), weight: .semibold))
+                Text(badge.map { label + "  " + $0 } ?? label).font(MoriviaText.small)
+            }
+            .foregroundStyle(focused ? MoriviaColors.inkDark : .white)
+            .padding(.horizontal, dp(16))
+            .frame(height: dp(40))
+            .background(Capsule().fill(focused ? Color.white : MoriviaColors.glassButton))
+            .animation(.easeOut(duration: focusDuration), value: focused)
+        }
+    }
+}
+
+/// AVPlayer and what the controls show of it, with Morivia's own subtitles and the video's tracks.
 @MainActor @Observable
 final class PlayerEngine {
     let player = AVPlayer()
@@ -125,24 +233,46 @@ final class PlayerEngine {
     private(set) var playing = false
     private(set) var buffering = true
     private(set) var error: String?
+    private(set) var speed: Float = 1
 
+    /// Subtitle files the add-ons offer for this video.
+    private(set) var addonSubtitles: [AddonSubtitle] = []
+    private(set) var subtitlesLoading = false
+    /// The add-on subtitle that is showing, drawn by Morivia.
+    private(set) var chosenAddon: AddonSubtitle?
+    private(set) var subtitleText = ""
+    /// Seconds the subtitle words are moved: more shows them later.
+    private(set) var subtitleDelay: Double = 0
+    /// The video's own subtitle and audio tracks.
+    private(set) var legible: AVMediaSelectionGroup?
+    private(set) var audible: AVMediaSelectionGroup?
+    private(set) var selectedLegible: AVMediaSelectionOption?
+    private(set) var selectedAudible: AVMediaSelectionOption?
+    private(set) var hideSoundDescriptions = false
+
+    @ObservationIgnored private var track: SubtitleTrack?
+    @ObservationIgnored private var item: AVPlayerItem?
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var statusObservation: NSKeyValueObservation?
     @ObservationIgnored private var waitObservation: NSKeyValueObservation?
 
     /// Plays the source: a web link at once, a torrent or Usenet release once the debrid service gave its link.
-    func start(_ request: PlayRequest, debrid: DebridStore) async {
-        if request.stream.url != nil {
-            load(request, link: request.stream.url ?? "")
-            return
+    func start(_ request: PlayRequest, app: AppModel) async {
+        hideSoundDescriptions = app.settings.hideSoundDescriptions
+        let link: String
+        if let url = request.stream.url {
+            link = url
+        } else {
+            do {
+                link = try await app.debrid.resolve(request.stream, request.video)
+            } catch {
+                buffering = false
+                self.error = (error as? DebridError)?.reason == .notCached ? L("streams_none") : L("player_retry")
+                return
+            }
         }
-        do {
-            let link: String = try await debrid.resolve(request.stream, request.video)
-            load(request, link: link)
-        } catch {
-            buffering = false
-            self.error = (error as? DebridError)?.reason == .notCached ? L("streams_none") : L("player_retry")
-        }
+        load(request, link: link)
+        await chooseTracks(request, app: app)
     }
 
     private func load(_ request: PlayRequest, link: String) {
@@ -153,39 +283,155 @@ final class PlayerEngine {
         // The add-on's request headers go with every request for the video.
         var options: [String: Any] = [:]
         if !request.stream.headers.isEmpty { options["AVURLAssetHTTPHeaderFieldsKey"] = request.stream.headers }
-        let item = AVPlayerItem(asset: AVURLAsset(url: address, options: options))
-        statusObservation = item.observe(\.status) { [weak self] item, _ in
+        let newItem = AVPlayerItem(asset: AVURLAsset(url: address, options: options))
+        item = newItem
+        statusObservation = newItem.observe(\.status) { [weak self] observed, _ in
+            let status: AVPlayerItem.Status = observed.status
+            let message: String = observed.error?.localizedDescription ?? ""
+            let seconds: Double = observed.duration.seconds
             Task { @MainActor in
                 guard let self else { return }
-                if item.status == .failed { self.error = item.error?.localizedDescription ?? "" }
-                if item.status == .readyToPlay {
-                    let seconds = item.duration.seconds
-                    self.duration = seconds.isFinite ? seconds : 0
-                }
+                if status == .failed { self.error = message }
+                if status == .readyToPlay { self.duration = seconds.isFinite ? seconds : 0 }
             }
         }
-        waitObservation = player.observe(\.timeControlStatus) { [weak self] player, _ in
+        waitObservation = player.observe(\.timeControlStatus) { [weak self] observed, _ in
+            let status: AVPlayer.TimeControlStatus = observed.timeControlStatus
             Task { @MainActor in
-                self?.playing = player.timeControlStatus == .playing
-                self?.buffering = player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+                self?.playing = status == .playing
+                self?.buffering = status == .waitingToPlayAtSpecifiedRate
             }
         }
-        timeObserver = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.5, preferredTimescale: 600), queue: .main) { [weak self] time in
-            Task { @MainActor in self?.position = time.seconds }
+        // A tenth of a second, so subtitle words come and go with the speech.
+        let interval = CMTime(seconds: 0.1, preferredTimescale: 600)
+        timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
+            let seconds: Double = time.seconds
+            Task { @MainActor in self?.tick(seconds) }
         }
-        player.replaceCurrentItem(with: item)
+        player.replaceCurrentItem(with: newItem)
         if request.startMs > 0 {
             player.seek(to: CMTime(value: request.startMs, timescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero)
         }
         player.play()
     }
 
+    private func tick(_ seconds: Double) {
+        if abs(seconds - position) >= 0.5 || seconds < position { position = seconds }
+        guard let track else {
+            if !subtitleText.isEmpty { subtitleText = "" }
+            return
+        }
+        var words: String = track.text(at: seconds - subtitleDelay)
+        if hideSoundDescriptions { words = withoutSoundDescriptions(words) }
+        if words != subtitleText { subtitleText = words }
+    }
+
+    /// Finds the video's own tracks and the add-ons' subtitles, then picks them as the profile asks.
+    private func chooseTracks(_ request: PlayRequest, app: AppModel) async {
+        if let asset = item?.asset {
+            legible = try? await asset.loadMediaSelectionGroup(for: .legible)
+            audible = try? await asset.loadMediaSelectionGroup(for: .audible)
+        }
+        let settings = app.settings
+        // Audio in the profile's language when the video has it.
+        if let wanted = settings.wantedLanguage(settings.audioLanguage), let group = audible {
+            if let option = group.options.first(where: { Languages.matches($0.extendedLanguageTag ?? $0.locale?.identifier, wanted) }) {
+                selectAudio(option)
+            }
+        }
+        if let group = audible { selectedAudible = item?.currentMediaSelection.selectedMediaOption(in: group) }
+        // The video's own subtitles stay off until chosen, as on Android, unless one is in the wanted language.
+        if let group = legible { item?.select(nil, in: group) }
+        selectedLegible = nil
+
+        guard let meta = request.meta else { return }
+        let type: String = meta.type
+        let videoId: String = request.video?.id ?? meta.id
+        let sources: [Addon] = app.addons.addons.filter { $0.serves("subtitles", type, videoId) }
+        subtitlesLoading = !sources.isEmpty
+        var found: [AddonSubtitle] = []
+        await withTaskGroup(of: [AddonSubtitle].self) { group in
+            for addon in sources {
+                group.addTask { (try? await AddonStore.subtitles(addon, type, videoId)) ?? [] }
+            }
+            for await list in group { found.append(contentsOf: list) }
+        }
+        addonSubtitles = found.distinct { $0.url }
+        subtitlesLoading = false
+
+        let wanted: [String] = settings.wantedSubtitleLanguages
+        guard let first = wanted.first else { return }
+        let ownMatch: AVMediaSelectionOption? = legible?.options.first { option in
+            Languages.matches(option.extendedLanguageTag ?? option.locale?.identifier, first)
+        }
+        let addonMatch: AddonSubtitle? = addonSubtitles.first { Languages.matches($0.lang, first) }
+        if let ownMatch, !settings.addonSubtitlesFirst || addonMatch == nil {
+            selectLegible(ownMatch)
+        } else if let addonMatch {
+            await chooseAddon(addonMatch)
+        } else if wanted.count > 1 {
+            let second: String = wanted[1]
+            if let sub = addonSubtitles.first(where: { Languages.matches($0.lang, second) }) { await chooseAddon(sub) }
+        }
+    }
+
+    func chooseAddon(_ sub: AddonSubtitle) async {
+        if let group = legible { item?.select(nil, in: group) }
+        selectedLegible = nil
+        chosenAddon = sub
+        track = nil
+        subtitleText = ""
+        let loaded: SubtitleTrack? = try? await SubtitleFiles.load(sub)
+        // Another choice may have been made while this one loaded.
+        if chosenAddon == sub { track = loaded }
+    }
+
+    func selectLegible(_ option: AVMediaSelectionOption) {
+        chosenAddon = nil
+        track = nil
+        subtitleText = ""
+        guard let group = legible else { return }
+        item?.select(option, in: group)
+        selectedLegible = option
+    }
+
+    func subtitlesOff() {
+        chosenAddon = nil
+        track = nil
+        subtitleText = ""
+        if let group = legible { item?.select(nil, in: group) }
+        selectedLegible = nil
+    }
+
+    func selectAudio(_ option: AVMediaSelectionOption) {
+        guard let group = audible else { return }
+        item?.select(option, in: group)
+        selectedAudible = option
+    }
+
+    func moveSubtitles(by seconds: Double) {
+        subtitleDelay = (subtitleDelay + seconds).rounded(toPlaces: 1)
+        tick(player.currentTime().seconds)
+    }
+
+    func resetSubtitleDelay() {
+        subtitleDelay = 0
+        tick(player.currentTime().seconds)
+    }
+
+    func setSpeed(_ value: Float) {
+        speed = value
+        player.defaultRate = value
+        if player.timeControlStatus != .paused { player.rate = value }
+    }
+
     func toggle() {
-        if player.timeControlStatus == .paused { player.play() } else { player.pause() }
+        if player.timeControlStatus == .paused { player.playImmediately(atRate: speed) } else { player.pause() }
     }
 
     func seek(by seconds: Double) {
-        let target = max(0, min(duration > 0 ? duration - 1 : .infinity, position + seconds))
+        let upper: Double = duration > 0 ? duration - 1 : .infinity
+        let target: Double = max(0, min(upper, position + seconds))
         position = target
         player.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
     }
@@ -197,6 +443,13 @@ final class PlayerEngine {
         statusObservation = nil
         waitObservation = nil
         player.replaceCurrentItem(with: nil)
+    }
+}
+
+private extension Double {
+    func rounded(toPlaces places: Int) -> Double {
+        let factor: Double = pow(10, Double(places))
+        return (self * factor).rounded() / factor
     }
 }
 
