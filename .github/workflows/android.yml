@@ -29,6 +29,14 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
+      # The app signs with the machine's Android debug key when no release key is set; make the standard one.
+      - name: Make the Android debug key
+        run: |
+          mkdir -p ~/.android
+          [ -f ~/.android/debug.keystore ] || keytool -genkeypair -keystore ~/.android/debug.keystore \
+            -storepass android -alias androiddebugkey -keypass android \
+            -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest
 
