@@ -73,6 +73,10 @@ struct MainShell: View {
                     .transition(.opacity)
             }
 
+            if let entry = app.entryMenu {
+                EntryMenu(entry: entry)
+            }
+
             if let notice = app.notice {
                 NoticePill(text: L(notice))
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
@@ -272,6 +276,7 @@ private struct MainPage: View {
         switch tab {
         case .home: HomeScreen()
         case .search: SearchScreen()
+        case .library: LibraryScreen()
         default: placeholder
         }
     }

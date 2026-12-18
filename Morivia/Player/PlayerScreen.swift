@@ -255,10 +255,24 @@ final class PlayerEngine {
     @ObservationIgnored private var timeObserver: Any?
     @ObservationIgnored private var statusObservation: NSKeyValueObservation?
     @ObservationIgnored private var waitObservation: NSKeyValueObservation?
+    @ObservationIgnored private var endObserver: NSObjectProtocol?
+    /// Keeps how far the video has come in the profile's history; set when playback starts.
+    @ObservationIgnored private var remember: (Int64, Int64) -> Void = { _, _ in }
+    @ObservationIgnored private var savedAt: Double = 0
+    @ObservationIgnored private var started = false
 
     /// Plays the source: a web link at once, a torrent or Usenet release once the debrid service gave its link.
     func start(_ request: PlayRequest, app: AppModel) async {
         hideSoundDescriptions = app.settings.hideSoundDescriptions
+        if let meta = request.meta {
+            let video: Video? = request.video
+            let history: HistoryStore = app.history
+            remember = { position, length in
+                // Clips are not kept; a film or an episode is.
+                guard length >= Self.clipBelowMs else { return }
+                history.record(meta, video, position, length)
+            }
+        }
         let link: String
         if let url = request.stream.url {
             link = url
@@ -308,6 +322,13 @@ final class PlayerEngine {
             let seconds: Double = time.seconds
             Task { @MainActor in self?.tick(seconds) }
         }
+        endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: newItem, queue: .main) { [weak self] _ in
+            Task { @MainActor in
+                guard let self else { return }
+                let length: Int64 = Int64(self.duration * 1000)
+                self.remember(length, length)
+            }
+        }
         player.replaceCurrentItem(with: newItem)
         if request.startMs > 0 {
             player.seek(to: CMTime(value: request.startMs, timescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero)
@@ -317,6 +338,12 @@ final class PlayerEngine {
 
     private func tick(_ seconds: Double) {
         if abs(seconds - position) >= 0.5 || seconds < position { position = seconds }
+        if seconds > 0 && playing { started = true }
+        // Saved every few seconds, so a switched-off TV loses almost nothing.
+        if started && abs(seconds - savedAt) >= Self.saveEvery {
+            savedAt = seconds
+            save(seconds)
+        }
         guard let track else {
             if !subtitleText.isEmpty { subtitleText = "" }
             return
@@ -436,14 +463,28 @@ final class PlayerEngine {
         player.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
     }
 
+    private func save(_ seconds: Double) {
+        guard started, duration > 0, seconds.isFinite else { return }
+        remember(Int64(seconds * 1000), Int64(duration * 1000))
+    }
+
     func stop() {
+        save(player.currentTime().seconds)
         player.pause()
+        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
+        endObserver = nil
         if let timeObserver { player.removeTimeObserver(timeObserver) }
         timeObserver = nil
         statusObservation = nil
         waitObservation = nil
         player.replaceCurrentItem(with: nil)
     }
+}
+
+extension PlayerEngine {
+    /// Shorter than this is a clip, not kept in the history.
+    static let clipBelowMs: Int64 = 3 * 60_000
+    static let saveEvery: Double = 5
 }
 
 private extension Double {

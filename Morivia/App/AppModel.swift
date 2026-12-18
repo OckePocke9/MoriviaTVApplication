@@ -57,6 +57,8 @@ final class AppModel {
     let debrid = DebridStore()
     let tmdb = TmdbStore()
     let addons = AddonStore()
+    /// The profile's library, watched marks and Continue Watching.
+    let history = HistoryStore()
     /// Search, with the open profile's recent searches.
     @ObservationIgnored private(set) lazy var search = SearchModel(addons: addons, tmdb: tmdb) { [weak self] in
         self?.profiles.activeId.map { Prefs.named("morivia_search_\($0)") }
@@ -69,6 +71,11 @@ final class AppModel {
     var playing: PlayRequest?
     @ObservationIgnored let catalogs = CatalogSource()
     @ObservationIgnored private(set) var sync: AccountSync!
+    @ObservationIgnored private(set) var historySync: HistorySync!
+    /// Every title of Continue Watching, as a grid, instead of Home.
+    var continueAll = false
+    /// The Continue Watching card whose menu is open.
+    var entryMenu: WatchEntry?
 
     // MARK: State
 
@@ -120,6 +127,16 @@ final class AppModel {
             self.deleteProfile(id, onAccount: false)
             if inUse && self.screen == .main { self.screen = .whoIsWatching }
         }
+        historySync = HistorySync(account: account, profiles: profiles, addons: addons, history: history,
+                                  number: { [weak self] in self?.sync.number() },
+                                  clientId: { [weak self] in self?.sync.clientId ?? "" })
+        history.sync = historySync
+        history.fromFurthest = { [weak self] in self?.settings.nextFromFurthest ?? false }
+        history.showUnaired = { [weak self] in self?.settings.showUnaired ?? false }
+        sync.pullHistory = { [weak self] n, profile in
+            guard let self else { return }
+            try await self.historySync.pull(n, profile)
+        }
         if let active = profiles.active { loadProfileData(active.id) }
         wallPosters = catalogs.savedWallPosters()
         // An account deleted elsewhere still has a working access token for a while: back to the sign-in menu at once.
@@ -154,7 +171,12 @@ final class AppModel {
         }
         // Home is only built when a profile opens by itself; otherwise the viewer picks one first.
         if profiles.profiles.count == 1, let only = profiles.profiles.first, !only.locked {
-            if profiles.activeId == nil { enterProfile(only, navigate: false) } else { loadHome() }
+            if profiles.activeId == nil {
+                enterProfile(only, navigate: false)
+            } else {
+                loadHome()
+                sync.pull(force: true)
+            }
         }
     }
 
@@ -234,11 +256,15 @@ final class AppModel {
             detail.clear()
             streams.close()
             playing = nil
+            continueAll = false
+            entryMenu = nil
         }
         profiles.select(profile)
         UserDefaults.standard.set(profile.theme.key, forKey: AppPrefs.lastThemeKey)
         loadProfileData(profile.id)
         loadHome()
+        // The account's library, watched marks and Continue Watching come in as Home builds.
+        sync.pull(force: true)
         guard navigate else { return }
         if !other {
             screen = .main
@@ -258,6 +284,7 @@ final class AppModel {
         tmdb.loadFor(id)
         addons.loadFor(id)
         debrid.loadFor(id)
+        history.loadFor(id)
         sync.showProfile()
     }
 
@@ -265,6 +292,7 @@ final class AppModel {
     func forgetProfileData(_ id: String) {
         settings.deleteFor(id)
         debrid.deleteFor(id)
+        history.deleteFor(id)
         Prefs.named("morivia_search_\(id)").clear()
         Prefs.named("morivia_tmdb_\(id)").clear()
         Prefs.named("morivia_addons_\(id)", .file).clear()
@@ -331,6 +359,19 @@ final class AppModel {
 
     /// Plays a film, or an episode of a series: opens its source list.
     func play(_ meta: MetaDetail, _ video: Video?) { streams.open(meta, video) }
+
+    /// Plays what a Continue Watching card points at; "Play manually" shows the source list instead of starting one.
+    func playEntry(_ entry: WatchEntry, manual: Bool = false) {
+        Task {
+            guard let meta = await addons.meta(entry.title.type, entry.title.id) else {
+                showNotice("notice_no_details")
+                return
+            }
+            let video: Video? = meta.videos.first { $0.id == entry.videoId }
+            streams.open(meta, video)
+            if manual { streams.autoplayHandled = true }
+        }
+    }
 
     /// Plays a title's trailers. The trailer player comes with the players.
     func playTrailers(_ ids: [String]) {}

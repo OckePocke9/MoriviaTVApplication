@@ -222,7 +222,8 @@ struct StreamsScreen: View {
         app.streams.played = stream
         if plays(stream, app.debrid) {
             app.settings.rememberStart(request.videoId, request.meta.id, stream)
-            app.playing = PlayRequest(stream: stream, title: request.meta.name, subtitle: subtitle, meta: request.meta, video: request.video)
+            app.playing = PlayRequest(stream: stream, title: request.meta.name, subtitle: subtitle, meta: request.meta, video: request.video,
+                                      startMs: app.history.resumeMs(request.videoId))
         } else if let id = stream.ytId {
             app.playTrailers([id])
         } else if let link = stream.externalUrl.flatMap(URL.init(string:)) {

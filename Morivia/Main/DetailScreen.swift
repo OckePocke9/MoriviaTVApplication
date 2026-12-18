@@ -150,15 +150,28 @@ private struct DetailTop: View {
         return parts
     }
 
-    /// Play starts the first aired episode of a series; with history (a later build step) it goes on where it was.
+    /**
+     * Play goes on with what is in progress, else the first aired episode not yet watched. An episode that has not
+     * aired yet has no sources, so with every aired one watched Play starts the series over.
+     */
     private var target: Video? {
         guard meta.type != "movie" else { return nil }
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
-        let today = formatter.string(from: Date())
-        let regular = meta.videos.filter { ($0.season ?? 1) > 0 && ($0.released.map { String($0.prefix(10)) <= today } ?? true) }
+        let history: HistoryStore = app.history
+        let today: String = todayString()
+        let regular: [Video] = meta.videos.filter { ($0.season ?? 1) > 0 && ($0.released.map { String($0.prefix(10)) <= today } ?? true) }
+        let currentId: String? = history.currentFor(meta.id)?.videoId
+        if let currentId, let going = meta.videos.first(where: { $0.id == currentId }) { return going }
+        if let unseen = regular.first(where: { !history.isWatched($0.id) }) { return unseen }
         return regular.first ?? meta.videos.first
+    }
+
+    /// "Play", or "Resume S1, E3" when something is in progress.
+    private var playLabel: String {
+        let current: WatchEntry? = app.history.currentFor(meta.id)
+        let resuming: Bool = current != nil && !(current?.isNextUp ?? true)
+        let verb: String = L(resuming ? "detail_resume" : "detail_play")
+        guard current != nil, let video = target, let season = video.season, let episode = video.episode else { return verb }
+        return verb + "  " + L("continue_episode", season, episode)
     }
 
     var body: some View {
@@ -187,10 +200,20 @@ private struct DetailTop: View {
             Spacer().frame(height: dp(22))
             // The actions start at the left, in line with the title and its details.
             HStack(spacing: dp(14)) {
-                ActionBall(symbol: "play.fill", label: L("detail_play"), primary: true) { app.play(meta, target) }
+                ActionBall(symbol: "play.fill", label: playLabel, primary: true) { app.play(meta, target) }
                     .focused(playFocus)
                 if !meta.trailers.isEmpty && app.settings.trailerButton {
                     ActionBall(symbol: "film", label: L("detail_trailer")) { app.playTrailers(meta.trailers) }
+                }
+                let saved: Bool = app.history.inLibrary(meta.id)
+                ActionBall(symbol: saved ? "bookmark.fill" : "bookmark", label: L(saved ? "library_remove" : "library_add")) {
+                    app.history.toggleLibrary(meta.preview)
+                }
+                if meta.videos.isEmpty || meta.type == "movie" {
+                    let seen: Bool = app.history.isWatched(meta.id)
+                    ActionBall(symbol: seen ? "checkmark.circle.fill" : "checkmark", label: L(seen ? "watched_unmark" : "watched_mark")) {
+                        app.history.setWatched(meta, [nil], !seen)
+                    }
                 }
                 if meta.description != nil || meta.awards != nil {
                     ActionBall(symbol: "text.alignleft", label: L("detail_more"), action: onRead)
@@ -349,6 +372,14 @@ private struct EpisodeCard: View {
                 // An episode not shown yet often has no picture: the series picture stands in.
                 CachedPicture(url: video.thumbnail ?? meta.background)
                     .frame(width: dp(232), height: dp(232) * 9 / 16)
+                    .overlay(alignment: .topTrailing) {
+                        if app.history.isWatched(video.id) { ArtBadge(text: L("watched_badge")).padding(dp(8)) }
+                    }
+                    .overlay(alignment: .bottom) {
+                        if let entry = app.history.entry(video.id), !entry.isNextUp {
+                            WatchBar(fraction: entry.fraction).padding(dp(8))
+                        }
+                    }
                     .background(surfaces.cardRest)
                     .clipShape(RoundedRectangle(cornerRadius: dp(12)))
                     .overlay(RoundedRectangle(cornerRadius: dp(12)).strokeBorder(focused ? Color.white : .clear, lineWidth: dp(2)))

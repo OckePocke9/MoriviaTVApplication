@@ -5,6 +5,14 @@ struct HomeScreen: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
+        if app.continueAll {
+            ContinueAllScreen()
+        } else {
+            page
+        }
+    }
+
+    private var page: some View {
         Group {
             switch app.home {
             case .loading:
@@ -19,6 +27,10 @@ struct HomeScreen: View {
             case .ready(let hero, let rows, let revision):
                 // New content (an add-on was added, removed or moved) starts again from the top.
                 HeroPage(hero: app.settings.showHero ? hero : []) {
+                    if app.settings.showContinue {
+                        let entries: [WatchEntry] = app.history.continueWatching()
+                        if !entries.isEmpty { ContinueRow(entries: entries) }
+                    }
                     ForEach(rows) { row in CatalogRow(row: row) }
                 }
                 .id(revision)
