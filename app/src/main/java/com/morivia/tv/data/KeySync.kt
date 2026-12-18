@@ -51,6 +51,14 @@ class KeySync(context: Context, private val account: AccountStore, private val p
 
     private class Row(val index: Int, val value: String, val at: Long)
 
+    /**
+     * Forgets what this TV and the account last agreed on, at every sign-in and sign-out. A TV that has just signed
+     * in knows nothing yet: it takes the account's keys, and a key missing here is never read as one cleared here.
+     */
+    fun newSession() {
+        state.edit { state.all.keys.filter { it.startsWith("keys_") }.forEach { remove(it) } }
+    }
+
     suspend fun sync(profileNumber: (String?) -> Int?) {
         if (!account.signedIn) return
         val user = account.userId ?: return
@@ -95,11 +103,21 @@ class KeySync(context: Context, private val account: AccountStore, private val p
         fun remember(value: String, at: Long, index: Int) = state.edit {
             putString("${base}_hash", hash(value)).putLong("${base}_at", at).putInt("${base}_index", index)
         }
-        when {
+        val step = keyStep(
+            localHash = hash(local),
+            agreed = agreed,
+            agreedAt = agreedAt,
+            agreedIndex = agreedIndex,
+            remote = remote?.let { RemoteKey(it.index, it.at) },
+            fallback = fallback,
+        )
+        when (step) {
+            KeyStep.Nothing -> Unit
             // A login of this profile's own, changed here, goes up before row 0 (everyone's default) is looked at.
-            fallback && local.isNotEmpty() && hash(local) != agreed -> { upload(slot, base, local, target); log("sent to row $target") }
+            KeyStep.SendOwn -> { upload(slot, base, local, target); log("sent to row $target") }
             // Changed on the site (or another TV) since the two last agreed: the TV takes it.
-            remote != null && (remote.at > agreedAt || remote.index != agreedIndex) -> {
+            KeyStep.FollowAccount -> {
+                remote ?: return
                 if (remote.value == local) {
                     log("same as row ${remote.index}")
                     remember(local, remote.at, remote.index)
@@ -118,25 +136,25 @@ class KeySync(context: Context, private val account: AccountStore, private val p
                 }
             }
             // Taken away on the site: the key goes from the TV too, unless it was changed here meanwhile.
-            remote == null && agreedAt > 0 && hash(local) == agreed -> {
+            KeyStep.ClearHere -> {
                 if (local.isNotEmpty()) withContext(Dispatchers.Main) { slot.clear() }
                 log("row taken away on the site, cleared here")
                 remember("", 0L, -1)
             }
-            // Changed here: the account follows.
-            hash(local) != agreed -> {
+            // Cleared here, by the viewer, after this TV and the account agreed on it: the account follows.
+            KeyStep.RemoveOnAccount -> {
                 val user = account.userId ?: return
-                if (local.isEmpty()) {
-                    // Only a row of this login's own goes; row 0 serves the other profiles too.
-                    if (targetExists && (target != 0 || holder == "first")) {
-                        account.userSend("DELETE", "/rest/v1/account_keys?user_id=eq.$user&profile_index=eq.$target&service=eq.${slot.service}")
-                    }
-                    log("cleared here, row $target removed")
-                    remember("", 0L, -1)
-                } else {
-                    upload(slot, base, local, target)
-                    log("sent to row $target")
+                // Only a row of this login's own goes; row 0 serves the other profiles too.
+                if (targetExists && (target != 0 || holder == "first")) {
+                    account.userSend("DELETE", "/rest/v1/account_keys?user_id=eq.$user&profile_index=eq.$target&service=eq.${slot.service}")
                 }
+                log("cleared here, row $target removed")
+                remember("", 0L, -1)
+            }
+            // Typed here: the account follows.
+            KeyStep.Send -> {
+                upload(slot, base, local, target)
+                log("sent to row $target")
             }
         }
     }
@@ -157,4 +175,25 @@ class KeySync(context: Context, private val account: AccountStore, private val p
         if (value.isEmpty()) return ""
         return MessageDigest.getInstance("SHA-256").digest("morivia-key:$value".toByteArray()).joinToString("") { "%02x".format(it) }
     }
+}
+
+/** A key's row on the account, as far as deciding what to do goes. */
+internal class RemoteKey(val index: Int, val at: Long)
+
+internal enum class KeyStep { Nothing, SendOwn, FollowAccount, ClearHere, RemoveOnAccount, Send }
+
+/**
+ * What one key sync does with a key. [localHash] is the key here ("" for none), [agreed] and [agreedAt] what this TV
+ * and the account last agreed on (forgotten at every sign-in, see [KeySync.newSession]). A key is only removed from the
+ * account when this TV had agreed on one with it and the viewer cleared it here since: a key merely missing here, as
+ * on a TV that has just signed in, never takes the account's key away.
+ */
+internal fun keyStep(localHash: String, agreed: String, agreedAt: Long, agreedIndex: Int, remote: RemoteKey?, fallback: Boolean): KeyStep = when {
+    fallback && localHash.isNotEmpty() && localHash != agreed -> KeyStep.SendOwn
+    remote != null && (remote.at > agreedAt || remote.index != agreedIndex) -> KeyStep.FollowAccount
+    remote == null && agreedAt > 0 && localHash == agreed -> KeyStep.ClearHere
+    localHash == agreed -> KeyStep.Nothing
+    localHash.isNotEmpty() -> KeyStep.Send
+    agreed.isNotEmpty() && agreedAt > 0 -> KeyStep.RemoveOnAccount
+    else -> KeyStep.Nothing
 }

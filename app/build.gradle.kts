@@ -27,7 +27,7 @@ android {
         minSdk = 24
         targetSdk = 37
         // versionCode +1 per build.
-        versionCode = 255
+        versionCode = 256
         versionName = "0.1.1"
         // The TV's processors and the emulator's.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86") }

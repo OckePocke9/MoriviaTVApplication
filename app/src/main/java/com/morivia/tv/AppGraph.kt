@@ -874,6 +874,8 @@ object AppGraph {
     /** Called once the account server has given this TV a session. */
     fun accountSignedIn() {
         finishSignOut()
+        // A new sign-in takes the account's keys first; a key missing on this TV never removes one there.
+        keys.newSession()
         signInFocus = 0
         session.set(SessionMode.ACCOUNT)
         profiles.use(account.userId)
@@ -926,6 +928,7 @@ object AppGraph {
             profiles.clearGuests()
         }
         session.set(SessionMode.SIGNED_OUT)
+        keys.newSession()
         profiles.use(null)
     }
 
