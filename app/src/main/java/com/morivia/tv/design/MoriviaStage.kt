@@ -60,30 +60,39 @@ val LocalSharedStage = androidx.compose.runtime.staticCompositionLocalOf { false
  */
 @Composable
 fun Modifier.moriviaGlow(theme: MoriviaTheme, base: Color = MoriviaColors.Background): Modifier {
-    // The light of each theme is painted once, small, and kept; a new colour fades in over the old one. Painting it
-    // anew every frame of the change, or as three full-screen gradients, made Who's watching stutter on a TV streamer.
-    var from by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(theme) }
-    var to by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(theme) }
-    val fade = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(1f) }
+    // The light of each theme is painted once, small, and kept; a new colour fades in over what is on screen. Painting
+    // it anew every frame of the change, or as three full-screen gradients, made Who's watching stutter on a TV streamer.
+    // Each colour is a layer fading in over the ones before it, so moving on quickly over profiles of different colours
+    // glides from whatever mix is showing, never jumping (Oscar, 2026-12-18). A layer fully in hides those under it.
+    val layers = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateListOf(GlowLayer(theme, androidx.compose.animation.core.Animatable(1f))) }
     androidx.compose.runtime.LaunchedEffect(theme) {
-        if (theme == to) return@LaunchedEffect
-        // Mid-change, the colour more in sight is where the next fade starts.
-        from = if (fade.value >= 0.5f) to else from
-        to = theme
-        fade.snapTo(0f)
-        fade.animateTo(1f, railMotion())
+        if (theme == layers.last().theme) return@LaunchedEffect
+        val layer = GlowLayer(theme, androidx.compose.animation.core.Animatable(0f))
+        layers.add(layer)
+        layer.alpha.animateTo(1f, glowMotion())
+        val index = layers.indexOf(layer)
+        if (index > 0) layers.removeRange(0, index)
     }
     return drawWithCache {
-        val old = glowPicture(from, base, size)
-        val new = glowPicture(to, base, size)
+        val pictures = layers.map { glowPicture(it.theme, base, size) to it.alpha }
         val whole = androidx.compose.ui.unit.IntSize(size.width.toInt(), size.height.toInt())
         onDrawBehind {
-            val p = fade.value
-            if (p < 1f) drawImage(old, dstSize = whole, filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
-            drawImage(new, dstSize = whole, alpha = p.coerceIn(0f, 1f), filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
+            pictures.forEachIndexed { i, (picture, alpha) ->
+                val a = if (i == 0) 1f else alpha.value.coerceIn(0f, 1f)
+                if (a > 0f) drawImage(picture, dstSize = whole, alpha = a, filterQuality = androidx.compose.ui.graphics.FilterQuality.Low)
+            }
         }
     }
 }
+
+private class GlowLayer(val theme: MoriviaTheme, val alpha: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>)
+
+/** How long the light takes to glide to another colour: a little longer than the focus moves, so it feels soft. */
+private const val GLOW_MS = 480
+
+private fun glowMotion(): androidx.compose.animation.core.FiniteAnimationSpec<Float> =
+    if (com.morivia.tv.AppGraph.settings.reduceMotion) androidx.compose.animation.core.snap()
+    else androidx.compose.animation.core.tween(GLOW_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing)
 
 private val glowPictures = java.util.concurrent.ConcurrentHashMap<Triple<MoriviaTheme, Color, androidx.compose.ui.geometry.Size>, androidx.compose.ui.graphics.ImageBitmap>()
 

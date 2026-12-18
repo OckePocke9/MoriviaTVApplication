@@ -247,7 +247,17 @@ fun MoriviaWordmark(
     Box(modifier) {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(markSize / 3)) {
-            MoriviaMark(size = markSize, onThemeColour = onThemeColour, theme = theme, followsTheme = markFollowsTheme)
+            if (markFollowsTheme) {
+                // A mark in the theme's colours glides to the next colour with the light behind it, never switching at once.
+                androidx.compose.animation.Crossfade(
+                    theme,
+                    animationSpec = if (com.morivia.tv.AppGraph.settings.reduceMotion) androidx.compose.animation.core.snap()
+                    else androidx.compose.animation.core.tween(480, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+                    label = "mark colour",
+                ) { shown -> MoriviaMark(size = markSize, onThemeColour = onThemeColour, theme = shown, followsTheme = true) }
+            } else {
+                MoriviaMark(size = markSize, onThemeColour = onThemeColour, theme = theme, followsTheme = markFollowsTheme)
+            }
             BasicText(
                 "Morivia",
                 style = TextStyle(fontFamily = JakartaSans, fontWeight = FontWeight.Bold, fontSize = textSize, color = ink),
