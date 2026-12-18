@@ -456,7 +456,8 @@ enum PluginHtml {
     /// The elements of [source] that [selector] finds, as a JSON array of { text, html, attr }; empty when the
     /// selector cannot be read.
     static func select(_ source: String, _ selector: String) -> String {
-        guard let groups = SelectorReader(selector).readList() else { return "[]" }
+        var reader = SelectorReader(selector)
+        guard let groups = reader.readList() else { return "[]" }
         let root: Node = parse(source)
         var found: [Any] = []
         var pending: [Node] = Array(root.children.reversed())
