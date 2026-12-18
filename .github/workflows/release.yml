@@ -1,7 +1,7 @@
 # Prepares a release. Run by hand only ("Run workflow"); nothing runs on push.
 # It builds both Apple TV files and creates a DRAFT release v<version> with them and the notes in
 # .github/release-notes.md. A draft is invisible to the public and to the Android app's update check.
-# Then attach the signed Android APK (Morivia-v<version>-AndroidTV.apk) to the draft and publish it as Latest,
+# Then attach the signed Android APK (MoriviaTV-v<version>.Android.apk) to the draft and publish it as Latest,
 # only after the owner has approved it. See docs/RELEASING.md.
 name: Prepare release (draft)
 
@@ -34,9 +34,15 @@ jobs:
         run: |
           VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
           TAG="v$VERSION"
-          # Release file names: Morivia-v<version>-AppleTV-Sideloadly.ipa and Morivia-v<version>-AppleTV-Sideload.ipa
-          mv out/*.Sideloadly.ipa "out/Morivia-v$VERSION-AppleTV-Sideloadly.ipa"
-          mv out/*.Sideload.ipa "out/Morivia-v$VERSION-AppleTV-Sideload.ipa"
+          # Release file names: MoriviaTV-v<version>.Sideloadly.ipa and MoriviaTV-v<version>.Sideload.ipa
+          for f in out/*.ipa; do
+            case "$f" in
+              *.Sideloadly.ipa) n="out/MoriviaTV-v$VERSION.Sideloadly.ipa" ;;
+              *.Sideload.ipa) n="out/MoriviaTV-v$VERSION.Sideload.ipa" ;;
+              *) continue ;;
+            esac
+            [ "$f" = "$n" ] || mv "$f" "$n"
+          done
           ls -l out
           if gh release view "$TAG" >/dev/null 2>&1; then
             echo "A release $TAG already exists; nothing changed." >&2

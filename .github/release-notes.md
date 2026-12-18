@@ -4,9 +4,9 @@ The first release of Morivia for Android TV / Google TV and Apple TV.
 
 | File | For |
 |---|---|
-| `Morivia-v0.1-AndroidTV.apk` | Android TV, Google TV and Fire TV (Android 7.0 or later) |
-| `Morivia-v0.1-AppleTV-Sideloadly.ipa` | Apple TV with Sideloadly (bundle id `com.morivia.tv`) |
-| `Morivia-v0.1-AppleTV-Sideload.ipa` | Apple TV with other sideloading tools (bundle id `com.morivia.tv.dev`, can sit next to the other one) |
+| `MoriviaTV-v0.1.Android.apk` | Android TV, Google TV and Fire TV (Android 7.0 or later) |
+| `MoriviaTV-v0.1.Sideloadly.ipa` | Apple TV with Sideloadly (bundle id `com.morivia.tv`) |
+| `MoriviaTV-v0.1.Sideload.ipa` | Apple TV with other sideloading tools (bundle id `com.morivia.tv.dev`, can sit next to the other one) |
 
 The Apple TV files are unsigned: the sideloading tool signs them with your own Apple ID.
 
