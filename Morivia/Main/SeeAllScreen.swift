@@ -1,9 +1,11 @@
 import SwiftUI
 
 /// Posters per row in a grid, as on Android: landscape cards are wider, so fewer of them fit.
+@MainActor
 func posterColumnCount(_ settings: ProfileSettings) -> Int { settings.landscapeCards ? 4 : 6 }
 
 /// The columns of a grid of title cards, with the spacing every grid of the app uses.
+@MainActor
 func posterGridColumns(_ settings: ProfileSettings) -> [GridItem] {
     Array(repeating: GridItem(.flexible(), spacing: dp(18), alignment: .top), count: posterColumnCount(settings))
 }

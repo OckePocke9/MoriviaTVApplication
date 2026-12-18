@@ -4,8 +4,15 @@ import SwiftUI
 private struct SaveTarget: Identifiable {
     let service: TrackSource?
     let list: TrackList
+    let id: String
 
-    var id: String { "\(service?.label ?? "null")/\(list.id)" }
+    @MainActor
+    init(service: TrackSource?, list: TrackList) {
+        self.service = service
+        self.list = list
+        let label: String = service?.label ?? "null"
+        id = label + "/" + list.id
+    }
 }
 
 /// The lists of a service a title can be put on: Trakt's watchlist and own lists, Simkl's statuses, MDBList's watchlist.
