@@ -66,7 +66,3 @@ The account server's address and key are passed at build time as `MORIVIA_ACCOUN
 - The Apple TV app is still being built. It does not yet have mpv, Up next, intro and credits skipping, Live TV, watch party or tracking.
 - On Apple TV, torrent and Usenet sources play only through a debrid service; Android can also play torrents directly.
 - Morivia ships with no add-ons or sources. You add your own and are responsible for them.
-
-## License
-
-[GNU General Public License v3.0](LICENSE)
