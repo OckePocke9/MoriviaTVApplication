@@ -20,19 +20,19 @@ cd MoriviaTVApplication
 ./gradlew :app:assembleDebug
 ```
 
-The Android TV app is written in Kotlin with Jetpack Compose and plays through Media3 and mpv. You need Android Studio, a JDK and the Android SDK. The Apple TV app is written in Swift with SwiftUI, and GitHub Actions compiles it for free after every push, so you do not need a Mac.
+The Android TV app is written in Kotlin with Jetpack Compose and plays through Media3 and mpv. You need Android Studio, a JDK and the Android SDK. The Apple TV app is written in Swift with SwiftUI and plays through AVPlayer and mpv. GitHub Actions compiles it for free after every push, so you do not need a Mac.
 
 ## Player
 
 MoriviaTV has its own controls, and the engine underneath depends on the device and the file:
 
 - **Media3** — the first choice on Android TV, Google TV and Fire TV. It decodes in hardware and plays HDR and Dolby Vision.
-- **mpv** — the backup on Android TV, for files and codecs Media3 cannot play. When a source does not start, MoriviaTV tries it again in mpv and then goes on to the next source. The engine can also be changed by hand in the controls.
-- **AVPlayer** — the engine on Apple TV, shown with MoriviaTV's controls in place of Apple's player.
+- **mpv** — the backup on every TV, for files and codecs the first engine cannot play. When a source does not start, MoriviaTV tries it again in mpv and then goes on to the next source. The engine can also be changed by hand in the controls.
+- **AVPlayer** — the first choice on Apple TV. It decodes in hardware, plays HDR and Dolby Vision, and runs under MoriviaTV's controls instead of Apple's player.
 
-The controls show the title and episode, a progress bar in the color of your profile, and round buttons for **subtitles**, **audio**, **speed**, **aspect**, **sources** and **episodes**. On Apple TV, subtitles, audio and speed are there so far. On Android TV, holding a direction on the timeline makes bigger jumps and shows preview pictures from the video when the file has them.
+The controls show the title and episode, a progress bar in the color of your profile, and round buttons for **subtitles**, **audio**, **speed**, **aspect**, **sources** and **episodes**. Holding a direction on the timeline makes bigger jumps and shows preview pictures from the video when the file has them.
 
-The Android TV player also sets the TV to the frame rate of the video and skips intros, recaps and credits using times from **IntroDB** and **AniSkip**. Before an episode ends it shows the next one, after a film it suggests similar titles, and after a few seconds of pause it shows the title's details. Subtitles can come from the video or from add-ons, are drawn in your profile's style, and have a delay setting to line them up with the speech.
+The player also sets the TV to the frame rate of the video and skips intros, recaps and credits using times from **IntroDB** and **AniSkip**. Before an episode ends it shows the next one, after a film it suggests similar titles, and after a few seconds of pause it shows the title's details. Subtitles can come from the video or from add-ons, are drawn in your profile's style, and have a delay setting to line them up with the speech.
 
 ## Remote guide
 
@@ -40,11 +40,11 @@ The Android TV player also sets the TV to the frame rate of the video and skips 
 |---|---|
 | OK / Play-Pause | Pauses or resumes |
 | Left / Right | Goes 10 seconds back or forward |
-| Hold Left / Right on the timeline | Moves 30 seconds per step (Android TV) |
+| Hold Left / Right on the timeline | Moves 30 seconds per step |
 | Up / Down | Brings up the controls (Down goes to the buttons) |
-| Rewind / Fast-forward | Goes 10 seconds back or forward (Android TV) |
-| Audio / Subtitle key | Opens that panel (on Android TV remotes with those keys) |
-| Channel up / down | Changes channel in Live TV (Android TV) |
+| Rewind / Fast-forward | Goes 10 seconds back or forward (on remotes with those keys) |
+| Audio / Subtitle key | Opens that panel (on remotes with those keys) |
+| Channel up / down | Changes channel in Live TV (on remotes with channel keys) |
 | Back / Menu | Closes the open panel, then the controls, then the player |
 
 ## Building
@@ -59,10 +59,8 @@ xcodebuild -project MoriviaTV.xcodeproj -scheme MoriviaTV \
   -destination 'generic/platform=tvOS Simulator' build
 ```
 
-The address and key of the account server are build settings, `MORIVIA_ACCOUNT_URL` and `MORIVIA_ACCOUNT_KEY`. On GitHub they come from the repository secrets `MORIVIA_SUPABASE_URL` and `MORIVIA_SUPABASE_KEY`. Without them the app still builds and runs, just without sign-in.
+The address and key of the account server are build settings, `MORIVIA_ACCOUNT_URL` and `MORIVIA_ACCOUNT_KEY`. On GitHub they come from the repository secrets `MORIVIA_SUPABASE_URL` and `MORIVIA_SUPABASE_KEY`. The tracking services get their client IDs the same way, from `MORIVIA_TRAKT_ID`, `MORIVIA_TRAKT_SECRET`, `MORIVIA_SIMKL_ID` and `MORIVIA_MDBLIST_ID`. Without them the app still builds and runs, just without sign-in and tracking.
 
 ## Known limitations
 
-- The Apple TV app is still being made. mpv, the next-episode card, skipping of intros and credits, Live TV, watch party and tracking are not in it yet.
-- On Apple TV, torrent and Usenet sources only play through a debrid service. The Android TV app can also play torrents directly.
 - MoriviaTV comes with no add-ons or sources. The ones you add are your own choice and your own responsibility.
