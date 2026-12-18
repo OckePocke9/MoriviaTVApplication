@@ -469,7 +469,7 @@ private struct AboutPane: View {
         let build: String = info["CFBundleVersion"] as? String ?? ""
         VStack(alignment: .leading, spacing: dp(10)) {
             PaneTitle(text: L("settings_about"))
-            SettingRow(title: "Morivia", subtitle: L("about_built") + "  ·  " + L("settings_version", version, Int(build) ?? 0)) {}
+            SettingRow(title: "Morivia", subtitle: L("about_built_appletv") + "  ·  " + L("settings_version", version, Int(build) ?? 0)) {}
             UpdateRows()
             PaneHeading(text: L("about_privacy"))
             Text(L("about_privacy_text")).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
