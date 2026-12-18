@@ -20,4 +20,14 @@ The Apple TV files are unsigned: the sideloading tool signs them with your own A
 - Trakt, Simkl and MDBList tracking.
 - 47 languages.
 
+## Not yet tested
+
+These parts are in the app but have not been tested by us yet:
+
+- Debrid services: Real-Debrid, Premiumize, TorBox and AllDebrid.
+- Usenet and direct torrent (P2P) playback.
+- Signing in to Trakt, Simkl and MDBList for the first time.
+- The update check inside the app. It looks for new releases here, so it can only be tested once v0.1 is out.
+- Dolby Vision playback.
+
 Morivia ships with no add-ons or channels: you add the sources you want and you are responsible for them.
