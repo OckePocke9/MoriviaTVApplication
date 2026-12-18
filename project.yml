@@ -36,6 +36,16 @@ targets:
     dependencies:
       - package: MPVKit
         product: MPVKit
+      # Continue Watching in the Top Shelf, as the Android app's row on the Google TV home screen.
+      - target: MoriviaTopShelf
+        embed: true
+    # The App Group the Top Shelf reads Continue Watching from. Builds stay unsigned: this only takes effect
+    # in the simulator, or when the sideloading tool signs the app with it.
+    entitlements:
+      path: Support/MoriviaTV.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.morivia.tv
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.morivia.tv
@@ -76,3 +86,34 @@ targets:
           - vlc-x-callback
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
+  # The Top Shelf above the app's icon: the open profile's Continue Watching, read from the App Group's shared
+  # folder (Morivia/Data/TopShelfShare.swift is shared with the app). Its id is the app's plus ".topshelf", which
+  # scripts/make-ipas.sh keeps in step with the app's id in both .ipa files.
+  MoriviaTopShelf:
+    type: app-extension
+    platform: tvOS
+    sources:
+      - path: TopShelf
+      - path: Morivia/Data/TopShelfShare.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.morivia.tv.topshelf
+        PRODUCT_NAME: MoriviaTopShelf
+        TARGETED_DEVICE_FAMILY: "3"
+        APPLICATION_EXTENSION_API_ONLY: "YES"
+        SKIP_INSTALL: "YES"
+    entitlements:
+      path: Support/TopShelf.entitlements
+      properties:
+        com.apple.security.application-groups:
+          - group.com.morivia.tv
+    info:
+      path: Support/TopShelf-Info.plist
+      properties:
+        CFBundleDisplayName: Morivia
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleDevelopmentRegion: en
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.tv-top-shelf
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ContentProvider

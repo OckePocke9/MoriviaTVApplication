@@ -8,6 +8,7 @@ struct ContentPane: View {
     @State private var installError: String?
     @State private var refreshing = false
     @State private var openAddonId: String?
+    @State private var phone = false
 
     var body: some View {
         let store = app.addons
@@ -29,6 +30,8 @@ struct ContentPane: View {
                     refreshing = false
                 }
             }
+            // Add-ons, plugins and collections from a phone, through a page on this TV.
+            SettingRow(title: L("phone_title"), subtitle: L("phone_sub")) { phone = true }
             Spacer().frame(height: dp(8))
             if store.addons.isEmpty {
                 Text(L("addons_none")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
@@ -42,6 +45,10 @@ struct ContentPane: View {
                 CollectionsSection()
                 CatalogArrangement()
             }
+        }
+        .fullScreenCover(isPresented: $phone) {
+            PhoneDialog { phone = false }
+                .presentationBackground(.clear)
         }
         .fullScreenCover(isPresented: $installing) {
             TextEntryDialog(title: L("addons_install"), message: L("addons_install_message"), hint: L("addons_install_hint"),
@@ -199,6 +206,8 @@ struct TextEntryDialog: View {
     let onDismiss: () -> Void
     let onConfirm: (String) -> Void
     @State private var text = ""
+    @State private var filled = false
+    @State private var phone = false
     @FocusState private var field: Bool
 
     var body: some View {
@@ -214,11 +223,24 @@ struct TextEntryDialog: View {
                     CapsuleButton(confirmLabel, primary: true) { if !text.trimmed.isEmpty { onConfirm(text.trimmed) } }
                 }
                 CapsuleButton(L("pin_cancel"), action: onDismiss)
+                // Long text is easier on a phone.
+                CapsuleButton(L("phone_text_button")) { if !busy { phone = true } }
             }
         }
         .onAppear {
-            text = initial
+            // Coming back from the phone's page keeps what the phone sent.
+            if !filled {
+                filled = true
+                text = initial
+            }
             field = true
+        }
+        .fullScreenCover(isPresented: $phone) {
+            PhoneTextDialog(title: title, onText: { typed in
+                text = String(typed.prefix(2_000))
+                phone = false
+            }, onDismiss: { phone = false })
+            .presentationBackground(.clear)
         }
     }
 }

@@ -134,6 +134,8 @@ struct MorePanel: View {
     let audioDelayMs: Int?
     /// The row that hands the video to the other engine, when that can be done.
     let engineLabel: String?
+    /// On or off for a video with Dolby Vision; nil for other video.
+    var dolbyOn: Bool? = nil
     /// Rows that line an add-on's subtitle file up with the video.
     let syncRows: [Choice]
     /// Rows that mark an episode's intro and credits for IntroDB.
@@ -151,6 +153,7 @@ struct MorePanel: View {
         if let statsShown { first.append(Choice(id: "stats", label: L("stats_title"), detail: statsShown ? on : off)) }
         if let nightLevel { first.append(Choice(id: "night", label: L("more_night"), detail: nightNames[min(max(nightLevel, 0), 3)])) }
         if let engineLabel { first.append(Choice(id: "engine", label: engineLabel)) }
+        if let dolbyOn { first.append(Choice(id: "dolby", label: L("more_dolby_file"), detail: dolbyOn ? on : off)) }
         first.append(Choice(id: "external", label: L("more_external")))
         first.append(Choice(id: "report", label: L("report_issue")))
         var sections: [PanelSection] = [PanelSection(id: "main", heading: nil, choices: first)]

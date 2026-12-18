@@ -7,6 +7,7 @@ struct MoriviaApp: App {
     var body: some Scene {
         WindowGroup {
             MoriviaRoot()
+                .modifier(HomeScreenLinks())
                 .environment(app)
         }
     }

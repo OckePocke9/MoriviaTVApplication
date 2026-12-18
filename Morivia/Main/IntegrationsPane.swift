@@ -7,7 +7,8 @@ import SwiftUI
 private enum IntegrationDialog: Equatable {
     case how(DebridService)
     case code(DebridService)
-    case key(DebridService)
+    /// The key sent from morivia.app or typed; the way is nil to ask which first.
+    case key(DebridService, String?)
     case leave(DebridService)
     case prepare
     case tmdbKey
@@ -157,7 +158,7 @@ struct IntegrationsPane: View {
                 } else if service.codeSignIn {
                     dialog = .how(service)
                 } else {
-                    dialog = .key(service)
+                    dialog = .key(service, nil)
                 }
             }
         }
@@ -181,25 +182,23 @@ struct IntegrationsPane: View {
     private func dialogFor(_ open: IntegrationDialog) -> some View {
         switch open {
         case .tmdbKey:
-            TypedKeyDialog(title: "TMDB", keyPage: TmdbStore.keyPage, onDone: {
+            // Sent from morivia.app or typed with the remote.
+            ApiKeyDialog(title: "TMDB", keyPage: TmdbStore.keyPage, onDone: {
                 // A key that TMDB took opens the card on what it now offers.
                 if app.tmdb.connected { opened.insert(cardTmdb) }
                 close()
             }, connect: connectTmdb)
         case .introDb:
-            KeyEntryDialog(title: L("introdb_key"), message: L("introdb_message"), hint: "idb_…",
-                           initial: app.settings.introDbKey, secret: true, onDismiss: close) { typed in
+            // Both skip keys can be typed with the remote (and left empty to clear) or sent from morivia.app.
+            ApiKeyDialog(title: L("introdb_key"), keyPage: "introdb.app", typed: AnyView(introDbEntry), onDone: close) { key in
                 // IntroDB turns down any key that does not start with idb_, so such a key is not kept.
-                if !introDbKeyLooksRight(typed) { return L("debrid_key_wrong") }
-                app.settings.changeIntroDbKey(typed.trimmed)
-                close()
+                if !introDbKeyLooksRight(key) { return L("debrid_key_wrong") }
+                app.settings.changeIntroDbKey(key.trimmed)
                 return nil
             }
         case .animeSkip:
-            KeyEntryDialog(title: L("animeskip_id"), message: nil, hint: L("animeskip_hint"),
-                           initial: app.settings.animeSkipId, secret: false, onDismiss: close) { typed in
-                app.settings.changeAnimeSkipId(typed)
-                close()
+            ApiKeyDialog(title: L("animeskip_id"), keyPage: "anime-skip.com", typed: AnyView(animeSkipEntry), onDone: close) { key in
+                app.settings.changeAnimeSkipId(key)
                 return nil
             }
         case .tmdbLeave:
@@ -209,7 +208,7 @@ struct IntegrationsPane: View {
                 close()
             }, onDismiss: close)
         case .mdblistKey:
-            TypedKeyDialog(title: "MDBList", keyPage: "mdblist.com/preferences", onDone: {
+            ApiKeyDialog(title: "MDBList", keyPage: "mdblist.com/preferences", onDone: {
                 if app.mdblist.keyConnected { opened.insert(cardMdblist) }
                 close()
             }, connect: connectMdblist)
@@ -226,17 +225,19 @@ struct IntegrationsPane: View {
                 close()
             }
         case .how(let service):
-            // One choice for the ways, so "Enter an API key" is not asked twice.
+            // One choice for all three ways, so "Enter an API key" is not asked twice.
             ChoiceDialog(title: service.label, choices: [
-                Choice(id: "code", label: L("debrid_with_code")),
-                Choice(id: "typed", label: L("debrid_with_key"))
-            ], selected: "code", mark: false, onDismiss: close) { picked in
-                dialog = picked == "code" ? .code(service) : .key(service)
+                Choice(id: keyWayCode, label: L("debrid_with_code")),
+                Choice(id: keyWayWeb, label: L("key_with_web")),
+                Choice(id: keyWayTyped, label: L("debrid_with_key"))
+            ], selected: keyWayCode, mark: false, onDismiss: close) { picked in
+                dialog = picked == keyWayCode ? .code(service) : .key(service, picked)
             }
         case .code(let service):
             DebridCodeDialog(service: service, onDone: close)
-        case .key(let service):
-            TypedKeyDialog(title: service.label, keyPage: service.keyPage, onDone: close) { key in
+        case .key(let service, let way):
+            // Typed with the remote, or sent from morivia.app.
+            ApiKeyDialog(title: service.label, keyPage: service.keyPage, way: way, onDone: close) { key in
                 await connectDebrid(service, key)
             }
         case .leave(let service):
@@ -255,6 +256,28 @@ struct IntegrationsPane: View {
                 app.debrid.changePrepareCount(Int(picked) ?? 0)
                 close()
             }
+        }
+    }
+
+    /// The IntroDB key typed with the remote; empty clears it.
+    private var introDbEntry: some View {
+        KeyEntryDialog(title: L("introdb_key"), message: L("introdb_message"), hint: "idb_…",
+                       initial: app.settings.introDbKey, secret: true, onDismiss: close) { typed in
+            // IntroDB turns down any key that does not start with idb_, so such a key is not kept.
+            if !introDbKeyLooksRight(typed) { return L("debrid_key_wrong") }
+            app.settings.changeIntroDbKey(typed.trimmed)
+            close()
+            return nil
+        }
+    }
+
+    /// The Anime-Skip id typed with the remote; empty clears it.
+    private var animeSkipEntry: some View {
+        KeyEntryDialog(title: L("animeskip_id"), message: nil, hint: L("animeskip_hint"),
+                       initial: app.settings.animeSkipId, secret: false, onDismiss: close) { typed in
+            app.settings.changeAnimeSkipId(typed)
+            close()
+            return nil
         }
     }
 

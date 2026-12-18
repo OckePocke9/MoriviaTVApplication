@@ -65,6 +65,8 @@ final class AppModel {
     let history = HistoryStore()
     /// Essential or Advanced: how much of Settings shows.
     let experience = ExperienceStore()
+    /// Looks for newer Apple TV builds on GitHub.
+    let updates = UpdateStore()
     /// The profile's tracking accounts.
     let trakt = TraktStore()
     let simkl = SimklStore()
@@ -72,6 +74,8 @@ final class AppModel {
     /// Settings → Tracking → Sources, for the open profile.
     let sources = TrackingSources()
     @ObservationIgnored private(set) lazy var sharedSync = SharedSync(account: account, profiles: profiles)
+    /// The API keys that go both ways with the account (Data/KeySync.swift).
+    @ObservationIgnored private(set) lazy var keySync = KeySync(account: account, profiles: profiles)
     /// The profile's live TV sources, channels and guide.
     @ObservationIgnored private(set) lazy var live = LiveTvStore(settings: settings)
     /// The watch party this TV is in, if any.
@@ -140,6 +144,8 @@ final class AppModel {
     /// The app language chosen in Appearance ("" for the device's own); a change redraws every page.
     var language: String = Strings.chosen
     var startupSplash: Bool = UserDefaults.standard.object(forKey: AppPrefs.startupSplashKey) as? Bool ?? true
+    /// A morivia:// link from the Top Shelf waiting until a profile is open.
+    var pendingLink: URL?
 
     @ObservationIgnored private var signingOut = false
     // A sign-in code made while the start menu is up.
@@ -207,13 +213,20 @@ final class AppModel {
             if self.screen == .main { self.loadHome() }
         }
         // A failure here (an older account database without this table) never marks the account sync as failed.
-        sync.alsoPull = { [weak self] in try? await self?.sharedSync.sync() }
+        sync.alsoPull = { [weak self] in
+            try? await self?.sharedSync.sync()
+            await self?.syncKeys()
+        }
         sync.pullHistory = { [weak self] n, profile in
             guard let self else { return }
             try await self.historySync.pull(n, profile)
         }
         if let active = profiles.active { loadProfileData(active.id) }
+        // The keys' services, and a key typed, changed or cleared on this TV going to the account a moment later.
+        startKeySync()
         wallPosters = catalogs.savedWallPosters()
+        updates.onFound = { [weak self] in self?.showNotice("update_ready_notice") }
+        updates.checkDaily()
         // An account deleted elsewhere still has a working access token for a while: back to the sign-in menu at once.
         if session.mode == .account {
             Task { if await self.account.sessionAlive() == false { self.signOut(toSignIn: true) } }
@@ -322,6 +335,8 @@ final class AppModel {
     /// Called once the account server has given this TV a session.
     func accountSignedIn() {
         finishSignOut()
+        // A new sign-in takes the account's keys first; a key missing on this TV never removes one there.
+        keySync.newSession()
         signInFocus = 0
         session.set(.account)
         profiles.use(account.userId)
@@ -360,6 +375,7 @@ final class AppModel {
             profiles.clearGuests()
         }
         session.set(.signedOut)
+        keySync.newSession()
         profiles.use(nil)
     }
 
@@ -533,8 +549,9 @@ final class AppModel {
             case .mdblistKey: copyPrefs("morivia_mdblist_", from: source, to: to, only: ["key", "user"])
             }
         }
-        // The profile in use takes up its new keys at once.
+        // The profile in use takes up its new keys at once; the account gets them as every key change does.
         if profiles.activeId == to || to == first, let active = profiles.activeId { loadProfileData(active) }
+        Task { await self.syncKeys() }
     }
 
     // MARK: Titles

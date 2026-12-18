@@ -4,10 +4,57 @@ import Foundation
 /// The language is the device's own, or one chosen in Appearance; texts follow a change at once.
 enum Strings {
     /// Morivia's languages: English and the languages of Europe, as on Android.
-    static let tags = [
+    private static let allTags: [String] = [
+        "en", "sr-Latn", "be", "bg", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "es", "et", "eu", "fi", "fo", "fr", "fy",
+        "ga", "gd", "gl", "hr", "hu", "is", "it", "lb", "lt", "lv", "mk", "mt", "nl", "nn", "no", "pl", "pt-PT", "rm", "ro",
+        "ru", "se", "sk", "sl", "sq", "sr", "sv", "uk", "smn", "an", "smj", "sms", "cv", "ba", "kw", "gv", "csb", "wa", "sma",
+        "li", "yi", "ka", "hy", "fur", "la", "dsb", "hsb", "ast", "sc", "gsw", "nds", "co", "oc", "tt", "kk", "az", "tr",
+    ]
+
+    /// The languages the texts catalog has, so a language without texts here is never offered.
+    private static let builtIn: Set<String> = [
         "en", "sr-Latn", "be", "bg", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "es", "et", "eu", "fi", "fo", "fr", "fy",
         "ga", "gd", "gl", "hr", "hu", "is", "it", "lb", "lt", "lv", "mk", "mt", "nl", "nn", "no", "pl", "pt-PT", "rm", "ro",
         "ru", "se", "sk", "sl", "sq", "sr", "sv", "uk",
+    ]
+
+    /// The languages that can be picked: Android's list, as far as this build has texts for them.
+    static let tags: [String] = {
+        let bundled: Set<String> = Set(Bundle.main.localizations)
+        return allTags.filter { builtIn.contains($0) || bundled.contains($0) }
+    }()
+
+    /// Names the device may not know in their own language (it would show the code or the English name).
+    private static let ownNames: [String: String] = [
+        "smn": "Anarâškielâ",
+        "an": "Aragonés",
+        "smj": "Julevsámegiella",
+        "sms": "Sääʹmǩiõll",
+        "cv": "Чӑвашла",
+        "ba": "Башҡорт теле",
+        "kw": "Kernewek",
+        "gv": "Gaelg",
+        "csb": "Kaszëbsczi",
+        "wa": "Walon",
+        "sma": "Åarjelsaemien gïele",
+        "li": "Limburgs",
+        "yi": "ייִדיש",
+        "ka": "ქართული",
+        "hy": "Հայերեն",
+        "fur": "Furlan",
+        "la": "Latina",
+        "dsb": "Dolnoserbšćina",
+        "hsb": "Hornjoserbšćina",
+        "ast": "Asturianu",
+        "sc": "Sardu",
+        "gsw": "Schwiizertüütsch",
+        "nds": "Plattdüütsch",
+        "co": "Corsu",
+        "oc": "Occitan",
+        "tt": "Татар теле",
+        "kk": "Қазақ тілі",
+        "az": "Azərbaycan dili",
+        "tr": "Türkçe",
     ]
 
     private static let prefsKey = "app_language"
@@ -43,6 +90,7 @@ enum Strings {
 
     /// A language's name in that language.
     static func name(_ tag: String) -> String {
+        if let own = ownNames[tag] { return own }
         let locale = Locale(identifier: tag)
         let n = locale.localizedString(forIdentifier: tag) ?? tag
         return n.prefix(1).uppercased(with: locale) + n.dropFirst()

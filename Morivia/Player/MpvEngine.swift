@@ -58,6 +58,8 @@ struct MpvOptions {
     var assStyles = true
     /// Leave out what is written for those who cannot hear, such as [door slams].
     var hideSoundDescriptions = false
+    /// Play only the HDR10 base layer of a Dolby Vision video: its Dolby Vision metadata is left out.
+    var stripDolbyVision = false
 }
 
 /// The layer mpv draws into. MoltenVK can set the drawable to 1 × 1 to finish a frame; that size is never taken.
@@ -151,6 +153,7 @@ final class MpvEngine: @unchecked Sendable {
         set("sub-pos", String(subtitlePosition))
         set("sub-ass-override", options.assStyles ? "scale" : "force")
         set("sub-filter-sdh", options.hideSoundDescriptions ? "yes" : "no")
+        if options.stripDolbyVision { set("vf", Self.dolbyStripFilter) }
         if options.startMs > 0 { set("start", String(Double(options.startMs) / 1000)) }
         mpv_request_log_messages(mpv, "no")
         guard mpv_initialize(mpv) >= 0 else {
@@ -422,6 +425,27 @@ final class MpvEngine: @unchecked Sendable {
             self.command(["af", "add", "@night:lavfi=[acompressor=threshold=\(threshold):ratio=\(ratio):makeup=\(makeup)]"])
         }
     }
+
+    /// The Dolby Vision profile of the video playing, when mpv names it (older mpv does not); nil for other video.
+    func dolbyProfile() async -> Int? {
+        await withCheckedContinuation { continuation in
+            queue.async { [self] in
+                guard !released, started else {
+                    continuation.resume(returning: nil)
+                    return
+                }
+                let profile: Int? = int("current-tracks/video/dolby-vision-profile")
+                continuation.resume(returning: profile.flatMap { $0 > 0 ? $0 : nil })
+            }
+        }
+    }
+
+    /// Leaves the Dolby Vision metadata out from here on, so only the HDR10 base layer is shown.
+    func stripDolbyVision() {
+        post { self.command(["vf", "add", Self.dolbyStripFilter]) }
+    }
+
+    private static let dolbyStripFilter = "@moriviadv:format=dolbyvision=no"
 
     /// How the picture fills the screen.
     func setPicture(stretch: Bool, fill: Bool, zoom: Double) {

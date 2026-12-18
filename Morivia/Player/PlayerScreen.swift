@@ -195,6 +195,7 @@ struct PlayerScreen: View {
             overlays
             if engine.buffering && engine.error == nil {
                 MoriviaSpinner()
+                startNoteView
             }
             controlsLayer
                 .opacity(shown ? 1 : 0)
@@ -431,6 +432,10 @@ struct PlayerScreen: View {
         let partyOn: Bool = app.party.code != nil
         return VStack(spacing: dp(24)) {
             Text(L("player_error")).font(MoriviaText.heading).foregroundStyle(.white)
+            if let problem = engine.problem {
+                Text(problem).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
+                    .multilineTextAlignment(.center)
+            }
             HStack(spacing: dp(14)) {
                 CapsuleButton(L("player_retry"), primary: true) { engine.retry(request, app: app) }
                     .focused($focus, equals: Self.retryKey)
@@ -448,6 +453,18 @@ struct PlayerScreen: View {
             .focusSection()
         }
         .padding(.horizontal, dp(64))
+    }
+
+    /// What happens before the video can start, under the spinner, such as reading a disc image.
+    @ViewBuilder
+    private var startNoteView: some View {
+        if let note = engine.startNote {
+            Text(note)
+                .font(MoriviaText.body)
+                .foregroundStyle(MoriviaColors.textSecondary)
+                .padding(.top, dp(140))
+                .allowsHitTesting(false)
+        }
     }
 
     @ViewBuilder
@@ -674,6 +691,8 @@ struct PlayerScreen: View {
         let mpv: Bool = engine.usingMpv
         let engineLabel: String? = mpv ? L("player_switch_standard") : (app.party.code == nil ? L("player_switch_mpv") : nil)
         let syncRows: [Choice] = syncChoices()
+        let withoutDolby: Bool = app.settings.withoutDolby(request.stream.identity)
+        let dolbyOn: Bool? = withoutDolby || !engine.dolbyDecision.isEmpty ? !withoutDolby : nil
         return MorePanel(
             subtitleDelayMs: engine.subtitleDelayMs,
             infoShown: infoShown,
@@ -681,6 +700,7 @@ struct PlayerScreen: View {
             nightLevel: mpv ? app.settings.nightLevel : nil,
             audioDelayMs: mpv ? app.settings.audioDelayMs : nil,
             engineLabel: engineLabel,
+            dolbyOn: dolbyOn,
             syncRows: syncRows,
             markRows: markRows(),
             onPick: { key in pickMore(key) },
@@ -723,6 +743,12 @@ struct PlayerScreen: View {
         case "engine":
             close()
             if engine.usingMpv { engine.switchToStandard() } else { engine.switchToMpv() }
+        case "dolby":
+            // Played again from here, so the new choice takes effect at once.
+            close()
+            let identity: String = request.stream.identity
+            app.settings.setWithoutDolby(identity, !app.settings.withoutDolby(identity))
+            engine.dolbyChoiceChanged()
         case "report":
             close()
             dialog = .report
@@ -1195,6 +1221,20 @@ final class PlayerEngine {
     private(set) var picture = PictureFormat()
     /// The video's chapters, when it has more than one.
     private(set) var chapters: [Chapter] = []
+    /// Why the source cannot start, in words, such as a torrent with P2P turned off.
+    private(set) var problem: String?
+    /// What is happening before the video can start, such as reading a disc image's file list.
+    private(set) var startNote: String?
+    /// What was done with the video's Dolby Vision, for the playback report and the More panel; empty for other video.
+    private(set) var dolbyDecision = ""
+    /// Serves the film inside a disc image to the player.
+    @ObservationIgnored private var disc: DiscProxy?
+    @ObservationIgnored private var stopped = false
+    /// MPV leaves the Dolby Vision metadata out, so only the HDR10 base layer shows.
+    @ObservationIgnored private var stripDolby = false
+    /// AVPlayer handed the video to MPV because of its Dolby Vision.
+    @ObservationIgnored private var dolbyHandover = false
+    @ObservationIgnored private var dolbyChecked = false
     @ObservationIgnored private(set) var mpv: MpvEngine?
     @ObservationIgnored private var mpvPoll: Task<Void, Never>?
     @ObservationIgnored private var request: PlayRequest?
@@ -1237,6 +1277,17 @@ final class PlayerEngine {
                 history.record(meta, video, position, length)
             }
         }
+        problem = nil
+        // With a debrid account a torrent is only ever played through it; peer-to-peer needs the setting, and a
+        // torrent engine the Apple TV app does not have yet.
+        if request.stream.url == nil && request.stream.isTorrent && !app.debrid.resolving {
+            buffering = false
+            if app.settings.p2pAllowed && tryAnotherSource(request, app: app) { return }
+            let reason: String = L(app.settings.p2pAllowed ? "torrent_failed" : "torrent_off")
+            problem = reason
+            self.error = reason
+            return
+        }
         let link: String
         if let url = request.stream.url {
             link = url
@@ -1249,18 +1300,121 @@ final class PlayerEngine {
                 return
             }
         }
+        var playLink: String = link
+        var useMpv: Bool = request.mpv ?? app.settings.usesMpv(request.meta)
+        // A disc image: its film is played from inside it, through MPV, which reads Blu-ray stream files.
+        if UdfReader.isDiscImage(link) {
+            startNote = L("disc_reading")
+            let proxy: DiscProxy? = await Self.openDisc(link, headers: request.stream.headers)
+            startNote = nil
+            if stopped {
+                proxy?.close()
+                return
+            }
+            guard let proxy else {
+                buffering = false
+                if tryAnotherSource(request, app: app) { return }
+                let reason: String = L("disc_failed")
+                problem = reason
+                self.error = reason
+                return
+            }
+            disc = proxy
+            playLink = proxy.address
+            useMpv = request.mpv ?? true
+        }
         app.lastStream = (link, request.stream.headers)
         self.request = request
         self.app = app
-        self.link = link
-        if request.meta != nil && frames == nil { frames = FrameReader.forUrl(link, headers: request.stream.headers) }
-        if request.mpv ?? app.settings.usesMpv(request.meta) {
+        self.link = playLink
+        if request.meta != nil && frames == nil && disc == nil { frames = FrameReader.forUrl(link, headers: request.stream.headers) }
+        if useMpv {
             startMpv(request, app: app, startMs: request.startMs)
             await loadAddonSubtitles(request, app: app)
             return
         }
-        load(request, link: link, startMs: request.startMs)
+        load(request, link: playLink, startMs: request.startMs)
         await chooseTracks(request, app: app)
+    }
+
+    /// Reads a disc image's file list and starts serving its film; nil when that cannot be done.
+    private static func openDisc(_ link: String, headers: [String: String]) async -> DiscProxy? {
+        do {
+            return try await DiscProxy.open(link, headers: headers)
+        } catch {
+            return nil
+        }
+    }
+
+    // MARK: Dolby Vision
+
+    /// The profile's Dolby Vision decision for a track of [profile], with what this Apple TV can do.
+    private func dolbyPlan(_ profile: Int) -> VideoPlan? {
+        guard let request, let app else { return nil }
+        let settings = app.settings
+        let support: DolbySupport = DolbySupport.current()
+        let choice: String = settings.dolbyChoice(request.stream.identity)
+        return DolbyVision.plan(profile: profile, choice: choice, convert5: settings.convertProfile5,
+                                dropHdr10Plus: settings.dropHdr10Plus, tvShows: support.screen,
+                                decodes7: support.profile7, decodes8: support.profile8, canConvert: support.canConvert)
+    }
+
+    /// Reads the standard player's Dolby Vision profile and carries out the profile's choice for it. AVPlayer shows
+    /// Dolby Vision as it is and cannot remove it, so for the HDR10 base layer MPV plays the video without the Dolby
+    /// Vision metadata.
+    private func checkDolby() async {
+        guard !usingMpv, !dolbyChecked, let current = item, let request, let app else { return }
+        dolbyChecked = true
+        var found: (profile: Int, codecs: String)?
+        let tracks: [AVAssetTrack] = (try? await current.asset.loadTracks(withMediaType: .video)) ?? []
+        for track in tracks where found == nil {
+            let formats: [CMFormatDescription] = (try? await track.load(.formatDescriptions)) ?? []
+            for format in formats where found == nil {
+                found = DolbyVision.read(format)
+            }
+        }
+        guard let found, current === item, !usingMpv, let plan = dolbyPlan(found.profile) else { return }
+        dolbyDecision = DolbyVision.decision(codecs: found.codecs, profile: found.profile, plan: plan)
+        // MPV cannot keep in step with a watch party, so the video stays here then.
+        guard app.party.code == nil else { return }
+        if plan.asBaseLayer {
+            stripDolby = true
+            dolbyHandover = true
+            switchToMpv()
+            return
+        }
+        // Profile 5 has no normal picture inside: a device that cannot decode Dolby Vision shows it in the wrong
+        // colours, so MPV rebuilds them, unless the viewer chose otherwise.
+        let choice: String = app.settings.dolbyChoice(request.stream.identity)
+        let support: DolbySupport = DolbySupport.current()
+        if found.profile == 5 && !support.decodesDolby && choice != DolbyVision.pass && choice != DolbyVision.strip {
+            dolbyHandover = true
+            switchToMpv()
+        }
+    }
+
+    /// The same for MPV, once it names the video's Dolby Vision profile.
+    private func checkMpvDolby(_ engine: MpvEngine) async {
+        guard let profile = await engine.dolbyProfile(), engine === mpv, let plan = dolbyPlan(profile) else { return }
+        dolbyDecision = DolbyVision.decision(codecs: nil, profile: profile, plan: plan)
+        if plan.asBaseLayer && !stripDolby {
+            stripDolby = true
+            engine.stripDolbyVision()
+        }
+    }
+
+    /// The viewer turned Dolby Vision off or on for this file: it plays again from here with the new choice.
+    func dolbyChoiceChanged() {
+        guard let request, let app else { return }
+        let off: Bool = app.settings.withoutDolby(request.stream.identity)
+        if usingMpv && dolbyHandover && !off {
+            stripDolby = false
+            dolbyHandover = false
+            switchToStandard()
+            return
+        }
+        stripDolby = false
+        retry(request, app: app)
     }
 
     // MARK: MPV
@@ -1286,6 +1440,8 @@ final class PlayerEngine {
         let buffer: BufferChoices = settings.buffer
         options.bufferSeconds = buffer.aheadSeconds
         options.bufferMb = buffer.memoryMb > 0 ? buffer.memoryMb : 64
+        options.stripDolbyVision = stripDolby
+        dolbyChecked = false
         let engine = MpvEngine(url: link, options: options)
         mpv = engine
         usingMpv = true
@@ -1318,6 +1474,10 @@ final class PlayerEngine {
         if found != chapters { chapters = found }
         let format = PictureFormat(frameRate: (state.frameRate * 1000).rounded() / 1000, width: state.width, height: state.height, gamma: state.gamma)
         if engine.started && format != picture { picture = format }
+        if engine.started && !dolbyChecked {
+            dolbyChecked = true
+            Task { await checkMpvDolby(engine) }
+        }
         if engine.started {
             let seconds: Double = Double(state.positionMs) / 1000
             if abs(seconds - position) >= 0.4 || seconds < position { position = seconds }
@@ -1604,6 +1764,7 @@ final class PlayerEngine {
             (L("advanced_hdr"), Diagnostics.hdr().joined(separator: ", ")),
             (L("stats_video"), stats.video),
             (L("stats_video_decoder"), stats.videoDecoder),
+            (L("playback_dolby"), dolbyDecision),
             (L("stats_audio"), stats.audio),
             (L("stats_audio_decoder"), stats.audioDecoder),
             (L("buffer_title"), "\(buffer.aheadSeconds) s · \(memory) · \(buffer.connections)×"),
@@ -1656,6 +1817,7 @@ final class PlayerEngine {
         if !request.stream.headers.isEmpty { options["AVURLAssetHTTPHeaderFieldsKey"] = request.stream.headers }
         let newItem = AVPlayerItem(asset: AVURLAsset(url: address, options: options))
         item = newItem
+        dolbyChecked = false
         statusObservation = newItem.observe(\.status) { [weak self] observed, _ in
             let status: AVPlayerItem.Status = observed.status
             let message: String = observed.error?.localizedDescription ?? ""
@@ -1663,7 +1825,10 @@ final class PlayerEngine {
             Task { @MainActor in
                 guard let self else { return }
                 if status == .failed { self.standardFailed(message) }
-                if status == .readyToPlay { self.duration = seconds.isFinite ? seconds : 0 }
+                if status == .readyToPlay {
+                    self.duration = seconds.isFinite ? seconds : 0
+                    Task { await self.checkDolby() }
+                }
             }
         }
         waitObservation = player.observe(\.timeControlStatus) { [weak self] observed, _ in
@@ -1912,6 +2077,9 @@ final class PlayerEngine {
 
     func stop() {
         frames?.close()
+        stopped = true
+        disc?.close()
+        disc = nil
         if let mpv {
             save(position)
             mpvPoll?.cancel()

@@ -69,6 +69,8 @@ final class TmdbStore {
     private(set) var revision = 0
 
     var connected: Bool { key != nil }
+    /// The key in use, for the account copy on morivia.app; nil when none.
+    var apiKey: String? { key }
 
     func loadFor(_ profileId: String) {
         let p = Prefs.named("morivia_tmdb_\(profileId)")

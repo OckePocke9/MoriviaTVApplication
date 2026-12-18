@@ -393,7 +393,7 @@ private struct AppearancePane: View {
             }
         } else {
             let names: [Choice] = Strings.tags.map { Choice(id: $0, label: languageName($0)) }
-                .sorted { $0.label.localizedCompare($1.label) == .orderedAscending }
+                .sorted { $0.label.compare($1.label, options: [], range: nil, locale: Self.rootLocale) == .orderedAscending }
             ChoiceDialog(title: L("app_language"), choices: [Choice(id: "", label: L("app_language_device"))] + names,
                          selected: Strings.chosen, onDismiss: { choosing = "" }) { picked in
                 choosing = ""
@@ -423,11 +423,10 @@ private struct AppearancePane: View {
     }
 
     /// A language's own name, such as "Svenska".
-    private func languageName(_ tag: String) -> String {
-        let locale = Locale(identifier: tag)
-        let name: String = locale.localizedString(forIdentifier: tag) ?? tag
-        return name.prefix(1).uppercased() + name.dropFirst()
-    }
+    private func languageName(_ tag: String) -> String { Strings.name(tag) }
+
+    /// Language names are sorted the same in every app language, as Android's root collator does.
+    private static let rootLocale = Locale(identifier: "")
 }
 
 private let themeRow = 10
@@ -471,6 +470,7 @@ private struct AboutPane: View {
         VStack(alignment: .leading, spacing: dp(10)) {
             PaneTitle(text: L("settings_about"))
             SettingRow(title: "Morivia", subtitle: L("about_built") + "  ·  " + L("settings_version", version, Int(build) ?? 0)) {}
+            UpdateRows()
             PaneHeading(text: L("about_privacy"))
             Text(L("about_privacy_text")).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
             PaneHeading(text: L("about_licences"))
@@ -478,6 +478,35 @@ private struct AboutPane: View {
             Text("This product uses the TMDB API but is not endorsed or certified by TMDB.")
                 .font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
             ForEach(licences, id: \.0) { item in SettingRow(title: item.0, subtitle: item.1) {} }
+        }
+    }
+}
+
+/// Looking for a new version. tvOS cannot install one from here, so a newer build is only told about, with its notes.
+private struct UpdateRows: View {
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let state: UpdateState = app.updates.state
+        let notes: String = notesOf(state)
+        SettingRow(title: L("update_check"), subtitle: status(state)) { app.updates.check() }
+        if !notes.isEmpty {
+            Text(notes).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
+        }
+    }
+
+    private func notesOf(_ state: UpdateState) -> String {
+        guard case .available(let release) = state else { return "" }
+        return String(release.notes.prefix(1200))
+    }
+
+    private func status(_ state: UpdateState) -> String? {
+        switch state {
+        case .idle: return nil
+        case .checking: return L("update_checking")
+        case .current: return L("update_current")
+        case .failed: return L("update_failed")
+        case .available(let release): return L("settings_version", release.version, Int(release.build) ?? 0)
         }
     }
 }

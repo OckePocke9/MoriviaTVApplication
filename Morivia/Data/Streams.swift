@@ -34,6 +34,27 @@ struct PlayRequest: Equatable {
     var nextVideo: Video? { video.flatMap { meta?.videoAfter($0) } }
 }
 
+/// Peer-to-peer playback of torrent sources. Android fetches them itself with libtorrent; the Apple TV app has no
+/// torrent engine, so a torrent plays only through a debrid account, and the P2P setting changes nothing yet.
+enum PeerToPeer {
+    /// True once the app has a torrent engine that can play a torrent source.
+    static let available = false
+}
+
+extension AppModel {
+    /// Torrent sources are listed when a debrid account turns them into links, or, without one, when P2P is on and
+    /// can play them.
+    var torrentSources: Bool { debrid.resolving || (settings.p2pAllowed && PeerToPeer.available) }
+
+    /// A source this Apple TV can offer: what the debrid account holds, or, with no debrid account and P2P on, any
+    /// torrent. P2P is off unless the viewer turned it on after reading the notice.
+    func offers(_ stream: Stream) -> Bool {
+        if debrid.offers(stream) { return true }
+        guard stream.isTorrent, !stream.markedUncached, !debrid.resolving else { return false }
+        return settings.p2pAllowed && PeerToPeer.available
+    }
+}
+
 /// The source list: asks every add-on with streams at the same time and shows answers as they arrive. The port of
 /// `StreamModel`: the viewer's media servers first, then the add-ons, then the plugin providers.
 @MainActor @Observable
