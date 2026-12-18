@@ -1,6 +1,6 @@
 import SwiftUI
 
-private enum SettingsGroup: CaseIterable {
+enum SettingsGroup: CaseIterable {
     case you, look, watch, services, system
 
     var titleKey: String {
@@ -15,7 +15,7 @@ private enum SettingsGroup: CaseIterable {
 }
 
 /// The sections of Settings, with the Android app's names (kept in `settingsSection`).
-private enum SettingsSection: String, CaseIterable {
+enum SettingsSection: String, CaseIterable {
     case account = "ACCOUNT", watchParty = "WATCH_PARTY", profiles = "PROFILES", appearance = "APPEARANCE"
     case layout = "LAYOUT", content = "CONTENT", playback = "PLAYBACK", integrations = "INTEGRATIONS"
     case tracking = "TRACKING", advanced = "ADVANCED", experience = "EXPERIENCE", about = "ABOUT"
