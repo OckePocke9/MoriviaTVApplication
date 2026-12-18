@@ -1,7 +1,7 @@
 # Releasing
 
-
 Every release keeps the repository in step with the apps. Before a release is published, `README.md`, the repository's About text and topics, `.github/release-notes.md` and the files in `docs/` are checked and updated so they describe exactly what the released apps do, and the file names in them match the version.
+
 A release is published only after the owner has approved it. Until then nothing is released.
 
 1. Pick the commit to release. It does not have to be the newest one on `main`: a release can be built from any commit or tag. Check that the **Android TV app** and **Apple TV app** runs for that commit are green.
