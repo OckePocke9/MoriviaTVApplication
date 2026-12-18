@@ -50,15 +50,21 @@ extension AppModel {
 
     func catalogKey(_ addon: Addon, _ catalog: AddonCatalog) -> String { "\(addon.id)/\(catalog.type)/\(catalog.id)" }
 
-    /// Every add-on catalog that can be a plain row, in add-on order.
+    /// What Home can show as rows: the media servers' libraries, then the add-ons' catalogs.
     func homeCatalogs() -> [(Addon, AddonCatalog)] {
-        addons.addons.flatMap { addon in addon.catalogs.filter { !$0.needsInput }.map { (addon, $0) } }
+        let all: [Addon] = media.sources() + addons.addons
+        return all.flatMap { addon in addon.catalogs.filter { !$0.needsInput }.map { (addon, $0) } }
+    }
+
+    /// The order of the rows and the media servers' libraries: Home is built again when either changes.
+    private func homeArrangementNow() -> String {
+        settings.catalogArrangement + "#" + String(media.revision)
     }
 
     /// Builds Home from every installed add-on's catalogs, in add-on order. Does nothing if Home is current.
     func buildHome(force: Bool = false) {
         if !force, let homeTask, !homeTask.isCancelled, homeBuilding { return }
-        if !force, case .ready = home, homeRevision == addons.revision, homeArrangement == settings.catalogArrangement { return }
+        if !force, case .ready = home, homeRevision == addons.revision, homeArrangement == homeArrangementNow() { return }
         homeTask?.cancel()
         if case .ready = home {} else { home = .loading }
         homeBuilding = true
@@ -66,7 +72,7 @@ extension AppModel {
             defer { homeBuilding = false }
             addons.ensureDefaults()
             let revision = addons.revision
-            let arrangement = settings.catalogArrangement
+            let arrangement: String = homeArrangementNow()
             let hidden = settings.hiddenCatalogs
             let sources = settings.arranged(homeCatalogs()) { catalogKey($0.0, $0.1) }.filter { !hidden.contains(catalogKey($0.0, $0.1)) }
             if sources.isEmpty {

@@ -292,6 +292,8 @@ struct SourceRules: Equatable, Sendable {
 
     /// True when the source passes the filters.
     func allows(_ stream: Stream) -> Bool {
+        // The viewer's own server files always pass.
+        if ServerFiles.shared.item(stream) != nil { return true }
         let r: Release = stream.release
         for part in ReleasePart.allCases {
             guard let pick = picks[part.key] else { continue }
@@ -384,11 +386,14 @@ struct SourceRules: Equatable, Sendable {
         var kept: [Stream] = []
         for s in items {
             if maxResults > 0 && kept.count >= maxResults { break }
-            let r: Release = s.release
-            if perResolution > 0 && (byResolution[r.resolution] ?? 0) >= perResolution { continue }
-            if perQuality > 0 && (byQuality[r.quality] ?? 0) >= perQuality { continue }
-            byResolution[r.resolution, default: 0] += 1
-            byQuality[r.quality, default: 0] += 1
+            // The viewer's own server files are never thinned out by resolution or quality.
+            if ServerFiles.shared.item(s) == nil {
+                let r: Release = s.release
+                if perResolution > 0 && (byResolution[r.resolution] ?? 0) >= perResolution { continue }
+                if perQuality > 0 && (byQuality[r.quality] ?? 0) >= perQuality { continue }
+                byResolution[r.resolution, default: 0] += 1
+                byQuality[r.quality, default: 0] += 1
+            }
             kept.append(s)
         }
         return kept

@@ -71,5 +71,8 @@ targets:
           - CFBundleURLName: com.morivia.tv
             CFBundleURLSchemes:
               - morivia
+        LSApplicationQueriesSchemes:
+          - infuse
+          - vlc-x-callback
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true

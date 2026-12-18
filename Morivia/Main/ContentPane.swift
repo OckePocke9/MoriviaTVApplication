@@ -37,6 +37,8 @@ struct ContentPane: View {
                 AddonRow(addon: addon, number: index + 1) { openAddonId = addon.id }
             }
             if !app.experience.essential {
+                MediaServersSection()
+                PluginsSection()
                 CollectionsSection()
                 CatalogArrangement()
             }

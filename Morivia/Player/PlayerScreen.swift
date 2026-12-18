@@ -23,7 +23,7 @@ enum PlayerPanel: Equatable {
 
 /// The dialogs the player opens over the picture.
 private enum PlayerDialog: Equatable {
-    case report, line
+    case report, line, external
 }
 
 /// What the pause screen waits on: any change starts the wait over.
@@ -74,6 +74,13 @@ struct PlayerScreen: View {
     @State private var heldForward: Bool?
     @State private var heldSteps = 0
     @State private var lastStep = Date.distantPast
+    /// The Simkl rewatch question was answered (or not needed) for this play.
+    @State private var rewatchAsked = false
+    /// Lining the add-on subtitle up with the video's own subtitles, while it runs and a while after.
+    @State private var sync: SubtitleSyncJob?
+    @State private var syncTask: Task<Void, Never>?
+    /// Files already matched by themselves, so each is matched once.
+    @State private var autoSynced: Set<String> = []
 
     private static let seekStep: Double = 10
     private static let longSeekStep: Double = 30
@@ -94,6 +101,8 @@ struct PlayerScreen: View {
     private static let delayStepMs: Int64 = 250
     private static let audioStepMs = 50
     private static let lineReachMs: Int64 = 60_000
+    /// How long a film plays before its subtitles are matched by themselves, so there is speech to compare.
+    private static let autoSyncAfter: Duration = .seconds(15)
     static let speeds: [Float] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
     private var positionMs: Int64 { Int64(engine.position * 1000) }
@@ -128,9 +137,53 @@ struct PlayerScreen: View {
         return !meta.videos.isEmpty
     }
 
+    /// Track rewatches, Semi-automatic: when a new run of something already watched starts, Simkl asks once whether
+    /// to count it again when it finishes.
+    private var askRewatch: Bool {
+        guard !rewatchAsked, engine.hasStarted, request.startMs <= 0, let meta = request.meta, meta.id.hasPrefix("tt"),
+              let id = request.videoId else { return false }
+        guard app.simkl.connected, app.settings.simklRewatch == ProfileSettings.rewatchSemi else { return false }
+        return app.history.isWatched(id)
+    }
+
+    /// Near the end of an episode with another after it, so the next one's sources can be asked for already.
+    private var nearEnd: Bool {
+        guard request.nextVideo != nil, durationMs > 0, positionMs > 0 else { return false }
+        return durationMs - positionMs < preloadBeforeEndMs
+    }
+
     var body: some View {
         let shown: Bool = (controls || engine.error != nil) && !recommend && !pauseScreen
-        return lifecycle(playbackWatchers(watchers(stage(shown), shown: shown)))
+        return lifecycle(sourceWatchers(playbackWatchers(watchers(stage(shown), shown: shown))))
+    }
+
+    /// Another source when this one does not start, the next episode's sources near the end, and matching the
+    /// add-on subtitle by itself.
+    private func sourceWatchers<V: View>(_ content: V) -> some View {
+        content
+        .task(id: engine.usingMpv) {
+            // A source Morivia picked itself gets a set time to start before the next one is tried; MPV taking over
+            // starts the time again.
+            guard request.auto else { return }
+            let seconds: Int = app.settings.rules.startSeconds
+            try? await Task.sleep(for: .seconds(seconds))
+            if Task.isCancelled { return }
+            if !engine.hasStarted && engine.error == nil { _ = tryAnotherSource(request, app: app) }
+        }
+        .onChange(of: nearEnd) { _, now in
+            guard now, let meta = request.meta, let next = request.nextVideo, app.settings.rules.preloadNext else { return }
+            app.streams.preload(meta, next)
+        }
+        .task(id: "\(engine.hasStarted)|\(engine.chosenAddon?.url ?? "")") {
+            // Matches an add-on's subtitle file to the film once by itself, when the profile asks for it, against
+            // the video's own subtitles. Android's match against the speech is not on the Apple TV.
+            guard engine.hasStarted, let file = engine.chosenAddon, app.settings.autoSyncSubtitles,
+                  !autoSynced.contains(file.url), sync == nil, engine.builtInSubtitle != nil else { return }
+            try? await Task.sleep(for: Self.autoSyncAfter)
+            if Task.isCancelled || sync != nil || engine.chosenAddon != file { return }
+            autoSynced.insert(file.url)
+            startSync()
+        }
     }
 
     /// The picture and everything drawn over it.
@@ -173,7 +226,7 @@ struct PlayerScreen: View {
         .animation(.easeOut(duration: railMotion), value: recommend)
         .animation(.easeOut(duration: railMotion), value: pauseScreen)
         .onChange(of: shown) { _, lifted in engine.liftSubtitles(lifted) }
-        .fullScreenCover(isPresented: Binding(get: { askStill || dialog != nil }, set: { _ in })) {
+        .fullScreenCover(isPresented: Binding(get: { askStill || dialog != nil || askRewatch }, set: { _ in })) {
             dialogView
                 .environment(app)
                 .presentationBackground(.clear)
@@ -241,10 +294,13 @@ struct PlayerScreen: View {
             if now && controls && panel == nil { restartHideTimer() }
         }
         .onChange(of: engine.hasStarted) { _, now in
+            if now { SourceHealth.worked(request.stream.addon) }
             if now && controls && panel == nil && engine.error == nil { focusBar() }
         }
         .onChange(of: engine.error) { _, now in
             guard now != nil else { return }
+            // A source Morivia picked itself that will not start: the list takes the next one.
+            if !engine.hasStarted && tryAnotherSource(request, app: app) { return }
             controls = true
             hideTask?.cancel()
             focus = Self.retryKey
@@ -264,6 +320,7 @@ struct PlayerScreen: View {
             showControls()
         }
         .onDisappear {
+            syncTask?.cancel()
             partyVideoClosing(request, party: app.party, state: hooks.current())
             report("stop")
             engine.stop()
@@ -321,6 +378,9 @@ struct PlayerScreen: View {
                 .padding(.top, dp(88))
                 .padding(.leading, dp(40))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+        if let state = sync?.state {
+            SyncChip(state: state)
         }
     }
 
@@ -411,6 +471,10 @@ struct PlayerScreen: View {
                 .focused($focus, equals: Self.barKey)
                 .onMoveCommand { direction in barMove(direction) }
                 .onTapGesture { togglePlay() }
+                .overlay {
+                    SeekPreview(reader: previewReader, targetMs: positionMs, durationMs: durationMs,
+                                waiting: engine.hasStarted && engine.buffering)
+                }
             Spacer().frame(height: dp(10))
             timeRow
             Spacer().frame(height: dp(14))
@@ -419,6 +483,13 @@ struct PlayerScreen: View {
         .padding(.horizontal, dp(56))
         .padding(.bottom, dp(32))
         .environment(\.layoutDirection, .leftToRight)
+    }
+
+    /// Pictures for the place jumped to; while MPV plays, only from a file AVFoundation reads too.
+    private var previewReader: FrameReader? {
+        guard let reader = engine.frames else { return nil }
+        if engine.usingMpv && !reader.plainFile { return nil }
+        return reader
     }
 
     private var timeRow: some View {
@@ -506,6 +577,19 @@ struct PlayerScreen: View {
                     CapsuleButton(L("still_stop")) { stopWatching() }
                 }
             }
+        } else if dialog == .external {
+            PlayerChooser(internalToo: false, onDismiss: { dialog = nil }) { picked in
+                dialog = nil
+                if let target = ExternalPlayers.app(forChoice: picked) { openElsewhere(target) }
+            }
+        } else if askRewatch, let id = request.videoId {
+            ChoiceDialog(title: L("simkl_rewatch_ask"), choices: [
+                Choice(id: "yes", label: L("simkl_rewatch_yes")),
+                Choice(id: "no", label: L("simkl_rewatch_no"))
+            ], selected: "no", mark: false, onDismiss: { rewatchAsked = true }) { picked in
+                app.simkl.chooseRewatch(id, count: picked == "yes")
+                rewatchAsked = true
+            }
         } else if dialog == .report {
             ReportIssueDialog(request: request, positionMs: positionMs, mpv: engine.usingMpv, error: engine.error) {
                 dialog = nil
@@ -589,9 +673,7 @@ struct PlayerScreen: View {
     private var morePanel: some View {
         let mpv: Bool = engine.usingMpv
         let engineLabel: String? = mpv ? L("player_switch_standard") : (app.party.code == nil ? L("player_switch_mpv") : nil)
-        let syncRows: [Choice] = engine.chosenAddon == nil ? [] : [
-            Choice(id: "sync_line", label: L("sync_sub_line"), detail: L("sync_sub_line_sub")),
-        ]
+        let syncRows: [Choice] = syncChoices()
         return MorePanel(
             subtitleDelayMs: engine.subtitleDelayMs,
             infoShown: infoShown,
@@ -604,6 +686,16 @@ struct PlayerScreen: View {
             onPick: { key in pickMore(key) },
             onDismiss: { close() }
         )
+    }
+
+    /// The rows that line an add-on subtitle up: Stop while a match runs; otherwise by a line, and against the
+    /// video's own subtitles when it has some. The speech match of Android is not offered here.
+    private func syncChoices() -> [Choice] {
+        if sync != nil { return [Choice(id: "sync_stop", label: L("sync_sub_stop"))] }
+        guard engine.chosenAddon != nil else { return [] }
+        var rows: [Choice] = [Choice(id: "sync_line", label: L("sync_sub_line"), detail: L("sync_sub_line_sub"))]
+        if engine.builtInSubtitle != nil { rows.append(Choice(id: "sync_builtin", label: L("sync_sub_builtin"))) }
+        return rows
     }
 
     /// IntroDB marking rows, for an episode of a title with an IMDb id when the profile has an IntroDB key.
@@ -634,12 +726,32 @@ struct PlayerScreen: View {
         case "report":
             close()
             dialog = .report
+        case "external":
+            close()
+            if engine.meantToPlay {
+                engine.toggle()
+                announce()
+            }
+            dialog = .external
         case "later":
+            stopSync()
             engine.setSubtitleDelay(ms: engine.subtitleDelayMs + Self.delayStepMs)
         case "earlier":
+            stopSync()
             engine.setSubtitleDelay(ms: engine.subtitleDelayMs - Self.delayStepMs)
         case "reset":
+            stopSync()
             engine.setSubtitleDelay(ms: 0)
+        case "sync_stop":
+            close()
+            stopSync()
+        case "sync_builtin":
+            close()
+            startSync()
+            if !engine.meantToPlay {
+                engine.toggle()
+                announce()
+            }
         case "audio_later":
             changeAudioDelay(app.settings.audioDelayMs + Self.audioStepMs)
         case "audio_earlier":
@@ -648,6 +760,7 @@ struct PlayerScreen: View {
             changeAudioDelay(0)
         case "sync_line":
             close()
+            stopSync()
             startLineSync()
         default:
             if key.hasPrefix("mark_") {
@@ -701,9 +814,7 @@ struct PlayerScreen: View {
         }
         lineHeardAt = heard
         Task {
-            let track: SubtitleTrack? = try? await SubtitleFiles.load(sub)
-            let cues: [SubtitleCue] = track?.cues ?? []
-            let all: [SubtitleSync.Line] = cues.map { SubtitleSync.Line(startMs: Int64($0.start * 1000), text: $0.text) }
+            let all: [SubtitleSync.Line] = await subtitleLines(sub)
             // The lines the file has around that moment, allowing for it being some way off.
             let near: [SubtitleSync.Line] = all.filter { abs($0.startMs + delay - heard) <= Self.lineReachMs }
             if near.isEmpty {
@@ -723,6 +834,81 @@ struct PlayerScreen: View {
         if !engine.meantToPlay {
             engine.toggle()
             announce()
+        }
+    }
+
+    /// Matches the add-on subtitle to the video's own subtitles while the video plays.
+    private func startSync() {
+        stopSync()
+        guard let file = engine.chosenAddon else { return }
+        let job = SubtitleSyncJob()
+        sync = job
+        syncTask = Task { await runSync(job, file) }
+    }
+
+    /// Ends a match that runs; the add-on subtitle comes back.
+    private func stopSync() {
+        sync?.abandoned = true
+        syncTask?.cancel()
+        syncTask = nil
+        sync = nil
+    }
+
+    /**
+     * Shows the video's own subtitle and notes, every step, whether it has words; the add-on file's cues are slid
+     * over that until the answer is clear. The add-on subtitle then comes back, moved by what was found.
+     */
+    @MainActor
+    private func runSync(_ job: SubtitleSyncJob, _ file: AddonSubtitle) async {
+        var problem = "sync_sub_failed"
+        var found: Int64? = nil
+        let fileCues: [ClosedRange<Int64>]? = await SubtitleSyncJob.cues(file)
+        if job.abandoned { return }
+        if let cues = fileCues {
+            if let option = engine.builtInSubtitle, let watcher = engine.watchBuiltIn(option) {
+                let player: PlayerEngine = engine
+                let step: Int = Int(SubtitleSync.stepMs)
+                let sampler = Task { @MainActor in
+                    while !Task.isCancelled {
+                        if player.playing {
+                            let atMs: Double = player.player.currentTime().seconds * 1000
+                            if atMs.isFinite { job.add(timeMs: atMs, value: watcher.showing ? 1 : 0) }
+                        }
+                        try? await Task.sleep(for: .milliseconds(step))
+                    }
+                }
+                found = await job.compare(cues) { !engine.ended && engine.selectedLegible == option }
+                sampler.cancel()
+                let viewerMoved: Bool = engine.selectedLegible != option
+                engine.stopWatchingBuiltIn()
+                // The add-on file comes back unless the viewer chose another subtitle meanwhile. A new task, as this
+                // one may have been cancelled, which would stop the file loading.
+                if !viewerMoved { Task { await engine.chooseAddon(file) } }
+                if viewerMoved && !job.abandoned { stopSync() }
+            }
+        } else {
+            problem = "sync_sub_no_file"
+        }
+        if job.abandoned || Task.isCancelled { return }
+        if let found {
+            engine.setSubtitleDelay(ms: found)
+            job.state = .done(delayMs: found)
+        } else {
+            job.state = .failed(key: problem)
+        }
+        try? await Task.sleep(for: .seconds(6))
+        if !Task.isCancelled && sync === job { sync = nil }
+    }
+
+    /// Hands what is playing to another app, from the link the player has; the player closes when the app took it.
+    private func openElsewhere(_ target: ExternalPlayers.Target) {
+        let model: AppModel = app
+        ExternalPlayers.open(engine.playingLink, in: target) { opened in
+            if opened {
+                model.playing = nil
+            } else {
+                model.showNotice("notice_no_player_app")
+            }
         }
     }
 
@@ -1014,6 +1200,10 @@ final class PlayerEngine {
     @ObservationIgnored private var request: PlayRequest?
     @ObservationIgnored private weak var app: AppModel?
     @ObservationIgnored private var link = ""
+    /// Pictures for the place jumped to, for films that are one file on the web.
+    private(set) var frames: FrameReader?
+    /// Notes when the video's own subtitle shows words, while a subtitle match runs.
+    @ObservationIgnored private var legibleWatcher: LegibleWatcher?
 
     @ObservationIgnored private var track: SubtitleTrack?
     @ObservationIgnored private var item: AVPlayerItem?
@@ -1063,6 +1253,7 @@ final class PlayerEngine {
         self.request = request
         self.app = app
         self.link = link
+        if request.meta != nil && frames == nil { frames = FrameReader.forUrl(link, headers: request.stream.headers) }
         if request.mpv ?? app.settings.usesMpv(request.meta) {
             startMpv(request, app: app, startMs: request.startMs)
             await loadAddonSubtitles(request, app: app)
@@ -1608,6 +1799,34 @@ final class PlayerEngine {
         selectedLegible = option
     }
 
+    /// The video's own subtitle a match is made against: not a forced one when there is a choice. Nil in MPV.
+    var builtInSubtitle: AVMediaSelectionOption? {
+        guard !usingMpv, let group = legible else { return nil }
+        let options: [AVMediaSelectionOption] = group.options
+        let full: AVMediaSelectionOption? = options.first { !$0.hasMediaCharacteristic(.containsOnlyForcedSubtitles) }
+        return full ?? options.first
+    }
+
+    /// Shows the video's own subtitle and reports when it has words; nil when no video is loaded.
+    func watchBuiltIn(_ option: AVMediaSelectionOption) -> LegibleWatcher? {
+        guard let item, !usingMpv else { return nil }
+        stopWatchingBuiltIn()
+        let watcher = LegibleWatcher()
+        item.add(watcher.output)
+        legibleWatcher = watcher
+        selectLegible(option)
+        return watcher
+    }
+
+    func stopWatchingBuiltIn() {
+        guard let watcher = legibleWatcher else { return }
+        item?.remove(watcher.output)
+        legibleWatcher = nil
+    }
+
+    /// The web link being played, as the debrid service gave it when it did; nil before there is one.
+    var playingLink: String? { link.isEmpty ? request?.stream.url : link }
+
     func subtitlesOff() {
         chosenAddon = nil
         mpv?.selectSubtitle(nil)
@@ -1692,6 +1911,7 @@ final class PlayerEngine {
     }
 
     func stop() {
+        frames?.close()
         if let mpv {
             save(position)
             mpvPoll?.cancel()
@@ -1705,6 +1925,7 @@ final class PlayerEngine {
     }
 
     private func tearDownStandard() {
+        stopWatchingBuiltIn()
         player.pause()
         if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
         endObserver = nil
@@ -1857,7 +2078,7 @@ private struct FilmRecommendations: View {
         }
         .task(id: meta.id) {
             autoOff = !app.settings.trailerAutoplay
-            let found: [MetaPreview] = await app.tmdb.enrich(meta)?.1.similar ?? []
+            let found: [MetaPreview] = await relatedTitles()
             titles = Array(found.prefix(6))
             // The player settles its own focus as the video ends, so this asks just after it.
             try? await Task.sleep(for: .milliseconds(150))
@@ -1877,5 +2098,16 @@ private struct FilmRecommendations: View {
                 app.playTrailerOf(titles[selected], auto: true)
             }
         }
+    }
+
+    /// Titles to suggest after a film, from the same service as "More like this" on the title's page.
+    private func relatedTitles() async -> [MetaPreview] {
+        let source: String = app.similarSource
+        if source == ProfileSettings.similarTmdb {
+            let extras = await app.tmdb.enrich(meta)
+            return extras?.1.similar ?? []
+        }
+        if !meta.id.hasPrefix("tt") { return [] }
+        return await app.related(source, meta.type, meta.id)
     }
 }

@@ -658,7 +658,10 @@ struct PlaybackPane: View {
     /// The add-ons that give sources, and any name chosen before, each once.
     private func allowedNames() -> [String] {
         let sourceAddons: [Addon] = app.addons.addons.filter { a in a.resources.contains { $0.name == "stream" } }
-        let all: [String] = sourceAddons.map { $0.name } + app.settings.rules.allowed.sorted()
+        let addonNames: [String] = sourceAddons.map { $0.name }
+        let pluginNames: [String] = app.plugins.repositories.flatMap { r in r.providers.map { $0.name } }
+        let ruleNames: [String] = app.settings.rules.allowed.sorted()
+        let all: [String] = addonNames + pluginNames + ruleNames
         var names: [String] = []
         for name in all where !names.contains(name) {
             names.append(name)

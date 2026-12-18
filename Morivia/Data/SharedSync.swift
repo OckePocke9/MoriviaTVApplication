@@ -2,9 +2,9 @@ import Foundation
 import Observation
 
 /**
- * What every profile shares goes to the account and comes back on every TV: the first profile's settings and the
- * Essential/Advanced choice (plugins, collections and media servers join as those parts arrive). The newest change
- * wins, kind by kind. Same table, kinds and value format as the Android app, so both apps share one account.
+ * What every profile shares goes to the account and comes back on every TV: the first profile's settings, plugin
+ * repositories, collections and media servers (with their sign-ins), and the Essential/Advanced choice. The newest
+ * change wins, kind by kind. Same table, kinds and value format as the Android app, so both apps share one account.
  *
  * Kept out: the keys of integrations (each profile can have its own login), sound delays per output and caches of the
  * last links and release groups.
@@ -12,7 +12,11 @@ import Observation
 @MainActor
 final class SharedSync {
     enum Kind: String, CaseIterable {
-        case settings, collections, experience
+        case settings
+        case plugins
+        case collections
+        case experience
+        case media = "media_servers"
     }
 
     private let account: AccountStore
@@ -42,8 +46,10 @@ final class SharedSync {
         guard let first = profiles.primaryId else { return nil }
         switch kind {
         case .settings: return "morivia_settings_\(first)"
+        case .plugins: return "morivia_plugins_\(first)"
         case .collections: return "morivia_collections_\(first)"
         case .experience: return "morivia_experience"
+        case .media: return "morivia_media_\(first)"
         }
     }
 

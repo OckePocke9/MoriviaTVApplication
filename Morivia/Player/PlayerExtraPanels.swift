@@ -151,6 +151,7 @@ struct MorePanel: View {
         if let statsShown { first.append(Choice(id: "stats", label: L("stats_title"), detail: statsShown ? on : off)) }
         if let nightLevel { first.append(Choice(id: "night", label: L("more_night"), detail: nightNames[min(max(nightLevel, 0), 3)])) }
         if let engineLabel { first.append(Choice(id: "engine", label: engineLabel)) }
+        first.append(Choice(id: "external", label: L("more_external")))
         first.append(Choice(id: "report", label: L("report_issue")))
         var sections: [PanelSection] = [PanelSection(id: "main", heading: nil, choices: first)]
         let subtitleRows: [Choice] = [

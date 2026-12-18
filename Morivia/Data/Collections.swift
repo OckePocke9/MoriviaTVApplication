@@ -251,7 +251,8 @@ extension AppModel {
 
     /// What the collections' Home rows depend on.
     private var collectionRowsKey: String {
-        collections.signature + "#" + String(addons.revision) + "#" + String(tmdb.connected)
+        let parts: [String] = [collections.signature, String(addons.revision), String(tmdb.connected), String(media.revision)]
+        return parts.joined(separator: "#")
     }
 
     /**

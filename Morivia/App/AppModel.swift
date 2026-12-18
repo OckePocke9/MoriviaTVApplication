@@ -57,6 +57,10 @@ final class AppModel {
     let debrid = DebridStore()
     let tmdb = TmdbStore()
     let addons = AddonStore()
+    /// The viewer's own media servers (Plex, Jellyfin, Emby): libraries as rows and files as sources.
+    let media = MediaStore()
+    /// The plugin repositories and which of their providers are on.
+    let plugins = PluginStore()
     /// The profile's library, watched marks and Continue Watching.
     let history = HistoryStore()
     /// Essential or Advanced: how much of Settings shows.
@@ -91,7 +95,7 @@ final class AppModel {
     /// The Discover tab: its type, genre and year, kept while other tabs are open.
     @ObservationIgnored private(set) lazy var discover = DiscoverModel(addons: addons, tmdb: tmdb)
     /// The source list that is open.
-    @ObservationIgnored private(set) lazy var streams = StreamModel(addons: addons)
+    @ObservationIgnored private(set) lazy var streams = StreamModel(addons: addons, media: media, plugins: plugins)
     /// What the player is playing; nil when no player is open.
     var playing: PlayRequest?
     /// The address and headers of the last video played, for the source speed test in Advanced.
@@ -160,6 +164,7 @@ final class AppModel {
         // An account has its own profiles; without one the TV shows those made without an account.
         profiles.use(session.mode == .account ? account.userId : nil)
         addons.tmdb = tmdb
+        addons.media = media
         sync = AccountSync(account: account, profiles: profiles, addons: addons) { [weak self] in
             // Add-ons or titles that arrive from the account change what Home shows.
             guard let self, self.screen == .main else { return }
@@ -187,8 +192,12 @@ final class AppModel {
             guard let self, let id = self.profiles.activeId else { return }
             switch kind {
             case .settings: self.settings.loadFor(self.profiles.primaryId ?? id, keysFrom: self.loginsOf(id, .skipTimes))
+            case .plugins:
+                self.plugins.loadFor(self.profiles.primaryId ?? id)
+                Task { await self.plugins.fetchMissing() }
             case .experience: self.experience.reload()
             case .collections: self.collections.loadFor(self.profiles.primaryId ?? id)
+            case .media: self.media.loadFor(self.profiles.primaryId ?? id)
             }
             if self.screen == .main { self.loadHome() }
         }
@@ -360,7 +369,9 @@ final class AppModel {
         live.loadFor(id)
         tmdb.loadFor(loginsOf(id, .tmdb))
         addons.loadFor(shared)
+        media.loadFor(shared)
         collections.loadFor(shared)
+        plugins.loadFor(shared)
         debrid.loadFor(loginsOf(id, .debrid))
         history.loadFor(id)
         // One viewer's search is not left on the screen for the next.
@@ -372,6 +383,7 @@ final class AppModel {
         mdblist.loadFor(id, keyFrom: loginsOf(id, .mdblistKey))
         sources.loadFor(id, oldSimilar: settings.similarSource, traktConnected: trakt.connected, simklConnected: simkl.connected)
         sharedSync.watch()
+        Task { await self.plugins.refresh() }
         sync.showProfile()
         // Every connected service brings its watched marks; only the Watch Progress source brings positions.
         Task { _ = await self.syncTrakt() }
@@ -409,6 +421,8 @@ final class AppModel {
     func forgetProfileData(_ id: String) {
         settings.deleteFor(id)
         collections.deleteFor(id)
+        plugins.deleteFor(id)
+        media.deleteFor(id)
         debrid.deleteFor(id)
         history.deleteFor(id)
         simkl.deleteFor(id)
@@ -850,6 +864,10 @@ final class AppModel {
     func reportPlayback(_ action: String, _ request: PlayRequest, positionMs: Int64, lengthMs: Int64, live: Bool = false) {
         guard let meta = request.meta else { return }
         if lengthMs < PlayerEngine.clipBelowMs || live { return }
+        // A file from one of the viewer's media servers tells that server too.
+        if let item = ServerFiles.shared.item(request.stream) {
+            media.report(item, action, positionMs: positionMs, durationMs: lengthMs)
+        }
         let percent: Float = Float(positionMs) * 100 / Float(lengthMs)
         simkl.scrobble(action, meta: meta, video: request.video, positionMs: positionMs, lengthMs: lengthMs)
         trakt.scrobble(action, meta: meta, video: request.video, percent: percent)

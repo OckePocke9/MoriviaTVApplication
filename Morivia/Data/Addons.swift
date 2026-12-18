@@ -351,6 +351,8 @@ final class AddonStore {
     @ObservationIgnored var onChanged: (() -> Void)?
     /// Answers for TMDB's lists, which look like an add-on's catalogs.
     @ObservationIgnored weak var tmdb: TmdbStore?
+    /// The viewer's media servers, whose libraries also look like catalogs.
+    @ObservationIgnored weak var media: MediaStore?
 
     private func prefs(_ id: String) -> Prefs { Prefs.named("morivia_addons_\(id)", .file) }
 
@@ -420,6 +422,10 @@ final class AddonStore {
 
     func catalog(_ addon: Addon, _ catalog: AddonCatalog, extras: [(String, String)] = []) async throws -> [MetaPreview] {
         if addon.id == TmdbStore.sourceId { return try await tmdb?.titles(catalog.type, catalog.id, extras) ?? [] }
+        if addon.id.hasPrefix(MediaStore.sourcePrefix) {
+            guard let media else { return [] }
+            return try await media.titles(addon, catalog, extras)
+        }
         let extraPath = extras.isEmpty ? "" : "/" + extras.map { "\(urlEncode($0.0))=\(urlEncode($0.1))" }.joined(separator: "&")
         let url = "\(addon.baseUrl)/catalog/\(urlEncode(catalog.type))/\(urlEncode(catalog.id))\(extraPath).json"
         let metas = try await MoriviaHttp.getJSON(url).objects("metas")
@@ -428,6 +434,10 @@ final class AddonStore {
 
     /// Full details of a title from the first add-on, in the user's order, that has them.
     func meta(_ type: String, _ id: String) async -> MetaDetail? {
+        if id.hasPrefix(MediaStore.idPrefix) {
+            guard let media else { return nil }
+            return await media.meta(type, id)
+        }
         for addon in addons where addon.serves("meta", type, id) {
             if let m = try? await MoriviaHttp.getJSON("\(addon.baseUrl)/meta/\(urlEncode(type))/\(urlEncode(id)).json").obj("meta") {
                 return MetaDetail.parse(m, type, addon.name)

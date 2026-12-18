@@ -27,13 +27,15 @@ struct PlayRequest: Equatable {
     var startMs: Int64 = 0
     /// Which engine plays it: nil follows the profile's player choice.
     var mpv: Bool? = nil
+    /// Started by Morivia rather than picked by the viewer, so another source may be tried if it fails.
+    var auto: Bool = false
 
     /// The episode after this one, in season order; specials are left out.
     var nextVideo: Video? { video.flatMap { meta?.videoAfter($0) } }
 }
 
 /// The source list: asks every add-on with streams at the same time and shows answers as they arrive. The port of
-/// `StreamModel`; debrid services, media servers and plugins join it in later build steps.
+/// `StreamModel`: the viewer's media servers first, then the add-ons, then the plugin providers.
 @MainActor @Observable
 final class StreamModel {
     private(set) var request: StreamRequest?
@@ -50,18 +52,36 @@ final class StreamModel {
     var loading: Bool { answers.contains { $0.loading } }
 
     @ObservationIgnored private let addons: AddonStore
+    @ObservationIgnored private let media: MediaStore
+    @ObservationIgnored private let plugins: PluginStore
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     /// Answers asked for ahead of time (what Play would open on a title's page), with when they were asked.
     @ObservationIgnored private var ahead: (videoId: String, at: Date, answers: [String: Task<[Stream], Never>])?
     /// How long sources asked for ahead of time are used before they are asked for again.
     private static let aheadFresh: TimeInterval = 10 * 60
 
-    init(addons: AddonStore) { self.addons = addons }
+    init(addons: AddonStore, media: MediaStore, plugins: PluginStore) {
+        self.addons = addons
+        self.media = media
+        self.plugins = plugins
+    }
 
+    /// The viewer's own servers are asked first, then the add-ons, then the plugin providers.
     private func asks(_ req: StreamRequest) -> [(String, () async throws -> [Stream])] {
-        addons.addons.filter { $0.serves("stream", req.type, req.videoId) }.map { addon in
-            (addon.name, { try await AddonStore.streams(addon, req.type, req.videoId) })
+        let servers: MediaStore = media
+        let fromServers: [(String, () async throws -> [Stream])] = servers.servers.map { server in
+            (server.name, { try await servers.streams(server, req.meta, req.video) })
         }
+        let fromAddons: [(String, () async throws -> [Stream])] = addons.addons
+            .filter { $0.serves("stream", req.type, req.videoId) }
+            .map { addon in
+                (addon.name, { try await AddonStore.streams(addon, req.type, req.videoId) })
+            }
+        let store: PluginStore = plugins
+        let fromPlugins: [(String, () async throws -> [Stream])] = store.sources(req.type).map { pair in
+            (pair.provider.name, { try await store.streams(pair.repository, pair.provider, req.meta, req.video) })
+        }
+        return fromServers + fromAddons + fromPlugins
     }
 
     func open(_ meta: MetaDetail, _ video: Video?, upNext: Bool = false) {
