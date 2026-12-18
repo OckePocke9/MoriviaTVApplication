@@ -1,1 +1,0 @@
-SELECT DISTINCT ?item ?imdb ?type ?date WHERE { ?v rdfs:label "Vertigo"@en . ?v wdt:P749 wd:Q2924461 . ?item wdt:P144 ?x . ?x wdt:P123 ?v . ?item wdt:P345 ?imdb . FILTER(STRSTARTS(?imdb, "tt")) ?item wdt:P31 ?type . OPTIONAL { ?item wdt:P577 ?date . } OPTIONAL { ?item wdt:P580 ?date . } }

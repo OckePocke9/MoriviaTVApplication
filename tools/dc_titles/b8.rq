@@ -1,1 +1,0 @@
-SELECT DISTINCT ?item ?imdb ?type ?date WHERE { ?item wdt:P272 ?x . ?x wdt:P749 wd:Q2924461 . ?item wdt:P345 ?imdb . FILTER(STRSTARTS(?imdb, "tt")) ?item wdt:P31 ?type . OPTIONAL { ?item wdt:P577 ?date . } OPTIONAL { ?item wdt:P580 ?date . } }
