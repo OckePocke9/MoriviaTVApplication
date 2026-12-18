@@ -21,8 +21,8 @@ enum UpdateState: Equatable {
 }
 
 /**
- * Looks for new versions in Morivia's GitHub releases, as the Android app does. Only the Apple TV builds count:
- * their tags are "appletv-v<version>.<build>" and they are marked as pre-releases so the Android app passes them by.
+ * Looks for new versions in Morivia's GitHub releases. Only the Apple TV builds count:
+ * their tags are "appletv-v<version>.<build>" and they are marked as pre-releases so other apps pass them by.
  * tvOS cannot install an app by itself, so a newer build is only told about.
  */
 @MainActor @Observable final class UpdateStore {
@@ -64,7 +64,7 @@ enum UpdateState: Equatable {
         }
     }
 
-    /// The newest Apple TV build above this one, or nil. Drafts, Android releases and tags that are not a version are skipped.
+    /// The newest Apple TV build above this one, or nil. Drafts, other apps' releases and tags that are not a version are skipped.
     private static func newest() async throws -> AppRelease? {
         let releases: [Any] = try await MoriviaHttp.getArray(releasesUrl)
         let current: [Int] = parts(currentVersion() + "." + currentBuild())
@@ -87,7 +87,7 @@ enum UpdateState: Equatable {
         return best
     }
 
-    /// "appletv-v0.1.123" gives ("0.1", "123"); tags of the Android app give nil.
+    /// "appletv-v0.1.123" gives ("0.1", "123"); tags of other apps give nil.
     static func appleVersion(_ tag: String) -> (String, String)? {
         let t: String = tag.trimmingCharacters(in: .whitespaces).lowercased()
         guard t.hasPrefix(tagPrefix) else { return nil }

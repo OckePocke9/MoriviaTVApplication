@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 import CoreText
 
-/// Android TV lays out on a 960 × 540 dp screen; Apple TV on 1920 × 1080 points.
-/// One Android dp (and sp) is two points here, so every size in the app keeps the same proportions.
+/// The design is laid out on a 960 × 540 dp screen; Apple TV has 1920 × 1080 points.
+/// One design dp (and sp) is two points here, so every size in the app keeps the same proportions.
 @inline(__always) func dp(_ value: CGFloat) -> CGFloat { value * 2 }
 
 /// The fonts ship as variable fonts. This picks a weight on the font's own weight axis,
@@ -35,7 +35,7 @@ enum MoriviaFonts {
     }
 }
 
-/// The app's text styles, in Android sp turned into points.
+/// The app's text styles, in design sp turned into points.
 enum MoriviaText {
     static let display = MoriviaFonts.font(MoriviaFonts.jakarta, size: dp(28), weight: 700)
     static let title = MoriviaFonts.font(MoriviaFonts.jakarta, size: dp(24), weight: 700)

@@ -4,7 +4,7 @@ import CryptoKit
 /**
  * An API key typed on morivia.app instead of with the remote. The TV makes a code, a secret and a key pair; the page
  * locks the API key with the TV's public key (ECDH P-256, then AES-GCM), so Morivia's server only passes on a sealed
- * copy that this TV alone can open. No sign-in is needed: the code is enough. The port of Android's `KeyLink`, with
+ * copy that this TV alone can open. No sign-in is needed: the code is enough. It uses
  * the same server functions (key_create, key_take, key_answer) and the same sealed format.
  */
 @MainActor
@@ -99,7 +99,7 @@ final class KeyLink {
         for i in 0..<raw.count { raw[i] = UInt8.random(in: 0...255) }
         let secret: String = urlSafe(Data(raw).base64EncodedString())
         let privateKey = P256.KeyAgreement.PrivateKey()
-        // The public key as X.509 SubjectPublicKeyInfo, as the page and the Android app use it.
+        // The public key as X.509 SubjectPublicKeyInfo, as the page and the account's other TVs use it.
         let publicKey: String = privateKey.publicKey.derRepresentation.base64EncodedString()
         let args: JSONObject = [
             "p_code": code,

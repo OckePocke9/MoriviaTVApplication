@@ -10,7 +10,7 @@ private enum ListStep {
     case delete(OwnList)
 }
 
-/// The key a hidden list is remembered by, as on Android: the service's name and the list's id.
+/// The key a hidden list is remembered by: the service's name and the list's id.
 @MainActor
 func serviceListKey(_ service: TrackSource, _ list: TrackList) -> String { "\(service.label)/\(list.id)" }
 
@@ -243,7 +243,7 @@ private struct ListRow: View {
 }
 
 /**
- * A name or a description to type, as Android's `TextEntryDialog` with `words = true`: every word starts with a capital
+ * A name or a description to type, as `TextEntryDialog` with `words = true`: every word starts with a capital
  * letter. With [allowBlank] an empty text can be saved too (a description taken away).
  */
 struct WordEntryDialog: View {

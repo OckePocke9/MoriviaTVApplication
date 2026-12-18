@@ -34,7 +34,7 @@ struct PlayRequest: Equatable {
     var nextVideo: Video? { video.flatMap { meta?.videoAfter($0) } }
 }
 
-/// Peer-to-peer playback of torrent sources. Android fetches them itself with libtorrent; the Apple TV app has no
+/// Peer-to-peer playback of torrent sources. The Apple TV app has no
 /// torrent engine, so a torrent plays only through a debrid account, and the P2P setting changes nothing yet.
 enum PeerToPeer {
     /// True once the app has a torrent engine that can play a torrent source.

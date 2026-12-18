@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-// The tracking services' shared types, Trakt and MDBList. The same addresses, JSON and settings names as the
-// Android app, so a profile's accounts mean the same on both.
+// The tracking services' shared types, Trakt and MDBList. The same addresses, JSON and settings names on
+// every TV, so a profile's accounts mean the same everywhere.
 
 // MARK: - Shared types
 

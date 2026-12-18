@@ -19,7 +19,7 @@ final class SerialWork {
 
 /// Keeps a profile in step with the account: profiles, add-ons, library, watched marks and Continue Watching
 /// are fetched from the account, and what the viewer does on this TV is sent back. Same tables, functions and
-/// rules as the Android app, so both apps share one account.
+/// rules as the account's other TVs, so they all share one account.
 @MainActor @Observable
 final class AccountSync {
     @ObservationIgnored private let account: AccountStore

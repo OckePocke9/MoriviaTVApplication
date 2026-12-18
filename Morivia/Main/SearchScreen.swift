@@ -5,7 +5,7 @@ private let searchRowMax = 30
 
 /**
  * The Search tab: a search field, then the best matches and one row per type. The port of `SearchScreen` as it was
- * locked at Android build 233. Voice search is the Apple TV keyboard's own dictation (the microphone on the remote).
+ * locked at build 233. Voice search is the Apple TV keyboard's own dictation (the voice button on the remote).
  */
 struct SearchScreen: View {
     @Environment(AppModel.self) private var app

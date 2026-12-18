@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Morivia's own drawn profile pictures, by the name that is stored with a profile (the same names as on Android).
+/// Morivia's own drawn profile pictures, by the name that is stored with a profile (the same names on every TV).
 let moriviaAvatars = ["cat", "dog", "fox", "bear", "panda", "rabbit", "owl", "penguin", "robot", "alien", "ghost", "rocket", "star"]
 
 private let flame = Color(hex: 0xFFA23A)
@@ -35,7 +35,7 @@ struct AvatarPicture: View {
 
     var body: some View {
         let detail = ink == MoriviaColors.inkDark ? Color(hex: 0x191A21) : Color.white
-        // The near-black ink of the White theme gets white details' opposite, as on Android.
+        // The near-black ink of the White theme gets white details' opposite.
         let lightInk = UIColor(ink).luminance > 0.4
         Canvas { ctx, size in
             Pen(ctx: ctx, s: min(size.width, size.height), ink: ink, detail: lightInk ? Color(hex: 0x191A21) : detail).draw(name)

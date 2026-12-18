@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// Settings that belong to one profile, with the Android app's file name ("morivia_settings_<profile>") and keys,
-/// so the account's shared settings mean the same on both. Reloaded whenever another profile is chosen.
+/// Settings that belong to one profile, with the shared file name ("morivia_settings_<profile>") and keys,
+/// so the account's shared settings mean the same on every TV. Reloaded whenever another profile is chosen.
 /// Every setting is read through [revision], so a change shows at once wherever it is used.
 @MainActor @Observable
 final class ProfileSettings {
@@ -288,7 +288,7 @@ final class ProfileSettings {
     var skipSilence: Bool { bool("skip_silence", false) }
     /// Tunneled playback: picture and sound are handed to the TV together.
     var tunneling: Bool { bool("tunneling", false) }
-    /// Each loudspeaker or headphone keeps its own sound delay.
+    /// Each loudspeaker or headset keeps its own sound delay.
     var delayPerOutput: Bool { bool("delay_per_output", false) }
     /// Where the sound goes now, set as a video starts; only used while [delayPerOutput] is on.
     @ObservationIgnored private var output = ""
@@ -385,7 +385,7 @@ final class ProfileSettings {
         set("subtitle_size", 100)
     }
 
-    // MARK: Constants (the Android values)
+    // MARK: Constants (the shared values)
 
     static let showcaseDefault = 5
     static let mpvAuto = "auto", mpvDirect = "direct", mpvOff = "off"
@@ -398,13 +398,13 @@ final class ProfileSettings {
     static let fontMorivia = "morivia", fontJakarta = "jakarta", fontDevice = "device"
     static let languageAuto = "auto", languageDefault = "en", languageOff = "off", languageDevice = "device"
     static let decodersDevice = "device", decodersAuto = "auto", decodersApp = "app"
-    /// Dolby Vision handling (Android's `DolbyVision` values).
+    /// Dolby Vision handling (the shared `DolbyVision` values).
     static let dolbyAuto = "auto", dolbyBase = "base", dolbyConvert = "convert", dolbyPass = "pass", dolbyStrip = "strip"
     /// The LFE level that leaves the low-frequency channel out of a stereo mix.
     static let lfeOff = -100
 }
 
-/// The profile's choices about buffering and the network, kept under the same keys as on Android.
+/// The profile's choices about buffering and the network, kept under the same keys on every TV.
 struct BufferChoices: Equatable, Sendable {
     /// How many seconds are kept ready ahead of the picture.
     var aheadSeconds = BufferChoices.standardAhead
@@ -422,7 +422,7 @@ struct BufferChoices: Equatable, Sendable {
 }
 
 extension SubtitleStyle {
-    /// The same JSON as Android's `SubtitleStyle.toJson`.
+    /// The same JSON on every TV (`SubtitleStyle.toJson`).
     func toJson() -> String {
         let o: JSONObject = [
             "font": font, "textAlpha": textAlpha, "outlineColor": outlineColor, "outlineWidth": outlineWidth,

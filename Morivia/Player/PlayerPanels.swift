@@ -188,7 +188,7 @@ private struct PanelRow: View {
 private let offKey = "off"
 
 /// Subtitles: off, the video's own tracks, and every add-on's files sorted with the profile's languages first.
-/// The delay that lines the words up with the speech is in the More panel, as on Android.
+/// The delay that lines the words up with the speech is in the More panel.
 struct SubtitlePanel: View {
     let engine: PlayerEngine
     let onDismiss: () -> Void

@@ -8,7 +8,7 @@ struct Chapter: Hashable, Sendable {
 
 /**
  * Reads the chapter list of a Matroska or MP4 file over HTTP. Only the parts that describe the
- * file are fetched, with range requests. The port of Android's `Chapters`.
+ * file are fetched, with range requests.
  */
 enum Chapters {
     /// Gives up to `length` bytes of the file from `offset`, or nil when it cannot.

@@ -4,7 +4,7 @@ import Foundation
 
 // MARK: - Settings storage
 
-/// A named set of settings, the counterpart of one Android SharedPreferences file, with the same names and keys.
+/// A named set of settings, with the same names and keys on every Morivia TV.
 /// Small sets live in UserDefaults; large ones (add-on manifests, history) in a file, because tvOS gives
 /// UserDefaults only about 500 KB in all.
 final class Prefs {
@@ -83,7 +83,7 @@ final class Prefs {
     }
 
     /// Told after every change: the set's name and the keys changed (nil when it was emptied). The account's shared
-    /// settings follow through it, as Android's change listeners.
+    /// settings follow through it.
     nonisolated(unsafe) static var changed: ((String, [String]?) -> Void)?
 
     func put(_ key: String, _ value: Any?) { edit { $0.put(key, value) } }
@@ -204,7 +204,7 @@ struct HttpError: Error, LocalizedError {
     var errorDescription: String? { message.isEmpty ? "HTTP \(code)" : message }
 }
 
-/// Morivia's web requests: one shared session, Morivia's own User-Agent, the same timeouts as on Android.
+/// Morivia's web requests: one shared session, Morivia's own User-Agent, the same timeouts on every TV.
 enum MoriviaHttp {
     static let userAgent = "MoriviaTV/\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0")"
 
@@ -252,7 +252,7 @@ enum MoriviaHttp {
     }
 }
 
-/// Encodes a value for a URL path or query, spaces as %20 (Android's URLEncoder plus the + swap).
+/// Encodes a value for a URL path or query, spaces as %20 (form encoding with + swapped for %20).
 func urlEncode(_ value: String) -> String {
     var allowed = CharacterSet.alphanumerics
     allowed.insert(charactersIn: "-._*")
@@ -306,7 +306,7 @@ extension String {
     }
 }
 
-/// Milliseconds since 1970, as Android's System.currentTimeMillis().
+/// Milliseconds since 1970.
 func nowMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
 
 /// Today as yyyy-MM-dd in the device's time zone.

@@ -12,7 +12,7 @@ enum SyncState: Equatable {
 
 /**
  * One run of lining an add-on's subtitle file up with the video, against the video's own subtitles: where those
- * show words, the file should too. The speech run of Android (a voice detector model listening to the sound) is not
+ * show words, the file should too. A speech run (a voice detector model listening to the sound) is not
  * on the Apple TV. The port of `SubtitleSyncJob`.
  */
 @MainActor @Observable

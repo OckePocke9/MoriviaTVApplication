@@ -3,7 +3,7 @@ import Observation
 
 /**
  * Keeps the profile's library, watched marks and Continue Watching in step with the account, with the same
- * functions and rules as the Android app (`AccountSync.pullHistory`, `syncLibrary` and the senders), so both apps
+ * functions and rules as the account's other TVs (`AccountSync.pullHistory`, `syncLibrary` and the senders), so all apps
  * and the website share one history.
  */
 @MainActor

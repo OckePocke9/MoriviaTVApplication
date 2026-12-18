@@ -3,8 +3,7 @@ import TVServices
 
 /**
  * Continue Watching on the Apple TV's own home screen, in the Top Shelf above the app's icon. The cards are the
- * profile's partly watched videos and next episodes; choosing one opens Morivia on it through a morivia:// link,
- * the same link the Android app puts on the Google TV home screen.
+ * profile's partly watched videos and next episodes; choosing one opens Morivia on it through a morivia:// link.
  */
 enum HomeScreenRow {
     static let scheme = "morivia"

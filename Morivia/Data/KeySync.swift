@@ -5,7 +5,7 @@ import CryptoKit
 /**
  * API keys typed on morivia.app come to the TV, and keys typed on the TV go to the account, so the site shows them.
  * Table `account_keys`: one row per profile number (1–6) and service, and number 0 for every profile without a row
- * of its own. The port of Android's `KeySync`, with the same table, rows and saved state ("morivia_sync", "keys_…").
+ * of its own. With the same table, rows and saved state ("morivia_sync", "keys_…").
  *
  * On the TV a profile either uses the first profile's logins or has its own ([SharedLogin]). The first profile's
  * logins go with the first profile's row, or row 0 when it has none; a profile with a login of its own goes with its

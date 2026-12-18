@@ -11,7 +11,7 @@ struct SkipSegment: Hashable {
 /**
  * Intro, recap and credits times from public databases: IntroDB (https://introdb.app) for series with an IMDb id,
  * AniSkip (https://api.aniskip.com) for anime listed by MyAnimeList id, and Anime-Skip (https://anime-skip.com)
- * with the viewer's own client ID. The port of Android's `SkipDatabase`.
+ * with the viewer's own client ID.
  */
 enum SkipDatabase {
     static func segments(_ meta: MetaDetail, _ video: Video, durationMs: Int64, animeSkipId: String) async -> [SkipSegment] {

@@ -66,7 +66,7 @@ private func after<T: Equatable>(_ values: [T], _ current: T) -> T {
 private func decibels(_ db: Int) -> String { db > 0 ? "+\(db) dB" : "\(db) dB" }
 
 /// Settings → Playback: how a source is chosen, which player opens it, languages, the player's extras, buffers,
-/// picture, sound and how subtitles look. The port of Android's `PlaybackPane`, `AutoplayRules`, `BufferRows`
+/// picture, sound and how subtitles look. The same as `PlaybackPane`, `AutoplayRules`, `BufferRows`
 /// and `SubtitleStyleRows`, with the same rows, order and keys.
 struct PlaybackPane: View {
     @Environment(AppModel.self) private var app

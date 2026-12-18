@@ -13,7 +13,7 @@ struct PluginProvider: Identifiable, Hashable {
     let script: String
 }
 
-/// A repository the viewer added, in Morivia's plugin format (described in the Android app's docs/PLUGINS.md).
+/// A repository the viewer added, in Morivia's plugin format (described in docs/PLUGINS.md).
 struct PluginRepository: Identifiable, Hashable {
     let url: String
     let name: String

@@ -14,7 +14,7 @@ enum SettingsGroup: CaseIterable {
     }
 }
 
-/// The sections of Settings, with the Android app's names (kept in `settingsSection`).
+/// The sections of Settings, with the shared names (kept in `settingsSection`).
 enum SettingsSection: String, CaseIterable {
     case account = "ACCOUNT", watchParty = "WATCH_PARTY", profiles = "PROFILES", appearance = "APPEARANCE"
     case layout = "LAYOUT", content = "CONTENT", playback = "PLAYBACK", integrations = "INTEGRATIONS"
@@ -58,7 +58,7 @@ enum SettingsSection: String, CaseIterable {
 
 /**
  * Morivia's Settings: grouped sections on the left, the chosen section on the right. Moving down the list lights the
- * sections up; the section under the light fades in once the list rests, as on Android. The port of `SettingsScreen`;
+ * sections up; the section under the light fades in once the list rests. The port of `SettingsScreen`;
  * the sections still empty here arrive in the next build steps.
  */
 struct SettingsScreen: View {
@@ -345,7 +345,7 @@ private struct AppearancePane: View {
             PaneTitle(text: L("settings_appearance"))
             Text(L("appearance_theme")).font(MoriviaText.rowTitle).foregroundStyle(.white)
             Spacer().frame(height: dp(14))
-            // Two rows of ten across the pane, as on Android.
+            // Two rows of ten across the pane.
             let rows: [[MoriviaTheme]] = stride(from: 0, to: MoriviaTheme.allCases.count, by: themeRow).map { start in
                 Array(MoriviaTheme.allCases[start..<min(start + themeRow, MoriviaTheme.allCases.count)])
             }
@@ -425,7 +425,7 @@ private struct AppearancePane: View {
     /// A language's own name, such as "Svenska".
     private func languageName(_ tag: String) -> String { Strings.name(tag) }
 
-    /// Language names are sorted the same in every app language, as Android's root collator does.
+    /// Language names are sorted the same in every app language, as a root collator does.
     private static let rootLocale = Locale(identifier: "")
 }
 

@@ -219,7 +219,7 @@ struct PartyJoinDialog: View {
 
 // MARK: - Code
 
-/// The party code, large enough to read across the room, with a QR code a phone can read and pass on.
+/// The party code, large enough to read across the room, with a QR code another device can read and pass on.
 @MainActor
 struct PartyCodeView: View {
     let code: String

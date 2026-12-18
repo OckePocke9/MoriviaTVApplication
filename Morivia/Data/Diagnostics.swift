@@ -4,7 +4,7 @@ import AVFoundation
 import VideoToolbox
 
 /// What the Advanced page shows about this device, the network and the last crash. Kept on this TV; nothing is sent
-/// anywhere. The port of Android's `Diagnostics`.
+/// anywhere.
 enum Diagnostics {
     private static let speedUrl = "https://speed.cloudflare.com/__down?bytes=25000000"
     private static let speedLimit: TimeInterval = 10

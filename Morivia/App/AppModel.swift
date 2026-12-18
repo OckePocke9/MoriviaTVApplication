@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The screens the app moves between, as in the Android app (`AppGraph.kt`, `Screen`).
+/// The screens the app moves between.
 enum Screen: Equatable {
     case loading
     case signInMenu
@@ -21,7 +21,7 @@ enum Screen: Equatable {
     }
 }
 
-/// The tabs of the side menu, with the keys the Android app keeps (`mainTab`).
+/// The tabs of the side menu, with the keys every Morivia TV keeps (`mainTab`).
 enum MainTab: String, CaseIterable {
     case home = "HOME", search = "SEARCH", discover = "DISCOVER", movies = "MOVIES", series = "SERIES"
     case live = "LIVE", library = "LIBRARY", settings = "SETTINGS"
@@ -972,7 +972,7 @@ final class AppModel {
         }
     }
 
-    // MARK: Timings (the Android values)
+    // MARK: Timings (the shared values)
 
     static let wallWait: Duration = .milliseconds(8000)
     static let profilesWait: Duration = .milliseconds(6000)

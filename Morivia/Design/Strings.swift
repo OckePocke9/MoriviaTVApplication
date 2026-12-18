@@ -3,7 +3,7 @@ import Foundation
 /// The app's texts, read from Localizable.xcstrings (made from the Android strings.xml files, same keys).
 /// The language is the device's own, or one chosen in Appearance; texts follow a change at once.
 enum Strings {
-    /// Morivia's languages: English and the languages of Europe, as on Android.
+    /// Morivia's languages: English and the languages of Europe.
     private static let allTags: [String] = [
         "en", "sr-Latn", "be", "bg", "br", "bs", "ca", "cs", "cy", "da", "de", "el", "es", "et", "eu", "fi", "fo", "fr", "fy",
         "ga", "gd", "gl", "hr", "hu", "is", "it", "lb", "lt", "lv", "mk", "mt", "nl", "nn", "no", "pl", "pt-PT", "rm", "ro",
@@ -18,7 +18,7 @@ enum Strings {
         "ru", "se", "sk", "sl", "sq", "sr", "sv", "uk",
     ]
 
-    /// The languages that can be picked: Android's list, as far as this build has texts for them.
+    /// The languages that can be picked: the shared list, as far as this build has texts for them.
     static let tags: [String] = {
         let bundled: Set<String> = Set(Bundle.main.localizations)
         return allTags.filter { builtIn.contains($0) || bundled.contains($0) }
@@ -97,20 +97,20 @@ enum Strings {
     }
 }
 
-/// The text for an Android string key, with its %1$s / %1$d placeholders filled in.
+/// The text for a string key, with its %1$s / %1$d placeholders filled in.
 func L(_ key: String, _ args: CVarArg...) -> String {
     let raw = Strings.bundle.localizedString(forKey: key, value: nil, table: nil)
     let text = raw == key ? Bundle.main.localizedString(forKey: key, value: key, table: nil) : raw
     return fillPlaceholders(text, args.map { "\($0)" })
 }
 
-/// A plural text (Android <plurals>), chosen by [count] with the language's own plural rules.
+/// A plural text, chosen by [count] with the language's own plural rules.
 func Lp(_ key: String, _ count: Int) -> String {
     let format = Strings.bundle.localizedString(forKey: key, value: nil, table: nil)
     return String(format: format, locale: Strings.locale, arguments: [count])
 }
 
-/// Android's placeholders: %1$s and %1$d by number, %s and %d in turn, %% for a percent sign.
+/// Placeholders: %1$s and %1$d by number, %s and %d in turn, %% for a percent sign.
 func fillPlaceholders(_ text: String, _ args: [String]) -> String {
     guard text.contains("%") else { return text }
     var out = ""

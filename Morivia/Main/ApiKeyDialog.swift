@@ -10,8 +10,8 @@ private let keyWaitSeconds: TimeInterval = 10 * 60
 
 /**
  * Connects a service that only knows API keys the same way as the debrid services: first how, then either a code to
- * scan, where the phone pastes the key on morivia.app, or the key typed with the remote. [connect] returns nil when
- * the key worked, otherwise what went wrong. The port of Android's `ApiKeyDialog`.
+ * scan, where another device pastes the key on morivia.app, or the key typed with the remote. [connect] returns nil when
+ * the key worked, otherwise what went wrong.
  */
 struct ApiKeyDialog: View {
     let title: String

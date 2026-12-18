@@ -193,7 +193,7 @@ enum Languages {
     }
 }
 
-/// The finer points of how Morivia draws subtitle words, saved as the same JSON as on Android under "subtitle_style".
+/// The finer points of how Morivia draws subtitle words, saved as the same JSON on every TV under "subtitle_style".
 struct SubtitleStyle: Equatable, Sendable {
     var font = SubtitleStyle.fontApp
     var textAlpha = 100

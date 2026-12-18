@@ -23,7 +23,7 @@ settings:
     MORIVIA_SIMKL_ID: ""
     MORIVIA_MDBLIST_ID: ""
 packages:
-  # mpv for files AVPlayer cannot play (Matroska, many sound and subtitle formats), as on Android.
+  # mpv for files AVPlayer cannot play (Matroska, many sound and subtitle formats).
   MPVKit:
     url: https://github.com/mpvkit/MPVKit
     from: 1.1.1
@@ -36,7 +36,7 @@ targets:
     dependencies:
       - package: MPVKit
         product: MPVKit
-      # Continue Watching in the Top Shelf, as the Android app's row on the Google TV home screen.
+      # Top Shelf content for the tvOS home screen.
       - target: MoriviaTopShelf
         embed: true
     # The App Group the Top Shelf reads Continue Watching from. Builds stay unsigned: this only takes effect

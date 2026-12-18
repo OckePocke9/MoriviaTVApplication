@@ -76,7 +76,7 @@ final class MpvMetalLayer: CAMetalLayer {
  * The mpv playback engine (libmpv through MPVKit), for files AVPlayer cannot handle, such as Matroska files and many
  * sound and subtitle formats. mpv draws through Vulkan (MoltenVK) onto a Metal layer, decoding the picture with
  * VideoToolbox where it can. Every call into mpv runs on its own queue: while mpv is busy with a decoder or a server
- * it can keep a caller waiting, which must never happen to the screen's own thread. The port of Android's `MpvEngine`.
+ * it can keep a caller waiting, which must never happen to the screen's own thread.
  */
 final class MpvEngine: @unchecked Sendable {
     let layer = MpvMetalLayer()

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Morivia's 20 themes. Original is the default; the rest are named "Morivia <name>".
-/// Same keys and colours as the Android app, so profiles sync between them.
+/// Same keys and colours on every Morivia TV, so profiles sync between them.
 enum MoriviaTheme: String, CaseIterable, Identifiable {
     case amber, aqua, bronze, coral, crimson, emerald, gold, indigo, lavender, lime,
          magenta, mint, ocean, original, purple, rose, sky, slate, teal, white

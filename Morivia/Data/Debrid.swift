@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// A debrid (cloud download) service. [codeSignIn] means it can be approved with a code on a phone.
+/// A debrid (cloud download) service. [codeSignIn] means it can be approved with a code on another device.
 enum DebridService: String, CaseIterable, Sendable {
     case realDebrid = "realdebrid", premiumize, torBox = "torbox", allDebrid = "alldebrid"
 
@@ -30,7 +30,7 @@ enum DebridService: String, CaseIterable, Sendable {
     /// Can be asked beforehand which torrents it already holds.
     var canAsk: Bool { self == .premiumize || self == .torBox }
 
-    /// The order the services are asked in, as on Android.
+    /// The order the services are asked in.
     var order: Int { DebridService.allCases.firstIndex(of: self) ?? 0 }
 }
 

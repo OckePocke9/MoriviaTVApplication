@@ -41,7 +41,7 @@ private func tmdbLanguages() -> [Choice] {
     return all.sorted { $0.label.localizedCompare($1.label) == .orderedAscending }
 }
 
-/// "Sources: 2", as Android's count label.
+/// "Sources: 2", the count label.
 private func countLabel(_ nameKey: String, _ count: Int) -> String {
     L("count_label", L(nameKey), count)
 }

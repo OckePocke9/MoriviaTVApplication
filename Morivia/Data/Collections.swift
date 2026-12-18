@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 // The viewer's collections: their own Home rows built from several catalogs, or rows of folders. The same Prefs set
-// ("morivia_collections_<profile>"), key and JSON as the Android app, so the account's copy means the same on both.
+// ("morivia_collections_<profile>"), key and JSON on every TV, so the account's copy means the same everywhere.
 
 /// A folder inside a collection, with its own catalogs.
 struct CollectionFolder: Identifiable, Equatable, Hashable {

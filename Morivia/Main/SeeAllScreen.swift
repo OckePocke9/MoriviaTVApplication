@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Posters per row in a grid, as on Android: landscape cards are wider, so fewer of them fit.
+/// Posters per row in a grid: landscape cards are wider, so fewer of them fit.
 @MainActor
 func posterColumnCount(_ settings: ProfileSettings) -> Int { settings.landscapeCards ? 4 : 6 }
 

@@ -4,7 +4,7 @@ import Observation
 /// Settings → Tracking → Sources, kept for each profile on its own (tracking is personal):
 /// where the Library opens, which service Continue Watching and resume positions come from,
 /// where "More like this" comes from and where the viewer's scores are sent.
-/// Also when each service was last synced. Same settings set ("morivia_sources_<profile>") and keys as Android.
+/// Also when each service was last synced. Same settings set ("morivia_sources_<profile>") and keys on every TV.
 @MainActor @Observable
 final class TrackingSources {
     static let morivia = "morivia"

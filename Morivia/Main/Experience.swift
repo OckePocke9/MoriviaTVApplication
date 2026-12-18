@@ -2,7 +2,7 @@ import SwiftUI
 import Observation
 
 /// How much of Settings is shown on this TV. Switching only hides or shows pages; no value changes. The port of
-/// Android's `ExperienceStore`, in the same named set so the account keeps both apps in step.
+/// The `ExperienceStore`, in the same named set so the account keeps both apps in step.
 @MainActor @Observable
 final class ExperienceStore {
     static let essentialMode = "essential"

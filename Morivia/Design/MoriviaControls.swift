@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Morivia's own controls for the Siri Remote: glass at rest, white with dark text in focus, as on Android.
+// Morivia's own controls for the Siri Remote: glass at rest, white with dark text in focus.
 // tvOS's own lift-and-shine focus look is turned off everywhere; focus is shown the Morivia way.
 
 /// How long focus takes to grow or shrink a card.

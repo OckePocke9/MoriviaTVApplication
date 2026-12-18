@@ -1,28 +1,28 @@
 import Foundation
 import Network
 
-/// What the phone asks for: add-on addresses, plugin repositories and collection ids to keep, in order, and JSON to import.
-struct PhoneChange: Equatable {
+/// What the remote input page asks for: add-on addresses, plugin repositories and collection ids to keep, in order, and JSON to import.
+struct RemoteInputChange: Equatable {
     let addons: [String]
     let plugins: [String]
     let collections: [String]
     let imported: String
 }
 
-/// One line on the phone's page. [key] comes back with the change.
-struct PhoneEntry {
+/// One line on the remote input page. [key] comes back with the change.
+struct RemoteInputEntry {
     let key: String
     let name: String
 }
 
-/// What the TV made of a text from the phone; [message] is shown on the phone.
+/// What the TV made of a text from another device; [message] is shown on that device.
 struct KeyAnswer {
     let accepted: Bool
     let message: String
 }
 
-/// The words on the phone's page, in the TV's language.
-struct PhonePageTexts {
+/// The words on the remote input page, in the TV's language.
+struct RemoteInputPageTexts {
     let title: String
     var addons: String = ""
     var address: String = ""
@@ -37,31 +37,31 @@ struct PhonePageTexts {
 }
 
 /**
- * A small web page on the TV for the phone. It only runs while its dialog is open, its address holds a random part,
- * and nothing changes until the change is confirmed on the TV. The port of Android's `PhoneServer` (the page for the
- * lists, and the page with one field); the same page, form fields and answers.
+ * A small web page on the TV for another device. It only runs while its dialog is open, its address holds a random part,
+ * and nothing changes until the change is confirmed on the TV. It serves two pages: the page for the
+ * lists, and the page with one field.
  */
-final class PhoneServer: @unchecked Sendable {
-    private let texts: PhonePageTexts
-    private let addons: [PhoneEntry]
-    private let collections: [PhoneEntry]
-    private let plugins: [PhoneEntry]
+final class RemoteInputServer: @unchecked Sendable {
+    private let texts: RemoteInputPageTexts
+    private let addons: [RemoteInputEntry]
+    private let collections: [RemoteInputEntry]
+    private let plugins: [RemoteInputEntry]
     /// Set when the page is for sending one text (a key, say) instead.
     private let onKey: (@MainActor (String) -> KeyAnswer)?
     /// Where the service shows the key, without "https://".
     private let keyAddress: String
-    private let onChange: @MainActor (PhoneChange) -> Void
+    private let onChange: @MainActor (RemoteInputChange) -> Void
 
     private let token: String
-    private let queue = DispatchQueue(label: "morivia.phone-server")
+    private let queue = DispatchQueue(label: "morivia.remote-input-server")
     // Touched on [queue] only once the listener runs.
     private var listener: NWListener?
     private var closed = false
     private var told = false
 
-    init(texts: PhonePageTexts, addons: [PhoneEntry], collections: [PhoneEntry], plugins: [PhoneEntry],
+    init(texts: RemoteInputPageTexts, addons: [RemoteInputEntry], collections: [RemoteInputEntry], plugins: [RemoteInputEntry],
          onKey: (@MainActor (String) -> KeyAnswer)? = nil, keyAddress: String = "",
-         onChange: @escaping @MainActor (PhoneChange) -> Void) {
+         onChange: @escaping @MainActor (RemoteInputChange) -> Void) {
         self.texts = texts
         self.addons = addons
         self.collections = collections
@@ -69,7 +69,7 @@ final class PhoneServer: @unchecked Sendable {
         self.onKey = onKey
         self.keyAddress = keyAddress
         self.onChange = onChange
-        let letters: [Character] = Array(PhoneServer.alphabet)
+        let letters: [Character] = Array(RemoteInputServer.alphabet)
         var made = ""
         for _ in 0..<10 { made.append(letters[Int.random(in: 0..<letters.count)]) }
         token = made
@@ -77,7 +77,7 @@ final class PhoneServer: @unchecked Sendable {
 
     /// Starts the page. [ready] gets the address to open, or nil when the TV is on no local network.
     func start(_ ready: @escaping @MainActor (String?) -> Void) {
-        guard let host = PhoneServer.localAddress() else {
+        guard let host = RemoteInputServer.localAddress() else {
             Task { @MainActor in ready(nil) }
             return
         }
@@ -114,7 +114,7 @@ final class PhoneServer: @unchecked Sendable {
         made.start(queue: queue)
     }
 
-    /// Stops the page; a phone that opens it again gets no answer.
+    /// Stops the page; a device that opens it again gets no answer.
     func close() {
         queue.async { [self] in
             closed = true
@@ -139,7 +139,7 @@ final class PhoneServer: @unchecked Sendable {
 
     private func accept(_ connection: NWConnection) {
         connection.start(queue: queue)
-        // A phone that never finishes its request is let go.
+        // A device that never finishes its request is let go.
         queue.asyncAfter(deadline: .now() + 15) { connection.cancel() }
         receive(connection, Data())
     }
@@ -152,7 +152,7 @@ final class PhoneServer: @unchecked Sendable {
             }
             var got: Data = had
             if let data { got.append(data) }
-            switch PhoneServer.read(got) {
+            switch RemoteInputServer.read(got) {
             case .more:
                 if isComplete || error != nil {
                     connection.cancel()
@@ -203,8 +203,8 @@ final class PhoneServer: @unchecked Sendable {
             send(connection, "200 OK", onKey != nil ? keyPage("") : page())
             return
         }
-        if let onKey, method == "POST", length >= 1 && length <= PhoneServer.maxKeyBody {
-            let entered: String = PhoneServer.field(String(decoding: body, as: UTF8.self), "key")
+        if let onKey, method == "POST", length >= 1 && length <= RemoteInputServer.maxKeyBody {
+            let entered: String = RemoteInputServer.field(String(decoding: body, as: UTF8.self), "key")
             if entered.isEmpty {
                 send(connection, "200 OK", keyPage(""))
                 return
@@ -218,8 +218,8 @@ final class PhoneServer: @unchecked Sendable {
             }
             return
         }
-        if onKey == nil && method == "POST" && length >= 1 && length <= PhoneServer.maxBody {
-            let change: PhoneChange = PhoneServer.parse(String(decoding: body, as: UTF8.self))
+        if onKey == nil && method == "POST" && length >= 1 && length <= RemoteInputServer.maxBody {
+            let change: RemoteInputChange = RemoteInputServer.parse(String(decoding: body, as: UTF8.self))
             let onChange = self.onChange
             Task { @MainActor in onChange(change) }
             send(connection, "200 OK", shell("<p>\(escape(texts.sent))</p>"))
@@ -239,7 +239,7 @@ final class PhoneServer: @unchecked Sendable {
 
     // MARK: Forms
 
-    /// A form value as the phone's browser encoded it: "+" for a space and %XX for the rest.
+    /// A form value as the other device's browser encoded it: "+" for a space and %XX for the rest.
     private static func formDecode(_ text: String) -> String {
         let spaced: String = text.replacingOccurrences(of: "+", with: " ")
         return spaced.removingPercentEncoding ?? spaced
@@ -253,7 +253,7 @@ final class PhoneServer: @unchecked Sendable {
         return ""
     }
 
-    private static func parse(_ body: String) -> PhoneChange {
+    private static func parse(_ body: String) -> RemoteInputChange {
         var fields: [(String, String)] = []
         for pair in body.components(separatedBy: "&") {
             let name: String = formDecode(pair.substringBefore("="))
@@ -264,14 +264,14 @@ final class PhoneServer: @unchecked Sendable {
             fields.filter { $0.0 == name }.map { $0.1.trimmed }.filter { !$0.isEmpty }
         }
         let imported: String = values("import").first ?? ""
-        return PhoneChange(addons: values("addon"), plugins: values("plugin"), collections: values("collection"), imported: imported)
+        return RemoteInputChange(addons: values("addon"), plugins: values("plugin"), collections: values("collection"), imported: imported)
     }
 
     // MARK: Pages
 
     private func keyPage(_ problem: String) -> String {
         let link: String = "<a href=\"https://\(escape(keyAddress))\" target=\"_blank\" rel=\"noreferrer\">\(escape(keyAddress))</a>"
-        // A plain text field (typed on the phone for the TV) has no service to point to.
+        // A plain text field (typed on another device for the TV) has no service to point to.
         let whereText: String = keyAddress.trimmed.isEmpty ? "" : escape(texts.keyWhere).replacingOccurrences(of: escape(keyAddress), with: link)
         return shell(#"""
         <p>\#(whereText)</p>
@@ -283,7 +283,7 @@ final class PhoneServer: @unchecked Sendable {
         """#)
     }
 
-    private func rows(_ name: String, _ entries: [PhoneEntry]) -> String {
+    private func rows(_ name: String, _ entries: [RemoteInputEntry]) -> String {
         entries.map { entry -> String in
             "<li><input type=\"hidden\" name=\"\(name)\" value=\"\(escape(entry.key))\"><span>\(escape(entry.name))</span>"
                 + "<button type=\"button\" data-do=\"up\">▲</button><button type=\"button\" data-do=\"down\">▼</button>"
@@ -355,7 +355,7 @@ final class PhoneServer: @unchecked Sendable {
 
     private static let alphabet = "abcdefghijkmnpqrstuvwxyz23456789"
     private static let maxBody = 1_000_000
-    // Room for 2,000 characters of any script once the phone has encoded them for the form.
+    // Room for 2,000 characters of any script once the other device has encoded them for the form.
     private static let maxKeyBody = 32_768
     private static let headLimit = 16_384
 

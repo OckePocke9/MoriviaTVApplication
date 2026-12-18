@@ -2,8 +2,8 @@ import SwiftUI
 import UIKit
 
 /**
- * Hands a video to another player app on the Apple TV: Infuse or VLC, through their x-callback addresses. Unlike
- * Android, the other app cannot be given the request headers, the add-ons' subtitles or the skip times, and it does
+ * Hands a video to another player app on the Apple TV: Infuse or VLC, through their x-callback addresses. The
+ * other app cannot be given the request headers, the add-ons' subtitles or the skip times, and it does
  * not tell back how far the viewer got. The port of `ExternalPlayer`.
  */
 enum ExternalPlayers {

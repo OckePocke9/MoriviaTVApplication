@@ -1079,7 +1079,7 @@ private struct SimklConnectDialog: View {
 }
 
 /**
- * A QR code and a short code to approve on a phone; "Try again" appears when it runs out. With a [mark] the dialog wears
+ * A QR code and a short code to approve on another device; "Try again" appears when it runs out. With a [mark] the dialog wears
  * that service's own look: its badge, and its colour around the QR code.
  */
 struct CodeDialog: View {

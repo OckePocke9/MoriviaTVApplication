@@ -4,7 +4,7 @@ import UIKit
 
 // The viewer's own media servers (Jellyfin, Emby, Silo and Plex): signing in, their libraries as catalog rows, their
 // titles' pages, their files as sources, and telling them what was watched. Same Prefs set ("morivia_media_<profile>"),
-// keys and JSON as the Android app, so the account's shared copy means the same on both.
+// keys and JSON on every TV, so the account's shared copy means the same everywhere.
 
 /// Jellyfin, Emby and Silo speak the same language; Plex has its own. The raw value is the name saved in the JSON.
 enum ServerKind: String, CaseIterable, Hashable {
@@ -131,7 +131,7 @@ final class MediaStore {
     private static let fields = "ProviderIds,Overview,Genres,ProductionYear,BackdropImageTags"
     private static let ticksPerMs: Int64 = 10_000
 
-    /// This TV's own id for the servers, the same set and key as Android ("morivia_device", "id").
+    /// This TV's own id for the servers, the same set and key on every TV ("morivia_device", "id").
     @ObservationIgnored private lazy var device: String = {
         let shared: Prefs = Prefs.named("morivia_device")
         if let saved = shared.string("id"), !saved.isEmpty { return saved }

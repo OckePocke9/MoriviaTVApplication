@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// A QR code on white for the phone's page, with the address under the words beside it.
-private struct PhoneAddress: View {
+/// A QR code on white for the remote input page, with the address under the words beside it.
+private struct RemoteInputAddress: View {
     let url: String
     let words: String
 
@@ -21,7 +21,7 @@ private struct PhoneAddress: View {
 }
 
 /// The page on the TV's own network, while it starts, once it runs, or when the TV is on no network.
-private struct PhoneAddressState: View {
+private struct RemoteInputAddressState: View {
     let started: Bool
     let url: String?
     let words: String
@@ -30,15 +30,15 @@ private struct PhoneAddressState: View {
         if !started {
             MoriviaSpinner()
         } else if let url {
-            PhoneAddress(url: url, words: words)
+            RemoteInputAddress(url: url, words: words)
         } else {
             Text(L("phone_no_network")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
         }
     }
 }
 
-/// What a change from the phone does, worked out once for the confirm page and the change itself.
-private struct PhonePlan {
+/// What a change from remote input does, worked out once for the confirm page and the change itself.
+private struct RemoteInputPlan {
     let lines: [String]
     let wanted: [String]
     let newRepositories: [String]
@@ -46,16 +46,16 @@ private struct PhonePlan {
 }
 
 /**
- * Add-ons, plugins and collections from a phone: shows the address for the phone, then asks the TV to confirm or reject
- * what the phone sent. The port of Android's `PhoneDialog`.
+ * Add-ons, plugins and collections from another device: shows the address for that device, then asks the TV to confirm or reject
+ * what it sent.
  */
-struct PhoneDialog: View {
+struct RemoteInputDialog: View {
     let onDone: () -> Void
     @Environment(AppModel.self) private var app
-    @State private var change: PhoneChange?
+    @State private var change: RemoteInputChange?
     @State private var failed: [String] = []
     @State private var busy = false
-    // A new page after every answer, so the phone always sees the current lists.
+    // A new page after every answer, so the other device always sees the current lists.
     @State private var round = 0
     @State private var url: String?
     @State private var started = false
@@ -88,14 +88,14 @@ struct PhoneDialog: View {
             confirmView(pending)
         } else {
             Text(L("phone_title")).font(MoriviaText.title).foregroundStyle(.white)
-            PhoneAddressState(started: started, url: url, words: L("phone_scan"))
+            RemoteInputAddressState(started: started, url: url, words: L("phone_scan"))
             CapsuleButton(L("addons_close"), action: onDone).focused($buttonFocused)
         }
     }
 
     @ViewBuilder
-    private func confirmView(_ pending: PhoneChange) -> some View {
-        let plan: PhonePlan = planFor(pending)
+    private func confirmView(_ pending: RemoteInputChange) -> some View {
+        let plan: RemoteInputPlan = planFor(pending)
         Text(L("phone_confirm_title")).font(MoriviaText.title).foregroundStyle(.white)
         if plan.lines.isEmpty {
             Text(L("phone_no_changes")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
@@ -122,13 +122,13 @@ struct PhoneDialog: View {
     private func serve() async {
         url = nil
         started = false
-        let texts = PhonePageTexts(title: "Morivia", addons: L("addons_title"), address: L("phone_page_url"), add: L("phone_page_add"),
+        let texts = RemoteInputPageTexts(title: "Morivia", addons: L("addons_title"), address: L("phone_page_url"), add: L("phone_page_add"),
                                    collections: L("phone_page_collections"), importLabel: L("phone_page_import"),
                                    send: L("phone_page_send"), sent: L("phone_page_sent"), plugins: L("phone_page_plugins"))
-        let addonEntries: [PhoneEntry] = app.addons.addons.map { PhoneEntry(key: $0.manifestUrl, name: $0.name) }
-        let collectionEntries: [PhoneEntry] = app.collections.collections.map { PhoneEntry(key: $0.id, name: $0.title) }
-        let pluginEntries: [PhoneEntry] = app.plugins.repositories.map { PhoneEntry(key: $0.url, name: $0.name) }
-        let server = PhoneServer(texts: texts, addons: addonEntries, collections: collectionEntries, plugins: pluginEntries,
+        let addonEntries: [RemoteInputEntry] = app.addons.addons.map { RemoteInputEntry(key: $0.manifestUrl, name: $0.name) }
+        let collectionEntries: [RemoteInputEntry] = app.collections.collections.map { RemoteInputEntry(key: $0.id, name: $0.title) }
+        let pluginEntries: [RemoteInputEntry] = app.plugins.repositories.map { RemoteInputEntry(key: $0.url, name: $0.name) }
+        let server = RemoteInputServer(texts: texts, addons: addonEntries, collections: collectionEntries, plugins: pluginEntries,
                                  onChange: { got in change = got })
         server.start { address in
             url = address
@@ -141,7 +141,7 @@ struct PhoneDialog: View {
     }
 
     @MainActor
-    private func planFor(_ pending: PhoneChange) -> PhonePlan {
+    private func planFor(_ pending: RemoteInputChange) -> RemoteInputPlan {
         let installed: [Addon] = app.addons.addons
         let installedUrls: [String] = installed.map { $0.manifestUrl }
         let added: [String] = pending.addons.filter { !installedUrls.contains($0) }
@@ -171,11 +171,11 @@ struct PhoneDialog: View {
         if !removes.isEmpty { lines.append(L("phone_removes", removes.joined(separator: ", "))) }
         if addonsMoved || collectionsMoved || pluginsMoved { lines.append(L("phone_order")) }
         if !pending.imported.trimmed.isEmpty { lines.append(L("phone_imports")) }
-        return PhonePlan(lines: lines, wanted: wanted, newRepositories: newRepositories, goneRepositories: goneRepositories)
+        return RemoteInputPlan(lines: lines, wanted: wanted, newRepositories: newRepositories, goneRepositories: goneRepositories)
     }
 
     @MainActor
-    private func confirm(_ pending: PhoneChange, _ plan: PhonePlan) {
+    private func confirm(_ pending: RemoteInputChange, _ plan: RemoteInputPlan) {
         if busy { return }
         busy = true
         let addons: AddonStore = app.addons
@@ -212,10 +212,10 @@ struct PhoneDialog: View {
 }
 
 /**
- * Typing a field on the phone: a page on the TV's own network, opened with the QR code, with one field. What is sent
- * fills the TV's field; nothing leaves the home network. The port of Android's `PhoneTextDialog`.
+ * Typing a field on another device: a page on the TV's own network, opened with the QR code, with one field. What is sent
+ * fills the TV's field; nothing leaves the home network.
  */
-struct PhoneTextDialog: View {
+struct RemoteTextDialog: View {
     let title: String
     let onText: (String) -> Void
     let onDismiss: () -> Void
@@ -226,7 +226,7 @@ struct PhoneTextDialog: View {
     var body: some View {
         MoriviaDialog(width: dp(640), onDismiss: onDismiss) {
             Text(L("phone_text_title")).font(MoriviaText.title).foregroundStyle(.white)
-            PhoneAddressState(started: started, url: url, words: L("phone_text_scan"))
+            RemoteInputAddressState(started: started, url: url, words: L("phone_text_scan"))
             CapsuleButton(L("addons_close"), action: onDismiss).focused($buttonFocused)
         }
         .task { await serve() }
@@ -236,9 +236,9 @@ struct PhoneTextDialog: View {
     @MainActor
     private func serve() async {
         let sent: String = L("phone_text_sent")
-        let texts = PhonePageTexts(title: title, send: L("phone_page_send"), sent: sent, key: title)
+        let texts = RemoteInputPageTexts(title: title, send: L("phone_page_send"), sent: sent, key: title)
         let fill: (String) -> Void = onText
-        let server = PhoneServer(texts: texts, addons: [], collections: [], plugins: [],
+        let server = RemoteInputServer(texts: texts, addons: [], collections: [], plugins: [],
                                  onKey: { typed -> KeyAnswer in
                                      fill(typed)
                                      return KeyAnswer(accepted: true, message: sent)

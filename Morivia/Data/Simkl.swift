@@ -398,7 +398,7 @@ final class SimklStore: TrackSource {
 
 // MARK: - The profile settings Simkl reads
 
-/// The Simkl and anime settings of a profile, with the Android keys ("anime_id", "simkl_threshold", "simkl_rewatch").
+/// The Simkl and anime settings of a profile, with the shared keys ("anime_id", "simkl_threshold", "simkl_rewatch").
 extension ProfileSettings {
     static let animeImdb = "imdb", animeMal = "mal", animeKitsu = "kitsu", animeTvdb = "tvdb"
     static let animeIds: [String] = [animeImdb, animeMal, animeKitsu, animeTvdb]

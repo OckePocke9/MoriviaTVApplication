@@ -18,7 +18,7 @@ struct VideoPlan: Equatable {
 
 /**
  * The profile's Dolby Vision choices and the rules that decide what is done with a Dolby Vision track. The same
- * values and rules as Android's `DolbyVision`. AVPlayer cannot rewrite a track on its way to the decoder, so on the
+ * values and rules on every Morivia TV. AVPlayer cannot rewrite a track on its way to the decoder, so on the
  * Apple TV a track that should lose its Dolby Vision is played by MPV with the Dolby Vision metadata left out.
  */
 enum DolbyVision {
@@ -160,7 +160,7 @@ extension ProfileSettings {
     }
 
     /// Files the viewer chose to play without Dolby Vision (as HDR10), by source; at most the last 200. Kept as
-    /// Android keeps them: the source's identity as a Java string hash.
+    /// the source's identity as a Java string hash, the same on every TV.
     func withoutDolby(_ identity: String) -> Bool {
         stringSet("no_dolby").contains(String(javaStringHash(identity)))
     }
@@ -173,7 +173,7 @@ extension ProfileSettings {
     }
 }
 
-/// Java's String.hashCode, so a key written here means the same on Android.
+/// Java's String.hashCode, so a key written here means the same on the account's other TVs.
 private func javaStringHash(_ text: String) -> Int32 {
     var hash: Int32 = 0
     for unit in text.utf16 {

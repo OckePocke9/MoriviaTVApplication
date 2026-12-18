@@ -3,13 +3,13 @@ import JavaScriptCore
 import Darwin
 
 /**
- * Runs one provider script in its own JavaScript engine (JavaScriptCore, where Android uses QuickJS). The script can
+ * Runs one provider script in its own JavaScript engine (JavaScriptCore). The script can
  * only fetch web addresses, read HTML and write to nowhere: no files, no app data, and no devices on the home network
- * (except the machine its repository comes from). The same helpers as on Android: fetch, html.select, btoa, atob and
+ * (except the machine its repository comes from). The same helpers on every TV: fetch, html.select, btoa, atob and
  * a silent console.
  */
 enum PluginRunner {
-    /// How long the script may run, as Android's evaluation time limit.
+    /// How long the script may run.
     static let timeLimit: Double = 20
     /// How long one web request may take, from start to the last byte.
     static let fetchTimeout: TimeInterval = 15
@@ -410,7 +410,7 @@ private final class PluginRun: @unchecked Sendable {
 
 /**
  * A small HTML reader for html.select: builds the element tree and finds elements with a CSS selector, as Jsoup does
- * on Android (tags, #id, .class, attribute tests with =, ^=, $=, *= and Jsoup's ~= regular expression, the combinators
+ * (tags, #id, .class, attribute tests with =, ^=, $=, *= and Jsoup's ~= regular expression, the combinators
  * space, >, + and ~, and :first-child, :last-child, :nth-child, :eq, :lt, :gt, :contains, :containsOwn, :matches,
  * :has and :not). Each element found gives its text, its inner HTML and its attributes; at most 500 are returned.
  */

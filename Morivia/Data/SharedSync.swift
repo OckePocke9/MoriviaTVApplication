@@ -4,7 +4,7 @@ import Observation
 /**
  * What every profile shares goes to the account and comes back on every TV: the first profile's settings, plugin
  * repositories, collections and media servers (with their sign-ins), and the Essential/Advanced choice. The newest
- * change wins, kind by kind. Same table, kinds and value format as the Android app, so both apps share one account.
+ * change wins, kind by kind. Same table, kinds and value format on every TV, so all apps share one account.
  *
  * Kept out: the keys of integrations (each profile can have its own login), sound delays per output and caches of the
  * last links and release groups.
@@ -124,7 +124,7 @@ final class SharedSync {
         if let failure { throw failure }
     }
 
-    // MARK: Sets to and from JSON (Android's typed format: b, i, l, f, s, ss)
+    // MARK: Sets to and from JSON (the shared typed format: b, i, l, f, s, ss)
 
     private func encode(_ kind: Kind, _ prefs: Prefs) -> JSONObject {
         var out: JSONObject = [:]

@@ -422,7 +422,7 @@ struct CollectionsSection: View {
     }
 }
 
-/// Several choices that are each switched on or off, as Android's `MultiChoiceDialog`.
+/// Several choices that are each switched on or off.
 private struct CatalogPickDialog: View {
     let title: String
     let choices: [Choice]

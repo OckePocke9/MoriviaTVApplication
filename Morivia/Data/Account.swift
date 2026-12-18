@@ -9,7 +9,7 @@ struct AccountServer {
     var configured: Bool { !url.isEmpty && !key.isEmpty }
     var host: String { url.substringAfter("://").substringBefore("/") }
 
-    /// Set at build time from the workflow's secrets (MORIVIA_SUPABASE_URL, MORIVIA_SUPABASE_KEY), like Android's local.properties.
+    /// Set at build time from the workflow's secrets (MORIVIA_SUPABASE_URL, MORIVIA_SUPABASE_KEY).
     static let morivia = AccountServer(
         url: ((Bundle.main.object(forInfoDictionaryKey: "MoriviaAccountURL") as? String) ?? "").trimmed.removingSuffix("/"),
         key: ((Bundle.main.object(forInfoDictionaryKey: "MoriviaAccountKey") as? String) ?? "").trimmed)
@@ -73,7 +73,7 @@ final class AccountStore {
         let secret = Data(bytes).base64EncodedString()
             .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
         _ = try await post("/rest/v1/rpc/tv_create", ["p_code": code, "p_secret": secret])
-        // Asked every second, so the TV is in the moment the phone has approved.
+        // Asked every second, so the TV is in the moment the other device has approved.
         return TvLogin(code: code, secret: secret, webUrl: "\(Self.linkPage)?code=\(code)",
                        expiresAt: Date().addingTimeInterval(Self.codeValid), pollSeconds: 1)
     }
@@ -104,7 +104,7 @@ final class AccountStore {
     /// Swaps an approved code's answer for a session of this TV's own.
     func finishTvLogin(_ approval: String) async throws {
         // The site leaves a one-time ticket ("otp:…") made by the tv-approve function, so no password is asked
-        // for on the phone. A site not yet updated leaves a refresh token instead.
+        // for on the other device. A site not yet updated leaves a refresh token instead.
         if approval.hasPrefix(Self.ticket) {
             try keepSession(try await post("/auth/v1/verify", ["type": "magiclink", "token_hash": String(approval.dropFirst(Self.ticket.count))]))
         } else {

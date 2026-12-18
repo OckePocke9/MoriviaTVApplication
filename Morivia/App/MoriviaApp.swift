@@ -60,7 +60,7 @@ struct MoriviaRoot: View {
                 MoriviaGlow(theme: stageTheme)
                     .transition(.opacity)
             }
-            // A new app language redraws every page, as the Android app is recreated.
+            // A new app language redraws every page.
             ZStack {
                 ForEach(layers) { layer in
                     layerView(layer)

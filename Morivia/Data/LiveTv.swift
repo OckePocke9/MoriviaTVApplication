@@ -402,7 +402,7 @@ final class XmlTvReader: NSObject, XMLParserDelegate {
 // MARK: - The store
 
 /// The profile's live sources, their channels and guide. Sources are kept in the profile's settings ("live_<profile>"
-/// in "morivia_settings_<shared profile>", as on Android), per profile, so they follow the account to every TV and
+/// in "morivia_settings_<shared profile>"), per profile, so they follow the account to every TV and
 /// never mix between profiles.
 @MainActor @Observable
 final class LiveTvStore {

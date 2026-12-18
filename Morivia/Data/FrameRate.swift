@@ -43,7 +43,7 @@ enum VideoRange: Equatable, Sendable {
 
 /**
  * Asks the TV for a display mode that fits the video: its frame rate and its light range. A frame rate of zero
- * with a standard range gives the display back. The port of Android's `matchDisplay`.
+ * with a standard range gives the display back.
  */
 @MainActor
 enum DisplayMatch {

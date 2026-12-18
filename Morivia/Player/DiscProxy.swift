@@ -4,7 +4,7 @@ import Network
 /**
  * Plays one file from inside a disc image on a web server. The image is never downloaded: a small web server on the
  * Apple TV (reachable only from the Apple TV itself) answers the player's requests for the file with the matching
- * bytes of the image, read from the server as they are needed. The port of Android's `DiscProxy`.
+ * bytes of the image, read from the server as they are needed.
  */
 final class DiscProxy: @unchecked Sendable {
     let file: DiscFile

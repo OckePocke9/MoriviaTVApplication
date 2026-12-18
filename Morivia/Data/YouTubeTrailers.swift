@@ -20,11 +20,11 @@ enum TrailerSource {
 /**
  * Finds a YouTube trailer's video files, so the trailer plays in Morivia's own player instead of YouTube's.
  *
- * It asks YouTube's player service the way YouTube's own apps do, trying the Vision Pro, iPhone and Android apps in
- * turn. On Apple TV the HLS list is taken first (AVPlayer chooses the quality, up to 1080p, or 4K when allowed), then
+ * It asks YouTube's player service the way YouTube's own apps do, trying several of its
+ * clients in turn. On Apple TV the HLS list is taken first (AVPlayer chooses the quality, up to 1080p, or 4K when allowed), then
  * H.264 picture with AAC sound as two files, then one file with both. A file whose address YouTube scrambles is passed
  * over. When YouTube asks to slow down, no more questions are sent for a while (one minute, doubling up to a quarter
- * of an hour). The port of Android's `YouTubeTrailers`.
+ * of an hour).
  */
 actor YouTubeTrailers {
     static let shared = YouTubeTrailers()

@@ -176,7 +176,7 @@ struct PlayerScreen: View {
         }
         .task(id: "\(engine.hasStarted)|\(engine.chosenAddon?.url ?? "")") {
             // Matches an add-on's subtitle file to the film once by itself, when the profile asks for it, against
-            // the video's own subtitles. Android's match against the speech is not on the Apple TV.
+            // the video's own subtitles. A match against the speech is not on the Apple TV.
             guard engine.hasStarted, let file = engine.chosenAddon, app.settings.autoSyncSubtitles,
                   !autoSynced.contains(file.url), sync == nil, engine.builtInSubtitle != nil else { return }
             try? await Task.sleep(for: Self.autoSyncAfter)
@@ -525,7 +525,7 @@ struct PlayerScreen: View {
         }
     }
 
-    /// Play, Next episode, then the panels in Android's order, each shown under the same conditions.
+    /// Play, Next episode, then the panels in the shared order, each shown under the same conditions.
     private var buttonRow: some View {
         let going: Bool = engine.meantToPlay
         let speed: Float = engine.speed
@@ -709,7 +709,7 @@ struct PlayerScreen: View {
     }
 
     /// The rows that line an add-on subtitle up: Stop while a match runs; otherwise by a line, and against the
-    /// video's own subtitles when it has some. The speech match of Android is not offered here.
+    /// video's own subtitles when it has some. A speech match is not offered here.
     private func syncChoices() -> [Choice] {
         if sync != nil { return [Choice(id: "sync_stop", label: L("sync_sub_stop"))] }
         guard engine.chosenAddon != nil else { return [] }
@@ -1061,7 +1061,7 @@ struct PlayerScreen: View {
             seek(by: -Self.seekStep)
         case .right:
             seek(by: Self.seekStep)
-        // A live channel: up and down change channel, as the channel keys do on Android.
+        // A live channel: up and down change channel, as channel keys do.
         case .up where app.playingChannel != nil:
             app.stepChannel(1)
         case .down where app.playingChannel != nil:
@@ -1904,7 +1904,7 @@ final class PlayerEngine {
             }
         }
         if let group = audible { selectedAudible = item?.currentMediaSelection.selectedMediaOption(in: group) }
-        // The video's own subtitles stay off until chosen, as on Android, unless one is in the wanted language.
+        // The video's own subtitles stay off until chosen, unless one is in the wanted language.
         if let group = legible { item?.select(nil, in: group) }
         selectedLegible = nil
 

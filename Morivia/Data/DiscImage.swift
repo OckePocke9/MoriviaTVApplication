@@ -49,7 +49,7 @@ private struct DiscBytes {
 /**
  * Reads the UDF file system of a Blu-ray (or other UDF) disc image without downloading it: only the few sectors that
  * describe the files are read. Handles UDF 1.02 to 2.60, including the metadata partition Blu-ray discs use. The film
- * is then played straight from the image by reading the bytes of its stream file. The port of Android's `UdfReader`.
+ * is then played straight from the image by reading the bytes of its stream file.
  */
 final class UdfReader {
     private struct Partition {

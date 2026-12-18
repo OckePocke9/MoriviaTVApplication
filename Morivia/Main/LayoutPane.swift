@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A toggle bound to one profile setting by its Android key.
+/// A toggle bound to one profile setting by its shared key.
 struct KeyToggle: View {
     let title: String
     var subtitle: String? = nil
