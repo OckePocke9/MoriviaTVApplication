@@ -7,6 +7,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -63,6 +64,8 @@ fun CapsuleButton(
     modifier: Modifier = Modifier,
     primary: Boolean = false,
     height: Dp = 52.dp,
+    /** New words fade in over the old ones and the button glides to its new width, instead of switching at once. */
+    softText: Boolean = false,
 ) {
     val theme = LocalMoriviaTheme.current
     val interaction = remember { MutableInteractionSource() }
@@ -71,6 +74,23 @@ fun CapsuleButton(
     val light = focusLight(focused)
     val fill = androidx.compose.ui.graphics.lerp(if (primary) theme.accent else MoriviaColors.GlassButton, Color.White, light)
     val ink = androidx.compose.ui.graphics.lerp(if (primary && theme.isLight) MoriviaColors.InkDark else Color.White, MoriviaColors.InkDark, light)
+    if (softText) {
+        Box(
+            modifier = modifier
+                .height(height)
+                .clip(shape)
+                .background(fill, shape)
+                .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+                .then(Modifier.animateContentSize(railMotion()))
+                .padding(horizontal = 28.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            androidx.compose.animation.Crossfade(text, animationSpec = railMotion(), label = "buttonText") { shown ->
+                BasicText(shown, style = MoriviaText.Button.copy(color = ink, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        return
+    }
     Box(
         modifier = modifier
             .height(height)

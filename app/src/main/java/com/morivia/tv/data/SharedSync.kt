@@ -60,6 +60,15 @@ class SharedSync(
         }
     }
 
+    /**
+     * Forgets what this TV and the account last agreed on, at every sign-in and sign-out. The first sync after a
+     * sign-in then always takes the account's copy: what this TV happens to hold never goes over the account's.
+     */
+    fun newSession() {
+        pushJob?.cancel()
+        state.edit { state.all.keys.filter { it.startsWith("data_changed_") || it.startsWith("data_seen_") }.forEach { remove(it) } }
+    }
+
     /** Follows the first profile's files; called whenever profiles are loaded or changed. */
     fun watch() {
         watched.values.forEach { it.unregisterOnSharedPreferenceChangeListener(listener) }
@@ -98,9 +107,13 @@ class SharedSync(
                 val theirAt = theirs?.optLong("updated_at") ?: 0L
                 val changedAt = state.getLong(changedKey(kind), 0L)
                 val seenAt = state.getLong(seenKey(kind), 0L)
-                when {
-                    // Changed on another TV or the site since this TV last agreed with the account.
-                    theirs != null && theirAt > seenAt && theirAt >= changedAt -> {
+                val step = sharedStep(theirs != null, theirAt, seenAt, changedAt, encode(kind, prefs).length() == 0)
+                when (step) {
+                    SharedStep.Nothing -> Unit
+                    // Changed on another TV or the site since this TV last agreed with the account, or the first sync
+                    // since signing in: the account's copy comes here.
+                    SharedStep.Take -> {
+                        theirs ?: continue
                         val data = theirs.optJSONObject("data") ?: JSONObject()
                         if (data.toString() != encode(kind, prefs).toString()) {
                             applying = true
@@ -110,7 +123,7 @@ class SharedSync(
                         state.edit { putLong(seenKey(kind), theirAt).putLong(changedKey(kind), theirAt) }
                     }
                     // Changed here since: the account follows. The account had nothing yet: this TV's copy goes up.
-                    changedAt > theirAt || (theirs == null && encode(kind, prefs).length() > 0) -> {
+                    SharedStep.Send -> {
                         val at = changedAt.takeIf { it > 0 } ?: System.currentTimeMillis()
                         val body = JSONObject().put("kind", kind.key).put("data", encode(kind, prefs)).put("updated_at", at)
                         account.userSend("POST", "/rest/v1/account_data?on_conflict=user_id,kind", JSONArray().put(body).toString(), "resolution=merge-duplicates,return=minimal")
@@ -168,4 +181,18 @@ class SharedSync(
         val PRIVATE_KEYS = setOf("anime_skip_id", "introdb_key", "last_links", "poster_pattern")
         val PRIVATE_PREFIXES = listOf("binge_", "audio_delay_")
     }
+}
+
+internal enum class SharedStep { Nothing, Take, Send }
+
+/**
+ * What one kind's sync does. [seenAt] is 0 when this TV has not agreed with the account since signing in: then the
+ * account's copy always wins, so a TV that has just signed in never sends what it happens to hold over the account's.
+ */
+internal fun sharedStep(theirsExist: Boolean, theirAt: Long, seenAt: Long, changedAt: Long, localEmpty: Boolean): SharedStep = when {
+    theirsExist && seenAt == 0L -> SharedStep.Take
+    theirsExist && theirAt > seenAt && theirAt >= changedAt -> SharedStep.Take
+    theirsExist && changedAt > theirAt -> SharedStep.Send
+    !theirsExist && !localEmpty -> SharedStep.Send
+    else -> SharedStep.Nothing
 }

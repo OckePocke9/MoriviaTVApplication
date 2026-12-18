@@ -1,10 +1,12 @@
 package com.morivia.tv.profiles
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusGroup
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -40,6 +42,7 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusProperties
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -59,6 +62,8 @@ import com.morivia.tv.AppGraph
 import com.morivia.tv.R
 import com.morivia.tv.Screen
 import com.morivia.tv.design.CapsuleButton
+import com.morivia.tv.design.DialogDim
+import com.morivia.tv.design.Lingering
 import com.morivia.tv.design.LocalMoriviaSurfaces
 import com.morivia.tv.design.LocalMoriviaTheme
 import com.morivia.tv.design.MORIVIA_AVATARS
@@ -67,10 +72,14 @@ import com.morivia.tv.design.MoriviaStage
 import com.morivia.tv.design.MoriviaText
 import com.morivia.tv.design.MoriviaTheme
 import com.morivia.tv.design.PinPad
+import com.morivia.tv.design.Reveal
 import com.morivia.tv.design.SettingRow
 import com.morivia.tv.design.Choice
 import com.morivia.tv.design.ChoiceDialog
 import com.morivia.tv.design.SettingToggle
+import com.morivia.tv.design.railMotion
+import com.morivia.tv.design.rememberSoftScroll
+import com.morivia.tv.profiles.EditorNavigation.Section
 import kotlinx.coroutines.launch
 
 /** Profile editor: name and theme; delete for an existing profile. New profiles start in Original. */
@@ -84,9 +93,7 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
     var avatar by remember { mutableStateOf(existing?.avatar.orEmpty()) }
     var previewTheme by remember { mutableStateOf<MoriviaTheme?>(null) }
     var editingName by remember { mutableStateOf(false) }
-    var leaveToPictures by remember { mutableStateOf(false) }
-    // The chosen picture, kept for the step out of the name field.
-    val pictureAfterName = remember { arrayOfNulls<FocusRequester>(1) }
+    var leaveToInitial by remember { mutableStateOf(false) }
     var started by remember { mutableStateOf(false) }
     val shownTheme = previewTheme ?: theme
 
@@ -106,6 +113,7 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
     var settingsFrom by remember { mutableStateOf<String?>(null) }
     var choosingSettings by remember { mutableStateOf(false) }
     val others = store.profiles.filter { it.id != profileId }
+    val canCopy = others.isNotEmpty()
     var pinStep by remember { mutableIntStateOf(0) }
     var firstPin by remember { mutableStateOf("") }
     var pinError by remember { mutableStateOf<String?>(null) }
@@ -124,9 +132,32 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
     val lockOn = newPin != null || (!pinRemoved && existing?.locked == true)
     val pinRowRequester = remember { FocusRequester() }
     val saveRequester = remember { FocusRequester() }
-    // Up and down in the two grids go straight to the circle above or below, never sideways.
+    val copySettingsRequester = remember { FocusRequester() }
+    val copyKeysRequester = remember { FocusRequester() }
+    // The initial first, then the pictures; then the colours.
     val avatarFocus = remember { List(MORIVIA_AVATARS.size + 1) { FocusRequester() } }
     val themeFocus = remember { List(MoriviaTheme.entries.size) { FocusRequester() } }
+    // The picture and the colour last in focus on this visit (-1 for none yet): Up or Down back into the grid lands
+    // there, even if it was not chosen.
+    val pictureFocusAt = remember { intArrayOf(-1) }
+    val themeFocusAt = remember { intArrayOf(-1) }
+
+    // Up and Down move one section at a time (see [EditorNavigation]), whatever row of a grid focus is in. Read when
+    // focus moves, so they always lead to the item in focus or chosen last.
+    fun requesterOf(section: Section): FocusRequester = when (section) {
+        Section.NAME -> if (editingName) fieldRequester else nameRowRequester
+        Section.INITIAL -> avatarFocus[0]
+        Section.PICTURES -> avatarFocus[1 + EditorNavigation.entry(pictureFocusAt[0], MORIVIA_AVATARS.indexOf(avatar), MORIVIA_AVATARS.size)]
+        Section.THEME -> themeFocus[EditorNavigation.entry(themeFocusAt[0], theme.ordinal, themeFocus.size)]
+        Section.COPY_SETTINGS -> copySettingsRequester
+        Section.COPY_KEYS -> copyKeysRequester
+        Section.PIN_LOCK -> pinRowRequester
+        Section.BUTTONS -> saveRequester
+    }
+
+    fun below(section: Section): FocusRequester = EditorNavigation.below(section, canCopy)?.let(::requesterOf) ?: FocusRequester.Cancel
+
+    fun above(section: Section): FocusRequester = EditorNavigation.above(section, canCopy)?.let(::requesterOf) ?: FocusRequester.Cancel
 
     fun close() {
         graph.screen = if (fromSettings) Screen.Main else Screen.WhoIsWatching
@@ -172,10 +203,10 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
         if (editingName) {
             runCatching { fieldRequester.requestFocus() }
             keyboard?.show()
-        } else if (leaveToPictures) {
-            leaveToPictures = false
+        } else if (leaveToInitial) {
+            leaveToInitial = false
             kotlinx.coroutines.delay(30)
-            runCatching { pictureAfterName[0]?.requestFocus() }
+            runCatching { avatarFocus[0].requestFocus() }
         } else if (started) {
             runCatching { nameRowRequester.requestFocus() }
         } else {
@@ -202,7 +233,11 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                         .padding(vertical = 32.dp, horizontal = 20.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
-                    ProfileAvatar(shownTheme, name.trim().firstOrNull()?.uppercase() ?: "?", 136.dp, avatar)
+                    // A new picture or colour fades in over the old one, as softly as the light behind glides.
+                    val initial = name.trim().firstOrNull()?.uppercase() ?: "?"
+                    androidx.compose.animation.Crossfade(shownTheme to avatar, animationSpec = railMotion(), label = "editorAvatar") { (t, a) ->
+                        ProfileAvatar(t, initial, 136.dp, a)
+                    }
                     Spacer(Modifier.height(18.dp))
                     BasicText(
                         name.ifBlank { " " },
@@ -210,15 +245,20 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                         style = MoriviaText.Title.copy(fontSize = 22.sp, color = Color.White),
                     )
                     Spacer(Modifier.height(6.dp))
-                    BasicText(shownTheme.displayName, style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
+                    androidx.compose.animation.Crossfade(shownTheme.displayName, animationSpec = railMotion(), label = "editorThemeName") { shown ->
+                        BasicText(shown, style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
+                    }
                 }
+                // Every step up or down scrolls the panel with the side menu's motion, never in a jump.
+                val scroll = rememberScrollState()
+                CompositionLocalProvider(LocalBringIntoViewSpec provides rememberSoftScroll(scroll, SCROLL_ROOM)) {
                 Column(
                     Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(20.dp))
                         .background(if (surfaces.black) surfaces.dialog else MoriviaColors.Dialog.copy(alpha = 0.94f))
                         .border(1.dp, surfaces.edge, RoundedCornerShape(20.dp))
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(scroll)
                         .padding(32.dp),
                 ) {
                     BasicText(
@@ -226,11 +266,6 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                         style = MoriviaText.Title.copy(color = Color.White),
                     )
                     Spacer(Modifier.height(24.dp))
-                    // Down from the name goes to the chosen picture, up from the PIN row to the chosen colour:
-                    // the rows are as wide as the panel, so the nearest circle would be one in the middle.
-                    val chosenPicture = avatarFocus[(listOf("") + MORIVIA_AVATARS).indexOf(avatar).coerceAtLeast(0)]
-                    val chosenTheme = themeFocus[theme.ordinal]
-                    pictureAfterName[0] = chosenPicture
                     BasicText(stringResource(R.string.editor_name), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
                     Spacer(Modifier.height(8.dp))
                     if (editingName) {
@@ -248,16 +283,16 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .focusRequester(fieldRequester)
-                                .focusProperties { down = chosenPicture }
+                                .focusProperties { down = below(Section.NAME) }
                                 // With the keyboard closed by Back, Down would only move the cursor and leave
-                                // the viewer stuck in the field: it ends the typing and goes on to the pictures.
+                                // the viewer stuck in the field: it ends the typing and goes on to the initial.
                                 .onPreviewKeyEvent { e ->
                                     if (e.type != androidx.compose.ui.input.key.KeyEventType.KeyDown ||
                                         e.key != androidx.compose.ui.input.key.Key.DirectionDown
                                     ) return@onPreviewKeyEvent false
                                     keyboard?.hide()
                                     editingName = false
-                                    leaveToPictures = true
+                                    leaveToInitial = true
                                     true
                                 }
                                 .clip(RoundedCornerShape(14.dp))
@@ -277,32 +312,63 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                             },
                         )
                     } else {
-                        NameRow(name, Modifier.focusRequester(nameRowRequester).focusProperties { down = chosenPicture }) { editingName = true }
+                        NameRow(name, Modifier.focusRequester(nameRowRequester).focusProperties { down = below(Section.NAME) }) { editingName = true }
                     }
                     Spacer(Modifier.height(24.dp))
-                    AvatarGrid(shownTheme, name.trim().firstOrNull()?.uppercase() ?: "?", avatar, avatarFocus, themeFocus) { avatar = it }
+                    AvatarGrid(
+                        theme = shownTheme,
+                        initial = name.trim().firstOrNull()?.uppercase() ?: "?",
+                        selected = avatar,
+                        own = avatarFocus,
+                        initialNav = {
+                            up = above(Section.INITIAL)
+                            down = below(Section.INITIAL)
+                            // The initial is a section of its own: Left and Right stay on it.
+                            left = FocusRequester.Cancel
+                            right = FocusRequester.Cancel
+                        },
+                        picturesNav = {
+                            up = above(Section.PICTURES)
+                            down = below(Section.PICTURES)
+                        },
+                        onPictureFocused = { pictureFocusAt[0] = it },
+                    ) { avatar = it }
                     Spacer(Modifier.height(24.dp))
                     BasicText(stringResource(R.string.editor_theme), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
                     Spacer(Modifier.height(10.dp))
                     ThemeGrid(
                         own = themeFocus,
-                        above = avatarFocus,
+                        nav = {
+                            up = above(Section.THEME)
+                            down = below(Section.THEME)
+                        },
+                        onFocused = { themeFocusAt[0] = it },
                         selected = theme,
                         onPreview = { previewTheme = it },
                         onSelect = { theme = it; previewTheme = null },
                     )
                     Spacer(Modifier.height(20.dp))
-                    if (others.isNotEmpty()) {
+                    // Copying is offered while another profile exists to copy from; if that changes, the rows slide.
+                    Reveal(canCopy) {
                         SettingRow(
                             title = stringResource(R.string.editor_copy_settings),
                             subtitle = others.firstOrNull { it.id == settingsFrom }?.name ?: stringResource(R.string.editor_copy_settings_sub),
-                            modifier = Modifier.focusProperties { up = chosenTheme },
+                            modifier = Modifier.focusRequester(copySettingsRequester).focusProperties {
+                                up = above(Section.COPY_SETTINGS)
+                                down = below(Section.COPY_SETTINGS)
+                            },
+                            softSubtitle = true,
                             onClick = { choosingSettings = true },
                         )
                         Spacer(Modifier.height(10.dp))
                         SettingRow(
                             title = stringResource(R.string.editor_copy_keys),
                             subtitle = others.firstOrNull { it.id == keysFrom }?.name ?: stringResource(R.string.editor_copy_keys_sub),
+                            modifier = Modifier.focusRequester(copyKeysRequester).focusProperties {
+                                up = above(Section.COPY_KEYS)
+                                down = below(Section.COPY_KEYS)
+                            },
+                            softSubtitle = true,
                             onClick = { choosingKeys = true },
                         )
                         Spacer(Modifier.height(10.dp))
@@ -311,7 +377,8 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                         title = stringResource(R.string.editor_pin_lock),
                         subtitle = stringResource(if (lockOn) R.string.editor_pin_lock_on else R.string.editor_pin_lock_off),
                         checked = lockOn,
-                        modifier = Modifier.focusRequester(pinRowRequester).let { if (others.isEmpty()) it.focusProperties { up = chosenTheme } else it },
+                        softSubtitle = true,
+                        modifier = Modifier.focusRequester(pinRowRequester).focusProperties { up = above(Section.PIN_LOCK) },
                         onChange = { on ->
                             if (on) {
                                 startPinChoice()
@@ -330,8 +397,8 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     // Change PIN slides open under the lock when it is turned on, and away when it is turned off.
                     androidx.compose.animation.AnimatedVisibility(
                         lockOn,
-                        enter = androidx.compose.animation.expandVertically(com.morivia.tv.design.railMotion()) + androidx.compose.animation.fadeIn(com.morivia.tv.design.railMotion()),
-                        exit = androidx.compose.animation.shrinkVertically(com.morivia.tv.design.railMotion()) + androidx.compose.animation.fadeOut(com.morivia.tv.design.railMotion()),
+                        enter = androidx.compose.animation.expandVertically(railMotion()) + androidx.compose.animation.fadeIn(railMotion()),
+                        exit = androidx.compose.animation.shrinkVertically(railMotion()) + androidx.compose.animation.fadeOut(railMotion()),
                     ) {
                         Column {
                             Spacer(Modifier.height(10.dp))
@@ -368,6 +435,8 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                         if (existing != null) {
                             CapsuleButton(
                                 stringResource(if (confirmDelete) R.string.addons_remove_confirm else R.string.editor_delete),
+                                // The question fades in over Delete, and the button glides to its new width.
+                                softText = true,
                                 onClick = {
                                     if (confirmDelete) {
                                         val wasActive = existing.id == store.activeId
@@ -382,6 +451,7 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                         }
                     }
                 }
+                }
             }
             if (choosingSettings) {
                 ChoiceDialog(
@@ -389,6 +459,7 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     choices = listOf(Choice(NO_COPY, stringResource(R.string.editor_copy_keys_none))) +
                         others.map { Choice(it.id, it.name) },
                     selected = settingsFrom ?: NO_COPY,
+                    dim = DialogDim.Soft,
                     onPick = { settingsFrom = it.takeIf { k -> k != NO_COPY }; choosingSettings = false },
                     onDismiss = { choosingSettings = false },
                 )
@@ -399,13 +470,16 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     choices = listOf(Choice(NO_COPY, stringResource(R.string.editor_copy_keys_none))) +
                         others.map { Choice(it.id, it.name) },
                     selected = keysFrom ?: NO_COPY,
+                    dim = DialogDim.Soft,
                     onPick = { keysFrom = it.takeIf { k -> k != NO_COPY }; choosingKeys = false },
                     onDismiss = { choosingKeys = false },
                 )
             }
-            if (pinStep > 0) {
+            // The PIN pads fade out the way they came (see [Lingering]).
+            Lingering(pinStep.takeIf { it > 0 }) { step, open ->
                 PinPad(
-                    title = stringResource(if (pinStep == 1) R.string.pin_choose else R.string.pin_confirm),
+                    open = open,
+                    title = stringResource(if (step == 1) R.string.pin_choose else R.string.pin_confirm),
                     error = pinError,
                     resetKey = pinAttempt,
                     onComplete = { pin ->
@@ -427,19 +501,20 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     onCancel = { pinStep = 0 },
                 )
             }
-            if (removingPin && existing != null) {
+            Lingering(existing?.takeIf { removingPin }) { profile, open ->
                 PinPad(
-                    title = stringResource(R.string.pin_enter_for, existing.name),
+                    open = open,
+                    title = stringResource(R.string.pin_enter_for, profile.name),
                     error = pinError,
                     resetKey = pinAttempt,
                     onComplete = { pin ->
                         if (pinCheck?.isActive == true) return@PinPad
                         pinCheck = pinScope.launch {
                             // A lock from the account is checked there; offline, the last PIN that was right.
-                            val answer = if (existing.accountPin) graph.sync.checkPin(existing, pin) else null
+                            val answer = if (profile.accountPin) graph.sync.checkPin(profile, pin) else null
                             // Closed with Back while the account was asked: the answer changes nothing.
                             if (!removingPin) return@launch
-                            if (answer ?: existing.pinMatches(pin)) {
+                            if (answer ?: profile.pinMatches(pin)) {
                                 pinError = null
                                 removingPin = false
                                 pinChecked = true
@@ -471,21 +546,26 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
     }
 }
 
-/** The initial on its own, then Morivia's drawings seven to a row. A press chooses; the card on the left shows it. */
+/**
+ * The initial on its own, then Morivia's drawings seven to a row. A press chooses; the card on the left shows it.
+ * Left and Right walk through all the pictures, from the end of one row to the start of the next.
+ */
 @Composable
 private fun AvatarGrid(
     theme: MoriviaTheme,
     initial: String,
     selected: String,
     own: List<FocusRequester>,
-    below: List<FocusRequester>,
+    initialNav: FocusProperties.() -> Unit,
+    picturesNav: FocusProperties.() -> Unit,
+    onPictureFocused: (Int) -> Unit,
     onSelect: (String) -> Unit,
 ) {
     val lines = MORIVIA_AVATARS.chunked(AVATAR_COLUMNS)
     Column {
         BasicText(stringResource(R.string.editor_initial), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
         Spacer(Modifier.height(10.dp))
-        AvatarCircle(theme, initial, "", selected, own[0], up = null, down = own.getOrNull(1), onSelect = onSelect)
+        AvatarCircle(theme, initial, "", selected, own[0], nav = initialNav, onFocused = {}, onSelect = onSelect)
         Spacer(Modifier.height(24.dp))
         BasicText(stringResource(R.string.editor_pictures), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
         Spacer(Modifier.height(10.dp))
@@ -493,13 +573,15 @@ private fun AvatarGrid(
             lines.forEachIndexed { lineIndex, line ->
                 Row {
                     line.forEachIndexed { column, key ->
-                        val index = 1 + lineIndex * AVATAR_COLUMNS + column
+                        val picture = lineIndex * AVATAR_COLUMNS + column
                         AvatarCircle(
-                            theme, initial, key, selected, own[index],
-                            up = if (lineIndex == 0) own[0] else own[index - AVATAR_COLUMNS],
-                            // A shorter row below: its last picture. Under the last row: the colour below.
-                            down = own.getOrNull(index + AVATAR_COLUMNS)
-                                ?: if (lineIndex < lines.lastIndex) own.last() else below.getOrNull(column),
+                            theme, initial, key, selected, own[1 + picture],
+                            nav = {
+                                picturesNav()
+                                start = EditorNavigation.before(picture)?.let { own[1 + it] } ?: FocusRequester.Cancel
+                                end = EditorNavigation.after(picture, MORIVIA_AVATARS.size)?.let { own[1 + it] } ?: FocusRequester.Cancel
+                            },
+                            onFocused = { onPictureFocused(picture) },
                             onSelect = onSelect,
                             label = key.replaceFirstChar { it.uppercase() },
                         )
@@ -517,8 +599,8 @@ private fun AvatarCircle(
     key: String,
     selected: String,
     own: FocusRequester,
-    up: FocusRequester?,
-    down: FocusRequester?,
+    nav: FocusProperties.() -> Unit,
+    onFocused: () -> Unit,
     onSelect: (String) -> Unit,
     /** The picture's name, shown under it. The initial has none. */
     label: String? = null,
@@ -526,6 +608,8 @@ private fun AvatarCircle(
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val light = com.morivia.tv.design.focusLight(focused)
+    // The ring of the chosen picture comes and goes as softly as focus does.
+    val chosen by animateFloatAsState(if (key == selected) 1f else 0f, railMotion(), label = "pictureChosen")
     Column(
         if (label != null) Modifier.width(AVATAR_CELL) else Modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -533,12 +617,10 @@ private fun AvatarCircle(
     Box(
         Modifier
             .focusRequester(own)
-            .focusProperties {
-                up?.let { this.up = it }
-                down?.let { this.down = it }
-            }
+            .focusProperties(nav)
+            .onFocusChanged { if (it.isFocused) onFocused() }
             .graphicsLayer { val z = 1f + 0.08f * light; scaleX = z; scaleY = z }
-            .border(2.dp, androidx.compose.ui.graphics.lerp(if (key == selected) theme.accent else Color.Transparent, Color.White, light), CircleShape)
+            .border(2.dp, androidx.compose.ui.graphics.lerp(theme.accent.copy(alpha = chosen), Color.White, light), CircleShape)
             .padding(4.dp)
             .clip(CircleShape)
             .clickable(interactionSource = interaction, indication = null) { onSelect(key) }
@@ -548,19 +630,19 @@ private fun AvatarCircle(
     }
     if (label != null) {
         Spacer(Modifier.height(4.dp))
-        CircleName(label, focused)
+        CircleName(label, light)
     }
     }
 }
 
-/** The small name under a picture or a colour. */
+/** The small name under a picture or a colour, lighting up with it. */
 @Composable
-private fun CircleName(name: String, focused: Boolean) {
+private fun CircleName(name: String, light: Float) {
     BasicText(
         name,
         maxLines = 1,
         softWrap = false,
-        style = MoriviaText.Small.copy(fontSize = 10.sp, color = if (focused) Color.White else MoriviaColors.TextSecondary),
+        style = MoriviaText.Small.copy(fontSize = 10.sp, color = androidx.compose.ui.graphics.lerp(MoriviaColors.TextSecondary, Color.White, light)),
     )
 }
 
@@ -589,17 +671,17 @@ private fun NameRow(name: String, modifier: Modifier, onClick: () -> Unit) {
     }
 }
 
+/** The colours, ten to a row. Left and Right walk through all of them, from the end of one row to the start of the next. */
 @Composable
 private fun ThemeGrid(
     own: List<FocusRequester>,
-    above: List<FocusRequester>,
+    nav: FocusProperties.() -> Unit,
+    onFocused: (Int) -> Unit,
     selected: MoriviaTheme,
     onPreview: (MoriviaTheme?) -> Unit,
     onSelect: (MoriviaTheme) -> Unit,
 ) {
     val rows = MoriviaTheme.entries.chunked(THEME_COLUMNS)
-    // The last row of pictures, which may be shorter than a row of colours.
-    val lastPictures = above.drop(1).chunked(AVATAR_COLUMNS).lastOrNull().orEmpty()
     Column(
         Modifier.onFocusChanged { if (!it.hasFocus) onPreview(null) },
         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -612,25 +694,23 @@ private fun ThemeGrid(
                     val interaction = remember { MutableInteractionSource() }
                     val focused by interaction.collectIsFocusedAsState()
                     val light = com.morivia.tv.design.focusLight(focused)
+                    // The ring of the chosen colour comes and goes as softly as focus does.
+                    val chosen by animateFloatAsState(if (t == selected) 1f else 0f, railMotion(), label = "themeChosen")
                     Column(Modifier.width(THEME_CELL), horizontalAlignment = Alignment.CenterHorizontally) {
                     Box(
                         Modifier
                             .focusRequester(own[index])
                             .focusProperties {
-                                up = own.getOrNull(index - THEME_COLUMNS)
-                                    ?: lastPictures.getOrNull(column.coerceAtMost(lastPictures.lastIndex))
-                                    ?: FocusRequester.Default
-                                own.getOrNull(index + THEME_COLUMNS)?.let { down = it }
+                                nav()
+                                start = EditorNavigation.before(index)?.let { own[it] } ?: FocusRequester.Cancel
+                                end = EditorNavigation.after(index, own.size)?.let { own[it] } ?: FocusRequester.Cancel
                             }
+                            .onFocusChanged { if (it.isFocused) onFocused(index) }
                             .size(42.dp)
                             .graphicsLayer { val z = 1f + 0.08f * light; scaleX = z; scaleY = z }
                             .border(
                                 width = 2.dp,
-                                color = androidx.compose.ui.graphics.lerp(
-                                    if (t == selected) Color.White.copy(alpha = 0.55f) else Color.Transparent,
-                                    Color.White,
-                                    light,
-                                ),
+                                color = androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.55f * chosen), Color.White, light),
                                 shape = CircleShape,
                             )
                             .padding(5.dp)
@@ -640,7 +720,7 @@ private fun ThemeGrid(
                             .clickable(interactionSource = interaction, indication = null) { onSelect(t) },
                     )
                     Spacer(Modifier.height(4.dp))
-                    CircleName(t.label, focused)
+                    CircleName(t.label, light)
                     }
                 }
             }
@@ -653,5 +733,7 @@ private const val AVATAR_COLUMNS = 7
 private const val THEME_COLUMNS = 10
 private val AVATAR_CELL = 60.dp
 private val THEME_CELL = 50.dp
+/** Room kept above and below what has focus when the panel scrolls, so the heading over a row shows with it. */
+private val SCROLL_ROOM = 72.dp
 
 private const val NO_COPY = ""

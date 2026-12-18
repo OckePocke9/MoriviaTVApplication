@@ -240,11 +240,22 @@ private fun MoriviaRoot() {
                 }
                 holdForHome.value = false
             }
+            // The screen shown before this one: updated after each change, so while a change is composed it still
+            // names the screen being left.
+            val leftScreen = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(shown) }
+            LaunchedEffect(shown) {
+                leftScreen.value = shown
+                // Off to the sign-in pages: a profile chosen before no longer waits for Home's picture after them.
+                if (!onStage && shown != Screen.Main) com.morivia.tv.design.SharedStage.awaitHomePicture = false
+            }
             val stageAlpha by androidx.compose.animation.core.animateFloatAsState(
                 if (onStage || holdForHome.value) 1f else 0f,
                 // Leaving the stage, its light stays until the old page has faded out and then gives way as the new
                 // page fades in, so the screen never goes black in between.
-                if (graph.settings.reduceMotion || coverCut) androidx.compose.animation.core.snap()
+                // Coming from Main, the stage lights at once under Main, which hides it until it fades out over the lit
+                // stage: no dark step between Main and Who's watching or the profile editor.
+                // Only from Main itself, never across the sign-in pages (their own cover does that change).
+                if (graph.settings.reduceMotion || coverCut || (onStage && leftScreen.value == Screen.Main)) androidx.compose.animation.core.snap()
                 else androidx.compose.animation.core.tween(STAGE_FADE_MS, delayMillis = if (onStage) 0 else STAGE_HOLD_MS),
                 label = "stage",
             )
@@ -261,7 +272,27 @@ private fun MoriviaRoot() {
                         .moriviaGlow(com.morivia.tv.design.SharedStage.theme ?: graph.profiles.lastTheme),
                 )
             }
-            PictureCrossfade(shown, Modifier.fillMaxSize(), durationMs = 420, prepare = true, cut = { _, _ -> coverCut }) { screen ->
+            PictureCrossfade(
+                shown,
+                Modifier.fillMaxSize(),
+                durationMs = 420,
+                prepare = true,
+                cut = { _, _ -> coverCut },
+                // From the stage into Home, the stage page stays until Home's big picture is there, so Home never
+                // shows without it and then has it pop in. At most a moment, if no picture comes. Only after a profile
+                // was chosen on Who's watching: never at the start of the app, nor around signing in or out.
+                ready = { from, to ->
+                    val fromStage = from == Screen.Loading || from == Screen.WhoIsWatching || from is Screen.ProfileEditor
+                    val chosen = com.morivia.tv.design.SharedStage.awaitHomePicture
+                    if (to == Screen.Main) com.morivia.tv.design.SharedStage.awaitHomePicture = false
+                    val hero = graph.settings.showHero && (graph.home as? HomeState.Ready)?.hero?.isNotEmpty() == true
+                    if (chosen && !coverCut && to == Screen.Main && fromStage && hero && graph.mainTab == com.morivia.tv.main.MainTab.HOME.name) {
+                        kotlinx.coroutines.withTimeoutOrNull(HOME_PICTURE_READY_MS) {
+                            androidx.compose.runtime.snapshotFlow { com.morivia.tv.design.SharedStage.homePicture }.first { it }
+                        }
+                    }
+                },
+            ) { screen ->
               CompositionLocalProvider(com.morivia.tv.design.LocalSharedStage provides (screen == Screen.Loading || screen == Screen.WhoIsWatching || screen is Screen.ProfileEditor)) {
                 when (screen) {
                     Screen.Loading -> LoadingScreen(graph.profiles.lastTheme)
@@ -304,6 +335,8 @@ private const val STAGE_FADE_MS = 210
 private const val STAGE_HOLD_MS = 280
 /** The longest the stage waits under Home for Home's big picture. */
 private const val HOME_PICTURE_WAIT_MS = 2500L
+/** The longest the stage page stays over a Home built unseen, waiting for Home's big picture. */
+private const val HOME_PICTURE_READY_MS = 1200L
 private const val BACK_HOLD_MS = 500L
 
 private const val LARGE_TEXT_SCALE = 1.18f

@@ -126,6 +126,8 @@ fun SettingRow(
     isDefault: Boolean? = null,
     /** The row's colour when it is not focused; by default the theme's card colour. */
     restColor: Color? = null,
+    /** A new subtitle fades in over the old one instead of switching at once. */
+    softSubtitle: Boolean = false,
     trailing: @Composable (focused: Boolean) -> Unit = {},
 ) {
     val interaction = remember { MutableInteractionSource() }
@@ -155,10 +157,14 @@ fun SettingRow(
             BasicText(title, style = MoriviaText.RowTitle.copy(color = androidx.compose.ui.graphics.lerp(Color.White, MoriviaColors.InkDark, light)))
             if (subtitle != null) {
                 Spacer(Modifier.height(3.dp))
-                BasicText(
-                    subtitle,
-                    style = MoriviaText.Small.copy(color = androidx.compose.ui.graphics.lerp(MoriviaColors.TextSecondary, MoriviaColors.InkDark.copy(alpha = 0.7f), light)),
-                )
+                val subtitleStyle = MoriviaText.Small.copy(color = androidx.compose.ui.graphics.lerp(MoriviaColors.TextSecondary, MoriviaColors.InkDark.copy(alpha = 0.7f), light))
+                if (softSubtitle) {
+                    androidx.compose.animation.Crossfade(subtitle, animationSpec = railMotion(), label = "rowSubtitle") { shown ->
+                        BasicText(shown, style = subtitleStyle)
+                    }
+                } else {
+                    BasicText(subtitle, style = subtitleStyle)
+                }
             }
         }
         Spacer(Modifier.width(16.dp))
@@ -176,10 +182,12 @@ fun SettingToggle(
     subtitle: String? = null,
     /** How the switch is out of the box. */
     default: Boolean? = null,
+    /** A new subtitle fades in over the old one instead of switching at once. */
+    softSubtitle: Boolean = false,
 ) {
     // TalkBack hears the row as a switch that is on or off.
     val described = modifier.semantics { role = Role.Switch; toggleableState = ToggleableState(checked) }
-    SettingRow(title, described, subtitle, onClick = { onChange(!checked) }, isDefault = default?.let { checked == it }) { focused ->
+    SettingRow(title, described, subtitle, onClick = { onChange(!checked) }, isDefault = default?.let { checked == it }, softSubtitle = softSubtitle) { focused ->
         MoriviaSwitch(checked, focused)
     }
 }
@@ -223,18 +231,25 @@ fun PinPad(
     length: Int = 4,
     /** The digits are shown as typed, not hidden behind dots. */
     shown: Boolean = false,
+    /** False while the pad closes: it fades out the way it came, takes no more keys and lets focus go. */
+    open: Boolean = true,
+    /** Opened by a key that may still be held: OK does nothing here until it is pressed anew (see [ignoreHeldEnter]). */
+    ignoreHeldKey: Boolean = false,
+    /** False when the screen behind dims itself, so a dialog before the pad and the pad share one dim that never blinks. */
+    scrim: Boolean = true,
 ) {
     var digits by remember(resetKey) { mutableStateOf("") }
     val first = remember { FocusRequester() }
     val surfaces = LocalMoriviaSurfaces.current
-    // The pad opens softly, like the dialogs: the page dims while the card fades in and grows the last bit.
+    // The pad opens softly, like the dialogs: the page dims while the card fades in and grows the last bit. Closing
+    // plays it backwards.
     val opened = remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(Unit) { opened.animateTo(1f, railMotion()) }
-    BackHandler(onBack = onCancel)
+    LaunchedEffect(open) { opened.animateTo(if (open) 1f else 0f, railMotion()) }
+    BackHandler(enabled = open, onBack = onCancel)
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
 
     fun press(d: Char) {
-        if (digits.length >= length) return
+        if (!open || digits.length >= length) return
         digits += d
         if (digits.length == length) onComplete(digits)
     }
@@ -242,9 +257,10 @@ fun PinPad(
     Box(
         Modifier
             .fillMaxSize()
-            .drawBehind { drawRect(Color.Black, alpha = 0.72f * opened.value) }
+            .drawBehind { if (scrim) drawRect(Color.Black, alpha = PIN_DIM * opened.value) }
+            .ignoreHeldEnter(ignoreHeldKey)
             .onPreviewKeyEvent { e ->
-                if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                if (e.type != KeyEventType.KeyDown || !open) return@onPreviewKeyEvent false
                 val n = NUMBER_KEYS.indexOf(e.key)
                 when {
                     n >= 0 -> { press('0' + n); true }
@@ -264,7 +280,7 @@ fun PinPad(
                     scaleY = 0.94f + 0.06f * p
                 }
                 // Focus stays inside the PIN pad until it closes.
-                .focusProperties { onExit = { cancelFocusChange() } }
+                .focusProperties { onExit = { if (open) cancelFocusChange() } }
                 .focusGroup()
                 .clip(RoundedCornerShape(20.dp))
                 .background(surfaces.dialog)
@@ -310,7 +326,7 @@ fun PinPad(
                             key = key,
                             modifier = if (key == "1") Modifier.focusRequester(first) else Modifier,
                             onClick = {
-                                when (key) {
+                                if (open) when (key) {
                                     "cancel" -> onCancel()
                                     "back" -> digits = digits.dropLast(1)
                                     else -> press(key[0])
@@ -358,6 +374,12 @@ fun MoriviaDialog(
     width: androidx.compose.ui.unit.Dp = 520.dp,
     /** A colour to edge the card with, such as a service's own colour; none by default. */
     accent: Color? = null,
+    /** Opened by a key that may still be held: OK does nothing here until it is pressed anew (see [ignoreHeldEnter]). */
+    ignoreHeldKey: Boolean = false,
+    /** How the page behind is dimmed; by default Android's own dim, which comes and goes at once. */
+    dim: DialogDim = DialogDim.Window,
+    /** Called as the card starts to fade out, whatever closes it, so the screen behind can fade its dim with it. */
+    onClosing: (() -> Unit)? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val theme = LocalMoriviaTheme.current
@@ -366,7 +388,12 @@ fun MoriviaDialog(
     // on one (see [LocalDialogClose]). Whatever closes it runs once the card has faded out.
     val opened = remember { androidx.compose.animation.core.Animatable(0f) }
     var closing by remember { mutableStateOf<(() -> Unit)?>(null) }
-    val close: (() -> Unit) -> Unit = { then -> if (closing == null) closing = then }
+    val close: (() -> Unit) -> Unit = { then ->
+        if (closing == null) {
+            closing = then
+            onClosing?.invoke()
+        }
+    }
     androidx.compose.runtime.LaunchedEffect(closing) {
         val then = closing ?: return@LaunchedEffect
         opened.animateTo(0f, railMotion())
@@ -394,6 +421,11 @@ fun MoriviaDialog(
                         android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                         android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                     )
+                    // Android's dim behind the window comes at once, a hard step to dark; the soft dims draw their own.
+                    if (dim != DialogDim.Window) {
+                        window.setDimAmount(0f)
+                        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+                    }
                     // With a keyboard up the card centres in the space above it, so its buttons stay in sight.
                     @Suppress("DEPRECATION")
                     window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
@@ -415,7 +447,14 @@ fun MoriviaDialog(
             androidx.compose.runtime.LaunchedEffect(Unit) {
                 opened.animateTo(1f, railMotion())
             }
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    // As dark as Android's dim, but fading in and out together with the card.
+                    .drawBehind { if (dim == DialogDim.Soft) drawRect(Color.Black, alpha = DIALOG_DIM * opened.value) }
+                    .ignoreHeldEnter(ignoreHeldKey),
+                contentAlignment = Alignment.Center,
+            ) {
                 Column(
                     Modifier
                         .width(width)
@@ -439,6 +478,69 @@ fun MoriviaDialog(
         }
     }
 }
+
+/** How a [MoriviaDialog] dims the page behind it. */
+enum class DialogDim {
+    /** Android's own dim behind the dialog's window, which comes and goes at once. */
+    Window,
+
+    /** The dialog draws a dim as dark as Android's, fading in and out together with its card. */
+    Soft,
+
+    /** No dim of the dialog's own: the screen behind draws it, so it can stay while one dialog leads to the next. */
+    Outside,
+}
+
+/** How dark the page behind a dialog gets: as dark as Android's own dim in the app's theme. */
+const val DIALOG_DIM = 0.6f
+
+/** How dark the page behind the PIN pad gets. */
+const val PIN_DIM = 0.72f
+
+private val ENTER_KEYS = setOf(Key.Enter, Key.DirectionCenter, Key.NumPadEnter)
+
+/**
+ * With [enabled], OK (Enter, the D-pad's centre, the number pad's Enter) is swallowed until it is pressed anew: a
+ * dialog opened by holding OK would otherwise get the held key's repeats and its release, and pick its first row at
+ * once. The hold is over at the first fresh press, which then works as usual.
+ */
+fun Modifier.ignoreHeldEnter(enabled: Boolean): Modifier = if (!enabled) this else composed {
+    val held = remember { booleanArrayOf(true) }
+    onPreviewKeyEvent { e ->
+        if (!held[0] || e.key !in ENTER_KEYS) return@onPreviewKeyEvent false
+        if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) {
+            held[0] = false
+            false
+        } else {
+            true
+        }
+    }
+}
+
+/**
+ * Keeps showing what [value] last was for as long as a closing motion takes after it turns null, so a pad or a card
+ * can fade out instead of vanishing. [content] gets that value and whether it is still open.
+ */
+@Composable
+fun <T : Any> Lingering(value: T?, content: @Composable (shown: T, open: Boolean) -> Unit) {
+    val kept = remember { arrayOfNulls<Any>(1) }
+    if (value != null) kept[0] = value
+    var gone by remember { mutableStateOf(value == null) }
+    LaunchedEffect(value == null) {
+        if (value != null) {
+            gone = false
+        } else {
+            kotlinx.coroutines.delay(RAIL_MS + LINGER_EXTRA_MS)
+            gone = true
+            kept[0] = null
+        }
+    }
+    @Suppress("UNCHECKED_CAST")
+    val shown = (value ?: kept[0].takeIf { !gone }) as T?
+    if (shown != null) content(shown, value != null)
+}
+
+private const val LINGER_EXTRA_MS = 40L
 
 /** Closes the dialog around it softly, then runs what is given (such as the pick that closes it). */
 /** The Settings section whose page this is drawn in; null anywhere else. */

@@ -82,11 +82,25 @@ fun ChoiceDialog(
     mark: Boolean = true,
     /** The choice Morivia starts with; "(Default)" stands in front of it. */
     default: String? = null,
+    /** Opened by a key that may still be held: OK picks nothing until it is pressed anew (see [ignoreHeldEnter]). */
+    ignoreHeldKey: Boolean = false,
+    /** How the page behind is dimmed (see [DialogDim]). */
+    dim: DialogDim = DialogDim.Window,
+    /** Called as the card starts to fade out, with the choice picked, or null when it was closed with Back. */
+    onClosing: ((picked: String?) -> Unit)? = null,
 ) {
     val start = choices.indexOfFirst { it.key == selected }.coerceAtLeast(0)
     val list = rememberLazyListState(initialFirstVisibleItemIndex = (start - 2).coerceAtLeast(0))
     val requester = remember { FocusRequester() }
-    MoriviaDialog(onDismiss = onDismiss, width = 560.dp) {
+    // The choice that closes the dialog, known before the card fades so the screen behind can follow at once.
+    val picking = remember { arrayOfNulls<String>(1) }
+    MoriviaDialog(
+        onDismiss = onDismiss,
+        width = 560.dp,
+        ignoreHeldKey = ignoreHeldKey,
+        dim = dim,
+        onClosing = onClosing?.let { closing -> { closing(picking[0]) } },
+    ) {
         LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
         val close = LocalDialogClose.current
         BasicText(title, style = MoriviaText.Title.copy(color = Color.White))
@@ -102,7 +116,7 @@ fun ChoiceDialog(
                     isDefault = default?.let { choice.key == it },
                     chosen = mark && choice.key == selected,
                     modifier = if (index == start) Modifier.focusRequester(requester) else Modifier,
-                    onClick = { close { onPick(choice.key) } },
+                    onClick = { picking[0] = choice.key; close { onPick(choice.key) } },
                 )
             }
         }

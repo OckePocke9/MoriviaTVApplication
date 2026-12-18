@@ -876,6 +876,7 @@ object AppGraph {
         finishSignOut()
         // A new sign-in takes the account's keys first; a key missing on this TV never removes one there.
         keys.newSession()
+        shared.newSession()
         signInFocus = 0
         session.set(SessionMode.ACCOUNT)
         profiles.use(account.userId)
@@ -929,6 +930,7 @@ object AppGraph {
         }
         session.set(SessionMode.SIGNED_OUT)
         keys.newSession()
+        shared.newSession()
         profiles.use(null)
     }
 

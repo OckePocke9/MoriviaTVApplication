@@ -49,6 +49,12 @@ object SharedStage {
 
     /** True once Home's big picture is on screen: until then the stage stays lit under Home, never black. */
     var homePicture by androidx.compose.runtime.mutableStateOf(false)
+
+    /**
+     * Set when a profile is chosen on Who's watching: the way into Home then waits, under the stage page, for Home's
+     * big picture. Only then: never at the start of the app, after signing in or out.
+     */
+    var awaitHomePicture = false
 }
 
 /** True inside screens that stand on the [SharedStage]. */

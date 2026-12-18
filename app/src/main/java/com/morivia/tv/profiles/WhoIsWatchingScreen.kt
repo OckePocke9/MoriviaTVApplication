@@ -78,6 +78,9 @@ import com.morivia.tv.design.MoriviaText
 import com.morivia.tv.design.MoriviaTheme
 import com.morivia.tv.design.MoriviaWordmark
 import com.morivia.tv.design.PinPad
+import com.morivia.tv.design.DialogDim
+import com.morivia.tv.design.Lingering
+import androidx.compose.ui.draw.drawBehind
 
 /**
  * Who's watching: up to six profiles on glass cards and Add Profile after them, together in the
@@ -114,8 +117,40 @@ fun WhoIsWatchingScreen() {
     var firstPin by remember { mutableStateOf("") }
     val overlay = pinTarget != null || menuFor != null || deleteFor != null || newPinFor != null
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    // A deleted profile's card fades out first; the others then glide together.
+    var removingId by remember { mutableStateOf<String?>(null) }
+    // The page dims behind the menu, the delete question and the PIN pad. The dim is the page's own, not the
+    // dialogs', so it fades in with the first, stays while one leads to the next, and fades out with the last card.
+    var undim by remember { mutableStateOf(false) }
+    LaunchedEffect(menuFor, deleteFor) { undim = false }
+    val dim by animateFloatAsState(
+        when {
+            pinTarget != null || newPinFor != null -> com.morivia.tv.design.PIN_DIM
+            (menuFor != null || deleteFor != null) && !undim -> com.morivia.tv.design.DIALOG_DIM
+            else -> 0f
+        },
+        com.morivia.tv.design.railMotion(),
+        label = "whoDim",
+    )
 
     fun find(id: String?) = store.profiles.firstOrNull { it.id == id }
+
+    fun enter(profile: Profile) {
+        // Home's big picture is waited for again on the way in (see MainActivity), unless a page other than Home opens.
+        if (profile.id != store.activeId || graph.mainTab == com.morivia.tv.main.MainTab.HOME.name) {
+            com.morivia.tv.design.SharedStage.homePicture = false
+            com.morivia.tv.design.SharedStage.awaitHomePicture = true
+        }
+        graph.enterProfile(profile)
+    }
+
+    LaunchedEffect(removingId) {
+        val id = removingId ?: return@LaunchedEffect
+        if (!graph.settings.reduceMotion) kotlinx.coroutines.delay(com.morivia.tv.design.RAIL_MS.toLong())
+        requesters.remove(id)
+        graph.deleteProfile(id)
+        removingId = null
+    }
 
     BackHandler {
         // Opened from Settings with a profile still in use: Back goes back to Settings, where it was.
@@ -182,33 +217,34 @@ fun WhoIsWatchingScreen() {
                 val room = maxWidth - SIDE_MARGIN * 2 - if (canAdd) CARD_WIDTH + CARD_GAP else 0.dp
                 val count = profiles.size.coerceAtLeast(1)
                 val cardWidth = ((room - CARD_GAP * (count - 1)) / count).coerceIn(MIN_CARD_WIDTH, CARD_WIDTH)
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                // Where each card starts, from the row's start edge: the cards stand together in the middle.
+                val stepPx = with(density) { (cardWidth + CARD_GAP).toPx() }
+                val rowWidth = cardWidth * profiles.size + CARD_GAP * (profiles.size - 1).coerceAtLeast(0) +
+                    if (canAdd) (if (profiles.isEmpty()) CARD_WIDTH else CARD_GAP + CARD_WIDTH) else 0.dp
+                val firstPx = with(density) { ((maxWidth - rowWidth) / 2).toPx() }
                 val cards: @Composable () -> Unit = {
                     profiles.forEach { profile ->
                         key(profile.id) {
                             val requester = remember { FocusRequester() }
                             requesters[profile.id] = requester
-                            // A moved profile, and the one it changes places with, glide to their new places.
+                            // A moved profile, and the one it changes places with, glide to their new places; so do
+                            // the others when a profile is deleted or comes from the account.
                             val index = profiles.indexOf(profile)
-                            val step = with(androidx.compose.ui.platform.LocalDensity.current) { (cardWidth + CARD_GAP).toPx() } * if (rtl) -1 else 1
-                            val slide = remember { androidx.compose.animation.core.Animatable(0f) }
-                            val placed = remember { intArrayOf(index) }
-                            LaunchedEffect(index) {
-                                if (placed[0] != index) {
-                                    val from = (placed[0] - index) * step
-                                    placed[0] = index
-                                    slide.snapTo(slide.value + from)
-                                    slide.animateTo(0f, androidx.compose.animation.core.tween(MOVE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
-                                }
-                            }
+                            val slide = glideTo(firstPx + index * stepPx)
+                            val leaving by animateFloatAsState(if (removingId == profile.id) 0f else 1f, com.morivia.tv.design.railMotion(), label = "cardLeaving")
                             Box(
                                 Modifier
                                     .zIndex(if (movingId == profile.id) 1f else 0f)
-                                    .graphicsLayer { translationX = slide.value },
+                                    .graphicsLayer {
+                                        translationX = slide.value * if (rtl) -1 else 1
+                                        alpha = leaving
+                                    },
                             ) {
                             ProfileCard(
                                 profile = profile,
                                 width = cardWidth,
-                                enabled = !overlay,
+                                enabled = !overlay && removingId == null,
                                 moving = movingId == profile.id,
                                 focusRequester = requester,
                                 onFocused = { focusedTheme = profile.theme; focusKey = profile.id; if (movingId != profile.id) movingId = null },
@@ -216,7 +252,7 @@ fun WhoIsWatchingScreen() {
                                     when {
                                         movingId == profile.id -> movingId = null
                                         profile.locked -> pinTarget = profile to false
-                                        else -> graph.enterProfile(profile)
+                                        else -> enter(profile)
                                     }
                                 },
                                 onMenu = { if (profile.locked) pinTarget = profile to true else menuFor = profile.id },
@@ -233,13 +269,17 @@ fun WhoIsWatchingScreen() {
                 ) {
                     cards()
                     if (canAdd) {
-                        AddProfileCard(
-                            enabled = !overlay,
-                            theme = homeTheme,
-                            focusRequester = addRequester,
-                            onFocused = { focusedTheme = homeTheme; focusKey = ADD_KEY; movingId = null },
-                            onSelect = { graph.screen = Screen.ProfileEditor(null) },
-                        )
+                        val slide = glideTo(firstPx + profiles.size * stepPx)
+                        Box(Modifier.graphicsLayer { translationX = slide.value * if (rtl) -1 else 1 }) {
+                            AddProfileCard(
+                                enabled = !overlay && removingId == null,
+                                theme = homeTheme,
+                                focusRequester = addRequester,
+                                // Add Profile is in Original: the light glides to it as it does between profiles.
+                                onFocused = { focusedTheme = homeTheme; focusKey = ADD_KEY; movingId = null },
+                                onSelect = { graph.screen = Screen.ProfileEditor(null) },
+                            )
+                        }
                     }
                 }
             }
@@ -254,6 +294,11 @@ fun WhoIsWatchingScreen() {
             }
         }
 
+        // The page's own dim behind the dialogs and the PIN pad (see [dim]); free to draw while nothing is open.
+        Box(Modifier.fillMaxSize().drawBehind { if (dim > 0f) drawRect(Color.Black, alpha = dim) })
+
+        // The menu and the questions after it are opened by holding OK: the held key's repeats and its release pick
+        // nothing in them. Their cards fade over the page's dim, which never blinks between one and the next.
         find(menuFor)?.let { profile ->
             val choices = buildList {
                 add(Choice(MENU_EDIT, stringResource(R.string.editor_edit_title)))
@@ -266,6 +311,10 @@ fun WhoIsWatchingScreen() {
                 choices = choices,
                 selected = MENU_EDIT,
                 mark = false,
+                ignoreHeldKey = true,
+                dim = DialogDim.Outside,
+                // Delete and a PIN come next over the same dim; anything else lets it fade with the card.
+                onClosing = { picked -> if (picked != MENU_DELETE && picked != MENU_PIN) undim = true },
                 onDismiss = { menuFor = null },
                 onPick = { picked ->
                     menuFor = null
@@ -288,19 +337,23 @@ fun WhoIsWatchingScreen() {
                 ),
                 selected = MENU_CANCEL,
                 mark = false,
+                ignoreHeldKey = true,
+                dim = DialogDim.Outside,
+                onClosing = { undim = true },
                 onDismiss = { deleteFor = null },
                 onPick = { picked ->
                     deleteFor = null
-                    if (picked == MENU_DELETE) {
-                        requesters.remove(profile.id)
-                        graph.deleteProfile(profile.id)
-                    }
+                    if (picked == MENU_DELETE) removingId = profile.id
                 },
             )
         }
 
-        find(newPinFor)?.let { profile ->
+        // The PIN pads fade out the way they came (see [Lingering]).
+        Lingering(find(newPinFor)) { profile, open ->
             PinPad(
+                open = open,
+                ignoreHeldKey = true,
+                scrim = false,
                 title = stringResource(if (newPinStep == 1) R.string.pin_choose else R.string.pin_confirm),
                 error = pinError,
                 resetKey = pinAttempt,
@@ -326,8 +379,11 @@ fun WhoIsWatchingScreen() {
             )
         }
 
-        pinTarget?.let { (profile, menu) ->
+        Lingering(pinTarget) { (profile, menu), open ->
             PinPad(
+                open = open,
+                ignoreHeldKey = true,
+                scrim = false,
                 title = stringResource(R.string.pin_enter_for, profile.name),
                 error = pinError,
                 resetKey = pinAttempt,
@@ -339,7 +395,7 @@ fun WhoIsWatchingScreen() {
                             if (answer == true && !profile.pinMatches(pin)) store.update(profile.withPin(pin))
                             pinTarget = null
                             pinError = null
-                            if (menu) menuFor = profile.id else graph.enterProfile(find(profile.id) ?: profile)
+                            if (menu) menuFor = profile.id else enter(find(profile.id) ?: profile)
                         } else {
                             pinError = wrongPin
                             pinAttempt++
@@ -513,6 +569,29 @@ fun ProfileAvatar(theme: MoriviaTheme, initial: String, size: Dp, avatar: String
             ),
         )
     }
+}
+
+/**
+ * How far a card still is from [target], its place in pixels from the row's start edge: when the place changes (a
+ * profile moved, deleted or added) the card glides there from where it was instead of jumping.
+ */
+@Composable
+private fun glideTo(target: Float): androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
+    val slide = remember { androidx.compose.animation.core.Animatable(0f) }
+    val placed = remember { floatArrayOf(target) }
+    LaunchedEffect(target) {
+        if (placed[0] != target) {
+            val from = placed[0] - target
+            placed[0] = target
+            slide.snapTo(slide.value + from)
+            slide.animateTo(
+                0f,
+                if (AppGraph.settings.reduceMotion) androidx.compose.animation.core.snap()
+                else androidx.compose.animation.core.tween(MOVE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
+            )
+        }
+    }
+    return slide
 }
 
 const val MAX_PROFILES = 6

@@ -27,6 +27,7 @@ import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.animateScrollBy
 import com.morivia.tv.AppGraph
 
 /** How long focus takes to grow or shrink a card, in milliseconds: as long as the side menu takes, so all motion feels alike. */
@@ -103,6 +104,8 @@ fun <T> PictureCrossfade(
     prepare: Boolean = false,
     /** True for a change that is shown at once, because something above (a picture of the screen left) does the fade. */
     cut: (from: T, to: T) -> Boolean = { _, _ -> false },
+    /** Waits, with the new picture built unseen under the old one, until the new one is worth showing (with [prepare]). */
+    ready: suspend (from: T, to: T) -> Unit = { _, _ -> },
     content: @Composable (T) -> Unit,
 ) {
     var shown by remember { mutableStateOf(target) }
@@ -116,10 +119,14 @@ fun <T> PictureCrossfade(
             progress.snapTo(1f)
             return@LaunchedEffect
         }
+        val from = shown
         leaving = listOf(shown)
         shown = target
         progress.snapTo(0f)
-        if (prepare) repeat(PREPARE_FRAMES) { androidx.compose.runtime.withFrameNanos { } }
+        if (prepare) {
+            repeat(PREPARE_FRAMES) { androidx.compose.runtime.withFrameNanos { } }
+            ready(from, target)
+        }
         progress.animateTo(1f, tween(durationMs))
         leaving = emptyList()
     }
@@ -159,6 +166,51 @@ private const val SETTLE_MAX_FRAMES = 16
 private const val CALM_FRAME_NS = 22_000_000L
 /** Too faint to see, but still drawn, so pictures are ready on the GPU before they fade in. */
 private const val UNSEEN = 0.002f
+
+/**
+ * Scrolls a page to whatever takes focus with the side menu's motion, keeping [margin] of room around it so the
+ * heading above a row shows too. Compose's own scrolling into view is a spring that cannot be given another motion:
+ * this spec leaves it nothing to do and runs the scroll itself. A new focus while it runs takes over from where the
+ * page is, so quick presses glide on instead of stopping and starting. Give it with LocalBringIntoViewSpec.
+ */
+@Composable
+fun rememberSoftScroll(state: androidx.compose.foundation.ScrollState, margin: androidx.compose.ui.unit.Dp): androidx.compose.foundation.gestures.BringIntoViewSpec {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val marginPx = with(androidx.compose.ui.platform.LocalDensity.current) { margin.toPx() }
+    return remember(state, scope, marginPx) { SoftScrollSpec(state, scope, marginPx) }
+}
+
+private class SoftScrollSpec(
+    private val state: androidx.compose.foundation.ScrollState,
+    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val margin: Float,
+) : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    private var running: kotlinx.coroutines.Job? = null
+
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val distance = softScrollDistance(offset, size, containerSize, margin)
+        if (distance != 0f) {
+            running?.cancel()
+            running = scope.launch { state.animateScrollBy(distance, railMotion()) }
+        }
+        return 0f
+    }
+}
+
+/**
+ * How far to scroll so an item at [offset] (from the top of what is in view) of [size] shows whole, with [margin]
+ * of room before and after it where the view has it; 0 when it already does.
+ */
+internal fun softScrollDistance(offset: Float, size: Float, containerSize: Float, margin: Float): Float {
+    val room = margin.coerceAtMost(((containerSize - size) / 2f).coerceAtLeast(0f))
+    val leading = offset - room
+    val trailing = offset + size + room
+    return when {
+        leading < 0f -> leading
+        trailing > containerSize -> trailing - containerSize
+        else -> 0f
+    }
+}
 
 /** How long a page takes to fade in when it replaces another, in milliseconds. */
 const val PAGE_FADE_MS = 260
