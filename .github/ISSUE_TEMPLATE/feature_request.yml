@@ -1,5 +1,5 @@
 name: Feature request
-description: An idea for Morivia TV
+description: An idea for Morivia
 labels: [enhancement]
 body:
   - type: dropdown

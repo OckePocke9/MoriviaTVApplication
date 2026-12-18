@@ -1,6 +1,6 @@
-# Morivia TV
+# Morivia
 
-Morivia is a TV app for watching films and series from the sources you choose, on **Android TV / Google TV** and **Apple TV**. It is made for a remote: every screen works with the arrow keys, OK and Back, and focus always lands where you expect it.
+Morivia is a TV app for watching films and series from the sources you choose, on **Android TV / Google TV / Fire TV** and **Apple TV**. It is made for a remote: every screen works with the arrow keys, OK and Back, and focus always lands where you expect it.
 
 > **Status:** in development. There is no release to install yet. A release with the Android TV APK and the Apple TV files will be published once both apps are ready.
 
@@ -20,16 +20,16 @@ Morivia is a TV app for watching films and series from the sources you choose, o
 
 Once released, the apps are published under [Releases](https://github.com/OckePocke9/MoriviaTVApplications/releases/latest).
 
-### Android TV / Google TV
+### Android TV / Google TV / Fire TV
 
-1. Download `MoriviaTV-V<version>.apk` from the latest release.
+1. Download `Morivia-v<version>-AndroidTV.apk` from the latest release.
 2. Install it on the TV, for example with the Downloader app or by sending the file from your phone. Allow installs from unknown sources when the TV asks.
 
 Morivia checks this repository for new versions and can update itself.
 
 ### Apple TV
 
-1. Download `MoriviaTV-V<version>.Sideloadly.ipa` (bundle id `com.morivia.tv`) or `MoriviaTV-V<version>.Sideload.ipa` (bundle id `com.morivia.tv.dev`, can be installed next to the other one).
+1. Download `Morivia-v<version>-AppleTV-Sideloadly.ipa` (bundle id `com.morivia.tv`) or `Morivia-v<version>-AppleTV-Sideload.ipa` (bundle id `com.morivia.tv.dev`, can be installed next to the other one).
 2. Install it with a sideloading tool such as Sideloadly, signed with your own Apple ID. With a free Apple ID the app has to be re-signed every 7 days.
 
 ## Repository layout
@@ -66,7 +66,7 @@ The Apple TV app is built by GitHub Actions on GitHub's macOS runners (`.github/
 - `MoriviaTV-V<version>.Sideload.ipa` with bundle id `com.morivia.tv.dev`
 - `MoriviaTV-V<version>.Sideloadly.ipa` with bundle id `com.morivia.tv`
 
-Both are unsigned: the sideloading tool signs them with your own Apple ID. To build on a Mac yourself, install [XcodeGen](https://github.com/yonaskolb/XcodeGen), run `xcodegen generate` and open `MoriviaTV.xcodeproj`.
+In a release they are named `Morivia-v<version>-AppleTV-Sideload.ipa` and `Morivia-v<version>-AppleTV-Sideloadly.ipa`. Both are unsigned: the sideloading tool signs them with your own Apple ID. To build on a Mac yourself, install [XcodeGen](https://github.com/yonaskolb/XcodeGen), run `xcodegen generate` and open `MoriviaTV.xcodeproj`.
 
 ### Releases
 

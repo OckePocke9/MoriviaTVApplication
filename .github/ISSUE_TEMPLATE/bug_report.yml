@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Morivia TV does not work as it should
+description: Something in Morivia does not work as it should
 labels: [bug]
 body:
   - type: dropdown
