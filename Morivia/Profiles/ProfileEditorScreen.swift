@@ -45,7 +45,9 @@ struct ProfileEditorScreen: View {
     private var overlay: Bool { choosingKeys || choosingSettings || pinStep > 0 || removingPin }
 
     var body: some View {
-        MoriviaStage(theme: theme) {
+        // Until the page has opened, the stage is lit for the profile being edited, never Original for a moment.
+        let stageTheme: MoriviaTheme = loaded ? theme : (existing?.theme ?? .original)
+        MoriviaStage(theme: stageTheme) {
             HStack(alignment: .center, spacing: dp(24)) {
                 card
                 form

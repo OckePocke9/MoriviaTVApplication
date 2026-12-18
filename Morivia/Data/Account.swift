@@ -293,6 +293,7 @@ final class AccountStore {
     /// Letters and digits that cannot be mistaken for each other on a TV screen.
     static let codeLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     static let codeLength = 8
+    /// How long a code shown on the TV counts down. The account server keeps it for ten minutes.
     static let codeValid: TimeInterval = 5 * 60
     /// What an approval starts with when it is a one-time ticket from the tv-approve function.
     static let ticket = "otp:"

@@ -5,32 +5,48 @@ import CoreImage.CIFilterBuiltins
 /// the page leaving fades out as the next one fades in and settles into place. The port of `SignInPages`.
 struct SignInPages: View {
     @Environment(AppModel.self) private var app
+    /// After signing in the screen is no longer a sign-in page; the last one stays while this fades away.
+    @State private var last: Screen = .signInMenu
 
     var body: some View {
+        let page: Screen = app.screen.signIn ? app.screen : last
+        let dialog = page != .signInMenu
         ZStack {
             MoriviaColors.background.ignoresSafeArea()
             PosterWall(posters: app.wallPosters)
-            Group {
-                switch app.screen {
-                case .signInQr: SignInQrScreen(signUp: false)
-                case .signUpQr: SignInQrScreen(signUp: true)
-                case .signInEmail(let signUp): EmailSignInScreen(signUp: signUp)
-                default: SignInMenuScreen()
-                }
+            SignInShades(dialog: dialog)
+            ZStack {
+                pageView(page)
+                    .id(Self.key(page))
+                    .transition(dialog ? SignInTiming.dialogTransition : SignInTiming.menuTransition)
             }
-            .id(pageKey)
-            .transition(.asymmetric(
-                insertion: .opacity.animation(.easeOut(duration: SignInTiming.pageIn).delay(0.04)),
-                removal: .opacity.animation(.easeOut(duration: SignInTiming.pageOut))))
+            .animation(SignInTiming.motion(SignInTiming.pageOut), value: Self.key(page))
         }
         .ignoresSafeArea()
-        // The wall glides for as long as a sign-in page is up: the TV does not start its screensaver here.
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onChange(of: app.screen) { _, now in
+            if now.signIn { last = now }
+        }
+        .onAppear {
+            if app.screen.signIn { last = app.screen }
+            // A code to sign in with is made while the menu is up, so the QR code is there the moment its page opens.
+            app.prefetchTvLogin()
+            // The wall glides for as long as a sign-in page is up: the TV does not start its screensaver here.
+            UIApplication.shared.isIdleTimerDisabled = true
+        }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
-    private var pageKey: String {
-        switch app.screen {
+    @ViewBuilder private func pageView(_ page: Screen) -> some View {
+        switch page {
+        case .signInQr: SignInQrScreen(signUp: false)
+        case .signUpQr: SignInQrScreen(signUp: true)
+        case .signInEmail(let signUp): EmailSignInScreen(signUp: signUp)
+        default: SignInMenuScreen()
+        }
+    }
+
+    private static func key(_ page: Screen) -> String {
+        switch page {
         case .signInQr: return "qr"
         case .signUpQr: return "signup"
         case .signInEmail(let signUp): return signUp ? "email-signup" : "email"
@@ -42,21 +58,52 @@ struct SignInPages: View {
 enum SignInTiming {
     static let pageIn = 0.38
     static let pageOut = 0.24
+    /// The page coming in starts a few frames late, once it has been built, so building it is never part of the fade.
+    static let pageInDelay = 0.06
     static let soft = 0.34
     /// After this the page that was left has faded out and been taken away.
     static let settle: Duration = .milliseconds(460)
+
+    /// Fast out, slow in: the curve every sign-in page moves with.
+    static func motion(_ duration: Double, delay: Double = 0) -> Animation {
+        Animation.timingCurve(0.4, 0, 0.2, 1, duration: duration).delay(delay)
+    }
+
+    /// The start menu fades in (its words slide in by themselves) and leaves fading with a short slide to the left.
+    static var menuTransition: AnyTransition {
+        let removal = AnyTransition.opacity
+            .combined(with: .offset(x: -dp(450) / 16))
+            .animation(motion(pageOut))
+        let insertion = AnyTransition.opacity.animation(motion(pageIn, delay: pageInDelay))
+        return .asymmetric(insertion: insertion, removal: removal)
+    }
+
+    /// A dialog fades in (it grows into place by itself) and leaves fading while it shrinks a little.
+    static var dialogTransition: AnyTransition {
+        let removal = AnyTransition.opacity
+            .combined(with: .scale(scale: 0.97))
+            .animation(motion(pageOut))
+        let insertion = AnyTransition.opacity.animation(motion(pageIn, delay: pageInDelay))
+        return .asymmetric(insertion: insertion, removal: removal)
+    }
 }
 
-// MARK: - Start menu
-
-/// Start menu: Sign In, Continue without account, Sign Up, beside a slowly gliding wall of posters.
-struct SignInMenuScreen: View {
-    @Environment(AppModel.self) private var app
-    @FocusState private var focused: Int?
-    @State private var shown = false
+/**
+ * The two shades over the wall belong to no page: the menu's (dark under its words) and the dialogs' (dim all over).
+ * Opening a dialog its shade comes first and the menu's goes under it; closing, the menu's comes back first. The wall
+ * never shows brighter in between, and the shade stays put while one dialog gives way to another.
+ */
+private struct SignInShades: View {
+    let dialog: Bool
 
     var body: some View {
-        ZStack(alignment: .leading) {
+        let menuMotion: Animation = dialog
+            ? SignInTiming.motion(SignInTiming.pageOut, delay: SignInTiming.pageIn)
+            : SignInTiming.motion(SignInTiming.pageOut)
+        let dimMotion: Animation = dialog
+            ? SignInTiming.motion(SignInTiming.pageIn)
+            : SignInTiming.motion(SignInTiming.pageIn, delay: SignInTiming.pageOut / 2)
+        ZStack {
             // Solid under the words on the left, open over the posters on the right.
             LinearGradient(stops: [
                 .init(color: MoriviaColors.background, location: 0),
@@ -64,8 +111,29 @@ struct SignInMenuScreen: View {
                 .init(color: MoriviaColors.background.opacity(0.70), location: 0.62),
                 .init(color: MoriviaColors.background.opacity(0.34), location: 1),
             ], startPoint: .leading, endPoint: .trailing)
-            .ignoresSafeArea()
+            .opacity(dialog ? 0 : 1)
+            .animation(menuMotion, value: dialog)
+            LinearGradient(colors: [MoriviaColors.background.opacity(0.72), MoriviaColors.background.opacity(0.94)],
+                           startPoint: .top, endPoint: .bottom)
+            .opacity(dialog ? 1 : 0)
+            .animation(dimMotion, value: dialog)
+        }
+        .ignoresSafeArea()
+        .allowsHitTesting(false)
+    }
+}
 
+// MARK: - Start menu
+
+/// Start menu: Sign In, Continue without account, Sign Up, beside a slowly gliding wall of posters.
+/// The shade under the words is drawn by `SignInPages`.
+struct SignInMenuScreen: View {
+    @Environment(AppModel.self) private var app
+    @FocusState private var focused: Int?
+    @State private var shown = false
+
+    var body: some View {
+        ZStack(alignment: .leading) {
             VStack(alignment: .leading, spacing: 0) {
                 MoriviaWordmark(markSize: dp(44), textSize: dp(32))
                 Spacer().frame(height: dp(30))
@@ -98,11 +166,12 @@ struct SignInMenuScreen: View {
             .padding(.leading, dp(64))
             .offset(x: shown ? 0 : -dp(450) / 12)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .onAppear {
             // Focus lands on the way the viewer came in or left by: Continue without account after a guest signs out.
             let want = min(max(app.signInFocus, 0), 2)
             focused = want
-            withAnimation(.easeOut(duration: SignInTiming.pageIn)) { shown = true }
+            withAnimation(SignInTiming.motion(SignInTiming.pageIn, delay: SignInTiming.pageInDelay)) { shown = true }
             Task {
                 try? await Task.sleep(for: SignInTiming.settle)
                 focused = want
@@ -145,10 +214,7 @@ struct PosterWall: View {
                         let homeY = CGFloat(index / Self.columns) * stepY
                         let x = (homeX + CGFloat(seconds) * Self.speed).truncatingRemainder(dividingBy: tileWidth) - stepX
                         let y = (homeY + CGFloat(seconds) * speedY).truncatingRemainder(dividingBy: tileHeight) - stepY
-                        CachedPicture(url: posters[index])
-                            .frame(width: Self.poster, height: Self.poster * 1.5)
-                            .background(MoriviaColors.glassRest)
-                            .clipShape(RoundedRectangle(cornerRadius: dp(10)))
+                        WallPoster(url: posters[index], width: Self.poster, height: Self.poster * 1.5)
                             .offset(x: x, y: y)
                     }
                 }
@@ -160,25 +226,49 @@ struct PosterWall: View {
     }
 }
 
+/// One poster of the wall. Grey only until the picture is there: a fill under every poster is not drawn for nothing.
+private struct WallPoster: View {
+    let url: String
+    let width: CGFloat
+    let height: CGFloat
+    @State private var loaded = false
+
+    var body: some View {
+        ZStack {
+            if !loaded {
+                MoriviaColors.glassRest
+            }
+            // The grey goes once the picture has faded in over it.
+            CachedPicture(url: url, onLoaded: {
+                withAnimation(.easeOut(duration: 0.2).delay(0.2)) { loaded = true }
+            })
+        }
+        .frame(width: width, height: height)
+        .clipShape(RoundedRectangle(cornerRadius: dp(10)))
+        .onChange(of: url) { _, _ in loaded = false }
+    }
+}
+
 // MARK: - Sign in with a code
 
 /// Every sign-in page is a dialog over the dimmed poster wall; the dialog grows softly into place.
+/// The dim over the wall is `SignInPages`'s, shared by every dialog.
 private struct SignInBackdrop<Content: View>: View {
     @ViewBuilder let content: () -> Content
     @State private var shown = false
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [MoriviaColors.background.opacity(0.72), MoriviaColors.background.opacity(0.94)],
-                           startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
             content()
                 .padding(dp(36))
                 .background(RoundedRectangle(cornerRadius: dp(24)).fill(MoriviaColors.dialog.opacity(0.97)))
                 .scaleEffect(shown ? 1 : 0.94)
                 .offset(y: shown ? 0 : dp(20))
         }
-        .onAppear { withAnimation(.easeOut(duration: SignInTiming.pageIn)) { shown = true } }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .onAppear {
+            withAnimation(SignInTiming.motion(SignInTiming.pageIn, delay: SignInTiming.pageInDelay)) { shown = true }
+        }
     }
 }
 
@@ -189,6 +279,7 @@ private let errorColor = Color(hex: 0xFF8A8A)
 /**
  * Sign In: a QR code and a short code the viewer approves on morivia.app, with a five-minute countdown.
  * Sign Up is the same page; its QR code opens the site's page for a new account, with the code along.
+ * A code made while the menu was up is shown at once, its five minutes counting from the moment the page opens.
  */
 struct SignInQrScreen: View {
     let signUp: Bool
@@ -197,6 +288,9 @@ struct SignInQrScreen: View {
     @State private var login: TvLogin?
     @State private var phase: QrPhase = .loading
     @State private var now = Date()
+    /// The code made ahead, taken once when the page opens.
+    @State private var ahead: TvLogin?
+    @State private var took = false
     @FocusState private var focus: Int?
 
     private static let codeTries = 3
@@ -263,7 +357,10 @@ struct SignInQrScreen: View {
             }
         }
         .onChange(of: phase) { _, now in focus = (now == .expired || now == .failed) ? 0 : 1 }
-        .onAppear { focus = 1 }
+        .onAppear {
+            _ = takeAhead()
+            focus = 1
+        }
     }
 
     /// The page without its code, for typing on a phone or computer.
@@ -288,17 +385,33 @@ struct SignInQrScreen: View {
         }
     }
 
+    /// Takes the code made ahead, once: the page then opens with it, waiting, and its countdown at five minutes.
+    private func takeAhead() -> TvLogin? {
+        guard !took else { return nil }
+        took = true
+        guard let ready = app.takeTvLogin() else { return nil }
+        ahead = ready
+        login = ready
+        now = Date()
+        phase = .waiting
+        return ready
+    }
+
     private func run() async {
-        login = nil
+        let taken = takeAhead()
         let account = app.account
-        guard account.server.configured else { phase = .notConfigured; return }
-        phase = .loading
-        // One lost answer must not show an error: the code is asked for again, a new one each time.
-        var current: TvLogin?
-        for round in 1...Self.codeTries {
-            current = try? await account.startTvLogin()
-            if current != nil || Task.isCancelled { break }
-            if round < Self.codeTries { try? await Task.sleep(for: .milliseconds(900)) }
+        // The first round uses the code made ahead; "New code" always makes a fresh one.
+        var current: TvLogin? = attempt == 0 ? (taken ?? ahead) : nil
+        if current == nil {
+            login = nil
+            guard account.server.configured else { phase = .notConfigured; return }
+            phase = .loading
+            // One lost answer must not show an error: the code is asked for again, a new one each time.
+            for round in 1...Self.codeTries {
+                current = try? await account.startTvLogin()
+                if current != nil || Task.isCancelled { break }
+                if round < Self.codeTries { try? await Task.sleep(for: .milliseconds(900)) }
+            }
         }
         guard let current, !Task.isCancelled else {
             if !Task.isCancelled { phase = .failed }
@@ -342,17 +455,66 @@ struct SignInQrScreen: View {
     }
 }
 
-/// A QR code for [text], drawn crisp at any size.
+/// A QR code for [text], drawn crisp at any size. It is worked out away from the screen's thread and kept, so the
+/// page never waits for it; a code made ahead is already drawn when its page opens.
 struct QrCode: View {
     let text: String
+    @State private var drawn: UIImage?
+    @State private var drawnFor = ""
 
     var body: some View {
-        if let image = Self.make(text) {
-            Image(uiImage: image).interpolation(.none).resizable().scaledToFit()
+        let kept: UIImage? = QrPictures.shared.cached(text)
+        let ready: UIImage? = kept ?? (drawnFor == text ? drawn : nil)
+        ZStack {
+            if let ready {
+                Image(uiImage: ready).interpolation(.none).resizable().scaledToFit()
+            }
+        }
+        .task(id: text) {
+            let picture = await QrPictures.shared.picture(text)
+            drawn = picture
+            drawnFor = text
         }
     }
+}
 
-    private static func make(_ text: String) -> UIImage? {
+/// QR codes, one pixel a module, made away from the screen's thread and kept for a while.
+final class QrPictures: @unchecked Sendable {
+    static let shared = QrPictures()
+
+    private let lock = NSLock()
+    private var made: [String: UIImage] = [:]
+    private static let kept = 8
+
+    func cached(_ text: String) -> UIImage? {
+        lock.lock()
+        defer { lock.unlock() }
+        return made[text]
+    }
+
+    /// Draws the code for [text] ahead, so it shows the moment it is needed.
+    func prepare(_ text: String) async {
+        _ = await picture(text)
+    }
+
+    func picture(_ text: String) async -> UIImage? {
+        if let hit = cached(text) { return hit }
+        let task = Task.detached(priority: .userInitiated) { () -> UIImage? in
+            QrPictures.render(text)
+        }
+        let picture: UIImage? = await task.value
+        if let picture { keep(text, picture) }
+        return picture
+    }
+
+    private func keep(_ text: String, _ picture: UIImage) {
+        lock.lock()
+        defer { lock.unlock() }
+        if made.count >= Self.kept { made.removeAll() }
+        made[text] = picture
+    }
+
+    private static func render(_ text: String) -> UIImage? {
         let filter = CIFilter.qrCodeGenerator()
         filter.message = Data(text.utf8)
         filter.correctionLevel = "M"

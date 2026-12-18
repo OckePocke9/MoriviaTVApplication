@@ -9,16 +9,34 @@ struct MoriviaWordmark: View {
     var theme: MoriviaTheme = .original
     /// The mark takes the theme's colours (the "icon follows theme" setting).
     var markFollowsTheme = false
+    @Environment(AppModel.self) private var app: AppModel?
 
     var body: some View {
         HStack(spacing: markSize / 3) {
-            MoriviaMark(size: markSize, onThemeColour: onThemeColour, theme: theme, followsTheme: markFollowsTheme)
+            mark
             Text(verbatim: "Morivia")
                 .font(MoriviaFonts.font(MoriviaFonts.jakarta, size: textSize, weight: 700))
                 .foregroundStyle(onThemeColour ? theme.ink : .white)
                 .fixedSize()
         }
         .environment(\.layoutDirection, .leftToRight)
+    }
+
+    @ViewBuilder private var mark: some View {
+        if markFollowsTheme {
+            // A mark in the theme's colours glides to the next colour with the light behind it, never switching at once.
+            let reduce = app?.settings.reduceMotion ?? false
+            let motion: Animation? = reduce ? nil : Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.48)
+            ZStack {
+                MoriviaMark(size: markSize, onThemeColour: onThemeColour, theme: theme, followsTheme: true)
+                    .id(theme)
+                    .transition(.opacity)
+            }
+            .frame(width: markSize, height: markSize)
+            .animation(motion, value: theme)
+        } else {
+            MoriviaMark(size: markSize, onThemeColour: onThemeColour, theme: theme, followsTheme: false)
+        }
     }
 }
 

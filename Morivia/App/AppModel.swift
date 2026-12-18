@@ -142,6 +142,11 @@ final class AppModel {
     var startupSplash: Bool = UserDefaults.standard.object(forKey: AppPrefs.startupSplashKey) as? Bool ?? true
 
     @ObservationIgnored private var signingOut = false
+    // A sign-in code made while the start menu is up.
+    @ObservationIgnored private var tvLoginAhead: TvLogin?
+    @ObservationIgnored private var tvLoginAheadAt: Date = .distantPast
+    @ObservationIgnored private var tvLoginAheadBusy = false
+    @ObservationIgnored private var tvLoginAheadRound = 0
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
 
     /// "More like this" from Trakt or Simkl, by source, type and id, and the order they were last used in.
@@ -260,6 +265,50 @@ final class AppModel {
     }
 
     // MARK: Signing in and out
+
+    // MARK: A sign-in code made ahead
+
+    /// Makes a sign-in code in the background, unless a young one is already there or on its way.
+    func prefetchTvLogin() {
+        guard account.server.configured, !account.signedIn else { return }
+        let young = Date().timeIntervalSince(tvLoginAheadAt) < Self.tvLoginAheadAge
+        if young && (tvLoginAheadBusy || tvLoginAhead != nil) { return }
+        tvLoginAheadAt = Date()
+        tvLoginAhead = nil
+        tvLoginAheadBusy = true
+        tvLoginAheadRound += 1
+        let round = tvLoginAheadRound
+        let account = self.account
+        Task {
+            let made: TvLogin? = try? await account.startTvLogin()
+            guard round == self.tvLoginAheadRound else { return }
+            self.tvLoginAhead = made
+            self.tvLoginAheadBusy = false
+            // Its QR codes are drawn now too, so the page shows the code the moment it opens.
+            if let made {
+                await QrPictures.shared.prepare(made.webUrl)
+                await QrPictures.shared.prepare(made.signUpUrl)
+            }
+        }
+    }
+
+    /**
+     * The code made ahead, if it is ready and young enough: its five minutes start now (the server keeps a code for
+     * ten). The next one is made at once for the time after. Nil when there is none yet; the page then asks itself.
+     */
+    func takeTvLogin() -> TvLogin? {
+        let young = Date().timeIntervalSince(tvLoginAheadAt) < Self.tvLoginAheadAge
+        let ready: TvLogin? = young ? tvLoginAhead : nil
+        // A code still on its way is left to arrive; one that is done (made or not) is used up.
+        if !tvLoginAheadBusy {
+            tvLoginAhead = nil
+        }
+        prefetchTvLogin()
+        guard let ready else { return nil }
+        let expires = Date().addingTimeInterval(AccountStore.codeValid)
+        return TvLogin(code: ready.code, secret: ready.secret, webUrl: ready.webUrl,
+                       expiresAt: expires, pollSeconds: ready.pollSeconds)
+    }
 
     func continueAsGuest() {
         finishSignOut()
@@ -910,7 +959,12 @@ final class AppModel {
 
     static let wallWait: Duration = .milliseconds(8000)
     static let profilesWait: Duration = .milliseconds(6000)
-    static let signOutFade: Duration = .milliseconds(560)
+    /// Until the start menu has crossed in and settled. Clearing waits for that, so the screen left never changes
+    /// while it fades away over the start menu.
+    static let signOutFade: Duration = .milliseconds(1200)
+    /// A sign-in code made ahead is used only this young, so its five minutes on screen end well inside the
+    /// server's ten.
+    static let tvLoginAheadAge: TimeInterval = 4 * 60
     static let profileLoadingMinimum: Duration = .milliseconds(700)
     static let noticeShown: Duration = .milliseconds(3000)
     static let hourlyMs: Int64 = 3_600_000

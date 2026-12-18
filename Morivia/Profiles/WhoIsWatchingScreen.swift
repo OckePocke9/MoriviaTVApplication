@@ -37,10 +37,12 @@ struct WhoIsWatchingScreen: View {
     var body: some View {
         let profiles = store.profiles
         let canAdd = profiles.count < Self.maxProfiles
-        MoriviaStage(theme: focusedTheme) {
+        // Until the page has opened, the stage is lit for the profile it opens on, never Original for a moment.
+        let stageTheme: MoriviaTheme = opened ? focusedTheme : (store.active?.theme ?? profiles.first?.theme ?? .original)
+        MoriviaStage(theme: stageTheme) {
             VStack(spacing: 0) {
                 Spacer(minLength: 0)
-                MoriviaWordmark(markSize: dp(44), textSize: dp(32), theme: focusedTheme,
+                MoriviaWordmark(markSize: dp(44), textSize: dp(32), theme: stageTheme,
                                 markFollowsTheme: app.settings.iconFollowsTheme)
                 Spacer().frame(height: dp(8))
                 Text(L("who_title")).font(MoriviaText.jakarta(36)).foregroundStyle(.white)
