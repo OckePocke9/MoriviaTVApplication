@@ -2,10 +2,10 @@
 
 A release is published only after the owner has approved it. Until then nothing is released.
 
-1. Make sure `main` holds the final code of both apps and that the latest **Android TV app** and **Apple TV app** runs are green.
-2. Set the version: `versionName` in `app/build.gradle.kts` and `MARKETING_VERSION` in `project.yml` (the same number), and update `.github/release-notes.md`.
-3. Build the signed Android APK locally (`./gradlew assembleRelease`, signing values in `local.properties`) and name it `MoriviaTV-v<version>.Android.apk`.
-4. In GitHub Actions, run **Prepare release (draft)**. It builds both Apple TV files and creates a draft release `v<version>`, titled `Morivia v<version>`, with them (`MoriviaTV-v<version>.Sideloadly.ipa` and `MoriviaTV-v<version>.Sideload.ipa`) and the notes.
+1. Pick the commit to release. It does not have to be the newest one on `main`: a release can be built from any commit or tag. Check that the **Android TV app** and **Apple TV app** runs for that commit are green.
+2. Update `.github/release-notes.md` on `main` (the notes are always taken from `main`).
+3. Build the signed Android APK locally from the same Android code (`./gradlew assembleRelease`, signing values in `local.properties`) and name it `MoriviaTV-v<version>.Android.apk`.
+4. In GitHub Actions, run **Prepare release (draft)** with the version (for example `0.1`) and the commit. It builds both Apple TV files from that commit and creates a draft release `v<version>`, titled `Morivia v<version>`, with `MoriviaTV-v<version>.Sideloadly.ipa`, `MoriviaTV-v<version>.Sideload.ipa` and the notes. The tag is only created when the draft is published.
 5. Attach `MoriviaTV-v<version>.Android.apk` to the draft and check the three files and the notes.
 6. With the owner's approval, publish the draft and mark it as **Latest release**.
 

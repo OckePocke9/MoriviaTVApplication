@@ -12,12 +12,19 @@ on:
   pull_request:
   workflow_dispatch:
   workflow_call:
+    inputs:
+      ref:
+        description: "Commit, tag or branch to build (empty = the triggering commit)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: appletv-${{ github.ref }}
+  # Release builds (run by hand) never cancel or get cancelled by the builds on push.
+  group: appletv-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -31,6 +38,8 @@ jobs:
       MORIVIA_ACCOUNT_KEY: ${{ secrets.MORIVIA_SUPABASE_KEY }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
 
       - name: Show Xcode
         run: xcodebuild -version

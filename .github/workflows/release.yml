@@ -1,12 +1,24 @@
 # Prepares a release. Run by hand only ("Run workflow"); nothing runs on push.
-# It builds both Apple TV files and creates a DRAFT release v<version> with them and the notes in
-# .github/release-notes.md. A draft is invisible to the public and to the Android app's update check.
-# Then attach the signed Android APK (MoriviaTV-v<version>.Android.apk) to the draft and publish it as Latest,
-# only after the owner has approved it. See docs/RELEASING.md.
+# It builds both Apple TV files from the chosen commit and creates a DRAFT release v<version> with them
+# and the notes in .github/release-notes.md (taken from the branch the workflow runs on).
+# A draft is invisible to the public and to the Android app's update check, and its tag is only
+# created when the draft is published.
+# Then attach the signed Android APK (MoriviaTV-v<version>.Android.apk), built from the same code,
+# and publish the draft as Latest, only after the owner has approved it. See docs/RELEASING.md.
 name: Prepare release (draft)
 
 on:
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without the v, e.g. 0.1"
+        required: true
+        type: string
+      ref:
+        description: "Commit SHA, tag or branch to build and release (empty = the branch this runs on)"
+        required: false
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -14,6 +26,8 @@ permissions:
 jobs:
   appletv:
     uses: ./.github/workflows/appletv.yml
+    with:
+      ref: ${{ inputs.ref }}
     secrets: inherit
 
   draft:
@@ -21,6 +35,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/download-artifact@v4
         with:
@@ -31,9 +47,13 @@ jobs:
       - name: Create the draft release
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          REF: ${{ inputs.ref }}
         run: |
-          VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          VERSION="${VERSION#v}"
           TAG="v$VERSION"
+          TARGET=$(git rev-parse --verify -q "${REF:-HEAD}^{commit}" || git rev-parse --verify "origin/$REF^{commit}")
+          echo "Release $TAG from commit $TARGET"
           # Release file names: MoriviaTV-v<version>.Sideloadly.ipa and MoriviaTV-v<version>.Sideload.ipa
           for f in out/*.ipa; do
             case "$f" in
@@ -52,4 +72,4 @@ jobs:
             --draft \
             --title "Morivia v$VERSION" \
             --notes-file .github/release-notes.md \
-            --target "$GITHUB_SHA"
+            --target "$TARGET"
