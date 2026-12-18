@@ -8,6 +8,11 @@ struct DetailScreen: View {
     @State private var season = -1
     @State private var reading = false
     @FocusState private var playFocused: Bool
+    /// Resting on Play for a while plays the title's trailer by itself, once per visit to the page.
+    @State private var trailerPlayed = false
+    /// With "Play in background" on it plays in place of the backdrop instead, with the page still over it.
+    @State private var backgroundTrailer = false
+    @State private var topY: CGFloat = 0
 
     var body: some View {
         let model = app.detail
@@ -18,10 +23,14 @@ struct DetailScreen: View {
             let hidden = app.settings.hiddenDetail
             ZStack(alignment: .topLeading) {
                 surfaces.background.ignoresSafeArea()
-                DetailBackdrop(image: meta.background ?? meta.poster)
+                DetailBackdrop(image: meta.background ?? meta.poster, trailers: backgroundTrailer ? meta.trailers : [],
+                               scrolled: topY < -dp(100)) { backgroundTrailer = false }
                 ScrollView(.vertical) {
                     LazyVStack(alignment: .leading, spacing: dp(30)) {
                         DetailTop(meta: meta, playFocus: $playFocused, onRead: { reading = true })
+                            .background(GeometryReader { geo in
+                                Color.clear.preference(key: DetailTopKey.self, value: geo.frame(in: .named("detailPage")).minY)
+                            })
                         if let shownSeason {
                             SeasonRow(seasons: seasons, selected: shownSeason, posters: extras?.seasonPosters ?? [:], fallback: meta.poster) {
                                 season = $0
@@ -47,6 +56,13 @@ struct DetailScreen: View {
                                 ForEach(extras.collection) { title in PosterCard(item: title) { app.openTitle(title) } }
                             }
                         }
+                        if meta.trailers.count > 1 && !hidden.contains("trailers") {
+                            DetailRow(heading: L("detail_trailers")) {
+                                ForEach(Array(meta.trailers.prefix(12)), id: \.self) { id in
+                                    TrailerCard(id: id) { app.playTrailers([id] + meta.trailers) }
+                                }
+                            }
+                        }
                         if let extras, !extras.similar.isEmpty, !hidden.contains("similar") {
                             DetailRow(heading: L("detail_similar")) {
                                 ForEach(extras.similar) { title in PosterCard(item: title) { app.openTitle(title) } }
@@ -60,7 +76,9 @@ struct DetailScreen: View {
                     }
                     .padding(.bottom, dp(48))
                 }
+                .coordinateSpace(name: "detailPage")
                 .scrollClipDisabled()
+                .onPreferenceChange(DetailTopKey.self) { topY = $0 }
                 if model.loading {
                     MoriviaSpinner(size: dp(26))
                         .frame(maxWidth: .infinity, alignment: .trailing)
@@ -73,13 +91,27 @@ struct DetailScreen: View {
             .onExitCommand(perform: reading ? nil : { app.detail.back() })
             .task(id: meta.id) {
                 season = -1
+                trailerPlayed = false
+                backgroundTrailer = false
                 playFocused = true
             }
+            .task(id: "\(meta.id)|\(playFocused)|\(trailerPlayed)|\(covered)|\(app.settings.trailerAutoplay)") {
+                guard !covered, playFocused, !trailerPlayed, app.settings.trailerAutoplay, !meta.trailers.isEmpty else { return }
+                try? await Task.sleep(for: .seconds(app.settings.trailerDelaySeconds))
+                guard !Task.isCancelled, app.trailer == nil, app.playing == nil else { return }
+                trailerPlayed = true
+                if app.settings.trailerInBackground { backgroundTrailer = true } else { app.playTrailers(meta.trailers, auto: true) }
+            }
+            // A trailer opened full screen takes over from the one in the background.
+            .onChange(of: app.trailer) { _, now in if now != nil { backgroundTrailer = false } }
             .task(id: "\(meta.id)|\(shownSeason ?? -1)|\(extras?.tmdbId ?? 0)") {
                 if let shownSeason { app.detail.loadSeason(shownSeason) }
             }
         }
     }
+
+    /// Another page covers this one: the source list, the player or a trailer.
+    private var covered: Bool { app.streams.request != nil || app.playing != nil || app.trailer != nil }
 
     /// One card per person, in the order they first appear; someone who both directed and wrote shows once.
     private func people(_ meta: MetaDetail) -> [NamedPerson] {
@@ -105,8 +137,18 @@ struct NamedPerson {
 
 // MARK: - Top
 
+private struct DetailTopKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = nextValue() }
+}
+
 private struct DetailBackdrop: View {
     let image: String?
+    var trailers: [String] = []
+    /// Scrolled past the top: a trailer in the background pauses and fades out (or, with pausing off, dims).
+    var scrolled = false
+    var onTrailerEnd: () -> Void = {}
+    @Environment(AppModel.self) private var app
     @Environment(\.moriviaSurfaces) private var surfaces
     @Environment(\.layoutDirection) private var direction
 
@@ -116,6 +158,14 @@ private struct DetailBackdrop: View {
             CachedPicture(url: image)
                 .id(image)
                 .transition(.opacity.animation(.easeInOut(duration: 0.3)))
+            if let first = trailers.first {
+                let pauseOnScroll: Bool = app.settings.trailerPauseOnScroll
+                BackgroundTrailer(id: first, others: Array(trailers.dropFirst()), muted: false,
+                                  paused: scrolled && pauseOnScroll) { _ in onTrailerEnd() }
+                    .id(first)
+                    .opacity(scrolled && !pauseOnScroll ? 0.15 : 1)
+                    .animation(.easeOut(duration: railMotion), value: scrolled)
+            }
             LinearGradient(stops: [
                 .init(color: page.opacity(1), location: 0),
                 .init(color: page.opacity(0.75), location: 0.45),
@@ -225,6 +275,29 @@ private struct DetailTop: View {
         .padding(.leading, dp(64))
         .padding(.top, dp(40))
         .frame(maxWidth: .infinity, minHeight: dp(470), alignment: .bottomLeading)
+    }
+}
+
+/// A trailer's YouTube picture; OK plays it, with the title's other trailers after it.
+private struct TrailerCard: View {
+    let id: String
+    let onPlay: () -> Void
+    @Environment(\.moriviaSurfaces) private var surfaces
+
+    var body: some View {
+        FocusButton(action: onPlay) { focused in
+            let shape = RoundedRectangle(cornerRadius: dp(12))
+            ZStack {
+                shape.fill(surfaces.cardRest)
+                CachedPicture(url: "https://i.ytimg.com/vi/\(id)/mqdefault.jpg")
+                ArtBadge(text: "▶")
+            }
+            .frame(width: dp(224), height: dp(126))
+            .clipShape(shape)
+            .overlay(shape.stroke(focused ? Color.white : Color.clear, lineWidth: dp(2)))
+            .scaleEffect(focused ? 1.06 : 1)
+            .animation(.easeOut(duration: focusDuration), value: focused)
+        }
     }
 }
 

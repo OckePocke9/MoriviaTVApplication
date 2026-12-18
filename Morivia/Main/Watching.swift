@@ -125,6 +125,34 @@ struct ContinueCard: View {
     }
 }
 
+/// Long press on a poster: open it, watch its trailer, keep it in the library, or mark a film watched.
+struct TitleMenu: View {
+    let item: MetaPreview
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        let history: HistoryStore = app.history
+        let saved: Bool = history.inLibrary(item.id)
+        let seen: Bool = history.isWatched(item.id)
+        var choices: [Choice] = [
+            Choice(id: "details", label: L("continue_details")),
+            Choice(id: "trailer", label: L("detail_trailer")),
+            Choice(id: "library", label: L(saved ? "library_remove" : "library_add")),
+        ]
+        if item.type == "movie" { choices.append(Choice(id: "watched", label: L(seen ? "watched_unmark" : "watched_mark"))) }
+        return ChoiceDialog(title: item.name, choices: choices, selected: nil, mark: false, onDismiss: { app.titleMenu = nil }) { picked in
+            app.titleMenu = nil
+            switch picked {
+            case "details": app.openTitle(item)
+            case "trailer": app.playTrailerOf(item)
+            case "library": history.toggleLibrary(item)
+            case "watched": history.setWatchedTitle(item, !seen)
+            default: break
+            }
+        }
+    }
+}
+
 /// The menu of a Continue Watching card, over the whole screen: play manually, details, start over, watched, remove.
 struct EntryMenu: View {
     let entry: WatchEntry

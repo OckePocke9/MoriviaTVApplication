@@ -61,6 +61,8 @@ private struct HomeMessage: View {
 // MARK: - Hero
 
 private let heroInterval: Duration = .seconds(9)
+/// How long the hero rests in focus before its trailer plays behind it.
+private let heroTrailerWait: Duration = .seconds(3)
 
 /**
  * A page that starts with the rotating hero of featured titles, as Home does, and goes on with [content]. The Movies
@@ -76,6 +78,11 @@ struct HeroPage<Content: View>: View {
     @State private var index = 0
     @State private var heroTop: CGFloat = 0
     @FocusState private var heroFocused: Bool
+    /// With background trailers on, the trailer of the title resting in focus; the hero stays on it until it ends.
+    @State private var heroTrailer: String?
+
+    /// A page covers this one: a title's page, the source list, the player or a trailer.
+    private var covered: Bool { app.detail.item != nil || app.streams.request != nil || app.playing != nil || app.trailer != nil }
 
     var body: some View {
         let current = hero.isEmpty ? nil : hero[index % hero.count]
@@ -83,8 +90,12 @@ struct HeroPage<Content: View>: View {
         let backdrop = max(0, min(1, 1 + heroTop / dp(550)))
         ZStack(alignment: .top) {
             if let current, backdrop > 0 {
-                HeroBackdrop(item: current, next: hero.count > 1 ? hero[(index + 1) % hero.count] : nil)
-                    .opacity(backdrop)
+                HeroBackdrop(item: current, next: hero.count > 1 ? hero[(index + 1) % hero.count] : nil,
+                             trailer: backdrop >= 1 ? heroTrailer : nil) { ended in
+                    heroTrailer = nil
+                    if ended { advance() }
+                }
+                .opacity(backdrop)
             }
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: spacing) {
@@ -105,8 +116,16 @@ struct HeroPage<Content: View>: View {
             .scrollClipDisabled()
             .onPreferenceChange(HeroTopKey.self) { heroTop = $0 }
         }
-        .task(id: "\(index)|\(hero.count)") {
-            guard hero.count > 1 else { return }
+        .task(id: "\(current?.id ?? "")|\(heroFocused)|\(app.settings.heroTrailers)|\(covered)") {
+            heroTrailer = nil
+            guard let item = current, !covered, app.settings.heroTrailers, heroFocused else { return }
+            try? await Task.sleep(for: heroTrailerWait)
+            guard !Task.isCancelled else { return }
+            let found: String? = await app.addons.meta(item.type, item.id)?.trailers.first
+            if !Task.isCancelled { heroTrailer = found }
+        }
+        .task(id: "\(index)|\(hero.count)|\(heroTrailer ?? "")|\(covered)") {
+            guard hero.count > 1, heroTrailer == nil, !covered else { return }
             try? await Task.sleep(for: heroInterval)
             guard !Task.isCancelled else { return }
             advance()
@@ -133,6 +152,8 @@ private struct HeroTopKey: PreferenceKey {
 private struct HeroBackdrop: View {
     let item: MetaPreview
     let next: MetaPreview?
+    var trailer: String? = nil
+    var onTrailerEnd: (Bool) -> Void = { _ in }
     @Environment(AppModel.self) private var app
     @Environment(\.moriviaSurfaces) private var surfaces
     @Environment(\.layoutDirection) private var direction
@@ -144,6 +165,10 @@ private struct HeroBackdrop: View {
             CachedPicture(url: item.background)
                 .id(item.background)
                 .transition(.opacity.animation(.easeInOut(duration: 0.6)))
+            if let trailer {
+                BackgroundTrailer(id: trailer, muted: app.settings.heroTrailersMuted, onEnd: onTrailerEnd)
+                    .id(trailer)
+            }
             // Dark under the words on the left, open over the picture on the right.
             LinearGradient(stops: [
                 .init(color: page.opacity(0.92), location: 0),

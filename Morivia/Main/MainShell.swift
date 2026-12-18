@@ -36,7 +36,7 @@ struct MainShell: View {
             .padding(.leading, app.settings.sidebarNames ? Self.railOpenWidth : closedWidth)
             .focusSection()
             // Under a title's page nothing here takes focus.
-            .disabled(app.detail.item != nil)
+            .disabled(app.detail.item != nil || app.trailer != nil)
 
             // With the rail open the page fades out behind it, so the names read cleanly.
             LinearGradient(stops: [
@@ -50,31 +50,42 @@ struct MainShell: View {
             .allowsHitTesting(false)
 
             Rail(current: tab, open: railOpen || app.settings.sidebarNames, focus: $railFocus) { select($0) }
-                .disabled(app.detail.item != nil)
+                .disabled(app.detail.item != nil || app.trailer != nil)
                 .opacity(app.detail.item != nil ? 0 : 1)
 
             // A title's page covers the whole screen; the page under it keeps its place for when Back returns.
             if app.detail.item != nil {
                 DetailScreen()
                     .id(app.detail.visit)
-                    .disabled(app.streams.request != nil || app.playing != nil)
+                    .disabled(app.streams.request != nil || app.playing != nil || app.trailer != nil)
                     .opacity(app.streams.request != nil ? 0 : 1)
                     .transition(.opacity)
             }
             // The source list covers the title's page; the player covers everything.
             if app.streams.request != nil {
                 StreamsScreen()
-                    .disabled(app.playing != nil)
+                    .disabled(app.playing != nil || app.trailer != nil)
                     .transition(.opacity)
             }
             if let playing = app.playing {
                 PlayerScreen(request: playing)
                     .id(playing.stream.id)
+                    .disabled(app.trailer != nil)
+                    .transition(.opacity)
+            }
+
+            // A trailer plays over whatever page opened it; Back returns to that page as it was.
+            if let trailer = app.trailer {
+                TrailerScreen(id: trailer)
+                    .id(trailer)
                     .transition(.opacity)
             }
 
             if let entry = app.entryMenu {
                 EntryMenu(entry: entry)
+            }
+            if let item = app.titleMenu {
+                TitleMenu(item: item)
             }
 
             if let notice = app.notice {
@@ -89,10 +100,11 @@ struct MainShell: View {
         }
         .animation(.easeOut(duration: railMotion), value: railOpen)
         .animation(.easeOut(duration: railMotion), value: app.notice)
-        .onExitCommand(perform: askExit || app.detail.item != nil ? nil : back)
+        .onExitCommand(perform: askExit || app.detail.item != nil || app.trailer != nil ? nil : back)
         .animation(.easeInOut(duration: 0.26), value: app.detail.visit)
         .animation(.easeInOut(duration: 0.26), value: app.streams.request)
         .animation(.easeInOut(duration: 0.26), value: app.playing)
+        .animation(.easeInOut(duration: 0.26), value: app.trailer)
         .onAppear { if !kept.contains(tab) { kept.append(tab) } }
         .onChange(of: tab) { _, now in if !kept.contains(now) { kept.append(now) } }
         .onChange(of: railOpen) { _, open in

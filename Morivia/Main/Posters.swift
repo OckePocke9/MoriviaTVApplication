@@ -58,7 +58,8 @@ struct PosterCard: View {
             let h = height ?? settings.rowCardHeight
             return CGSize(width: h * ratio, height: h)
         }()
-        FocusButton(action: onOpen) { focused in
+        // A long press opens the title menu.
+        FocusButton(action: onOpen, onLongPress: item.type == TmdbStore.person ? nil : { app.titleMenu = item }) { focused in
             let shape = RoundedRectangle(cornerRadius: dp(12))
             ZStack {
                 shape.fill(focused ? MoriviaColors.glassFocus : surfaces.cardRest)

@@ -25,6 +25,7 @@ struct PlayerScreen: View {
     @State private var skipped: Set<SkipSegment> = []
     @State private var upNextCancelled = false
     @State private var countdown = 0
+    @State private var recommendationsDismissed = false
 
     private static let seekStep: Double = 10
     private static let upNextSeconds = 10
@@ -56,8 +57,13 @@ struct PlayerScreen: View {
         return upNext && after >= 1 && after <= app.autoEpisodes
     }
 
+    /// After a film: a few titles like it, along the bottom.
+    private var recommend: Bool {
+        engine.ended && durationMs >= PlayerEngine.clipBelowMs && !recommendationsDismissed && request.meta?.type == "movie" && panel == nil
+    }
+
     var body: some View {
-        let shown: Bool = controls || engine.error != nil || !engine.playing || panel != nil
+        let shown: Bool = (controls || engine.error != nil || !engine.playing || panel != nil) && !recommend
         ZStack {
             Color.black.ignoresSafeArea()
             VideoLayer(player: engine.player).ignoresSafeArea()
@@ -77,7 +83,7 @@ struct PlayerScreen: View {
             ControlsOverlay(request: request, engine: engine, focus: $focus) { open($0) }
                 .opacity(shown ? 1 : 0)
                 .animation(.easeOut(duration: railMotion), value: shown)
-                .disabled(panel != nil)
+                .disabled(panel != nil || recommend)
             if let segment, engine.hasStarted, panel == nil, !upNext, engine.error == nil {
                 CapsuleButton(L(skipLabel(segment.kind)), primary: true) { skip(segment) }
                     .focused($focus, equals: Self.skipKey)
@@ -91,11 +97,16 @@ struct PlayerScreen: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                     .transition(.opacity)
             }
+            if recommend, let meta = request.meta {
+                FilmRecommendations(meta: meta)
+                    .transition(.opacity)
+            }
             if let panel {
                 panelView(panel)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
+        .animation(.easeOut(duration: railMotion), value: recommend)
         .fullScreenCover(isPresented: Binding(get: { askStill }, set: { _ in })) {
             MoriviaDialog(width: dp(520), onDismiss: { stopWatching() }) {
                 Text(L("still_title")).font(MoriviaText.title).foregroundStyle(.white)
@@ -146,7 +157,10 @@ struct PlayerScreen: View {
         .onDisappear { engine.stop() }
         .onPlayPauseCommand { engine.toggle(); showControls() }
         .onExitCommand {
-            if upNext {
+            if recommend {
+                recommendationsDismissed = true
+                focus = Self.surface
+            } else if upNext {
                 upNextCancelled = true
                 focus = Self.surface
             } else if panel != nil {
@@ -164,7 +178,7 @@ struct PlayerScreen: View {
             // The video surface: takes the arrows and OK while no button has focus.
             Color.clear
                 .frame(width: 1, height: 1)
-                .focusable(panel == nil)
+                .focusable(panel == nil && !recommend)
                 .focused($focus, equals: Self.surface)
                 .onMoveCommand { direction in
                     switch direction {
@@ -672,5 +686,87 @@ private struct UpNextCard: View {
         .background(RoundedRectangle(cornerRadius: dp(20)).fill(MoriviaColors.dialog))
         .padding(.trailing, dp(56))
         .padding(.bottom, dp(150))
+    }
+}
+
+/// After a film: a few titles like it along the bottom of the screen. With trailers on title pages on, the chosen
+/// title's trailer plays after a 5 second count, full screen with sound; moving to another title, or pressing Trailer,
+/// ends the counting for this film.
+private struct FilmRecommendations: View {
+    let meta: MetaDetail
+    @Environment(AppModel.self) private var app
+    @State private var titles: [MetaPreview] = []
+    @State private var selected = 0
+    @State private var autoOff = false
+    @State private var countdown = 0
+    @FocusState private var focus: String?
+
+    private static let count = 5
+
+    var body: some View {
+        ZStack(alignment: .bottomLeading) {
+            LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: .black.opacity(0.95), location: 1)],
+                           startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+                .allowsHitTesting(false)
+            if !titles.isEmpty {
+                VStack(alignment: .leading, spacing: dp(14)) {
+                    HStack(spacing: dp(24)) {
+                        Text(L("player_recommended")).font(MoriviaText.rowTitle).foregroundStyle(.white)
+                        CapsuleButton(countdown > 0 ? L("trailer_in", countdown) : L("detail_trailer")) {
+                            autoOff = true
+                            app.playTrailerOf(titles[selected])
+                        }
+                        .focused($focus, equals: "trailer")
+                    }
+                    .padding(.leading, dp(48))
+                    .focusSection()
+                    ScrollView(.horizontal) {
+                        LazyHStack(spacing: dp(18)) {
+                            ForEach(Array(titles.enumerated()), id: \.element.id) { index, title in
+                                PosterCard(item: title, height: dp(150), onFocused: {
+                                    if index != selected {
+                                        selected = index
+                                        autoOff = true
+                                    }
+                                }) {
+                                    app.playing = nil
+                                    app.streams.close()
+                                    app.openTitle(title)
+                                }
+                                .focused($focus, equals: title.id)
+                            }
+                        }
+                        .padding(.horizontal, dp(48))
+                        .padding(.vertical, dp(4))
+                    }
+                    .scrollClipDisabled()
+                    .focusSection()
+                }
+                .padding(.bottom, dp(36))
+            }
+        }
+        .task(id: meta.id) {
+            autoOff = !app.settings.trailerAutoplay
+            let found: [MetaPreview] = await app.tmdb.enrich(meta)?.1.similar ?? []
+            titles = Array(found.prefix(6))
+            // The player settles its own focus as the video ends, so this asks just after it.
+            try? await Task.sleep(for: .milliseconds(150))
+            focus = titles.first?.id
+        }
+        .task(id: "\(titles.count)|\(autoOff)") {
+            countdown = 0
+            guard !titles.isEmpty, !autoOff else { return }
+            for n in stride(from: Self.count, through: 1, by: -1) {
+                countdown = n
+                try? await Task.sleep(for: .seconds(1))
+                if Task.isCancelled { return }
+            }
+            countdown = 0
+            if !autoOff && app.trailer == nil {
+                autoOff = true
+                app.playTrailerOf(titles[selected], auto: true)
+            }
+        }
     }
 }

@@ -80,6 +80,8 @@ final class AppModel {
     var continueAll = false
     /// The Continue Watching card whose menu is open.
     var entryMenu: WatchEntry?
+    /// The title whose card menu is open (a long press on a poster), or nil.
+    var titleMenu: MetaPreview?
 
     // MARK: State
 
@@ -264,6 +266,8 @@ final class AppModel {
             playing = nil
             continueAll = false
             entryMenu = nil
+            titleMenu = nil
+            trailer = nil
         }
         profiles.select(profile)
         UserDefaults.standard.set(profile.theme.key, forKey: AppPrefs.lastThemeKey)
@@ -379,8 +383,30 @@ final class AppModel {
         }
     }
 
-    /// Plays a title's trailers. The trailer player comes with the players.
-    func playTrailers(_ ids: [String]) {}
+    /// The YouTube id of the trailer playing over everything, or nil.
+    var trailer: String?
+    /// The title's other trailers, tried in turn when the one playing cannot play here.
+    @ObservationIgnored var trailerOthers: [String] = []
+    /// True while the trailer playing started by itself: only Back is taken, and it stops it.
+    var trailerAuto = false
+
+    /// Plays the first of [ids]; the rest wait in case it cannot play. [auto]: started by itself, without controls.
+    func playTrailers(_ ids: [String], auto: Bool = false) {
+        var seen: Set<String> = []
+        let list: [String] = ids.filter { seen.insert($0).inserted }
+        guard let first = list.first else { return }
+        trailerOthers = Array(list.dropFirst())
+        trailerAuto = auto
+        trailer = first
+    }
+
+    /// Plays the first trailer of a title known only from its card, reading its page first.
+    func playTrailerOf(_ item: MetaPreview, auto: Bool = false) {
+        Task {
+            let ids: [String] = await addons.meta(item.type, item.id)?.trailers ?? []
+            if !ids.isEmpty { playTrailers(ids, auto: auto) } else if !auto { showNotice("trailer_none") }
+        }
+    }
 
     // MARK: Home
 
