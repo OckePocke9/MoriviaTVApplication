@@ -61,7 +61,7 @@ fun focusZoom(focused: Boolean, amount: Float): Float =
  * Paints [brush], a shade that changes in one direction only (side to side with [across], else top to bottom), behind
  * the content at [alpha]. One line of it is painted once into a picture, which is then stretched over the area: the
  * Streamer's GPU draws a stretched picture far faster than it works out a shade for every pixel, which made the side
- * menu and the screens with a shade hitch (Oscar, 2026-12-17). It looks the same.
+ * menu and the screens with a shade hitch. It looks the same.
  */
 fun Modifier.shadePicture(brush: androidx.compose.ui.graphics.Brush, across: Boolean = true, alpha: () -> Float = { 1f }): Modifier =
     this.drawWithCache {

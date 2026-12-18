@@ -13,7 +13,7 @@ import java.security.MessageDigest
 
 /**
  * API keys typed on morivia.app come to the TV, and keys typed on the TV go to the account, so the
- * site shows them (Oscar, 2026-12-13: "Kan fylla i keys därifrån"). Table `account_keys`: one row per
+ * site shows them. Table `account_keys`: one row per
  * profile number (1–6) and service, and number 0 for every profile without a row of its own.
  *
  * On the TV a profile either uses the first profile's logins or has its own ([SharedLogin]). The

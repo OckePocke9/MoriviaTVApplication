@@ -8,8 +8,4 @@
     <issue id="IconLauncherShape" severity="ignore" />
     <!-- A TV app: built for TV processors (ARM) and the x86 emulator, not for Chromebooks. -->
     <issue id="ChromeOsAbiSupport" severity="ignore" />
-    <!-- The hero's Info button became Sources (2026-12-16); its text stays, translated, in case it comes back. -->
-    <issue id="UnusedResources">
-        <ignore regexp="R.string.home_info" />
-    </issue>
 </lint>

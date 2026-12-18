@@ -1538,7 +1538,7 @@ internal fun PlayerButton(
     onClick: () -> Unit,
 ) {
     // The title page's round action: closed it is a ball with its icon, in focus it widens into a pill with its
-    // name, one at a time (Oscar, 2026-12-16). A setting away from normal, such as the speed, shows as a tag on it.
+    // name, one at a time. A setting away from normal, such as the speed, shows as a tag on it.
     Box {
         com.morivia.tv.design.ActionBall(icon, label, onClick, modifier)
         if (badge != null) {

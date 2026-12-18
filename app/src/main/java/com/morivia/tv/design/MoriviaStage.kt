@@ -63,7 +63,7 @@ fun Modifier.moriviaGlow(theme: MoriviaTheme, base: Color = MoriviaColors.Backgr
     // The light of each theme is painted once, small, and kept; a new colour fades in over what is on screen. Painting
     // it anew every frame of the change, or as three full-screen gradients, made Who's watching stutter on a TV streamer.
     // Each colour is a layer fading in over the ones before it, so moving on quickly over profiles of different colours
-    // glides from whatever mix is showing, never jumping (Oscar, 2026-12-18). A layer fully in hides those under it.
+    // glides from whatever mix is showing, never jumping. A layer fully in hides those under it.
     val layers = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateListOf(GlowLayer(theme, androidx.compose.animation.core.Animatable(1f))) }
     androidx.compose.runtime.LaunchedEffect(theme) {
         if (theme == layers.last().theme) return@LaunchedEffect

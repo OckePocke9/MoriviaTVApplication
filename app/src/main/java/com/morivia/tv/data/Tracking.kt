@@ -246,7 +246,7 @@ class TraktStore(private val context: Context, private val scope: CoroutineScope
         val item = movie ?: o.optJSONObject("show") ?: return null
         val imdb = item.optJSONObject("ids")?.optString("imdb").orEmpty()
         if (!imdb.startsWith("tt")) return null
-        // With "extended=full" Trakt names the title's genres, which the Library can then choose between (Oscar, 2026-12-17).
+        // With "extended=full" Trakt names the title's genres, which the Library can then choose between.
         val genres = item.optJSONArray("genres")?.let { a -> List(a.length()) { a.optString(it) } }.orEmpty()
             .filter { it.isNotBlank() }.map { traktGenre(it) }
         return trackedTitle(imdb, movie != null, item.optString("title"), item.optInt("year"), genres)

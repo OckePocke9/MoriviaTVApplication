@@ -664,7 +664,7 @@ object AppGraph {
     }
 
     /**
-     * Once: settings kept by features Oscar had removed (ratings on cards and the Cloud library) are
+     * Once: settings kept by features that were removed (ratings on cards and the Cloud library) are
      * deleted from every profile, so they neither stay on the TV nor travel to the account again.
      */
     private fun dropRemovedFeatureKeys() {

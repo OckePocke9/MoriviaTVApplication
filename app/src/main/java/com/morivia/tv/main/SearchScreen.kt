@@ -365,7 +365,7 @@ fun SearchScreen() {
                         // New results and recent searches fade in and glide into place, as a title page's rows do.
                         Column(Modifier.animateItem(fadeInSpec = com.morivia.tv.design.railMotion(), placementSpec = com.morivia.tv.design.railMotion(), fadeOutSpec = com.morivia.tv.design.railMotion())) {
                             SectionTitle(typeLabel(group.type))
-                            // Coming down into the Movies or Series row lands on its first title (Oscar, 2026-12-16).
+                            // Coming down into the Movies or Series row lands on its first title.
                             val rowState = androidx.compose.foundation.lazy.rememberLazyListState()
                             val first = remember { FocusRequester() }
                             val rowScope = androidx.compose.runtime.rememberCoroutineScope()
@@ -386,7 +386,7 @@ fun SearchScreen() {
                                         onFocused = { focusKey = key; restoreKey = FOCUS_RESTORED },
                                     )
                                 }
-                                // Movies and Series always end in Show all; other rows when they hold more (Oscar, 2026-12-17).
+                                // Movies and Series always end in Show all; other rows when they hold more.
                                 if (group.items.size > SEARCH_ROW_MAX || group.type == "movie" || group.type == "series") {
                                     item("all|${group.type}") {
                                         val key = "all|${group.type}"

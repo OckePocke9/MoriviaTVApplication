@@ -133,7 +133,7 @@ fun DetailScreen() {
     }
     var reading by remember { mutableStateOf(false) }
 
-    // As in Nuvio TV: resting on Play for a while plays the title's trailer by itself, once per visit to the page.
+    // Resting on Play for a while plays the title's trailer by itself, once per visit to the page.
     // Every key starts the wait again.
     var playFocused by remember { mutableStateOf(false) }
     var trailerPlayed by remember(meta.id) { mutableStateOf(false) }
@@ -403,7 +403,7 @@ private fun DetailTop(
             )
         }
         Spacer(Modifier.height(22.dp))
-        // The actions start at the left, in line with the title and its details (Oscar, 2026-12-15). Each pill is as
+        // The actions start at the left, in line with the title and its details. Each pill is as
         // wide as its own name, and Down from any of them goes to the first card of the row below.
         Row(
             Modifier.fillMaxWidth().onFocusChanged { onFocusChange(it.hasFocus) }.keepSideways().padding(end = 64.dp).padding(vertical = 4.dp),
@@ -439,7 +439,7 @@ private fun DetailTop(
             } else {
                 ""
             }
-            // The sources are asked for while the viewer reads the page, so Play lists them at once (as Nuvio TV does).
+            // The sources are asked for while the viewer reads the page, so Play lists them at once.
             LaunchedEffect(meta.id, target?.id) {
                 AppGraph.streams.preload(meta, target)
             }
@@ -475,7 +475,7 @@ private fun DetailTop(
                     onClick = { history.setWatched(meta, listOf(null), !seen) },
                 )
             }
-            // Rating goes to Trakt or Simkl, so the button is there only with one of them connected (as in Nuvio TV).
+            // Rating goes to Trakt or Simkl, so the button is there only with one of them connected.
             var rating by remember(meta.id) { mutableStateOf(false) }
             val stars = history.rating(meta.id)
             if (AppGraph.trakt.connected || AppGraph.simkl.connected) {
@@ -570,7 +570,7 @@ private fun SeasonRow(
 
 @Composable
 private fun EpisodeRow(meta: MetaDetail, episodes: List<Video>) {
-    // Coming down into the episodes lands on the first one, E1 (Oscar, 2026-12-16).
+    // Coming down into the episodes lands on the first one, E1.
     val state = androidx.compose.foundation.lazy.rememberLazyListState()
     val first = remember { FocusRequester() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()

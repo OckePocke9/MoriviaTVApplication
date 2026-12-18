@@ -1,5 +1,5 @@
 #!/bin/bash
-# Packs a built, unsigned MoriviaTV.app into the two files Oscar installs from:
+# Packs a built, unsigned MoriviaTV.app into the two release files:
 #   MoriviaTV-v<version>.Sideload.ipa    app id com.morivia.tv.dev (can sit beside the other one)
 #   MoriviaTV-v<version>.Sideloadly.ipa  app id com.morivia.tv
 # Both are unsigned; the sideloading tool signs them with the viewer's own Apple ID.

@@ -430,7 +430,7 @@ private fun HeroPanel(
                 else -> stringResource(R.string.home_go_to_title)
             }
             CapsuleButton(goTo, onClick = { openTitle(item) }, primary = true, modifier = Modifier.focusRequester(requester))
-            // Sources opens the title's source list, for the episode its page's Play would start (Oscar, 2026-12-16).
+            // Sources opens the title's source list, for the episode its page's Play would start.
             // Back from the list lands on Sources again.
             val sourcesScope = rememberCoroutineScope()
             val sourcesFocus = remember { FocusRequester() }
@@ -595,7 +595,7 @@ internal fun CatalogRow(row: HomeRow, restoreKey: String, onFocused: (String) ->
 }
 
 /**
- * Coming into a row from above or below lands on its first title, always (Oscar, 2026-12-16). A row left scrolled
+ * Coming into a row from above or below lands on its first title, always. A row left scrolled
  * along glides back to its start first, and focus follows when the first title is ready. When the row's titles
  * change while it does not have focus (Continue Watching after a title was watched, a catalog that loaded again),
  * the row shows its start again: a list keeps its old first card in place otherwise, with the new first one out of

@@ -92,7 +92,7 @@ class SearchModel(
 
     fun type(text: String) {
         // While letters are being deleted no search runs in between: the results it would show made the keyboard
-        // stop deleting every few letters (Oscar, 2026-12-17). The search runs once deleting has paused a while.
+        // stop deleting every few letters. The search runs once deleting has paused a while.
         val deleting = text.length < query.length && query.startsWith(text)
         query = text
         start(if (deleting) DELETING_PAUSE_MS else TYPING_PAUSE_MS)
@@ -189,7 +189,7 @@ class SearchModel(
             // Top results: the best known titles of the name, movies and series together, up to MAX_TOP. The one picked
             // above leads; then the famous ones with every word searched for, by TMDB's vote count.
             val most = all.maxOfOrNull { votesOf(it) } ?: 0
-            // A person named just so ("adam sandler") leads the top results with their photo (Oscar, 2026-12-17).
+            // A person named just so ("adam sandler") leads the top results with their photo.
             val person = all.firstOrNull { it.type == TmdbStore.PERSON && core(it.name) == core(q) }
             val tops = (listOfNotNull(person, top) + all
                 .filter { it.type in order && matchesWords(q, it) && votesOf(it).let { n -> n >= FAMOUS_VOTES && n * 20 >= most } }
@@ -199,7 +199,7 @@ class SearchModel(
             // Then one row per kind (Movies, Series, …), without the top results, in the order the add-ons gave them.
             val groups = byType.entries
                 .sortedBy { (type, _) -> order.indexOf(type).let { if (it < 0) order.size else it } }
-                // A person among the top results stays in People too, under Series (Oscar, 2026-12-17).
+                // A person among the top results stays in People too, under Series.
                 .mapNotNull { (type, items) -> searchRow(type, items.filterNot { it in tops && it.type != TmdbStore.PERSON }) }
             Diag.log { "search '$q' top=${tops.joinToString(" | ") { "${it.name} (${year(it)})" }}" }
             groups.forEach { g -> Diag.log { "search '$q' row ${g.type}: " + g.items.joinToString(" | ") { "${it.name} (${year(it)})" } } }

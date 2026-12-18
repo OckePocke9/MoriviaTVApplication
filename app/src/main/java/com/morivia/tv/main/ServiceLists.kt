@@ -55,7 +55,7 @@ internal fun ServiceLists(service: TrackSource, sourceName: String) {
     var restoreKey by remember(service) { mutableStateOf(focusKey) }
     // Back from a title shows this page as it was left; focus goes back to the card that had it.
     val returns = com.morivia.tv.design.LocalReturns.current
-    // Opening the page from the side menu always lands on the first title, top left (Oscar, 2026-12-17); only Back
+    // Opening the page from the side menu always lands on the first title, top left; only Back
     // from a title goes back to the card that had focus.
     val opened = AppGraph.mainTab == MainTab.LIBRARY.name
     var landFirst by remember { mutableStateOf(false) }

@@ -201,7 +201,7 @@ class DetailModel(
         }
     }
 
-    /** A title's full details as its page loads them, for the source list opened from the hero (Oscar, 2026-12-16). */
+    /** A title's full details as its page loads them, for the source list opened from the hero. */
     suspend fun full(title: MetaPreview): MetaDetail {
         cache[key(title)]?.let { return it.meta }
         var wanted = title

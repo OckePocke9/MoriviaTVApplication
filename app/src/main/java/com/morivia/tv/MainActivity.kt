@@ -193,7 +193,7 @@ private fun MoriviaRoot() {
             // them: the light and its colour carry on from one to the next instead of going dark in between.
             val onStage = shown == Screen.Loading || shown == Screen.WhoIsWatching || shown is Screen.ProfileEditor
             // From the stage into Home, the stage's light stays lit under Home until Home's big picture is there,
-            // so the TV never shows black just before Home (Oscar, 2026-12-17). At most a moment, if no picture comes.
+            // so the TV never shows black just before Home. At most a moment, if no picture comes.
             val holdForHome = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
             val wasOnStage = androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(onStage) }
             LaunchedEffect(shown) {
@@ -209,7 +209,7 @@ private fun MoriviaRoot() {
             val stageAlpha by androidx.compose.animation.core.animateFloatAsState(
                 if (onStage || holdForHome.value) 1f else 0f,
                 // Leaving the stage, its light stays until the old page has faded out and then gives way as the new
-                // page fades in, so the screen never goes black in between (Oscar, 2026-12-17).
+                // page fades in, so the screen never goes black in between.
                 if (graph.settings.reduceMotion) androidx.compose.animation.core.snap()
                 else androidx.compose.animation.core.tween(STAGE_FADE_MS, delayMillis = if (onStage) 0 else STAGE_HOLD_MS),
                 label = "stage",

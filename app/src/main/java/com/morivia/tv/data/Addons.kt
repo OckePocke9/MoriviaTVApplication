@@ -20,7 +20,7 @@ data class CatalogExtra(val name: String, val required: Boolean, val options: Li
 data class AddonCatalog(val type: String, val id: String, val name: String, val extras: List<CatalogExtra>) {
     /**
      * Catalogs that need input with nothing to pick from (a search word) can't be shown as a plain Home row.
-     * One that needs a genre or a year from its own list is shown with the first one, as Nuvio does.
+     * One that needs a genre or a year from its own list is shown with the first one.
      */
     val needsInput: Boolean get() = extras.any { it.required && it.options.isEmpty() }
 

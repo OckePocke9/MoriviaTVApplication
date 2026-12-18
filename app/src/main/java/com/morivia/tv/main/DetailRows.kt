@@ -94,7 +94,7 @@ internal fun Modifier.keepSideways(state: androidx.compose.foundation.lazy.LazyL
     }.enterAtStart(state)
 
 /**
- * Coming into a row from above or below always lands on its first item (Oscar, 2026-12-16): a row scrolled along
+ * Coming into a row from above or below always lands on its first item: a row scrolled along
  * glides back to its start, then focus goes in as on entering a group, to the item at its start. [state] is the
  * row's scroll state when it is a lazy row.
  */

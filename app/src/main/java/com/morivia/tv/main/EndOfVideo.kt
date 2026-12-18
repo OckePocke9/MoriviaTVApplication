@@ -86,7 +86,7 @@ internal fun FilmRecommendations(meta: MetaDetail) {
         delay(150)
         runCatching { first.requestFocus() }
     }
-    // As in Nuvio TV: with trailers on title pages on, the chosen title's trailer plays after a 5 second count,
+    // With trailers on title pages on, the chosen title's trailer plays after a 5 second count,
     // full screen with sound. Moving to another title, or pressing Trailer, ends the counting for this film.
     var selected by remember(titles) { mutableIntStateOf(0) }
     var autoOff by remember(meta.id) { mutableStateOf(!AppGraph.settings.trailerAutoplay) }

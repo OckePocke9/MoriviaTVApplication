@@ -119,7 +119,7 @@ internal fun ContinueRow(entries: List<WatchEntry>, restoreKey: String, onFocuse
             contentPadding = PaddingValues(horizontal = 48.dp, vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(18.dp),
         ) {
-            // Ten in the row (Oscar, 2026-12-16); See all at its end shows every one.
+            // Ten in the row; See all at its end shows every one.
             rowItemsIndexed(entries.take(CONTINUE_ROW), key = { _, it -> it.title.id }) { index, entry ->
                 val key = "continue|${entry.title.id}"
                 val requester = if (index == 0) first else remember(entry.title.id) { requesters.getOrPut(entry.title.id) { FocusRequester() } }
@@ -315,7 +315,7 @@ internal fun LibraryScreen() {
     var seen by rememberSaveable { mutableStateOf("") }
     var choosing by remember { mutableStateOf("") }
     val services = AppGraph.trackSources
-    // There is no switching between libraries on the page (Oscar, 2026-12-16): it shows the profile's Library Source
+    // There is no switching between libraries on the page: it shows the profile's Library Source
     // (Settings → Tracking → Sources) while that is connected, else the first connected tracking service, else
     // Morivia's own.
     val service = when (AppGraph.sources.library) {
@@ -328,7 +328,7 @@ internal fun LibraryScreen() {
     var restoreKey by remember { mutableStateOf(focusKey) }
     // Back from a title shows this page as it was left; focus goes back to the card that had it.
     val returns = com.morivia.tv.design.LocalReturns.current
-    // Opening the page from the side menu always lands on the first title, top left (Oscar, 2026-12-17); only Back
+    // Opening the page from the side menu always lands on the first title, top left; only Back
     // from a title goes back to the card that had focus. With no titles it lands on the first filter.
     val opened = AppGraph.mainTab == MainTab.LIBRARY.name
     var landFirst by remember { mutableStateOf(false) }
@@ -467,7 +467,7 @@ internal const val LAND_FIRST_FRAMES = 12
 
 /**
  * Whose library the page shows, in the place and look of the old source chooser, but only a label: it cannot be
- * focused or chosen (Oscar, 2026-12-16).
+ * focused or chosen.
  */
 @Composable
 internal fun SourceLabel(name: String) {

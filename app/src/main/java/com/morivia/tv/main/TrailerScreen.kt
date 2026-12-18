@@ -145,7 +145,7 @@ fun TrailerScreen(id: String) {
             .background(Color.Black)
             .focusRequester(focus)
             .onPreviewKeyEvent { event ->
-                // A trailer that started by itself takes no keys but Back, which stops it (as in Nuvio TV).
+                // A trailer that started by itself takes no keys but Back, which stops it.
                 if (AppGraph.trailerAuto) return@onPreviewKeyEvent event.key != Key.Back && event.key != Key.Escape
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 if (failed || player == null) return@onPreviewKeyEvent false

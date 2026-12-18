@@ -111,7 +111,7 @@ fun ShowcaseHost() {
             }
         }
     }
-    // It comes and goes with a soft fade instead of jumping onto the screen (Oscar, 2026-12-17).
+    // It comes and goes with a soft fade instead of jumping onto the screen.
     androidx.compose.animation.AnimatedVisibility(
         visible = ShowcaseClock.showing,
         enter = androidx.compose.animation.fadeIn(tween(SHOW_FADE_MS)),
