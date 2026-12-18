@@ -811,7 +811,9 @@ object AppGraph {
      * Until the start menu has faded in. Clearing waits for that: a guest's sign-out deletes what was
      * saved, and doing it in the middle of the fade made the fade stutter.
      */
-    private const val SIGN_OUT_FADE_MS = 560L
+    private const val SIGN_OUT_FADE_MS = 1_200L
+    /** The longest a sign-out waits for the wall's pictures before the start menu fades in. */
+    private const val SIGN_OUT_WALL_MS = 450L
     private const val SYNC_START_MS = 400L
     private const val SYNC_WAIT_MS = 8_000L
     private const val PICTURES_WAIT_MS = 6_000L
@@ -850,11 +852,15 @@ object AppGraph {
         signingOut = true
         // The start menu fades in first, over a wall whose pictures are being fetched meanwhile. What
         // is cleared goes once the page being left has faded out, so it does not change while it leaves.
-        scope.launch { kotlinx.coroutines.withTimeoutOrNull(WALL_WAIT_MS) { loadWallPictures() } }
         // Focus lands on the way the viewer came in: Sign In for an account, Continue without account for a guest.
         signInFocus = if (toSignIn || session.mode == SessionMode.ACCOUNT) 0 else 1
-        screen = Screen.SignInMenu
         scope.launch {
+            // The wall's pictures are fetched first, for a moment at most: pictures arriving in the middle of the
+            // fade made it stutter on the Streamer. The rest keep coming after the page has changed.
+            val wall = async { kotlinx.coroutines.withTimeoutOrNull(WALL_WAIT_MS) { loadWallPictures() } }
+            kotlinx.coroutines.withTimeoutOrNull(SIGN_OUT_WALL_MS) { wall.await() }
+            screen = Screen.SignInMenu
+            // What is cleared goes once the start menu has fully faded in and settled, never during the fade.
             kotlinx.coroutines.delay(SIGN_OUT_FADE_MS)
             finishSignOut()
         }

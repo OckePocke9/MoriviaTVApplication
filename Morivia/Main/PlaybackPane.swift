@@ -39,7 +39,7 @@ private let textColors: [(String, String)] = [
 ]
 
 /// Settings → Playback: how a source is chosen, the next episode, languages, skipping and how subtitles look.
-/// The settings of Android's own players (mpv, decoders, Dolby Vision, the sound mix) have no counterpart on Apple TV.
+/// The mpv settings and the sound options that depend on it come with the mpv engine (libmpv), the next player step.
 struct PlaybackPane: View {
     @Environment(AppModel.self) private var app
     @State private var dialog = ""

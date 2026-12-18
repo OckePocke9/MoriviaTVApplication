@@ -6,8 +6,10 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
@@ -79,10 +81,9 @@ fun SignInPages() {
         AnimatedContent(
             targetState = last[0],
             modifier = Modifier.fillMaxSize(),
-            transitionSpec = {
-                (fadeIn(tween(PAGE_IN_MS, delayMillis = 40, easing = FastOutSlowInEasing)) togetherWith
-                    fadeOut(tween(PAGE_OUT_MS, easing = FastOutSlowInEasing))).using(null)
-            },
+            // Each page fades itself ([pageFade]): drawn straight onto the screen with the alpha, never through an
+            // offscreen picture of the whole screen, which made every open and close stutter on the Streamer.
+            transitionSpec = { (EnterTransition.None togetherWith ExitTransition.None).using(null) },
             label = "sign-in page",
         ) { page ->
             when (page) {
@@ -97,6 +98,28 @@ fun SignInPages() {
 
 internal const val PAGE_IN_MS = 380
 internal const val PAGE_OUT_MS = 240
+/** The page coming in starts after a few frames, once it has been built, so building it is never part of the fade. */
+internal const val PAGE_IN_DELAY_MS = 60
+
+/**
+ * A sign-in page's fade in and out: its parts drawn with the alpha one by one (ModulateAlpha), which costs nothing
+ * extra, instead of the whole page first into an offscreen picture of the screen.
+ */
+@OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
+@Composable
+internal fun AnimatedVisibilityScope.pageFade(): Modifier {
+    val alpha = transition.animateFloat(
+        transitionSpec = {
+            if (targetState == EnterExitState.Visible) tween(PAGE_IN_MS, delayMillis = PAGE_IN_DELAY_MS, easing = FastOutSlowInEasing)
+            else tween(PAGE_OUT_MS, easing = FastOutSlowInEasing)
+        },
+        label = "page fade",
+    ) { if (it == EnterExitState.Visible) 1f else 0f }
+    return Modifier.graphicsLayer {
+        this.alpha = alpha.value
+        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+    }
+}
 /** After this the page that was left has faded out and been taken away. */
 private const val SETTLE_MS = 460L
 
@@ -125,7 +148,7 @@ internal fun AnimatedVisibilityScope.SignInMenuScreen() {
         }
     }
 
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().then(pageFade())) {
         // Solid under the words on the left, open over the posters on the right.
         Box(
             Modifier.fillMaxSize().background(
@@ -139,7 +162,7 @@ internal fun AnimatedVisibilityScope.SignInMenuScreen() {
         )
         Column(
             Modifier.align(Alignment.CenterStart).padding(start = 64.dp).width(450.dp).animateEnterExit(
-                enter = slideInHorizontally(tween(PAGE_IN_MS, easing = FastOutSlowInEasing)) { -it / 12 },
+                enter = slideInHorizontally(tween(PAGE_IN_MS, delayMillis = PAGE_IN_DELAY_MS, easing = FastOutSlowInEasing)) { -it / 12 },
                 exit = slideOutHorizontally(tween(PAGE_OUT_MS, easing = FastOutSlowInEasing)) { -it / 16 },
             ),
         ) {

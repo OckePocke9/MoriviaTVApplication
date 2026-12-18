@@ -68,7 +68,7 @@ private val ErrorColor = Color(0xFFFF8A8A)
 /** Every sign-in page is a dialog over the dimmed poster wall; the dialog grows softly into place. */
 @Composable
 private fun AnimatedVisibilityScope.SignInBackdrop(content: @Composable BoxScope.() -> Unit) {
-    Box(Modifier.fillMaxSize()) {
+    Box(Modifier.fillMaxSize().then(pageFade())) {
         Box(
             Modifier.fillMaxSize().background(
                 Brush.verticalGradient(
@@ -80,8 +80,8 @@ private fun AnimatedVisibilityScope.SignInBackdrop(content: @Composable BoxScope
             Modifier
                 .align(Alignment.Center)
                 .animateEnterExit(
-                    enter = scaleIn(tween(PAGE_IN_MS, easing = FastOutSlowInEasing), initialScale = 0.94f) +
-                        slideInVertically(tween(PAGE_IN_MS, easing = FastOutSlowInEasing)) { it / 14 },
+                    enter = scaleIn(tween(PAGE_IN_MS, delayMillis = PAGE_IN_DELAY_MS, easing = FastOutSlowInEasing), initialScale = 0.94f) +
+                        slideInVertically(tween(PAGE_IN_MS, delayMillis = PAGE_IN_DELAY_MS, easing = FastOutSlowInEasing)) { it / 14 },
                     exit = scaleOut(tween(PAGE_OUT_MS, easing = FastOutSlowInEasing), targetScale = 0.97f),
                 )
                 .clip(RoundedCornerShape(24.dp))
