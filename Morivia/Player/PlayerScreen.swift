@@ -3,15 +3,44 @@ import AVFoundation
 
 /// The side panels the player's buttons open.
 enum PlayerPanel: Equatable {
-    case subtitles, audio, speed, party
+    case subtitles, audio, speed, aspect, sources, chapters, episodes, party, more
+
+    /// The focus key of the button that opens it.
+    var button: String {
+        switch self {
+        case .subtitles: return "button.subtitles"
+        case .audio: return "button.audio"
+        case .speed: return "button.speed"
+        case .aspect: return "button.aspect"
+        case .sources: return "button.sources"
+        case .chapters: return "button.chapters"
+        case .episodes: return "button.episodes"
+        case .party: return "button.party"
+        case .more: return "button.more"
+        }
+    }
+}
+
+/// The dialogs the player opens over the picture.
+private enum PlayerDialog: Equatable {
+    case report, line
+}
+
+/// What the pause screen waits on: any change starts the wait over.
+private struct PauseWatch: Equatable {
+    let playing: Bool
+    let touch: Int
+    let panel: PlayerPanel?
+    let buffering: Bool
 }
 
 /**
- * The player: AVPlayer with Morivia's own controls (not AVPlayerViewController's). OK or Play/Pause pauses and plays,
- * Left and Right jump 10 seconds, Down reaches the buttons (Subtitles, Audio, Speed), Back closes a panel, hides the
- * controls and then leaves. Add-on subtitles are drawn by Morivia in the profile's style, with a delay to match the
- * speech. Intro, recap and credits can be skipped (or are, by the profile's choice), and at the end of an episode
- * Up next counts down to the next one. The port of the standard player in `PlayerScreen`.
+ * The player: AVPlayer (or MPV) with Morivia's own controls. With the controls hidden, OK or Play/Pause pauses and
+ * plays, Left and Right jump 10 seconds and Up or Down bring the controls. With them shown, the timeline has the focus:
+ * Left and Right jump 10 seconds, holding them 30 seconds a step, and Down reaches the buttons (Play, Next episode,
+ * Subtitles, Audio, Speed, Aspect, Sources, Chapters, Episodes, Watch party, More). Back closes a panel, then the pause
+ * screen, then the controls, and then leaves. Intro, recap and credits can be skipped, Up next counts down to the next
+ * episode, and a few seconds into a pause the title's details show. The port of `PlayerScreen` and `MpvScreen`.
  */
 struct PlayerScreen: View {
     let request: PlayRequest
@@ -28,13 +57,43 @@ struct PlayerScreen: View {
     @State private var upNextCancelled = false
     @State private var countdown = 0
     @State private var recommendationsDismissed = false
+    /// A while into a pause the picture dims and shows what is being watched.
+    @State private var pauseScreen = false
+    /// Counts the viewer's presses, so the waits that follow them start over.
+    @State private var touch = 0
+    @State private var infoShown = false
+    @State private var statsShown = false
+    @State private var infoLines: [InfoLine] = []
+    @State private var dialog: PlayerDialog?
+    /// Syncing to a line: where the video was when the viewer heard it, and the file's lines to pick from.
+    @State private var lineHeardAt: Int64?
+    @State private var fileLines: [SubtitleSync.Line] = []
+    /// Where the viewer marked an intro to start, for IntroDB.
+    @State private var introFrom: Int64?
+    /// Holding Left or Right on the timeline: the direction, how many steps came close together and when the last did.
+    @State private var heldForward: Bool?
+    @State private var heldSteps = 0
+    @State private var lastStep = Date.distantPast
 
     private static let seekStep: Double = 10
+    private static let longSeekStep: Double = 30
+    /// Steps closer together than this count as the key being held.
+    private static let holdGap: TimeInterval = 0.3
+    /// After this many repeats a held key makes the long steps.
+    private static let holdAfter = 3
     private static let upNextSeconds = 10
     private static let skipKey = "skip"
     private static let upNextKey = "upnext"
+    private static let retryKey = "retry"
+    private static let barKey = "bar"
+    private static let playKey = "button.play"
+    private static let nextKey = "button.next"
     private static let controlsFor: Duration = .seconds(4)
+    private static let pauseScreenAfter: Duration = .seconds(5)
     private static let surface = "surface"
+    private static let delayStepMs: Int64 = 250
+    private static let audioStepMs = 50
+    private static let lineReachMs: Int64 = 60_000
     static let speeds: [Float] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
 
     private var positionMs: Int64 { Int64(engine.position * 1000) }
@@ -64,47 +123,34 @@ struct PlayerScreen: View {
         engine.ended && durationMs >= PlayerEngine.clipBelowMs && !recommendationsDismissed && request.meta?.type == "movie" && panel == nil
     }
 
+    private var hasEpisodes: Bool {
+        guard let meta = request.meta, request.video != nil else { return false }
+        return !meta.videos.isEmpty
+    }
+
     var body: some View {
-        let shown: Bool = (controls || engine.error != nil || !engine.playing || panel != nil) && !recommend
+        let shown: Bool = (controls || engine.error != nil) && !recommend && !pauseScreen
+        return lifecycle(playbackWatchers(watchers(stage(shown), shown: shown)))
+    }
+
+    /// The picture and everything drawn over it.
+    private func stage(_ shown: Bool) -> some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            if engine.usingMpv, let mpv = engine.mpv {
-                MpvLayer(engine: mpv).ignoresSafeArea()
-            } else {
-                VideoLayer(player: engine.player).ignoresSafeArea()
-            }
+            videoView
             SubtitleLayer(text: engine.subtitleText, lift: shown ? dp(190) : dp(44))
+            overlays
             if engine.buffering && engine.error == nil {
                 MoriviaSpinner()
             }
-            if let error = engine.error {
-                VStack(spacing: dp(18)) {
-                    Text(L("player_error")).font(MoriviaText.title).foregroundStyle(.white)
-                    Text(error).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary).lineLimit(3)
-                        .multilineTextAlignment(.center)
-                    if !engine.usingMpv {
-                        CapsuleButton(L("player_switch_mpv"), primary: true) { engine.switchToMpv() }
-                    }
-                }
-                .padding(dp(40))
-                .frame(maxWidth: dp(600))
-            }
-            ControlsOverlay(request: request, engine: engine, focus: $focus, partyShown: partyButtonShown(app),
-                            partyBadge: partyBadge(app.party)) { open($0) }
+            controlsLayer
                 .opacity(shown ? 1 : 0)
                 .animation(.easeOut(duration: railMotion), value: shown)
-                .disabled(panel != nil || recommend)
-            if let segment, engine.hasStarted, panel == nil, !upNext, engine.error == nil {
-                CapsuleButton(L(skipLabel(segment.kind)), primary: true) { skip(segment) }
-                    .focused($focus, equals: Self.skipKey)
-                    .padding(.trailing, dp(56))
-                    .padding(.bottom, shown ? dp(190) : dp(48))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                    .transition(.opacity)
-            }
+                .disabled(!shown || panel != nil || recommend)
+            skipButton(shown)
             PartyPlayback(request: request, hooks: hooks, started: engine.hasStarted, controls: shown,
-                          quiet: panel == nil && !upNext && engine.error == nil && !recommend,
-                          restoreFocus: { focus = Self.surface })
+                          quiet: panel == nil && !upNext && engine.error == nil && !recommend && !pauseScreen,
+                          restoreFocus: { focus = controls ? Self.barKey : Self.surface })
             if upNext, !askStill, let next = request.nextVideo {
                 UpNextCard(video: next, seconds: countdown, focus: $focus, focusKey: Self.upNextKey) { openNext() }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -119,20 +165,18 @@ struct PlayerScreen: View {
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
         }
+    }
+
+    /// The dialogs, the skip times and matching the TV to the picture.
+    private func watchers<V: View>(_ content: V, shown: Bool) -> some View {
+        content
         .animation(.easeOut(duration: railMotion), value: recommend)
+        .animation(.easeOut(duration: railMotion), value: pauseScreen)
         .onChange(of: shown) { _, lifted in engine.liftSubtitles(lifted) }
-        .fullScreenCover(isPresented: Binding(get: { askStill }, set: { _ in })) {
-            MoriviaDialog(width: dp(520), onDismiss: { stopWatching() }) {
-                Text(L("still_title")).font(MoriviaText.title).foregroundStyle(.white)
-                HStack(spacing: dp(12)) {
-                    CapsuleButton(L("still_yes"), primary: true) {
-                        app.autoEpisodes = 0
-                        openNext()
-                    }
-                    CapsuleButton(L("still_stop")) { stopWatching() }
-                }
-            }
-            .presentationBackground(.clear)
+        .fullScreenCover(isPresented: Binding(get: { askStill || dialog != nil }, set: { _ in })) {
+            dialogView
+                .environment(app)
+                .presentationBackground(.clear)
         }
         .task(id: durationMs > 0) {
             guard durationMs > 0, let meta = request.meta, let video = request.video else { return }
@@ -154,15 +198,20 @@ struct PlayerScreen: View {
         }
         .onChange(of: segment) { _, now in
             guard let now else {
-                if focus == Self.skipKey { focus = Self.surface }
+                if focus == Self.skipKey { focus = controls ? Self.barKey : Self.surface }
                 return
             }
             if engine.hasStarted && app.settings.skipsAutomatically(now.kind) && !skipped.contains(now) {
                 skip(now)
-            } else if !controls && panel == nil {
+            } else if !controls && panel == nil && !pauseScreen {
                 focus = Self.skipKey
             }
         }
+    }
+
+    /// Up next, the pause screen, the info overlay, the tracking reports and where the focus goes as playback changes.
+    private func playbackWatchers<V: View>(_ content: V) -> some View {
+        content
         .task(id: upNext && !askStill) {
             guard upNext && !askStill else { return }
             focus = Self.upNextKey
@@ -176,6 +225,38 @@ struct PlayerScreen: View {
             app.autoEpisodes += 1
             openNext()
         }
+        .task(id: PauseWatch(playing: engine.playing, touch: touch, panel: panel, buffering: engine.buffering)) {
+            await waitForPauseScreen()
+        }
+        .task(id: infoShown) {
+            guard infoShown else { return }
+            while !Task.isCancelled {
+                infoLines = await engine.infoLines()
+                try? await Task.sleep(for: .seconds(2))
+            }
+        }
+        .onChange(of: engine.playing) { _, now in
+            // The connected tracking accounts hear what plays and when it pauses.
+            if now || engine.hasStarted { report(now ? "start" : "pause") }
+            if now && controls && panel == nil { restartHideTimer() }
+        }
+        .onChange(of: engine.hasStarted) { _, now in
+            if now && controls && panel == nil && engine.error == nil { focusBar() }
+        }
+        .onChange(of: engine.error) { _, now in
+            guard now != nil else { return }
+            controls = true
+            hideTask?.cancel()
+            focus = Self.retryKey
+        }
+        .onChange(of: engine.ended) { _, now in
+            if now { controls = true }
+        }
+    }
+
+    /// Starting and stopping, the remote, and the surface that takes the keys while the controls are hidden.
+    private func lifecycle<V: View>(_ content: V) -> some View {
+        content
         .animation(.easeOut(duration: railMotion), value: panel)
         .onAppear {
             focus = Self.surface
@@ -184,55 +265,510 @@ struct PlayerScreen: View {
         }
         .onDisappear {
             partyVideoClosing(request, party: app.party, state: hooks.current())
+            report("stop")
             engine.stop()
         }
         .onPlayPauseCommand { togglePlay() }
-        .onExitCommand {
-            if recommend {
-                recommendationsDismissed = true
-                focus = Self.surface
-            } else if upNext {
-                upNextCancelled = true
-                focus = Self.surface
-            } else if panel != nil {
-                close()
-            } else if focus != Self.surface && focus != nil {
-                focus = Self.surface
-                showControls()
-            } else if controls && engine.playing && engine.error == nil {
-                controls = false
-            } else {
-                app.playing = nil
-            }
-        }
+        .onExitCommand { back() }
         .overlay(alignment: .topLeading) {
-            // The video surface: takes the arrows and OK while no button has focus.
+            // The video surface: takes the arrows and OK while the controls are hidden.
             Color.clear
                 .frame(width: 1, height: 1)
                 .focusable(panel == nil && !recommend)
                 .focused($focus, equals: Self.surface)
-                .onMoveCommand { direction in
-                    switch direction {
-                    case .left:
-                        engine.seek(by: -Self.seekStep)
-                        announce()
-                    case .right:
-                        engine.seek(by: Self.seekStep)
-                        announce()
-                    // A live channel: up and down change channel, as the channel keys do on Android.
-                    case .up where app.playingChannel != nil:
-                        app.stepChannel(1)
-                    case .down where app.playingChannel != nil:
-                        app.stepChannel(-1)
-                    case .down: focus = "button.subtitles"
-                    default: break
-                    }
-                    showControls()
-                }
+                .onMoveCommand { direction in surfaceMove(direction) }
                 .onTapGesture { togglePlay() }
         }
-        .onChange(of: focus) { _, now in if now != Self.surface && now != nil { showControls(keep: true) } }
+        .onChange(of: focus) { _, now in
+            // Moving between the controls keeps them up a while longer.
+            guard let now, now != Self.surface, controls else { return }
+            restartHideTimer()
+            touch += 1
+        }
     }
+
+    // MARK: Layers
+
+    @ViewBuilder
+    private var videoView: some View {
+        if engine.usingMpv, let mpv = engine.mpv {
+            MpvLayer(engine: mpv).ignoresSafeArea()
+        } else {
+            VideoLayer(player: engine.player, gravity: engine.gravity)
+                .scaleEffect(CGFloat(engine.aspect.zoom))
+                .ignoresSafeArea()
+        }
+    }
+
+    @ViewBuilder
+    private var overlays: some View {
+        if pauseScreen {
+            PauseScreen(request: request)
+        }
+        if infoShown && engine.hasStarted && !pauseScreen {
+            InfoOverlay(lines: infoLines)
+                .padding(.top, dp(88))
+                .padding(.trailing, dp(40))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        }
+        RatingNotice(request: request, started: engine.hasStarted && !controls)
+            .padding(.top, dp(48))
+            .padding(.leading, dp(56))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .opacity(pauseScreen ? 0 : 1)
+        if statsShown && engine.hasStarted && !pauseScreen && !engine.usingMpv {
+            StatsOverlay(engine: engine)
+                .padding(.top, dp(88))
+                .padding(.leading, dp(40))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        }
+    }
+
+    /// The shade, the title and the clock, and either the timeline with its buttons or what to do after an error.
+    private var controlsLayer: some View {
+        // Over an HDR picture the controls are drawn softer, when the profile asks for it.
+        let glare: Bool = app.settings.dimControlsOnHdr && engine.hdr
+        return ZStack {
+            LinearGradient(stops: [
+                .init(color: Color.black.opacity(0.6), location: 0),
+                .init(color: .clear, location: 0.28),
+                .init(color: .clear, location: 0.5),
+                .init(color: Color.black.opacity(0.88), location: 1),
+            ], startPoint: .top, endPoint: .bottom)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            topRow
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            if engine.error != nil {
+                errorBlock
+            } else {
+                pausedMark
+                bottomBlock
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            }
+        }
+        .opacity(glare ? 0.65 : 1)
+    }
+
+    private var topRow: some View {
+        HStack(alignment: .top, spacing: dp(24)) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(request.title).font(MoriviaText.title).foregroundStyle(.white).lineLimit(1)
+                if let subtitle = request.subtitle?.trimmed.nilIfEmpty {
+                    Text(subtitle).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary).lineLimit(1)
+                }
+            }
+            Spacer(minLength: 0)
+            Text(timeOfDay()).font(MoriviaText.heading).foregroundStyle(.white)
+        }
+        .padding(.horizontal, dp(56))
+        .padding(.top, dp(40))
+    }
+
+    /// Try again, another source, the other engine, Report issue and Back.
+    private var errorBlock: some View {
+        let others: Bool = playableCount(atLeast: 2) > 1
+        let partyOn: Bool = app.party.code != nil
+        return VStack(spacing: dp(24)) {
+            Text(L("player_error")).font(MoriviaText.heading).foregroundStyle(.white)
+            HStack(spacing: dp(14)) {
+                CapsuleButton(L("player_retry"), primary: true) { engine.retry(request, app: app) }
+                    .focused($focus, equals: Self.retryKey)
+                if others {
+                    CapsuleButton(L("player_other_source")) { open(.sources) }
+                }
+                if engine.usingMpv {
+                    CapsuleButton(L("player_switch_standard")) { engine.switchToStandard() }
+                } else if !partyOn {
+                    CapsuleButton(L("player_switch_mpv")) { engine.switchToMpv() }
+                }
+                CapsuleButton(L("report_issue")) { dialog = .report }
+                CapsuleButton(L("player_back")) { app.playing = nil }
+            }
+            .focusSection()
+        }
+        .padding(.horizontal, dp(64))
+    }
+
+    @ViewBuilder
+    private var pausedMark: some View {
+        if !engine.playing && engine.hasStarted && !engine.buffering {
+            Image(systemName: "pause.fill")
+                .font(.system(size: dp(36), weight: .semibold))
+                .foregroundStyle(.white)
+                .frame(width: dp(84), height: dp(84))
+                .background(Circle().fill(Color.black.opacity(0.4)))
+                .allowsHitTesting(false)
+        }
+    }
+
+    /// The timeline, the times under it and the buttons. They keep the media direction, so Left is always back.
+    private var bottomBlock: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SeekBar(position: engine.position, duration: engine.duration, focused: focus == Self.barKey)
+                .focusable(true)
+                .focusEffectDisabled()
+                .focused($focus, equals: Self.barKey)
+                .onMoveCommand { direction in barMove(direction) }
+                .onTapGesture { togglePlay() }
+            Spacer().frame(height: dp(10))
+            timeRow
+            Spacer().frame(height: dp(14))
+            buttonRow
+        }
+        .padding(.horizontal, dp(56))
+        .padding(.bottom, dp(32))
+        .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private var timeRow: some View {
+        let chapterTitle: String? = engine.chapters.last { $0.startMs <= positionMs }?.title
+        let left: Int64 = max(0, durationMs - positionMs)
+        return HStack(spacing: 0) {
+            Text(playerClock(positionMs)).font(MoriviaText.small).foregroundStyle(.white)
+            if let chapterTitle {
+                Text("  ·  " + chapterTitle).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary).lineLimit(1)
+            }
+            Spacer(minLength: dp(12))
+            if durationMs > 0 {
+                Text("-" + playerClock(left) + "  ·  " + endsAt(leftMs: left, speed: engine.speed))
+                    .font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
+            }
+        }
+    }
+
+    /// Play, Next episode, then the panels in Android's order, each shown under the same conditions.
+    private var buttonRow: some View {
+        let going: Bool = engine.meantToPlay
+        let speed: Float = engine.speed
+        return HStack(spacing: dp(10)) {
+            PlayerButton(symbol: going ? "pause.fill" : "play.fill", label: L(going ? "player_pause" : "player_play")) { togglePlay() }
+                .focused($focus, equals: Self.playKey)
+            if let meta = request.meta, let next = request.nextVideo {
+                PlayerButton(symbol: "forward.end.fill", label: L("player_next")) { playNext(meta, next) }
+                    .focused($focus, equals: Self.nextKey)
+            }
+            Spacer().frame(width: dp(14))
+            panelButton(.subtitles, symbol: "captions.bubble", key: "player_subtitles")
+            panelButton(.audio, symbol: "speaker.wave.2", key: "player_audio")
+            panelButton(.speed, symbol: "gauge.with.dots.needle.50percent", key: "player_speed", badge: speed == 1 ? nil : speedLabel(speed))
+            panelButton(.aspect, symbol: "aspectratio", key: "player_aspect")
+            if playableCount(atLeast: 1) > 0 {
+                panelButton(.sources, symbol: "square.stack.3d.up", key: "player_sources")
+            }
+            if !engine.chapters.isEmpty {
+                panelButton(.chapters, symbol: "list.bullet", key: "player_chapters")
+            }
+            if hasEpisodes {
+                panelButton(.episodes, symbol: "rectangle.stack", key: "player_episodes")
+            }
+            if partyButtonShown(app) {
+                panelButton(.party, symbol: "person.2", key: "party_title", badge: partyBadge(app.party))
+            }
+            panelButton(.more, symbol: "ellipsis", key: "player_more")
+            Spacer(minLength: 0)
+        }
+        .focusSection()
+        .onMoveCommand { direction in
+            if direction == .up { focus = Self.barKey }
+        }
+    }
+
+    private func panelButton(_ which: PlayerPanel, symbol: String, key: String, badge: String? = nil) -> some View {
+        PlayerButton(symbol: symbol, label: L(key), badge: badge) { open(which) }
+            .focused($focus, equals: which.button)
+    }
+
+    @ViewBuilder
+    private func skipButton(_ shown: Bool) -> some View {
+        if let segment, engine.hasStarted, panel == nil, !upNext, engine.error == nil, !pauseScreen {
+            CapsuleButton(L(skipLabel(segment.kind)), primary: true) { skip(segment) }
+                .focused($focus, equals: Self.skipKey)
+                .padding(.trailing, dp(56))
+                .padding(.bottom, shown ? dp(190) : dp(48))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                .transition(.opacity)
+        }
+    }
+
+    // MARK: Dialogs
+
+    @ViewBuilder
+    private var dialogView: some View {
+        if askStill {
+            MoriviaDialog(width: dp(520), onDismiss: { stopWatching() }) {
+                Text(L("still_title")).font(MoriviaText.title).foregroundStyle(.white)
+                HStack(spacing: dp(12)) {
+                    CapsuleButton(L("still_yes"), primary: true) {
+                        app.autoEpisodes = 0
+                        openNext()
+                    }
+                    CapsuleButton(L("still_stop")) { stopWatching() }
+                }
+            }
+        } else if dialog == .report {
+            ReportIssueDialog(request: request, positionMs: positionMs, mpv: engine.usingMpv, error: engine.error) {
+                dialog = nil
+            }
+        } else if dialog == .line, let heard = lineHeardAt {
+            lineDialog(heard)
+        }
+    }
+
+    /// The file's lines around the moment the viewer heard one; the one picked is lined up with that moment.
+    private func lineDialog(_ heard: Int64) -> some View {
+        let delay: Int64 = engine.subtitleDelayMs
+        let lines: [SubtitleSync.Line] = fileLines
+        let choices: [Choice] = lines.enumerated().map { i, line in
+            Choice(id: String(i), label: line.text, detail: playerClock(line.startMs))
+        }
+        // The list opens on the line the present timing would show then.
+        let closest: Int? = lines.indices.min { a, b in
+            abs(lines[a].startMs + delay - heard) < abs(lines[b].startMs + delay - heard)
+        }
+        return ChoiceDialog(title: L("sync_sub_line_title"), choices: choices, selected: closest.map { String($0) },
+                            onDismiss: { endLineSync() }) { id in
+            if let index = Int(id), index < lines.count { engine.setSubtitleDelay(ms: heard - lines[index].startMs) }
+            endLineSync()
+        }
+    }
+
+    // MARK: Panels
+
+    @ViewBuilder
+    private func panelView(_ which: PlayerPanel) -> some View {
+        switch which {
+        case .subtitles:
+            SubtitlePanel(engine: engine) { close() }
+        case .audio:
+            AudioPanel(engine: engine) { close() }
+        case .speed:
+            SpeedPanel(speed: engine.speed) { picked in
+                engine.setSpeed(picked)
+                announce()
+                close()
+            }
+            .onExitCommand { close() }
+        case .aspect:
+            AspectPanel(aspect: engine.aspect, onPick: { mode in
+                engine.setAspect(mode)
+                close()
+            }, onDismiss: { close() })
+        case .sources:
+            SourcesPanel(sources: playableSources(), current: request.stream, onPick: { stream in
+                switchSource(stream)
+            }, onDismiss: { close() })
+        case .chapters:
+            ChaptersPanel(chapters: engine.chapters, positionMs: positionMs, onPick: { chapter in
+                close()
+                engine.seek(toMs: chapter.startMs)
+                announce()
+            }, onDismiss: { close() })
+        case .episodes:
+            episodesPanel
+        case .party:
+            PartyPanel(request: request, hooks: hooks) { close() }
+        case .more:
+            morePanel
+        }
+    }
+
+    @ViewBuilder
+    private var episodesPanel: some View {
+        if let meta = request.meta {
+            EpisodesPanel(meta: meta, current: request.video, onPick: { video in
+                close()
+                if video.id != request.video?.id {
+                    app.playing = nil
+                    app.streams.open(meta, video)
+                }
+            }, onDismiss: { close() })
+        }
+    }
+
+    private var morePanel: some View {
+        let mpv: Bool = engine.usingMpv
+        let engineLabel: String? = mpv ? L("player_switch_standard") : (app.party.code == nil ? L("player_switch_mpv") : nil)
+        let syncRows: [Choice] = engine.chosenAddon == nil ? [] : [
+            Choice(id: "sync_line", label: L("sync_sub_line"), detail: L("sync_sub_line_sub")),
+        ]
+        return MorePanel(
+            subtitleDelayMs: engine.subtitleDelayMs,
+            infoShown: infoShown,
+            statsShown: mpv ? nil : statsShown,
+            nightLevel: mpv ? app.settings.nightLevel : nil,
+            audioDelayMs: mpv ? app.settings.audioDelayMs : nil,
+            engineLabel: engineLabel,
+            syncRows: syncRows,
+            markRows: markRows(),
+            onPick: { key in pickMore(key) },
+            onDismiss: { close() }
+        )
+    }
+
+    /// IntroDB marking rows, for an episode of a title with an IMDb id when the profile has an IntroDB key.
+    private func markRows() -> [Choice] {
+        let key: String = app.settings.introDbKey
+        guard !key.isEmpty, let meta = request.meta, meta.id.hasPrefix("tt"), request.video?.episode != nil else { return [] }
+        var rows: [Choice] = [Choice(id: "mark_intro_start", label: L("mark_intro_start"), detail: introFrom.map { playerClock($0) })]
+        if introFrom != nil { rows.append(Choice(id: "mark_intro_end", label: L("mark_intro_end"))) }
+        rows.append(Choice(id: "mark_outro", label: L("mark_outro")))
+        return rows
+    }
+
+    private func pickMore(_ key: String) {
+        switch key {
+        case "info":
+            infoShown.toggle()
+            close()
+        case "stats":
+            statsShown.toggle()
+            close()
+        case "night":
+            let level: Int = (app.settings.nightLevel + 1) % MorePanel.nightLevels
+            app.settings.set("night_level", level)
+            engine.mpv?.setNightLevel(level)
+        case "engine":
+            close()
+            if engine.usingMpv { engine.switchToStandard() } else { engine.switchToMpv() }
+        case "report":
+            close()
+            dialog = .report
+        case "later":
+            engine.setSubtitleDelay(ms: engine.subtitleDelayMs + Self.delayStepMs)
+        case "earlier":
+            engine.setSubtitleDelay(ms: engine.subtitleDelayMs - Self.delayStepMs)
+        case "reset":
+            engine.setSubtitleDelay(ms: 0)
+        case "audio_later":
+            changeAudioDelay(app.settings.audioDelayMs + Self.audioStepMs)
+        case "audio_earlier":
+            changeAudioDelay(app.settings.audioDelayMs - Self.audioStepMs)
+        case "audio_reset":
+            changeAudioDelay(0)
+        case "sync_line":
+            close()
+            startLineSync()
+        default:
+            if key.hasPrefix("mark_") {
+                close()
+                mark(key)
+            }
+        }
+    }
+
+    private func changeAudioDelay(_ ms: Int) {
+        app.settings.changeAudioDelay(ms)
+        engine.mpv?.setAudioDelay(ms: Int64(app.settings.audioDelayMs))
+    }
+
+    /// Marks where an intro starts and ends, or where the credits start, and sends it to IntroDB.
+    private func mark(_ key: String) {
+        let now: Int64 = positionMs
+        if key == "mark_intro_start" {
+            introFrom = now
+            app.showNotice("mark_started")
+            return
+        }
+        let intro: Bool = key == "mark_intro_end"
+        let from: Int64 = intro ? (introFrom ?? now) : now
+        let to: Int64 = intro ? now : durationMs
+        let imdb: String? = request.meta?.id
+        let season: Int? = request.video?.season
+        let episode: Int? = request.video?.episode
+        guard to - from >= 5000, let imdb, let season, let episode else {
+            app.showNotice("mark_too_short")
+            return
+        }
+        let apiKey: String = app.settings.introDbKey
+        let model: AppModel = app
+        Task {
+            let taken: Bool = await SkipDatabase.submit(imdb: imdb, season: season, episode: episode, kind: intro ? "intro" : "outro",
+                                                        startMs: from, endMs: to, key: apiKey)
+            model.showNotice(taken ? "mark_sent" : "mark_failed")
+        }
+        introFrom = nil
+    }
+
+    /// Sync to a line: pauses, then lists the file's lines around this moment to pick the one just heard.
+    private func startLineSync() {
+        guard let sub = engine.chosenAddon else { return }
+        let heard: Int64 = positionMs
+        let delay: Int64 = engine.subtitleDelayMs
+        if engine.meantToPlay {
+            engine.toggle()
+            announce()
+        }
+        lineHeardAt = heard
+        Task {
+            let track: SubtitleTrack? = try? await SubtitleFiles.load(sub)
+            let cues: [SubtitleCue] = track?.cues ?? []
+            let all: [SubtitleSync.Line] = cues.map { SubtitleSync.Line(startMs: Int64($0.start * 1000), text: $0.text) }
+            // The lines the file has around that moment, allowing for it being some way off.
+            let near: [SubtitleSync.Line] = all.filter { abs($0.startMs + delay - heard) <= Self.lineReachMs }
+            if near.isEmpty {
+                app.showNotice(all.isEmpty ? "sync_sub_no_file" : "sync_sub_no_line")
+                endLineSync()
+            } else {
+                fileLines = near
+                dialog = .line
+            }
+        }
+    }
+
+    private func endLineSync() {
+        lineHeardAt = nil
+        fileLines = []
+        if dialog == .line { dialog = nil }
+        if !engine.meantToPlay {
+            engine.toggle()
+            announce()
+        }
+    }
+
+    // MARK: Sources
+
+    /// Opens in the player: a web link, or a torrent or Usenet release through a debrid service.
+    private func canPlay(_ s: Stream, _ debrid: DebridStore) -> Bool {
+        guard debrid.offers(s) else { return false }
+        return s.url != nil || (debrid.resolving && (s.isTorrent || s.isUsenet))
+    }
+
+    /// How many sources the player could switch to, counted only up to [atLeast]: the controls redraw often and only
+    /// need to know whether there are any, so the full sorted list is made only for the panel.
+    private func playableCount(atLeast: Int) -> Int {
+        let debrid: DebridStore = app.debrid
+        var count = 0
+        for answer in app.streams.answers {
+            for stream in answer.streams where canPlay(stream, debrid) {
+                count += 1
+                if count >= atLeast { return count }
+            }
+        }
+        return count
+    }
+
+    /// The sources this title has that the player can switch to, in the profile's order; the filters are let go of
+    /// when nothing passes them.
+    private func playableSources() -> [Stream] {
+        let debrid: DebridStore = app.debrid
+        let all: [Stream] = app.streams.answers.flatMap { $0.streams }.filter { canPlay($0, debrid) }
+        let rules: SourceRules = app.settings.rules
+        let allowed: [Stream] = all.filter { rules.allows($0) }
+        return rules.sorted(allowed.isEmpty ? all : allowed)
+    }
+
+    /// Plays another source from the same place. A source the viewer picked is never swapped for another by itself.
+    private func switchSource(_ stream: Stream) {
+        close()
+        guard stream.id != request.stream.id else { return }
+        let at: Int64 = engine.hasStarted ? positionMs : request.startMs
+        app.streams.played = stream
+        app.playing = PlayRequest(stream: stream, title: request.title, subtitle: request.subtitle, meta: request.meta,
+                                  video: request.video, startMs: at, mpv: request.mpv)
+    }
+
+    // MARK: Actions
 
     private func skipLabel(_ kind: SkipSegment.Kind) -> String {
         switch kind {
@@ -246,7 +782,7 @@ struct PlayerScreen: View {
         skipped.insert(part)
         engine.seek(toMs: part.endMs)
         announce()
-        if focus == Self.skipKey { focus = Self.surface }
+        if focus == Self.skipKey { focus = controls ? Self.barKey : Self.surface }
     }
 
     /// The player as the watch party sees and moves it.
@@ -262,10 +798,71 @@ struct PlayerScreen: View {
 
     private func announce() { announceToParty(request, party: app.party, state: hooks.current()) }
 
+    /// Tells the connected tracking accounts what is playing and how far it has come.
+    private func report(_ action: String) {
+        app.reportPlayback(action, request, positionMs: positionMs, lengthMs: durationMs)
+    }
+
     private func togglePlay() {
         engine.toggle()
         announce()
         showControls()
+    }
+
+    private func seek(by seconds: Double) {
+        engine.seek(by: seconds)
+        announce()
+        showControls()
+    }
+
+    /// Left and Right on the timeline: 10 seconds a press, 30 once the key is held.
+    private func step(forward: Bool) {
+        let now = Date()
+        if heldForward == forward && now.timeIntervalSince(lastStep) < Self.holdGap {
+            heldSteps += 1
+        } else {
+            heldSteps = 0
+        }
+        heldForward = forward
+        lastStep = now
+        let size: Double = heldSteps > Self.holdAfter ? Self.longSeekStep : Self.seekStep
+        seek(by: forward ? size : -size)
+    }
+
+    private func barMove(_ direction: MoveCommandDirection) {
+        switch direction {
+        case .left: step(forward: false)
+        case .right: step(forward: true)
+        case .down:
+            focus = Self.playKey
+            showControls()
+        default:
+            showControls()
+        }
+    }
+
+    /// The arrows while the controls are hidden: Left and Right jump, Up and Down bring the controls.
+    private func surfaceMove(_ direction: MoveCommandDirection) {
+        touch += 1
+        switch direction {
+        case .left:
+            seek(by: -Self.seekStep)
+        case .right:
+            seek(by: Self.seekStep)
+        // A live channel: up and down change channel, as the channel keys do on Android.
+        case .up where app.playingChannel != nil:
+            app.stepChannel(1)
+        case .down where app.playingChannel != nil:
+            app.stepChannel(-1)
+        default:
+            showControls()
+        }
+    }
+
+    /// Next episode from the controls: looks for its sources.
+    private func playNext(_ meta: MetaDetail, _ next: Video) {
+        app.playing = nil
+        app.streams.open(meta, next, upNext: true)
     }
 
     /// Goes on to the next episode; this one counts as watched even when the card was used before the very end.
@@ -281,116 +878,87 @@ struct PlayerScreen: View {
         app.playing = nil
     }
 
-    @ViewBuilder
-    private func panelView(_ which: PlayerPanel) -> some View {
-        switch which {
-        case .subtitles:
-            SubtitlePanel(engine: engine) { close() }
-        case .audio:
-            AudioPanel(engine: engine) { close() }
-        case .speed:
-            SpeedPanel(speed: engine.speed) { picked in
-                engine.setSpeed(picked)
-                announce()
-                close()
-            }
-        case .party:
-            PartyPanel(request: request, hooks: hooks) { close() }
+    private func back() {
+        if dialog != nil { return }
+        if recommend {
+            recommendationsDismissed = true
+            focus = Self.surface
+        } else if upNext {
+            upNextCancelled = true
+            focus = controls ? Self.barKey : Self.surface
+        } else if panel != nil {
+            close()
+        } else if pauseScreen {
+            pauseScreen = false
+            showControls()
+        } else if controls && engine.error == nil && engine.hasStarted {
+            hideTask?.cancel()
+            controls = false
+            focus = Self.surface
+        } else {
+            app.playing = nil
         }
     }
 
     private func open(_ which: PlayerPanel) {
         panel = which
         hideTask?.cancel()
+        touch += 1
     }
 
     private func close() {
-        let was: PlayerPanel? = panel
+        guard let was = panel else { return }
         panel = nil
-        switch was {
-        case .subtitles: focus = "button.subtitles"
-        case .audio: focus = "button.audio"
-        case .speed: focus = "button.speed"
-        case .party: focus = "button.party"
-        case nil: focus = Self.surface
-        }
+        // After an error the buttons are gone, so Try again takes the focus back.
+        focus = engine.error == nil ? was.button : Self.retryKey
         showControls()
     }
 
-    /// Shows the controls; they hide again after a while of playing, unless a button has focus ([keep]).
-    private func showControls(keep: Bool = false) {
+    /// Shows the controls; they hide again after a few seconds of playing without a press. Coming up from hidden, the
+    /// timeline takes the focus.
+    private func showControls() {
+        let wasHidden: Bool = !controls
         controls = true
+        pauseScreen = false
+        touch += 1
+        restartHideTimer()
+        let idle: Bool = focus == nil || focus == Self.surface
+        if (wasHidden || idle) && panel == nil && engine.hasStarted && engine.error == nil && !upNext && !recommend {
+            focusBar()
+        }
+    }
+
+    private func restartHideTimer() {
         hideTask?.cancel()
-        if keep { return }
         hideTask = Task {
             try? await Task.sleep(for: Self.controlsFor)
-            if !Task.isCancelled && engine.playing && panel == nil && (focus == Self.surface || focus == nil) { controls = false }
+            if Task.isCancelled { return }
+            guard engine.playing, panel == nil, engine.error == nil, dialog == nil else { return }
+            controls = false
+            if focus != Self.skipKey && focus != Self.upNextKey { focus = Self.surface }
         }
     }
-}
 
-/// The title, the time and the progress bar over a shade at the bottom, with the player's buttons.
-private struct ControlsOverlay: View {
-    let request: PlayRequest
-    let engine: PlayerEngine
-    var focus: FocusState<String?>.Binding
-    let partyShown: Bool
-    let partyBadge: String?
-    let onOpen: (PlayerPanel) -> Void
-    @Environment(\.moriviaTheme) private var theme
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: dp(10)) {
-            Spacer()
-            Text(request.title).font(MoriviaText.title).foregroundStyle(.white).lineLimit(1)
-            if let subtitle = request.subtitle {
-                Text(subtitle).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary).lineLimit(1)
-            }
-            GeometryReader { geo in
-                let share: Double = engine.duration > 0 ? min(1, max(0, engine.position / engine.duration)) : 0
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.white.opacity(0.25))
-                    Capsule().fill(theme.accent).frame(width: geo.size.width * share)
-                }
-            }
-            .frame(height: dp(5))
-            HStack {
-                Image(systemName: engine.playing ? "pause.fill" : "play.fill").foregroundStyle(.white)
-                Text(clock(engine.position)).font(MoriviaText.small).foregroundStyle(.white)
-                Spacer()
-                Text(clock(engine.duration)).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
-            }
-            HStack(spacing: dp(12)) {
-                PlayerButton(symbol: "captions.bubble", label: L("player_subtitles")) { onOpen(.subtitles) }
-                    .focused(focus, equals: "button.subtitles")
-                PlayerButton(symbol: "speaker.wave.2", label: L("player_audio")) { onOpen(.audio) }
-                    .focused(focus, equals: "button.audio")
-                PlayerButton(symbol: "gauge.with.dots.needle.50percent", label: L("player_speed"),
-                             badge: engine.speed == 1 ? nil : speedLabel(engine.speed)) { onOpen(.speed) }
-                    .focused(focus, equals: "button.speed")
-                if partyShown {
-                    PlayerButton(symbol: "person.2", label: L("party_title"), badge: partyBadge) { onOpen(.party) }
-                        .focused(focus, equals: "button.party")
-                }
-            }
-            .padding(.top, dp(8))
-            .focusSection()
-            .onMoveCommand { direction in
-                if direction == .up { focus.wrappedValue = "surface" }
-            }
+    /// The timeline takes the focus; again a moment later, as the first try can come before it is laid out.
+    private func focusBar() {
+        focus = Self.barKey
+        Task {
+            try? await Task.sleep(for: .milliseconds(80))
+            if controls && panel == nil && (focus == nil || focus == Self.surface) { focus = Self.barKey }
         }
-        .padding(.horizontal, dp(48))
-        .padding(.bottom, dp(36))
-        .background(
-            LinearGradient(colors: [.clear, .black.opacity(0.8)], startPoint: .center, endPoint: .bottom).ignoresSafeArea()
-        )
     }
 
-    private func clock(_ seconds: Double) -> String {
-        guard seconds.isFinite, seconds > 0 else { return "0:00" }
-        let s = Int(seconds)
-        if s >= 3600 { return String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60) }
-        return String(format: "%d:%02d", s / 60, s % 60)
+    /// A few seconds into a pause, the picture dims and shows what is being watched.
+    private func waitForPauseScreen() async {
+        pauseScreen = false
+        guard !engine.playing, engine.hasStarted, !engine.ended, engine.error == nil, !engine.buffering,
+              panel == nil, dialog == nil, request.meta != nil else { return }
+        try? await Task.sleep(for: Self.pauseScreenAfter)
+        if Task.isCancelled { return }
+        hideTask?.cancel()
+        controls = false
+        focus = Self.surface
+        pauseScreen = true
     }
 }
 
@@ -400,27 +968,6 @@ func speedLabel(_ speed: Float) -> String {
     return number + "×"
 }
 
-/// A round glass button with an icon and its name; white in focus.
-private struct PlayerButton: View {
-    let symbol: String
-    let label: String
-    var badge: String? = nil
-    let action: () -> Void
-
-    var body: some View {
-        FocusButton(action: action) { focused in
-            HStack(spacing: dp(8)) {
-                Image(systemName: symbol).font(.system(size: dp(15), weight: .semibold))
-                Text(badge.map { label + "  " + $0 } ?? label).font(MoriviaText.small)
-            }
-            .foregroundStyle(focused ? MoriviaColors.inkDark : .white)
-            .padding(.horizontal, dp(16))
-            .frame(height: dp(40))
-            .background(Capsule().fill(focused ? Color.white : MoriviaColors.glassButton))
-            .animation(.easeOut(duration: focusDuration), value: focused)
-        }
-    }
-}
 
 /// AVPlayer and what the controls show of it, with Morivia's own subtitles and the video's tracks.
 @MainActor @Observable
@@ -477,7 +1024,16 @@ final class PlayerEngine {
     /// Keeps how far the video has come in the profile's history; set when playback starts.
     @ObservationIgnored private var remember: (Int64, Int64) -> Void = { _, _ in }
     @ObservationIgnored private var savedAt: Double = 0
-    @ObservationIgnored private var started = false
+    private var started = false
+    /// How the picture fills the screen.
+    private(set) var aspect: AspectMode = .normal
+    /// The picture is enlarged to fill the screen, cropping what sticks out.
+    private(set) var fillsScreen = false
+    /// What is measured while the video plays, for the statistics overlay and the last playback report.
+    let stats = PlaybackStats()
+    /// The standard player's picture and sound in words, with their bit rates, for the info overlay.
+    @ObservationIgnored private var videoInfo = ""
+    @ObservationIgnored private var audioInfo = ""
 
     /// Plays the source: a web link at once, a torrent or Usenet release once the debrid service gave its link.
     func start(_ request: PlayRequest, app: AppModel) async {
@@ -512,7 +1068,7 @@ final class PlayerEngine {
             await loadAddonSubtitles(request, app: app)
             return
         }
-        load(request, link: link)
+        load(request, link: link, startMs: request.startMs)
         await chooseTracks(request, app: app)
     }
 
@@ -548,6 +1104,7 @@ final class PlayerEngine {
         engine.setBoost(settings.volumeBoost)
         if settings.audioDelayMs != 0 { engine.setAudioDelay(ms: Int64(settings.audioDelayMs)) }
         if speed != 1 { engine.setSpeed(speed) }
+        if aspect != .normal { setAspect(aspect) }
         mpvPoll?.cancel()
         mpvPoll = Task { [weak self] in
             var waited: Double = 0
@@ -574,7 +1131,7 @@ final class PlayerEngine {
             let seconds: Double = Double(state.positionMs) / 1000
             if abs(seconds - position) >= 0.4 || seconds < position { position = seconds }
             if state.durationMs > 0 { duration = Double(state.durationMs) / 1000 }
-            started = true
+            if !started { started = true }
             if abs(seconds - savedAt) >= Self.saveEvery {
                 savedAt = seconds
                 save(seconds)
@@ -619,6 +1176,253 @@ final class PlayerEngine {
         if let addon { Task { await chooseAddon(addon) } }
     }
 
+    /// Plays the same source in AVPlayer again from where it is now: the viewer's choice in MPV.
+    func switchToStandard() {
+        guard usingMpv, let request, let app else { return }
+        let at: Int64 = started ? Int64(position * 1000) : request.startMs
+        let addon: AddonSubtitle? = chosenAddon
+        mpvPoll?.cancel()
+        mpvPoll = nil
+        mpv?.release()
+        mpv = nil
+        usingMpv = false
+        mpvAudio = []
+        mpvSubtitles = []
+        chosenAddon = nil
+        error = nil
+        buffering = true
+        load(request, link: link, startMs: at)
+        Task {
+            await chooseTracks(request, app: app)
+            if let addon { await chooseAddon(addon) }
+        }
+    }
+
+    /// Try again: the same source in the same engine from where it was, with a fresh start of the engine.
+    func retry(_ request: PlayRequest, app: AppModel) {
+        error = nil
+        buffering = true
+        // The debrid service gave no link before, so everything starts over.
+        guard self.request != nil, !link.isEmpty else {
+            Task { await start(request, app: app) }
+            return
+        }
+        let at: Int64 = started ? Int64(position * 1000) : request.startMs
+        let addon: AddonSubtitle? = chosenAddon
+        if usingMpv {
+            mpvPoll?.cancel()
+            mpv?.release()
+            mpv = nil
+            startMpv(request, app: app, startMs: at)
+            if let addon { Task { await chooseAddon(addon) } }
+            return
+        }
+        tearDownStandard()
+        load(request, link: link, startMs: at)
+        Task {
+            await chooseTracks(request, app: app)
+            if let addon { await chooseAddon(addon) }
+        }
+    }
+
+    // MARK: Picture
+
+    /// Whether the picture is HDR, as far as the engine has said.
+    var hdr: Bool { picture.gamma == "pq" || picture.gamma == "hlg" }
+
+    /// How AVPlayer lays the picture out for the chosen aspect.
+    var gravity: AVLayerVideoGravity {
+        if aspect == .stretch { return .resize }
+        return fillsScreen ? .resizeAspectFill : .resizeAspect
+    }
+
+    /// Changes how the picture fills the screen. Filling crops what sticks out, so "fit width" fills only when the
+    /// video is narrower than the screen, and "fit height" only when it is wider.
+    func setAspect(_ mode: AspectMode) {
+        aspect = mode
+        let ratio: Double = pictureRatio()
+        let screen: Double = 16.0 / 9.0
+        let wide: Bool = ratio > screen + 0.01
+        let narrow: Bool = ratio > 0 && ratio < screen - 0.01
+        let fill: Bool = mode == .crop || (mode == .fitWidth && narrow) || (mode == .fitHeight && wide)
+        fillsScreen = fill
+        mpv?.setPicture(stretch: mode == .stretch, fill: fill, zoom: log2(mode.zoom))
+    }
+
+    private func pictureRatio() -> Double {
+        if usingMpv {
+            return picture.height > 0 ? Double(picture.width) / Double(picture.height) : 0
+        }
+        let size: CGSize = item?.presentationSize ?? .zero
+        return size.height > 0 ? Double(size.width / size.height) : 0
+    }
+
+    // MARK: Info and statistics
+
+    /// The lines of the info overlay: the source, the file, the picture and the sound.
+    func infoLines() async -> [InfoLine] {
+        guard let request else { return [] }
+        let flatName: String = request.stream.name.replacingOccurrences(of: "\n", with: " ")
+        let source: String = [request.stream.addon, flatName].filter { !$0.trimmed.isEmpty }.distinct { $0 }.joined(separator: " · ")
+        if let mpv {
+            var lines: [InfoLine] = [InfoLine(label: nil, value: "mpv"), InfoLine(label: nil, value: source)]
+            if let video = await mpv.videoDescription() { lines.append(InfoLine(label: nil, value: video)) }
+            if let audio = mpvAudio.first(where: { $0.selected }) {
+                let details: String = mpvAudioDetails(audio)
+                if !details.isEmpty { lines.append(InfoLine(label: nil, value: details)) }
+            }
+            return lines
+        }
+        await describeTracks()
+        var lines: [InfoLine] = [InfoLine(label: L("info_source"), value: source)]
+        if let file = request.stream.description.components(separatedBy: "\n").first?.trimmed.nilIfEmpty {
+            lines.append(InfoLine(label: L("info_file"), value: file))
+        }
+        if !videoInfo.isEmpty { lines.append(InfoLine(label: L("info_video"), value: videoInfo)) }
+        if !audioInfo.isEmpty { lines.append(InfoLine(label: L("info_audio"), value: audioInfo)) }
+        return lines
+    }
+
+    /// "Dolby Digital Plus · 5.1": a sound track's format and channels, leaving out what its title already says.
+    private func mpvAudioDetails(_ track: MpvTrack) -> String {
+        var parts: [String] = []
+        if let codec = mpvCodecName(track.codec) { parts.append(codec) }
+        switch track.channels {
+        case 0: break
+        case 1: parts.append(L("player_channels_mono"))
+        case 2: parts.append(L("player_channels_stereo"))
+        case 6: parts.append("5.1")
+        case 8: parts.append("7.1")
+        default: parts.append(L("player_channels_count", track.channels))
+        }
+        let title: String = (track.title ?? "").lowercased()
+        return parts.filter { !title.contains($0.lowercased()) }.joined(separator: " · ")
+    }
+
+    /// mpv's codec names, as people know them.
+    private func mpvCodecName(_ codec: String?) -> String? {
+        let name: String = (codec ?? "").trimmed.lowercased()
+        switch name {
+        case "": return nil
+        case "eac3": return "Dolby Digital Plus"
+        case "ac3": return "Dolby Digital"
+        case "truehd": return "Dolby TrueHD"
+        case "dts": return "DTS"
+        case "aac": return "AAC"
+        case "opus": return "Opus"
+        case "flac": return "FLAC"
+        case "vorbis": return "Vorbis"
+        case "mp3": return "MP3"
+        default: return name.uppercased()
+        }
+    }
+
+    /// Reads the standard player's picture and sound formats from the file's tracks.
+    private func describeTracks() async {
+        guard let item else { return }
+        var video = ""
+        var audio = ""
+        var videoLine = ""
+        var audioLine = ""
+        let unknown: String = L("player_unknown_language")
+        let language: String? = selectedAudible.flatMap { $0.extendedLanguageTag ?? $0.locale?.identifier }
+        for playing in item.tracks where playing.isEnabled {
+            guard let asset = playing.assetTrack else { continue }
+            let kind: AVMediaType = asset.mediaType
+            let formats: [CMFormatDescription] = (try? await asset.load(.formatDescriptions)) ?? []
+            let codec: String? = formats.first.map { Self.fourCC(CMFormatDescriptionGetMediaSubType($0)) }
+            let dataRate: Float = (try? await asset.load(.estimatedDataRate)) ?? 0
+            let bitrate: String? = dataRate > 0 ? String(format: "%.1f Mbit/s", locale: Locale(identifier: "en_US_POSIX"), Double(dataRate) / 1_000_000) : nil
+            if kind == .video && video.isEmpty {
+                let size: CGSize = (try? await asset.load(.naturalSize)) ?? .zero
+                let fps: Float = (try? await asset.load(.nominalFrameRate)) ?? 0
+                video = PlaybackStats.describeVideo(width: Int(size.width), height: Int(size.height), codec: codec, frameRate: Double(fps))
+                videoLine = [video.nilIfEmpty, bitrate].compactMap { $0 }.joined(separator: " · ")
+            } else if kind == .audio && audio.isEmpty {
+                var channels = 0
+                var sampleRate = 0
+                if let first = formats.first, let basic = CMAudioFormatDescriptionGetStreamBasicDescription(first)?.pointee {
+                    channels = Int(basic.mChannelsPerFrame)
+                    sampleRate = Int(basic.mSampleRate)
+                }
+                audio = PlaybackStats.describeAudio(codec: codec, channels: channels, sampleRate: sampleRate)
+                let name: String? = language.map { Languages.name($0, unknown: unknown) }
+                audioLine = [name, audio.nilIfEmpty, bitrate].compactMap { $0 }.joined(separator: " · ")
+            }
+        }
+        if !video.isEmpty { stats.videoChanged(video) }
+        if !audio.isEmpty { stats.audioChanged(audio) }
+        videoInfo = videoLine
+        audioInfo = audioLine
+    }
+
+    private static func fourCC(_ code: FourCharCode) -> String {
+        let bytes: [UInt8] = [UInt8((code >> 24) & 0xFF), UInt8((code >> 16) & 0xFF), UInt8((code >> 8) & 0xFF), UInt8(code & 0xFF)]
+        return String(decoding: bytes, as: UTF8.self).trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Reads the network speed and dropped pictures from AVPlayer's log, for the statistics overlay.
+    func refreshStats() async {
+        guard !usingMpv, let item else { return }
+        if let events = item.accessLog()?.events, let last = events.last {
+            let dropped: Int = events.reduce(0) { total, event in total + max(0, event.numberOfDroppedVideoFrames) }
+            stats.droppedFramesCounted(dropped)
+            let observed: Double = last.observedBitrate
+            if observed.isFinite && observed > 0 { stats.bandwidthMeasured(Int64(observed)) }
+        }
+        if stats.video.isEmpty || stats.audio.isEmpty { await describeTracks() }
+    }
+
+    /// How much is ready ahead of the picture, in milliseconds.
+    func bufferedAheadMs() -> Int64 {
+        guard let item else { return 0 }
+        let now: Double = player.currentTime().seconds
+        for value in item.loadedTimeRanges {
+            let range: CMTimeRange = value.timeRangeValue
+            let start: Double = range.start.seconds
+            let end: Double = range.end.seconds
+            if now >= start - 0.5 && now <= end { return Int64(max(0, end - now) * 1000) }
+        }
+        return 0
+    }
+
+    /// The standard player showed its first picture: the formats and the file's chapters are read now.
+    private func standardStarted() {
+        stats.firstFrameShown()
+        Task { await describeTracks() }
+        guard chapters.isEmpty, let request else { return }
+        let address: String = link
+        let headers: [String: String] = request.stream.headers
+        Task { [weak self] in
+            let found: [Chapter] = await Chapters.read(address, headers: headers)
+            guard let self, !self.usingMpv, self.chapters.isEmpty, found.count > 1 else { return }
+            self.chapters = found
+        }
+    }
+
+    /// What Settings → Advanced shows about the video just played.
+    private func savePlaybackReport() {
+        guard started, !usingMpv, let request, let app else { return }
+        let buffer: BufferChoices = app.settings.buffer
+        let memory: String = buffer.memoryMb > 0 ? "\(buffer.memoryMb) MB" : L("playback_language_auto")
+        let firstFrame: String = stats.firstFrameMs >= 0 ? PlaybackStats.seconds(stats.firstFrameMs) : ""
+        let lines: [(String, String)] = [
+            (L("info_source"), request.stream.addon),
+            (L("advanced_model"), Diagnostics.device()),
+            (L("advanced_screen"), Diagnostics.screen()),
+            (L("advanced_hdr"), Diagnostics.hdr().joined(separator: ", ")),
+            (L("stats_video"), stats.video),
+            (L("stats_video_decoder"), stats.videoDecoder),
+            (L("stats_audio"), stats.audio),
+            (L("stats_audio_decoder"), stats.audioDecoder),
+            (L("buffer_title"), "\(buffer.aheadSeconds) s · \(memory) · \(buffer.connections)×"),
+            (L("stats_first_frame"), firstFrame),
+            (L("stats_stalls"), "\(stats.rebuffers) · " + PlaybackStats.seconds(stats.rebufferMs)),
+            (L("stats_dropped"), String(stats.droppedFrames)),
+        ]
+        Diagnostics.savePlayback(lines.filter { !$0.1.trimmed.isEmpty })
+    }
+
     private func mpvHex(_ color: Color) -> String {
         let resolved = UIColor(color)
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
@@ -651,7 +1455,7 @@ final class PlayerEngine {
         if let sub = addonSubtitles.first(where: { Languages.matches($0.lang, first) }) { await chooseAddon(sub) }
     }
 
-    private func load(_ request: PlayRequest, link: String) {
+    private func load(_ request: PlayRequest, link: String, startMs: Int64) {
         guard let address = URL(string: link) else {
             error = link
             return
@@ -674,8 +1478,10 @@ final class PlayerEngine {
         waitObservation = player.observe(\.timeControlStatus) { [weak self] observed, _ in
             let status: AVPlayer.TimeControlStatus = observed.timeControlStatus
             Task { @MainActor in
-                self?.playing = status == .playing
-                self?.buffering = status == .waitingToPlayAtSpecifiedRate
+                guard let self else { return }
+                self.playing = status == .playing
+                self.buffering = status == .waitingToPlayAtSpecifiedRate
+                self.stats.bufferingChanged(status == .waitingToPlayAtSpecifiedRate)
             }
         }
         // A tenth of a second, so subtitle words come and go with the speech.
@@ -693,8 +1499,8 @@ final class PlayerEngine {
             }
         }
         player.replaceCurrentItem(with: newItem)
-        if request.startMs > 0 {
-            player.seek(to: CMTime(value: request.startMs, timescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero)
+        if startMs > 0 {
+            player.seek(to: CMTime(value: startMs, timescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero)
         }
         player.play()
     }
@@ -710,7 +1516,10 @@ final class PlayerEngine {
 
     private func tick(_ seconds: Double) {
         if abs(seconds - position) >= 0.5 || seconds < position { position = seconds }
-        if seconds > 0 && playing { started = true }
+        if seconds > 0 && playing && !started {
+            started = true
+            standardStarted()
+        }
         // Saved every few seconds, so a switched-off TV loses almost nothing.
         if started && abs(seconds - savedAt) >= Self.saveEvery {
             savedAt = seconds
@@ -814,16 +1623,13 @@ final class PlayerEngine {
         selectedAudible = option
     }
 
-    func moveSubtitles(by seconds: Double) {
-        subtitleDelay = (subtitleDelay + seconds).rounded(toPlaces: 1)
-        mpv?.setSubtitleDelay(ms: Int64(subtitleDelay * 1000))
-        tick(player.currentTime().seconds)
-    }
+    /// The subtitle delay in milliseconds: more shows the words later.
+    var subtitleDelayMs: Int64 { Int64((subtitleDelay * 1000).rounded()) }
 
-    func resetSubtitleDelay() {
-        subtitleDelay = 0
-        mpv?.setSubtitleDelay(ms: 0)
-        tick(player.currentTime().seconds)
+    func setSubtitleDelay(ms: Int64) {
+        subtitleDelay = Double(ms) / 1000
+        mpv?.setSubtitleDelay(ms: ms)
+        if mpv == nil { tick(player.currentTime().seconds) }
     }
 
     func setSpeed(_ value: Float) {
@@ -850,6 +1656,7 @@ final class PlayerEngine {
 
     func seek(toMs ms: Int64) {
         let target: Double = Double(ms) / 1000
+        stats.jumpedTo()
         position = target
         ended = false
         if let mpv {
@@ -870,6 +1677,7 @@ final class PlayerEngine {
     func seek(by seconds: Double) {
         let upper: Double = duration > 0 ? duration - 1 : .infinity
         let target: Double = max(0, min(upper, position + seconds))
+        stats.jumpedTo()
         position = target
         if let mpv {
             mpv.seek(toMs: Int64(target * 1000))
@@ -892,6 +1700,7 @@ final class PlayerEngine {
             return
         }
         save(player.currentTime().seconds)
+        savePlaybackReport()
         tearDownStandard()
     }
 
@@ -913,13 +1722,6 @@ extension PlayerEngine {
     static let saveEvery: Double = 5
     /// How long MPV may take to start a source.
     static let mpvStartLimit: Double = 60
-}
-
-private extension Double {
-    func rounded(toPlaces places: Int) -> Double {
-        let factor: Double = pow(10, Double(places))
-        return (self * factor).rounded() / factor
-    }
 }
 
 /// The picture's frame rate, size and transfer, as mpv reports them.
@@ -949,16 +1751,19 @@ private struct MpvLayer: UIViewRepresentable {
 /// The video itself, drawn by an AVPlayerLayer.
 private struct VideoLayer: UIViewRepresentable {
     let player: AVPlayer
+    /// How the picture is laid out in the screen, for the chosen aspect.
+    var gravity: AVLayerVideoGravity = .resizeAspect
 
     func makeUIView(context: Context) -> PlayerView {
         let view = PlayerView()
         view.playerLayer.player = player
-        view.playerLayer.videoGravity = .resizeAspect
+        view.playerLayer.videoGravity = gravity
         return view
     }
 
     func updateUIView(_ view: PlayerView, context: Context) {
         view.playerLayer.player = player
+        if view.playerLayer.videoGravity != gravity { view.playerLayer.videoGravity = gravity }
     }
 
     final class PlayerView: UIView {

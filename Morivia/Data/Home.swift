@@ -161,5 +161,6 @@ extension AppModel {
     func retryHome() {
         home = .loading
         buildHome(force: true)
+        buildCollectionRows(force: true)
     }
 }

@@ -13,11 +13,15 @@ struct DetailScreen: View {
     /// With "Play in background" on it plays in place of the backdrop instead, with the page still over it.
     @State private var backgroundTrailer = false
     @State private var topY: CGFloat = 0
+    /// "More like this" from Trakt or Simkl; TMDB's list comes with the rest of TMDB's details.
+    @State private var related: [MetaPreview] = []
 
     var body: some View {
         let model = app.detail
         if let meta = model.meta {
             let extras = model.extras
+            let similarSource: String = app.similarSource
+            let similar: [MetaPreview] = similarSource == ProfileSettings.similarTmdb ? (extras?.similar ?? []) : related
             let seasons = meta.seasons
             let shownSeason = seasons.contains(season) ? season : (seasons.first { $0 != 0 } ?? seasons.first)
             let hidden = app.settings.hiddenDetail
@@ -63,9 +67,9 @@ struct DetailScreen: View {
                                 }
                             }
                         }
-                        if let extras, !extras.similar.isEmpty, !hidden.contains("similar") {
+                        if !similar.isEmpty, !hidden.contains("similar") {
                             DetailRow(heading: L("detail_similar")) {
-                                ForEach(extras.similar) { title in PosterCard(item: title) { app.openTitle(title) } }
+                                ForEach(similar) { title in PosterCard(item: title) { app.openTitle(title) } }
                             }
                         }
                         if let extras, !extras.companies.isEmpty, !hidden.contains("companies") {
@@ -88,7 +92,7 @@ struct DetailScreen: View {
                     ReadMoreDialog(meta: meta) { reading = false }
                 }
             }
-            .onExitCommand(perform: reading ? nil : { app.detail.back() })
+            .onExitCommand(perform: reading ? nil : { app.trail.back() })
             .task(id: meta.id) {
                 season = -1
                 trailerPlayed = false
@@ -106,6 +110,12 @@ struct DetailScreen: View {
             .onChange(of: app.trailer) { _, now in if now != nil { backgroundTrailer = false } }
             .task(id: "\(meta.id)|\(shownSeason ?? -1)|\(extras?.tmdbId ?? 0)") {
                 if let shownSeason { app.detail.loadSeason(shownSeason) }
+            }
+            // Trakt's and Simkl's "More like this" are asked for here, remembered so going back finds the same row.
+            .task(id: "\(meta.type)|\(meta.id)|\(similarSource)") {
+                related = app.knownRelated(similarSource, meta.type, meta.id)
+                guard meta.id.hasPrefix("tt"), similarSource != ProfileSettings.similarTmdb else { return }
+                related = await app.related(similarSource, meta.type, meta.id)
             }
         }
     }
@@ -189,6 +199,15 @@ private struct DetailTop: View {
     let onRead: () -> Void
     @Environment(AppModel.self) private var app
     @State private var logoFailed = false
+    /// The scores MDBList gathers from the rating sites, when its ratings are on.
+    @State private var found: [SiteRating] = []
+    @State private var ratingsAsked = false
+    @State private var saving = false
+    // With Trakt, Simkl or MDBList connected the title may be saved there and not here; the button says so.
+    @State private var savedThere = false
+    @State private var rating = false
+
+    private var siteRatings: [SiteRating] { app.mdblist.shown(found) }
 
     private var facts: [String] {
         var parts = [typeLabel(meta.type, plural: false)]
@@ -196,8 +215,26 @@ private struct DetailTop: View {
         if let runtime = meta.runtime { parts.append(runtime) }
         if let age = meta.ageRating { parts.append(age) }
         if !meta.genres.isEmpty { parts.append(meta.genres.prefix(3).joined(separator: ", ")) }
-        if let rating = meta.imdbRating { parts.append("★ \(rating)") }
+        // The row of site ratings below already says IMDb's; two numbers for it would disagree.
+        let imdbShown: Bool = app.mdblist.showsRatings && siteRatings.contains { $0.site == "IMDb" }
+        if let rating = meta.imdbRating, !imdbShown { parts.append("★ \(rating)") }
         return parts
+    }
+
+    /// The site ratings joined into one line, or a space while they are on their way so nothing moves when they come.
+    private var ratingsLine: String? {
+        guard app.mdblist.showsRatings else { return nil }
+        let shown: [SiteRating] = siteRatings
+        if shown.isEmpty && ratingsAsked { return nil }
+        let line: String = shown.map { "\($0.site) \($0.text)" }.joined(separator: "    ")
+        return line.isEmpty ? " " : line
+    }
+
+    private var libraryLabel: String {
+        let here: Bool = app.history.inLibrary(meta.id)
+        if here && app.trackSources.isEmpty { return L("library_remove") }
+        if here || savedThere { return L("library_saved") }
+        return L("library_add")
     }
 
     /**
@@ -238,6 +275,10 @@ private struct DetailTop: View {
             }
             Spacer().frame(height: dp(16))
             Text(joinFacts(facts)).font(MoriviaText.body).foregroundStyle(Color.white.opacity(0.85))
+            if let line = ratingsLine {
+                Spacer().frame(height: dp(10))
+                Text(line).font(MoriviaText.body).foregroundStyle(Color.white.opacity(0.85)).lineLimit(1)
+            }
             if let description = meta.description {
                 Spacer().frame(height: dp(10))
                 Text(description)
@@ -255,14 +296,21 @@ private struct DetailTop: View {
                 if !meta.trailers.isEmpty && app.settings.trailerButton {
                     ActionBall(symbol: "film", label: L("detail_trailer")) { app.playTrailers(meta.trailers) }
                 }
-                let saved: Bool = app.history.inLibrary(meta.id)
-                ActionBall(symbol: saved ? "bookmark.fill" : "bookmark", label: L(saved ? "library_remove" : "library_add")) {
-                    app.history.toggleLibrary(meta.preview)
+                let saved: Bool = app.history.inLibrary(meta.id) || savedThere
+                ActionBall(symbol: saved ? "bookmark.fill" : "bookmark", label: libraryLabel) {
+                    if app.trackSources.isEmpty { app.history.toggleLibrary(meta.preview) } else { saving = true }
                 }
                 if meta.videos.isEmpty || meta.type == "movie" {
                     let seen: Bool = app.history.isWatched(meta.id)
                     ActionBall(symbol: seen ? "checkmark.circle.fill" : "checkmark", label: L(seen ? "watched_unmark" : "watched_mark")) {
                         app.history.setWatched(meta, [nil], !seen)
+                    }
+                }
+                // Rating goes to Trakt or Simkl, so the button is there only with one of them connected.
+                if app.trakt.connected || app.simkl.connected {
+                    let stars: Int? = app.history.rating(meta.id)
+                    ActionBall(symbol: stars != nil ? "star.fill" : "star", label: stars.map { "★ \($0)" } ?? L("detail_rate")) {
+                        rating = true
                     }
                 }
                 if meta.description != nil || meta.awards != nil {
@@ -275,6 +323,35 @@ private struct DetailTop: View {
         .padding(.leading, dp(64))
         .padding(.top, dp(40))
         .frame(maxWidth: .infinity, minHeight: dp(470), alignment: .bottomLeading)
+        .task(id: "\(meta.id)|\(app.mdblist.showsRatings)") {
+            ratingsAsked = false
+            found = []
+            if app.mdblist.showsRatings { found = await app.mdblist.ratings(meta.id, movie: meta.type == "movie") }
+            ratingsAsked = true
+        }
+        .task(id: "\(meta.id)|\(saving)") { await checkSavedThere() }
+        .fullScreenCover(isPresented: $saving) {
+            SaveDialog(title: meta.preview) { saving = false }.presentationBackground(.clear)
+        }
+        .fullScreenCover(isPresented: $rating) {
+            RateDialog(name: meta.name, current: app.history.rating(meta.id), onRate: { stars in
+                rating = false
+                app.rate(meta.preview, stars: stars)
+            }, onDismiss: { rating = false })
+            .presentationBackground(.clear)
+        }
+    }
+
+    /// Whether the title is on a connected service's watchlist (Simkl's Plan to Watch).
+    private func checkSavedThere() async {
+        if saving { return }
+        var there = false
+        for service in app.trackSources where !there {
+            let list: String = service === app.simkl ? "plantowatch" : trackWatchlistId
+            let items: [MetaPreview] = (try? await service.items(list)) ?? []
+            there = items.contains { $0.id == meta.id }
+        }
+        if !Task.isCancelled { savedThere = there }
     }
 }
 
@@ -518,7 +595,7 @@ private struct CreditCard: View {
     }
 
     var body: some View {
-        FocusButton(action: {}) { focused in
+        FocusButton(action: { app.trail.openEntity(.person(id: person.id, name: person.name)) }) { focused in
             VStack(spacing: 0) {
                 ZStack {
                     Circle().fill(MoriviaColors.glassButton)
@@ -565,9 +642,10 @@ private struct NameCard: View {
 
 private struct CompanyCard: View {
     let company: TmdbCompany
+    @Environment(AppModel.self) private var app
 
     var body: some View {
-        FocusButton(action: {}) { focused in
+        FocusButton(action: { app.trail.openEntity(.company(id: company.id, name: company.name, network: company.network)) }) { focused in
             ZStack {
                 RoundedRectangle(cornerRadius: dp(12)).fill(focused ? Color.white : Color.white.opacity(0.9))
                 if let logo = company.logo {

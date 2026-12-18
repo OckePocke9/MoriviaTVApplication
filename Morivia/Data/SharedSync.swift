@@ -12,7 +12,7 @@ import Observation
 @MainActor
 final class SharedSync {
     enum Kind: String, CaseIterable {
-        case settings, experience
+        case settings, collections, experience
     }
 
     private let account: AccountStore
@@ -42,6 +42,7 @@ final class SharedSync {
         guard let first = profiles.primaryId else { return nil }
         switch kind {
         case .settings: return "morivia_settings_\(first)"
+        case .collections: return "morivia_collections_\(first)"
         case .experience: return "morivia_experience"
         }
     }

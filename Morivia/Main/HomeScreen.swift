@@ -31,16 +31,25 @@ struct HomeScreen: View {
                         let entries: [WatchEntry] = app.history.continueWatching()
                         if !entries.isEmpty { ContinueRow(entries: entries) }
                     }
+                    // A series already in Continue Watching is not shown twice.
+                    let watchingIds: Set<String> = Set((app.settings.showContinue ? app.history.continueWatching() : []).map(\.title.id))
+                    let fresh: [CalendarEpisode] = app.settings.showNewEpisodes
+                        ? app.calendar.newEpisodes().filter { !watchingIds.contains($0.series.id) }
+                        : []
+                    if !fresh.isEmpty { NewEpisodesRow(episodes: fresh) }
                     if app.settings.liveTv && app.settings.showLiveRow && !app.live.sources.isEmpty {
                         LiveChannelsRow()
                     }
+                    CollectionHomeRows(above: true)
                     ForEach(rows) { row in CatalogRow(row: row) }
+                    CollectionHomeRows(above: false)
                 }
                 .id(revision)
+                .task { if app.settings.showNewEpisodes { await app.calendar.refresh() } }
             }
         }
         // Installing, removing or moving an add-on rebuilds Home.
-        .task(id: "\(app.addons.revision)|\(app.settings.catalogArrangement)") { app.loadHome() }
+        .task(id: "\(app.addons.revision)|\(app.settings.catalogArrangement)|\(app.collections.signature)|\(app.tmdb.connected)") { app.loadHome() }
     }
 }
 
@@ -85,7 +94,7 @@ struct HeroPage<Content: View>: View {
     @State private var heroTrailer: String?
 
     /// A page covers this one: a title's page, the source list, the player or a trailer.
-    private var covered: Bool { app.detail.item != nil || app.streams.request != nil || app.playing != nil || app.trailer != nil }
+    private var covered: Bool { app.detail.item != nil || app.trail.entity != nil || app.seeAll != nil || app.collections.page != nil || app.streams.request != nil || app.playing != nil || app.trailer != nil }
 
     var body: some View {
         let current = hero.isEmpty ? nil : hero[index % hero.count]
@@ -241,17 +250,27 @@ private struct HeroPanel: View {
 
 private struct HeroText: View {
     let item: MetaPreview
+    @Environment(AppModel.self) private var app
     @State private var logoFailed = false
+    /// The rating sites for the big picture, when Settings → Integrations → MDBList puts them on Home.
+    @State private var found: [SiteRating] = []
+
+    private var wanted: Bool { app.mdblist.showsRatings && app.mdblist.ratingsOnHome }
+
+    private var ratings: [SiteRating] { wanted ? app.mdblist.shown(found) : [] }
 
     private var facts: [String] {
         var parts = [typeLabel(item.type, plural: false)]
         if !item.genres.isEmpty { parts.append(item.genres.prefix(2).joined(separator: ", ")) }
         if let year = item.releaseInfo { parts.append(year) }
-        if let rating = item.imdbRating { parts.append("★ \(rating)") }
+        // The sites' row below already says IMDb's; two numbers for it would disagree.
+        let imdbShown: Bool = ratings.contains { $0.id == "imdb" }
+        if let rating = item.imdbRating, !imdbShown { parts.append("★ \(rating)") }
         return parts
     }
 
     var body: some View {
+        let shown: [SiteRating] = ratings
         VStack(alignment: .leading, spacing: 0) {
             if let logo = item.logo, !logoFailed {
                 HeroLogo(url: logo, name: item.name, failed: $logoFailed)
@@ -265,6 +284,13 @@ private struct HeroText: View {
             }
             Spacer().frame(height: dp(14))
             Text(joinFacts(facts)).font(MoriviaText.body).foregroundStyle(Color.white.opacity(0.82))
+            if !shown.isEmpty {
+                Spacer().frame(height: dp(6))
+                Text(shown.map { "\($0.site) \($0.text)" }.joined(separator: "    "))
+                    .font(MoriviaText.small)
+                    .foregroundStyle(MoriviaColors.textSecondary)
+                    .lineLimit(1)
+            }
             if let description = item.description {
                 Spacer().frame(height: dp(10))
                 Text(description)
@@ -274,6 +300,10 @@ private struct HeroText: View {
                     .lineLimit(3)
                     .frame(width: dp(520), alignment: .leading)
             }
+        }
+        .task(id: "\(item.id)|\(wanted)") {
+            found = []
+            if wanted { found = await app.mdblist.ratings(item.id, movie: item.type == "movie") }
         }
     }
 }

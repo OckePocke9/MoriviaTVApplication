@@ -182,7 +182,8 @@ struct EntryMenu: View {
             let history: HistoryStore = app.history
             let addons: AddonStore = app.addons
             Task { await history.markEntryWatched(entry, addons: addons) }
-        case "remove": app.history.removeFromContinue(entry.title.id)
+        // Taken out here and in Trakt's paused list.
+        case "remove": app.removeFromContinue(entry.title.id)
         default: break
         }
     }
@@ -236,7 +237,41 @@ struct LibraryScreen: View {
     @State private var seen = ""
     @State private var choosing = ""
 
+    /**
+     * There is no switching between libraries on the page: it shows the profile's Library Source (Settings → Tracking →
+     * Sources) while that is connected, else the first connected tracking service, else Morivia's own.
+     */
+    private var service: TrackSource? {
+        let services: [TrackSource] = app.trackSources
+        let wanted: TrackSource?
+        switch app.sources.library {
+        case TrackingSources.trakt: wanted = app.trakt
+        case TrackingSources.simkl: wanted = app.simkl
+        case TrackingSources.mdblist: wanted = app.mdblist
+        default: wanted = nil
+        }
+        if let wanted, services.contains(where: { $0 === wanted }) { return wanted }
+        return services.first
+    }
+
     var body: some View {
+        if let service {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(L("tab_library")).font(MoriviaText.display).foregroundStyle(.white)
+                    .padding(.leading, dp(48)).padding(.top, dp(36))
+                Spacer().frame(height: dp(16))
+                ServiceLists(service: service, sourceName: service.label)
+                    .id(service.label)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        } else {
+            ownLibrary
+        }
+    }
+
+    /// Morivia's own library.
+    @ViewBuilder
+    private var ownLibrary: some View {
         let history = app.history
         let ofType: [SavedTitle] = history.library.filter { type.isEmpty || $0.title.type == type }
         let items: [MetaPreview] = sorted(filtered(ofType, history)).map(\.title)

@@ -80,6 +80,9 @@ final class HistoryStore {
     @ObservationIgnored var fromFurthest: () -> Bool = { false }
     @ObservationIgnored var showUnaired: () -> Bool = { false }
 
+    /// Continue Watching leaves out what was last played before this moment; 0 keeps everything.
+    @ObservationIgnored var progressSince: () -> Int64 = { 0 }
+
     private(set) var library: [SavedTitle] = []
     private var progress: [String: WatchEntry] = [:]
     private var watched: Set<String> = []
@@ -87,7 +90,7 @@ final class HistoryStore {
     private var own: Set<String> = []
     /// Series seen to the end: every episode aired so far watched.
     private var completed: Set<String> = []
-    @ObservationIgnored private var ratings: [String: Int] = [:]
+    private var ratings: [String: Int] = [:]
     /// Titles taken out of Continue Watching, with when: older progress from elsewhere stays out.
     @ObservationIgnored private var dismissed: [String: Int64] = [:]
     @ObservationIgnored private var profileId: String?
@@ -263,11 +266,49 @@ final class HistoryStore {
 
     // MARK: Ratings
 
+    /// The viewer's own score for a title, 1 to 10.
     func rating(_ titleId: String) -> Int? { ratings[titleId] }
+
+    func setRating(_ titleId: String, _ stars: Int?) {
+        var next: [String: Int] = ratings
+        next[titleId] = stars
+        ratings = next
+        saveRatings()
+    }
+
+    /// Scores kept by the tracking service replace the ones here.
+    func replaceRatings(_ forProfile: String?, _ scores: [String: Int]) {
+        guard forProfile == profileId else { return }
+        ratings = scores
+        saveRatings()
+    }
+
+    /// Every score given on this TV.
+    func allRatings() -> [String: Int] { ratings }
+
+    private func saveRatings() {
+        guard let id = profileId else { return }
+        var stored: JSONObject = [:]
+        for (title, value) in ratings { stored[title] = value }
+        prefs(id).put(Keys.ratings, jsonString(stored))
+    }
 
     // MARK: Watched and progress
 
     func isWatched(_ videoId: String) -> Bool { watched.contains(videoId) }
+
+    /// Series with at least one episode marked watched here ("tt…" ids).
+    func seriesWithWatchedEpisodes() -> Set<String> {
+        var ids = Set<String>()
+        for key in watched where key.contains(":") {
+            let series: String = key.substringBefore(":")
+            if series.hasPrefix("tt") { ids.insert(series) }
+        }
+        return ids
+    }
+
+    /// Morivia's own watch history, for the counts under Tracking.
+    func moriviaWatched() -> Set<String> { own }
 
     /// True when a title is watched to the end with nothing left: a film seen, or a series whose every aired episode is.
     func isFinished(_ titleId: String, _ type: String) -> Bool {
@@ -294,10 +335,20 @@ final class HistoryStore {
     func resumeMs(_ videoId: String) -> Int64 { progress[videoId]?.positionMs ?? 0 }
 
     /// One entry per title for Continue Watching, the most recently watched first.
+    /// The series and films being watched, unaired next episodes too: the new-episodes row looks for these.
+    func watchingTitles() -> [MetaPreview] {
+        let since: Int64 = progressSince()
+        let all: [WatchEntry] = progress.values.sorted { $0.updatedAt > $1.updatedAt }.distinct { $0.title.id }
+        let kept: [WatchEntry] = since > 0 ? all.filter { $0.updatedAt >= since } : all
+        return kept.map(\.title)
+    }
+
     func continueWatching() -> [WatchEntry] {
         let unaired: Bool = showUnaired()
         let sorted: [WatchEntry] = progress.values.sorted { $0.updatedAt > $1.updatedAt }
-        return sorted.distinct { $0.title.id }.filter { !($0.isNextUp && $0.unreleased && !unaired) }
+        let shown: [WatchEntry] = sorted.distinct { $0.title.id }.filter { !($0.isNextUp && $0.unreleased && !unaired) }
+        let since: Int64 = progressSince()
+        return since > 0 ? shown.filter { $0.updatedAt >= since } : shown
     }
 
     /// The video to resume or play next for one title, if any.
@@ -446,8 +497,20 @@ final class HistoryStore {
 
     /// Copies what the account knows onto this TV; newer positions here are kept.
     func importAccount(_ watchedThere: Set<String>, _ positionsThere: [WatchEntry], rewatching: Set<String>) {
+        merge(watchedThere, positionsThere, rewatching: rewatching, morivia: true)
+    }
+
+    /// Copies what a tracking service knows onto this TV; newer positions here are kept. Its marks are not
+    /// Morivia's own history.
+    func `import`(_ found: TrackHistory) {
+        merge(found.watched, found.progress, rewatching: [], morivia: false)
+    }
+
+    /// [morivia] is true for what comes from the Morivia account, which is Morivia's own history.
+    private func merge(_ watchedThere: Set<String>, _ positionsThere: [WatchEntry], rewatching: Set<String>, morivia: Bool) {
+        // An hourly sync of a large library mostly brings what is known already: nothing is copied or written then.
         let newMarks: Bool = !watchedThere.isSubset(of: watched)
-        let newOwn: Bool = !watchedThere.isSubset(of: own)
+        let newOwn: Bool = morivia && !watchedThere.isSubset(of: own)
         // Only a video newly marked watched leaves Continue Watching.
         let finished: Set<String> = watchedThere.subtracting(watched).subtracting(rewatching)
         if newMarks { watched.formUnion(watchedThere) }

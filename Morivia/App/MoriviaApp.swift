@@ -50,7 +50,12 @@ struct MoriviaRoot: View {
             }
             }
             .id(app.language)
+            .disabled(ShowcaseClock.shared.showing)
+            if app.screen == .main {
+                ShowcaseHost()
+            }
         }
+        .background(ShowcaseInputWatch())
         .environment(\.moriviaTheme, theme)
         .environment(\.moriviaSurfaces, MoriviaSurfaces.of(blackBackground: app.settings.blackBackground, blackCards: app.settings.blackCards))
         .animation(.easeInOut(duration: 0.26), value: app.screen)

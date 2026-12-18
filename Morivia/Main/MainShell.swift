@@ -20,6 +20,11 @@ struct MainShell: View {
     /// With Live TV switched off its tab is gone, and Home shows in its place.
     private var tab: MainTab { app.mainTab == .live && !app.settings.liveTv ? .home : app.mainTab }
 
+    /// A title's page or a person's or company's page covers the pages and the rail.
+    private var covered: Bool { app.detail.item != nil || app.trail.entity != nil }
+    /// "See all" or a collection's page shows in place of the page it came from.
+    private var overPage: Bool { app.seeAll != nil || app.collections.page != nil }
+
     var body: some View {
         ZStack(alignment: .leading) {
             surfaces.background.ignoresSafeArea()
@@ -27,20 +32,30 @@ struct MainShell: View {
             ZStack {
                 ForEach(kept, id: \.self) { each in
                     MainPage(tab: each)
-                        .opacity(each == tab ? 1 : 0)
-                        .allowsHitTesting(each == tab)
-                        .disabled(each != tab)
+                        .opacity(!overPage && each == tab ? 1 : 0)
+                        .allowsHitTesting(!overPage && each == tab)
+                        .disabled(overPage || each != tab)
                 }
                 // Live TV is never kept: it is built again each time it shows, so the guide is fresh.
-                if tab == .live {
+                if tab == .live && !overPage {
                     MainPage(tab: .live)
+                }
+                if let page = app.collections.page {
+                    CollectionScreen(page: page)
+                        .background(surfaces.background)
+                        .disabled(app.seeAll != nil)
+                        .opacity(app.seeAll != nil ? 0 : 1)
+                }
+                if let row = app.seeAll {
+                    SeeAllScreen(row: row)
+                        .id(row.id)
                 }
             }
             .opacity(pageShown)
             .padding(.leading, app.settings.sidebarNames ? Self.railOpenWidth : closedWidth)
             .focusSection()
             // Under a title's page nothing here takes focus.
-            .disabled(app.detail.item != nil || app.trailer != nil)
+            .disabled(covered || app.trailer != nil)
 
             // With the rail open the page fades out behind it, so the names read cleanly.
             LinearGradient(stops: [
@@ -54,8 +69,8 @@ struct MainShell: View {
             .allowsHitTesting(false)
 
             Rail(current: tab, open: railOpen || app.settings.sidebarNames, focus: $railFocus) { select($0) }
-                .disabled(app.detail.item != nil || app.trailer != nil)
-                .opacity(app.detail.item != nil ? 0 : 1)
+                .disabled(covered || app.trailer != nil)
+                .opacity(covered ? 0 : 1)
 
             // A title's page covers the whole screen; the page under it keeps its place for when Back returns.
             if app.detail.item != nil {
@@ -63,6 +78,11 @@ struct MainShell: View {
                     .id(app.detail.visit)
                     .disabled(app.streams.request != nil || app.playing != nil || app.trailer != nil)
                     .opacity(app.streams.request != nil ? 0 : 1)
+                    .transition(.opacity)
+            } else if let page = app.trail.entity {
+                EntityScreen(page: page)
+                    .id(app.trail.visit)
+                    .disabled(app.trailer != nil)
                     .transition(.opacity)
             }
             // The source list covers the title's page; the player covers everything.
@@ -105,8 +125,11 @@ struct MainShell: View {
         }
         .animation(.easeOut(duration: railMotion), value: railOpen)
         .animation(.easeOut(duration: railMotion), value: app.notice)
-        .onExitCommand(perform: askExit || app.detail.item != nil || app.trailer != nil ? nil : back)
+        .onExitCommand(perform: askExit || covered || overPage || app.trailer != nil ? nil : back)
         .animation(.easeInOut(duration: 0.26), value: app.detail.visit)
+        .animation(.easeInOut(duration: 0.26), value: app.trail.visit)
+        // Ratings given on another device are brought in as pages change.
+        .task(id: "\(tab)|\(app.detail.item?.id ?? "")") { app.refreshRatings() }
         .animation(.easeInOut(duration: 0.26), value: app.streams.request)
         .animation(.easeInOut(duration: 0.26), value: app.playing)
         .animation(.easeInOut(duration: 0.26), value: app.trailer)
@@ -134,6 +157,8 @@ struct MainShell: View {
     /// A change from the side menu: the page left fades away first, then the new page comes in.
     private func select(_ next: MainTab) {
         guard next != app.mainTab else { return }
+        app.seeAll = nil
+        app.collections.page = nil
         withAnimation(.easeIn(duration: 0.12)) { pageShown = 0 }
         Task {
             try? await Task.sleep(for: .milliseconds(120))

@@ -36,6 +36,10 @@ struct ContentPane: View {
             ForEach(Array(store.addons.enumerated()), id: \.element.id) { index, addon in
                 AddonRow(addon: addon, number: index + 1) { openAddonId = addon.id }
             }
+            if !app.experience.essential {
+                CollectionsSection()
+                CatalogArrangement()
+            }
         }
         .fullScreenCover(isPresented: $installing) {
             TextEntryDialog(title: L("addons_install"), message: L("addons_install_message"), hint: L("addons_install_hint"),

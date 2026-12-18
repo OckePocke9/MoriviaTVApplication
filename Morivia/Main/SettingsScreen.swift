@@ -162,6 +162,8 @@ struct SettingsScreen: View {
         case .experience: ExperiencePane()
         case .advanced: AdvancedPane()
         case .watchParty: WatchPartyPane()
+        case .tracking: TrackingPane()
+        case .integrations: IntegrationsPane()
         default: PaneTitle(text: L(section.titleKey))
         }
     }

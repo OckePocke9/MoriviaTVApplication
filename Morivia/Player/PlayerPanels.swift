@@ -188,7 +188,7 @@ private struct PanelRow: View {
 private let offKey = "off"
 
 /// Subtitles: off, the video's own tracks, and every add-on's files sorted with the profile's languages first.
-/// The delay row on top moves the words to match the speech.
+/// The delay that lines the words up with the speech is in the More panel, as on Android.
 struct SubtitlePanel: View {
     let engine: PlayerEngine
     let onDismiss: () -> Void
@@ -221,9 +221,7 @@ struct SubtitlePanel: View {
             selected = "m\(chosen.id)"
         }
         return SidePanel(title: L("player_subtitles"), sections: sections, selected: selected,
-                         note: engine.subtitlesLoading ? L("player_looking_subtitles") : nil, onPick: { pick($0, own) }) {
-            DelayRow(engine: engine)
-        }
+                         note: engine.subtitlesLoading ? L("player_looking_subtitles") : nil, onPick: { pick($0, own) })
         .onExitCommand(perform: onDismiss)
     }
 
@@ -271,24 +269,6 @@ struct SubtitlePanel: View {
             let choices: [Choice] = subs.enumerated().map { n, s in Choice(id: "a" + s.url, label: "\(name) \(n + 1)", detail: s.addon) }
             return PanelSection(id: "lang-" + name, heading: name, choices: choices)
         }
-    }
-}
-
-/// Earlier, the delay in seconds, later and reset: moves the words to match the speech.
-private struct DelayRow: View {
-    let engine: PlayerEngine
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: dp(8)) {
-            Text(L("more_delay", String(format: "%+.1f", engine.subtitleDelay)))
-                .font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
-            HStack(spacing: dp(8)) {
-                CapsuleButton(L("more_delay_earlier"), height: dp(40)) { engine.moveSubtitles(by: -0.1) }
-                CapsuleButton(L("more_delay_later"), height: dp(40)) { engine.moveSubtitles(by: 0.1) }
-                CapsuleButton(L("more_delay_reset"), height: dp(40)) { engine.resetSubtitleDelay() }
-            }
-        }
-        .focusSection()
     }
 }
 
