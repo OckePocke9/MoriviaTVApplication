@@ -1,1 +1,1 @@
-# Morivia <img src="app/src/main/res/drawable-nodpi/morivia_mark.png" alt="Morivia logo" width="80" align="right">
+<h1>Morivia <img src="assets/branding/morivia-symbol.png" alt="" height="52" align="right" /><br clear="right" /></h1>
