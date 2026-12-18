@@ -31,7 +31,7 @@ struct ArtBadge: View {
     }
 }
 
-/// Ten cards in the row (Oscar, 2026-12-16); See all at its end shows every one.
+/// Ten cards in the row; See all at its end shows every one.
 private let continueRowCount = 10
 
 /// Home's first row: titles in progress and next episodes.
