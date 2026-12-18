@@ -227,6 +227,15 @@ final class ProfileSettings {
     var skipIntroAuto: Bool { bool("skip_auto_intro", bool("skip_auto", false)) }
     var skipRecapAuto: Bool { bool("skip_auto_recap", bool("skip_auto", false)) }
     var skipCreditsAuto: Bool { bool("skip_auto_credits", bool("skip_auto", false)) }
+
+    /// Whether this kind of part is jumped over without asking.
+    func skipsAutomatically(_ kind: SkipSegment.Kind) -> Bool {
+        switch kind {
+        case .intro: return skipIntroAuto
+        case .recap: return skipRecapAuto
+        case .outro: return skipCreditsAuto
+        }
+    }
     /// A source the standard player cannot start is opened in MPV before another source is tried.
     var mpvOnFail: Bool { bool("mpv_on_fail", true) }
     var animePlayer: String { string("anime_player", Self.animePlayerSame) }

@@ -10,7 +10,8 @@ enum PlayerPanel: Equatable {
  * The player: AVPlayer with Morivia's own controls (not AVPlayerViewController's). OK or Play/Pause pauses and plays,
  * Left and Right jump 10 seconds, Down reaches the buttons (Subtitles, Audio, Speed), Back closes a panel, hides the
  * controls and then leaves. Add-on subtitles are drawn by Morivia in the profile's style, with a delay to match the
- * speech. The port of the standard player in `PlayerScreen`; mpv, Up next and skipping come in later build steps.
+ * speech. Intro, recap and credits can be skipped (or are, by the profile's choice), and at the end of an episode
+ * Up next counts down to the next one. The port of the standard player in `PlayerScreen`.
  */
 struct PlayerScreen: View {
     let request: PlayRequest
@@ -20,11 +21,40 @@ struct PlayerScreen: View {
     @State private var panel: PlayerPanel?
     @State private var hideTask: Task<Void, Never>?
     @FocusState private var focus: String?
+    @State private var segments: [SkipSegment] = []
+    @State private var skipped: Set<SkipSegment> = []
+    @State private var upNextCancelled = false
+    @State private var countdown = 0
 
     private static let seekStep: Double = 10
+    private static let upNextSeconds = 10
+    private static let skipKey = "skip"
+    private static let upNextKey = "upnext"
     private static let controlsFor: Duration = .seconds(4)
     private static let surface = "surface"
     static let speeds: [Float] = [0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2]
+
+    private var positionMs: Int64 { Int64(engine.position * 1000) }
+    private var durationMs: Int64 { Int64(engine.duration * 1000) }
+
+    /// The part being played that can be jumped over.
+    private var segment: SkipSegment? {
+        let at: Int64 = positionMs
+        return segments.first { at >= $0.startMs && at < $0.endMs - 1_500 }
+    }
+
+    /// Up next shows: near the end of an episode with another after it, unless the viewer said no.
+    private var upNext: Bool {
+        guard durationMs >= PlayerEngine.clipBelowMs, request.nextVideo != nil, request.meta != nil, app.settings.autoplayNext else { return false }
+        let near: Bool = engine.ended || (engine.hasStarted && positionMs >= upNextAt(app.settings.upNextAt, durationMs: durationMs))
+        return near && !upNextCancelled
+    }
+
+    /// After a few episodes in a row started by Up next, "Still watching?" asks first.
+    private var askStill: Bool {
+        let after: Int = app.settings.stillWatchingAfter
+        return upNext && after >= 1 && after <= app.autoEpisodes
+    }
 
     var body: some View {
         let shown: Bool = controls || engine.error != nil || !engine.playing || panel != nil
@@ -48,10 +78,64 @@ struct PlayerScreen: View {
                 .opacity(shown ? 1 : 0)
                 .animation(.easeOut(duration: railMotion), value: shown)
                 .disabled(panel != nil)
+            if let segment, engine.hasStarted, panel == nil, !upNext, engine.error == nil {
+                CapsuleButton(L(skipLabel(segment.kind)), primary: true) { skip(segment) }
+                    .focused($focus, equals: Self.skipKey)
+                    .padding(.trailing, dp(56))
+                    .padding(.bottom, shown ? dp(190) : dp(48))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .transition(.opacity)
+            }
+            if upNext, !askStill, let next = request.nextVideo {
+                UpNextCard(video: next, seconds: countdown, focus: $focus, focusKey: Self.upNextKey) { openNext() }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .transition(.opacity)
+            }
             if let panel {
                 panelView(panel)
                     .transition(.move(edge: .trailing).combined(with: .opacity))
             }
+        }
+        .fullScreenCover(isPresented: Binding(get: { askStill }, set: { _ in })) {
+            MoriviaDialog(width: dp(520), onDismiss: { stopWatching() }) {
+                Text(L("still_title")).font(MoriviaText.title).foregroundStyle(.white)
+                HStack(spacing: dp(12)) {
+                    CapsuleButton(L("still_yes"), primary: true) {
+                        app.autoEpisodes = 0
+                        openNext()
+                    }
+                    CapsuleButton(L("still_stop")) { stopWatching() }
+                }
+            }
+            .presentationBackground(.clear)
+        }
+        .task(id: durationMs > 0) {
+            guard durationMs > 0, let meta = request.meta, let video = request.video else { return }
+            segments = await SkipDatabase.segments(meta, video, durationMs: durationMs, animeSkipId: app.settings.animeSkipId)
+        }
+        .onChange(of: segment) { _, now in
+            guard let now else {
+                if focus == Self.skipKey { focus = Self.surface }
+                return
+            }
+            if engine.hasStarted && app.settings.skipsAutomatically(now.kind) && !skipped.contains(now) {
+                skip(now)
+            } else if !controls && panel == nil {
+                focus = Self.skipKey
+            }
+        }
+        .task(id: upNext && !askStill) {
+            guard upNext && !askStill else { return }
+            focus = Self.upNextKey
+            countdown = Self.upNextSeconds
+            while countdown > 0 {
+                try? await Task.sleep(for: .seconds(1))
+                if Task.isCancelled { return }
+                // The countdown waits while the video is paused.
+                if engine.playing || engine.ended { countdown -= 1 }
+            }
+            app.autoEpisodes += 1
+            openNext()
         }
         .animation(.easeOut(duration: railMotion), value: panel)
         .onAppear {
@@ -62,7 +146,10 @@ struct PlayerScreen: View {
         .onDisappear { engine.stop() }
         .onPlayPauseCommand { engine.toggle(); showControls() }
         .onExitCommand {
-            if panel != nil {
+            if upNext {
+                upNextCancelled = true
+                focus = Self.surface
+            } else if panel != nil {
                 close()
             } else if focus != Self.surface && focus != nil {
                 focus = Self.surface
@@ -91,6 +178,33 @@ struct PlayerScreen: View {
                 .onTapGesture { engine.toggle(); showControls() }
         }
         .onChange(of: focus) { _, now in if now != Self.surface && now != nil { showControls(keep: true) } }
+    }
+
+    private func skipLabel(_ kind: SkipSegment.Kind) -> String {
+        switch kind {
+        case .intro: return "skip_intro"
+        case .recap: return "skip_recap"
+        case .outro: return "skip_credits"
+        }
+    }
+
+    private func skip(_ part: SkipSegment) {
+        skipped.insert(part)
+        engine.seek(toMs: part.endMs)
+        if focus == Self.skipKey { focus = Self.surface }
+    }
+
+    /// Goes on to the next episode; this one counts as watched even when the card was used before the very end.
+    private func openNext() {
+        guard let meta = request.meta, let next = request.nextVideo else { return }
+        engine.finish()
+        app.playing = nil
+        app.streams.open(meta, next, upNext: true)
+    }
+
+    private func stopWatching() {
+        app.autoEpisodes = 0
+        app.playing = nil
     }
 
     @ViewBuilder
@@ -234,6 +348,10 @@ final class PlayerEngine {
     private(set) var buffering = true
     private(set) var error: String?
     private(set) var speed: Float = 1
+    /// The video played to its end.
+    private(set) var ended = false
+    /// It has really started playing (the first moving picture).
+    var hasStarted: Bool { started }
 
     /// Subtitle files the add-ons offer for this video.
     private(set) var addonSubtitles: [AddonSubtitle] = []
@@ -325,6 +443,7 @@ final class PlayerEngine {
         endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: newItem, queue: .main) { [weak self] _ in
             Task { @MainActor in
                 guard let self else { return }
+                self.ended = true
                 let length: Int64 = Int64(self.duration * 1000)
                 self.remember(length, length)
             }
@@ -456,6 +575,21 @@ final class PlayerEngine {
         if player.timeControlStatus == .paused { player.playImmediately(atRate: speed) } else { player.pause() }
     }
 
+    func seek(toMs ms: Int64) {
+        let target: Double = Double(ms) / 1000
+        position = target
+        ended = false
+        player.seek(to: CMTime(value: ms, timescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero)
+    }
+
+    /// Counts the video as played to its end.
+    func finish() {
+        guard duration > 0 else { return }
+        let length: Int64 = Int64(duration * 1000)
+        remember(length, length)
+        started = false
+    }
+
     func seek(by seconds: Double) {
         let upper: Double = duration > 0 ? duration - 1 : .infinity
         let target: Double = max(0, min(upper, position + seconds))
@@ -512,5 +646,31 @@ private struct VideoLayer: UIViewRepresentable {
     final class PlayerView: UIView {
         override class var layerClass: AnyClass { AVPlayerLayer.self }
         var playerLayer: AVPlayerLayer { layer as! AVPlayerLayer }
+    }
+}
+
+/// The next episode's card in the corner at the end of an episode, with a countdown and Play now.
+private struct UpNextCard: View {
+    let video: Video
+    let seconds: Int
+    var focus: FocusState<String?>.Binding
+    let focusKey: String
+    let onPlay: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: dp(6)) {
+            Text(L("player_up_next", seconds)).font(MoriviaText.small).foregroundStyle(MoriviaColors.textTertiary)
+            let parts: [String] = [video.season.map { L("detail_season", $0) }, video.episode.map { L("detail_episode", $0) }].compactMap { $0 }
+            Text(parts.joined(separator: "  ·  ")).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
+            Text(video.title).font(MoriviaText.heading).foregroundStyle(.white).lineLimit(2)
+            CapsuleButton(L("player_play_now"), primary: true, action: onPlay)
+                .focused(focus, equals: focusKey)
+                .padding(.top, dp(8))
+        }
+        .padding(dp(20))
+        .frame(width: dp(340), alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: dp(20)).fill(MoriviaColors.dialog))
+        .padding(.trailing, dp(56))
+        .padding(.bottom, dp(150))
     }
 }

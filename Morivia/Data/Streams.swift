@@ -40,6 +40,8 @@ final class StreamModel {
     var played: Stream?
     /// True once the automatic start was tried (or skipped) for this request, so coming back shows the list.
     var autoplayHandled = false
+    /// The list was opened by Up next: the same release group then starts by itself.
+    var fromUpNext = false
     /// Sources that autoplay has already tried for this request.
     @ObservationIgnored var tried: Set<String> = []
 
@@ -60,10 +62,11 @@ final class StreamModel {
         }
     }
 
-    func open(_ meta: MetaDetail, _ video: Video?) {
+    func open(_ meta: MetaDetail, _ video: Video?, upNext: Bool = false) {
         close()
         let req = StreamRequest(meta: meta, video: video)
         autoplayHandled = false
+        fromUpNext = upNext
         tried = []
         request = req
         let asks = asks(req)

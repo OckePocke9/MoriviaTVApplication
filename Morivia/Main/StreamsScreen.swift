@@ -149,7 +149,7 @@ struct StreamsScreen: View {
         let rules: SourceRules = settings.rules
         let group: String? = rules.binge && request.video != nil ? settings.bingeFor(request.meta.id) : nil
         let remembered: Stream? = rules.reuseLast ? settings.lastLink(request.videoId) : nil
-        let automatic: Bool = settings.autoplay != ProfileSettings.autoplayManual || remembered != nil
+        let automatic: Bool = settings.autoplay != ProfileSettings.autoplayManual || (model.fromUpNext && group != nil) || remembered != nil
         guard automatic, !model.autoplayHandled else { return }
         autoPending = true
         if let remembered, plays(remembered, app.debrid), app.debrid.offers(remembered), !model.tried.contains(remembered.identity) {

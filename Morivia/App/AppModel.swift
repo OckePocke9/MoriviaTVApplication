@@ -71,6 +71,8 @@ final class AppModel {
     @ObservationIgnored private(set) lazy var streams = StreamModel(addons: addons)
     /// What the player is playing; nil when no player is open.
     var playing: PlayRequest?
+    /// Episodes started by Up next in a row, for "Still watching?".
+    var autoEpisodes = 0
     @ObservationIgnored let catalogs = CatalogSource()
     @ObservationIgnored private(set) var sync: AccountSync!
     @ObservationIgnored private(set) var historySync: HistorySync!
