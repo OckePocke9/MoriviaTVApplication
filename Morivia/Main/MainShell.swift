@@ -280,6 +280,7 @@ private struct MainPage: View {
         case .movies: BrowseScreen(type: "movie", title: L(tab.labelKey))
         case .series: BrowseScreen(type: "series", title: L(tab.labelKey))
         case .library: LibraryScreen()
+        case .settings: SettingsScreen()
         default: placeholder
         }
     }

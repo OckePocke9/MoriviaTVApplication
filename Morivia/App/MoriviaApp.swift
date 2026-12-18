@@ -22,6 +22,8 @@ struct MoriviaRoot: View {
         let theme = app.theme
         ZStack {
             MoriviaColors.background.ignoresSafeArea()
+            // A new app language redraws every page, as the Android app is recreated.
+            Group {
             switch app.screen {
             case .loading:
                 LoadingScreen(theme: theme)
@@ -40,6 +42,8 @@ struct MoriviaRoot: View {
                 MainShell()
                     .transition(.opacity)
             }
+            }
+            .id(app.language)
         }
         .environment(\.moriviaTheme, theme)
         .environment(\.moriviaSurfaces, MoriviaSurfaces.of(blackBackground: app.settings.blackBackground, blackCards: app.settings.blackCards))

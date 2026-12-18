@@ -104,6 +104,8 @@ final class AppModel {
     @ObservationIgnored var homeArrangement = ""
 
     /// Whether the loading screen stays up for a moment when the app opens.
+    /// The app language chosen in Appearance ("" for the device's own); a change redraws every page.
+    var language: String = Strings.chosen
     var startupSplash: Bool = UserDefaults.standard.object(forKey: AppPrefs.startupSplashKey) as? Bool ?? true
 
     @ObservationIgnored private var signingOut = false
