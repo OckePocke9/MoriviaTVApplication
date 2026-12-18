@@ -8,7 +8,7 @@ The Apple TV app is a native port of the Android TV app (`../MoriviaTVAndroidTV`
 - Same features, design, themes, fonts and texts as Android. Sizes: Android dp/sp × 2 = tvOS points (`dp()`).
 - All 47 languages: `Localizable.xcstrings` is generated from the Android `strings.xml` files by `scripts/strings-from-android.js` (keys stay the Android keys), never edited by hand.
 - The same Morivia account server (Supabase project `cqzaztwmqlsxevwjzcrb`), the same tables and functions as Android, so an account, its profiles, settings, add-ons, library and history are shared between the two apps. No other service's account server, and no code from any other app.
-- Built only on GitHub Actions (free Mac machines for public repositories): two unsigned files per build, `MoriviaTV-V<version>.Sideload.ipa` (`com.morivia.tv.dev`) and `MoriviaTV-V<version>.Sideloadly.ipa` (`com.morivia.tv`), UI tests on the Apple TV simulator with a screenshot of every screen, and pre-release tags `appletv-v<version>.<run>` that the Android update check ignores.
+- Built only on GitHub Actions (free Mac machines for public repositories): two unsigned files per build, `MoriviaTV-v<version>.Sideload.ipa` (`com.morivia.tv.dev`) and `MoriviaTV-v<version>.Sideloadly.ipa` (`com.morivia.tv`), UI tests on the Apple TV simulator with a screenshot of every screen, and pre-release tags `appletv-v<version>.<run>` that the Android update check ignores.
 - In the public repository the app lives in `appletv/`; the workflow master copy is `ci/appletv.yml` (goes to `.github/workflows/appletv.yml`). Pushing is done by the GitHub thread only.
 
 ## What is there (2026-12-05)

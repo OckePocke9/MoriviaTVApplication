@@ -1,7 +1,7 @@
 #!/bin/bash
 # Packs a built, unsigned MoriviaTV.app into the two files Oscar installs from:
-#   MoriviaTV-V<version>.Sideload.ipa    app id com.morivia.tv.dev (can sit beside the other one)
-#   MoriviaTV-V<version>.Sideloadly.ipa  app id com.morivia.tv
+#   MoriviaTV-v<version>.Sideload.ipa    app id com.morivia.tv.dev (can sit beside the other one)
+#   MoriviaTV-v<version>.Sideloadly.ipa  app id com.morivia.tv
 # Both are unsigned; the sideloading tool signs them with the viewer's own Apple ID.
 set -euo pipefail
 APP="$1"      # path to MoriviaTV.app
@@ -29,7 +29,7 @@ pack() {
   # Leftover signatures would make the sideloading tool refuse the file.
   find "$work/Payload" -name "_CodeSignature" -type d -prune -exec rm -rf {} +
   find "$work/Payload" -name "embedded.mobileprovision" -delete
-  (cd "$work" && zip -qry "$OUT/MoriviaTV-V$VERSION.$suffix.ipa" Payload)
+  (cd "$work" && zip -qry "$OUT/MoriviaTV-v$VERSION.$suffix.ipa" Payload)
   rm -rf "$work"
 }
 
