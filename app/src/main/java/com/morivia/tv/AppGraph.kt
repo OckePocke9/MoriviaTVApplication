@@ -823,6 +823,44 @@ object AppGraph {
     private const val PROFILE_LOADING_MIN_MS = 700L
     private const val KEY_PUSH_AFTER_MS = 2_000L
 
+    // ---- A sign-in code made ahead ----
+
+    private var tvLoginAhead: kotlinx.coroutines.Deferred<com.morivia.tv.data.TvLogin?>? = null
+    private var tvLoginAheadAt = 0L
+
+    /** Makes a sign-in code in the background, unless a young one is already there or on its way. */
+    fun prefetchTvLogin() {
+        if (!account.server.configured || account.signedIn) return
+        val ahead = tvLoginAhead
+        val young = System.currentTimeMillis() - tvLoginAheadAt < TV_LOGIN_AHEAD_MS
+        if (ahead != null && young && (!ahead.isCompleted || ahead.peek() != null)) return
+        tvLoginAheadAt = System.currentTimeMillis()
+        tvLoginAhead = scope.async {
+            runCatching { account.startTvLogin() }.onFailure { e ->
+                if (e is kotlinx.coroutines.CancellationException) throw e
+            }.getOrNull()
+        }
+    }
+
+    /**
+     * The code made ahead, if it is ready and young enough: its five minutes start now (the server keeps a code for
+     * ten). The next one is made at once for the time after. Null when there is none yet; the page then asks itself.
+     */
+    fun takeTvLogin(): com.morivia.tv.data.TvLogin? {
+        val ahead = tvLoginAhead
+        val young = System.currentTimeMillis() - tvLoginAheadAt < TV_LOGIN_AHEAD_MS
+        val ready = ahead?.takeIf { it.isCompleted }?.peek()?.takeIf { young }
+        if (ready != null || (ahead != null && ahead.isCompleted)) tvLoginAhead = null
+        prefetchTvLogin()
+        return ready?.copy(expiresAtMs = System.currentTimeMillis() + com.morivia.tv.data.AccountStore.CODE_VALID_MS)
+    }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private fun <T> kotlinx.coroutines.Deferred<T?>.peek(): T? = runCatching { getCompleted() }.getOrNull()
+
+    /** A code made ahead is used only this young, so its five minutes on screen end well inside the server's ten. */
+    private const val TV_LOGIN_AHEAD_MS = 4 * 60_000L
+
     fun continueAsGuest() {
         finishSignOut()
         signInFocus = 1

@@ -18,6 +18,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.runtime.setValue
 import com.morivia.tv.design.moriviaGlow
 import com.morivia.tv.design.PictureCrossfade
 import com.morivia.tv.design.LocalMoriviaTheme
@@ -188,7 +191,38 @@ private fun MoriviaRoot() {
     CompositionLocalProvider(LocalMoriviaTheme provides theme, LocalMoriviaSurfaces provides surfaces, androidx.compose.ui.platform.LocalDensity provides scaled) {
         Box(Modifier.fillMaxSize().background(surfaces.background)) {
             // The sign-in pages are one screen here: the wall keeps gliding while its pages change on top of it.
-            val shown = graph.screen.let { if (it.signIn) Screen.SignInMenu else it }
+            val wanted = graph.screen.let { if (it.signIn) Screen.SignInMenu else it }
+            // Into and out of the sign-in pages a picture of the screen left stays on top while the next one is built
+            // under it, and only then fades away over it: the two cross, so nothing dark ever shows in between, and
+            // only one screen is drawn besides the picture.
+            val rootPicture = androidx.compose.ui.graphics.rememberGraphicsLayer()
+            var shown by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(wanted) }
+            var cover by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null) }
+            val coverAlpha = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(0f) }
+            var coverCut by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+            LaunchedEffect(wanted) {
+                if (wanted == shown) return@LaunchedEffect
+                val crossing = (wanted == Screen.SignInMenu) != (shown == Screen.SignInMenu)
+                val bitmap = if (crossing && !graph.settings.reduceMotion) runCatching { rootPicture.toImageBitmap() }.getOrNull() else null
+                if (bitmap == null) {
+                    coverCut = false
+                    shown = wanted
+                    if (cover != null) {
+                        coverAlpha.animateTo(0f, androidx.compose.animation.core.tween(COVER_FADE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                        cover = null
+                    }
+                    return@LaunchedEffect
+                }
+                coverAlpha.snapTo(1f)
+                cover = bitmap
+                coverCut = true
+                shown = wanted
+                // The new screen's heavy first frames pass unseen under the picture; then the picture fades.
+                com.morivia.tv.design.settle()
+                coverAlpha.animateTo(0f, androidx.compose.animation.core.tween(COVER_FADE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                cover = null
+                coverCut = false
+            }
             // Loading, Who's watching and the profile editor stand on one stage, drawn once under the fade between
             // them: the light and its colour carry on from one to the next instead of going dark in between.
             val onStage = shown == Screen.Loading || shown == Screen.WhoIsWatching || shown is Screen.ProfileEditor
@@ -210,10 +244,16 @@ private fun MoriviaRoot() {
                 if (onStage || holdForHome.value) 1f else 0f,
                 // Leaving the stage, its light stays until the old page has faded out and then gives way as the new
                 // page fades in, so the screen never goes black in between.
-                if (graph.settings.reduceMotion) androidx.compose.animation.core.snap()
+                if (graph.settings.reduceMotion || coverCut) androidx.compose.animation.core.snap()
                 else androidx.compose.animation.core.tween(STAGE_FADE_MS, delayMillis = if (onStage) 0 else STAGE_HOLD_MS),
                 label = "stage",
             )
+            Box(
+                Modifier.fillMaxSize().drawWithContent {
+                    rootPicture.record { this@drawWithContent.drawContent() }
+                    drawLayer(rootPicture)
+                },
+            ) {
             if (stageAlpha > 0f) {
                 Box(
                     Modifier.fillMaxSize()
@@ -221,7 +261,7 @@ private fun MoriviaRoot() {
                         .moriviaGlow(com.morivia.tv.design.SharedStage.theme ?: graph.profiles.lastTheme),
                 )
             }
-            PictureCrossfade(shown, Modifier.fillMaxSize(), durationMs = 420, prepare = true) { screen ->
+            PictureCrossfade(shown, Modifier.fillMaxSize(), durationMs = 420, prepare = true, cut = { _, _ -> coverCut }) { screen ->
               CompositionLocalProvider(com.morivia.tv.design.LocalSharedStage provides (screen == Screen.Loading || screen == Screen.WhoIsWatching || screen is Screen.ProfileEditor)) {
                 when (screen) {
                     Screen.Loading -> LoadingScreen(graph.profiles.lastTheme)
@@ -231,6 +271,15 @@ private fun MoriviaRoot() {
                     Screen.Main -> MainShell()
                 }
               }
+            }
+            }
+            cover?.let { picture ->
+                androidx.compose.foundation.Image(
+                    bitmap = picture,
+                    contentDescription = null,
+                    contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
+                    modifier = Modifier.fillMaxSize().graphicsLayer { alpha = coverAlpha.value },
+                )
             }
             if (graph.askExit) {
                 val activity = androidx.activity.compose.LocalActivity.current
@@ -247,6 +296,8 @@ private fun MoriviaRoot() {
 }
 
 private const val LOADING_MIN_MS = 1200L
+/** The picture of the screen left fades away over the next one in this long. */
+private const val COVER_FADE_MS = 460
 /** The shared stage fades as fast as the old page fades out under [PictureCrossfade] (half of its 420 ms). */
 private const val STAGE_FADE_MS = 210
 /** How long the stage's light holds when a page off the stage comes: the few unseen frames and the old page's fade. */

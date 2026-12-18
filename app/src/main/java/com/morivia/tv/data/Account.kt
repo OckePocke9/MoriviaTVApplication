@@ -361,7 +361,8 @@ class AccountStore(context: Context) {
         /** Letters and digits that cannot be mistaken for each other on a TV screen. */
         internal const val CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         internal const val CODE_LENGTH = 8
-        private const val CODE_VALID_MS = 5 * 60_000L
+        /** How long a code shown on the TV counts down. The account server keeps it for ten minutes. */
+        const val CODE_VALID_MS = 5 * 60_000L
         private const val KEY_ACCESS = "access"
         private const val KEY_REFRESH = "refresh"
     }

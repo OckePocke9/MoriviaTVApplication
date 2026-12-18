@@ -47,6 +47,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import com.morivia.tv.design.startToEnd
+import com.morivia.tv.design.shadePicture
 import com.morivia.tv.design.MoriviaText
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
@@ -76,8 +77,43 @@ fun SignInPages() {
         view.keepScreenOn = true
         onDispose { view.keepScreenOn = false }
     }
+    // A code to sign in with is made while the menu is up, so the QR code is there the moment its page opens.
+    LaunchedEffect(Unit) { graph.prefetchTvLogin() }
     Box(Modifier.fillMaxSize().background(MoriviaColors.Background)) {
         PosterWall(graph.wallPosters)
+        // The two shades over the wall belong to no page: the menu's (dark under its words) and the dialogs' (dim all
+        // over). Opening a dialog its shade comes first and the menu's goes under it; closing, the menu's comes back
+        // first. The wall never shows brighter in between, and the shades are drawn as stretched pictures, which the
+        // Streamer draws far faster than a shade worked out for every pixel.
+        val dialog = last[0] != Screen.SignInMenu
+        val dim = androidx.compose.animation.core.animateFloatAsState(
+            if (dialog) 1f else 0f,
+            if (dialog) tween(PAGE_IN_MS, easing = FastOutSlowInEasing) else tween(PAGE_IN_MS, delayMillis = PAGE_OUT_MS / 2, easing = FastOutSlowInEasing),
+            label = "dialog shade",
+        )
+        val menuShade = androidx.compose.animation.core.animateFloatAsState(
+            if (dialog) 0f else 1f,
+            if (dialog) tween(PAGE_OUT_MS, delayMillis = PAGE_IN_MS, easing = FastOutSlowInEasing) else tween(PAGE_OUT_MS, easing = FastOutSlowInEasing),
+            label = "menu shade",
+        )
+        Box(
+            Modifier.fillMaxSize().shadePicture(
+                startToEnd(
+                    0f to MoriviaColors.Background,
+                    0.34f to MoriviaColors.Background.copy(alpha = 0.96f),
+                    0.62f to MoriviaColors.Background.copy(alpha = 0.70f),
+                    1f to MoriviaColors.Background.copy(alpha = 0.34f),
+                ),
+            ) { menuShade.value },
+        )
+        Box(
+            Modifier.fillMaxSize().shadePicture(
+                androidx.compose.ui.graphics.Brush.verticalGradient(
+                    listOf(MoriviaColors.Background.copy(alpha = 0.72f), MoriviaColors.Background.copy(alpha = 0.94f)),
+                ),
+                across = false,
+            ) { dim.value },
+        )
         AnimatedContent(
             targetState = last[0],
             modifier = Modifier.fillMaxSize(),
@@ -148,18 +184,8 @@ internal fun AnimatedVisibilityScope.SignInMenuScreen() {
         }
     }
 
+    // The shade under the words (solid on the left, open over the posters on the right) is drawn by [SignInPages].
     Box(Modifier.fillMaxSize().then(pageFade())) {
-        // Solid under the words on the left, open over the posters on the right.
-        Box(
-            Modifier.fillMaxSize().background(
-                startToEnd(
-                    0f to MoriviaColors.Background,
-                    0.34f to MoriviaColors.Background.copy(alpha = 0.96f),
-                    0.62f to MoriviaColors.Background.copy(alpha = 0.70f),
-                    1f to MoriviaColors.Background.copy(alpha = 0.34f),
-                ),
-            ),
-        )
         Column(
             Modifier.align(Alignment.CenterStart).padding(start = 64.dp).width(450.dp).animateEnterExit(
                 enter = slideInHorizontally(tween(PAGE_IN_MS, delayMillis = PAGE_IN_DELAY_MS, easing = FastOutSlowInEasing)) { -it / 12 },
@@ -243,6 +269,9 @@ internal fun PosterWall(posters: List<String>) {
                 model = posters[index],
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                // Grey only until the picture is there: a fill under every poster was drawn each frame for nothing.
+                placeholder = androidx.compose.ui.graphics.painter.ColorPainter(MoriviaColors.GlassRest),
+                error = androidx.compose.ui.graphics.painter.ColorPainter(MoriviaColors.GlassRest),
                 modifier = Modifier
                     .size(width = WALL_POSTER, height = WALL_POSTER * 1.5f)
                     .graphicsLayer {
@@ -251,8 +280,7 @@ internal fun PosterWall(posters: List<String>) {
                         translationY = ((homeY + seconds * speedY) % tileHeight).toFloat() - stepY
                         this.shape = shape
                         clip = true
-                    }
-                    .background(MoriviaColors.GlassRest),
+                    },
             )
         }
     }

@@ -68,14 +68,8 @@ private val ErrorColor = Color(0xFFFF8A8A)
 /** Every sign-in page is a dialog over the dimmed poster wall; the dialog grows softly into place. */
 @Composable
 private fun AnimatedVisibilityScope.SignInBackdrop(content: @Composable BoxScope.() -> Unit) {
+    // The dim over the wall is [SignInPages]'s, shared by every dialog, so it stays put while one dialog gives way to another.
     Box(Modifier.fillMaxSize().then(pageFade())) {
-        Box(
-            Modifier.fillMaxSize().background(
-                Brush.verticalGradient(
-                    listOf(MoriviaColors.Background.copy(alpha = 0.72f), MoriviaColors.Background.copy(alpha = 0.94f)),
-                ),
-            ),
-        )
         Box(
             Modifier
                 .align(Alignment.Center)
@@ -104,23 +98,28 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
     val graph = AppGraph
     val account = graph.account
     var attempt by remember { mutableIntStateOf(0) }
-    var login by remember { mutableStateOf<TvLogin?>(null) }
-    var phase by remember { mutableStateOf(QrPhase.Loading) }
+    // A code made while the menu was up is shown at once, its five minutes counting from now.
+    val ahead = remember { graph.takeTvLogin() }
+    var login by remember { mutableStateOf(ahead) }
+    var phase by remember { mutableStateOf(if (ahead != null) QrPhase.Waiting else QrPhase.Loading) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     val first = remember { FocusRequester() }
 
     BackHandler { graph.screen = Screen.SignInMenu }
 
     LaunchedEffect(attempt) {
-        login = null
-        if (!account.server.configured) {
-            phase = QrPhase.NotConfigured
-            return@LaunchedEffect
+        var current: TvLogin? = if (attempt == 0) ahead else null
+        if (current == null) {
+            login = null
+            if (!account.server.configured) {
+                phase = QrPhase.NotConfigured
+                return@LaunchedEffect
+            }
+            phase = QrPhase.Loading
         }
-        phase = QrPhase.Loading
         // One lost answer must not show an error: the code is asked for again, a new one each time.
-        var current: TvLogin? = null
         for (round in 1..CODE_TRIES) {
+            if (current != null) break
             current = runCatching { account.startTvLogin() }.onFailure { e ->
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 android.util.Log.w("MoriviaAccount", "No code from the account server, try $round", e)

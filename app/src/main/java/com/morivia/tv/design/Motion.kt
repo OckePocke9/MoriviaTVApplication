@@ -101,6 +101,8 @@ fun <T> PictureCrossfade(
     durationMs: Int = 600,
     /** Builds and draws the new picture unseen for a few frames first, so its heavy first frames are not part of the fade. */
     prepare: Boolean = false,
+    /** True for a change that is shown at once, because something above (a picture of the screen left) does the fade. */
+    cut: (from: T, to: T) -> Boolean = { _, _ -> false },
     content: @Composable (T) -> Unit,
 ) {
     var shown by remember { mutableStateOf(target) }
@@ -108,6 +110,12 @@ fun <T> PictureCrossfade(
     val progress = remember { Animatable(1f) }
     LaunchedEffect(target) {
         if (target == shown) return@LaunchedEffect
+        if (cut(shown, target)) {
+            leaving = emptyList()
+            shown = target
+            progress.snapTo(1f)
+            return@LaunchedEffect
+        }
         leaving = listOf(shown)
         shown = target
         progress.snapTo(0f)
