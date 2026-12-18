@@ -276,6 +276,9 @@ private struct MainPage: View {
         switch tab {
         case .home: HomeScreen()
         case .search: SearchScreen()
+        case .discover: DiscoverScreen()
+        case .movies: BrowseScreen(type: "movie", title: L(tab.labelKey))
+        case .series: BrowseScreen(type: "series", title: L(tab.labelKey))
         case .library: LibraryScreen()
         default: placeholder
         }

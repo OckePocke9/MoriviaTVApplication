@@ -65,6 +65,8 @@ final class AppModel {
     }
     /// The title page that is open, and the trail of pages back from it.
     @ObservationIgnored private(set) lazy var detail = DetailModel(addons: addons, tmdb: tmdb)
+    /// The Discover tab: its type, genre and year, kept while other tabs are open.
+    @ObservationIgnored private(set) lazy var discover = DiscoverModel(addons: addons, tmdb: tmdb)
     /// The source list that is open.
     @ObservationIgnored private(set) lazy var streams = StreamModel(addons: addons)
     /// What the player is playing; nil when no player is open.
