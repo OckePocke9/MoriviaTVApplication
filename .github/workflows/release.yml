@@ -1,0 +1,46 @@
+# Prepares a release. Run by hand only ("Run workflow"); nothing runs on push.
+# It builds both Apple TV files and creates a DRAFT release v<version> with them and the notes in
+# .github/release-notes.md. A draft is invisible to the public and to the Android app's update check.
+# Then attach the signed Android APK (MoriviaTV-V<version>.apk) to the draft and publish it as Latest,
+# only after the owner has approved it. See docs/RELEASING.md.
+name: Prepare release (draft)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  appletv:
+    uses: ./.github/workflows/appletv.yml
+    secrets: inherit
+
+  draft:
+    needs: appletv
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: MoriviaTV-*-ipa
+          path: out
+          merge-multiple: true
+
+      - name: Create the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          TAG="v$VERSION"
+          ls -l out
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "A release $TAG already exists; nothing changed." >&2
+            exit 1
+          fi
+          gh release create "$TAG" out/*.ipa \
+            --draft \
+            --title "Morivia TV $VERSION" \
+            --notes-file .github/release-notes.md \
+            --target "$GITHUB_SHA"

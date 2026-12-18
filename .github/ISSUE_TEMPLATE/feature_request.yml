@@ -1,0 +1,19 @@
+name: Feature request
+description: An idea for Morivia TV
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      multiple: true
+      options:
+        - Android TV / Google TV
+        - Apple TV
+  - type: textarea
+    id: idea
+    attributes:
+      label: The idea
+      description: What you would like and why it would help.
+    validations:
+      required: true

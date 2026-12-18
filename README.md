@@ -16,6 +16,22 @@ Morivia is a TV app for watching films and series from the sources you choose, o
 - **Private by design.** No ads and no tracking of its own.
 - **47 languages.**
 
+## Install
+
+Once released, the apps are published under [Releases](https://github.com/OckePocke9/MoriviaTVApplications/releases/latest).
+
+### Android TV / Google TV
+
+1. Download `MoriviaTV-V<version>.apk` from the latest release.
+2. Install it on the TV, for example with the Downloader app or by sending the file from your phone. Allow installs from unknown sources when the TV asks.
+
+Morivia checks this repository for new versions and can update itself.
+
+### Apple TV
+
+1. Download `MoriviaTV-V<version>.Sideloadly.ipa` (bundle id `com.morivia.tv`) or `MoriviaTV-V<version>.Sideload.ipa` (bundle id `com.morivia.tv.dev`, can be installed next to the other one).
+2. Install it with a sideloading tool such as Sideloadly, signed with your own Apple ID. With a free Apple ID the app has to be re-signed every 7 days.
+
 ## Repository layout
 
 Both apps live side by side at the root of this repository.
@@ -28,7 +44,7 @@ Both apps live side by side at the root of this repository.
 | `Morivia/`, `project.yml` | Apple TV app (Swift, SwiftUI, tvOS 17 and later) |
 | `scripts/` | Apple TV build helpers |
 | `docs/` | Spec, plugin guide and the Apple TV plan |
-| `.github/workflows/` | GitHub Actions builds |
+| `.github/workflows/` | GitHub Actions: Android checks, Apple TV builds, release drafts |
 
 ## Building
 
@@ -41,7 +57,7 @@ Both apps live side by side at the root of this repository.
    ./gradlew assembleRelease
    ```
 
-Requires Android 7.0 (API 24) or later on the TV.
+Requires Android 7.0 (API 24) or later on the TV. Every push to `main` also runs the unit tests and a debug build on GitHub Actions (`.github/workflows/android.yml`).
 
 ### Apple TV
 
@@ -51,6 +67,14 @@ The Apple TV app is built by GitHub Actions on GitHub's macOS runners (`.github/
 - `MoriviaTV-V<version>.Sideloadly.ipa` with bundle id `com.morivia.tv`
 
 Both are unsigned: the sideloading tool signs them with your own Apple ID. To build on a Mac yourself, install [XcodeGen](https://github.com/yonaskolb/XcodeGen), run `xcodegen generate` and open `MoriviaTV.xcodeproj`.
+
+### Releases
+
+How a release is prepared is described in [docs/RELEASING.md](docs/RELEASING.md).
+
+## Reporting a problem
+
+Open an [issue](https://github.com/OckePocke9/MoriviaTVApplications/issues/new/choose) and say which platform and app version you use. Please leave out account details and add-on addresses that contain personal keys.
 
 ## Website
 
