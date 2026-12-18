@@ -20,6 +20,14 @@ private enum SettingsSection: String, CaseIterable {
     case layout = "LAYOUT", content = "CONTENT", playback = "PLAYBACK", integrations = "INTEGRATIONS"
     case tracking = "TRACKING", advanced = "ADVANCED", experience = "EXPERIENCE", about = "ABOUT"
 
+    /// Also shown in the Essential experience.
+    var essential: Bool {
+        switch self {
+        case .watchParty, .layout, .integrations, .advanced: return false
+        default: return true
+        }
+    }
+
     var group: SettingsGroup {
         switch self {
         case .account, .watchParty, .profiles: return .you
@@ -61,7 +69,15 @@ struct SettingsScreen: View {
     @State private var paneShown = 1.0
     @State private var settle: Task<Void, Never>?
 
-    private var current: SettingsSection { SettingsSection(rawValue: app.settingsSection) ?? .account }
+    private var sections: [SettingsSection] {
+        let essential: Bool = app.experience.essential
+        return SettingsSection.allCases.filter { !essential || $0.essential }
+    }
+
+    private var current: SettingsSection {
+        let list: [SettingsSection] = sections
+        return list.first { $0.rawValue == app.settingsSection } ?? list[0]
+    }
 
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
@@ -75,7 +91,7 @@ struct SettingsScreen: View {
                             Text(L(group.titleKey)).font(MoriviaText.small).tracking(dp(0.6))
                                 .foregroundStyle(MoriviaColors.textTertiary)
                                 .padding(.leading, dp(14)).padding(.top, dp(14)).padding(.bottom, dp(6))
-                            ForEach(SettingsSection.allCases.filter { $0.group == group }, id: \.self) { section in
+                            ForEach(sections.filter { $0.group == group }, id: \.self) { section in
                                 SectionItem(title: L(section.titleKey), selected: section == current) { pick(section) }
                                     .focused($focus, equals: "section." + section.rawValue)
                             }
@@ -143,6 +159,8 @@ struct SettingsScreen: View {
         case .content: ContentPane()
         case .playback: PlaybackPane()
         case .about: AboutPane()
+        case .experience: ExperiencePane()
+        case .advanced: AdvancedPane()
         default: PaneTitle(text: L(section.titleKey))
         }
     }

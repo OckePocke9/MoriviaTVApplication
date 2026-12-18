@@ -417,6 +417,7 @@ final class PlayerEngine {
                 return
             }
         }
+        app.lastStream = (link, request.stream.headers)
         load(request, link: link)
         await chooseTracks(request, app: app)
     }

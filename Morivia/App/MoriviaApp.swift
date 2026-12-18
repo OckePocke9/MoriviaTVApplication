@@ -39,8 +39,14 @@ struct MoriviaRoot: View {
                     .id(profileId ?? "new")
                     .transition(.opacity)
             case .main:
-                MainShell()
-                    .transition(.opacity)
+                // Once, before Home, until an experience is chosen.
+                if app.experience.mode == nil && app.playing == nil {
+                    ExperienceSetup()
+                        .transition(.opacity)
+                } else {
+                    MainShell()
+                        .transition(.opacity)
+                }
             }
             }
             .id(app.language)
@@ -48,6 +54,7 @@ struct MoriviaRoot: View {
         .environment(\.moriviaTheme, theme)
         .environment(\.moriviaSurfaces, MoriviaSurfaces.of(blackBackground: app.settings.blackBackground, blackCards: app.settings.blackCards))
         .animation(.easeInOut(duration: 0.26), value: app.screen)
+        .animation(.easeInOut(duration: 0.26), value: app.experience.mode)
         .preferredColorScheme(.dark)
         .task {
             guard app.screen == .loading else { return }

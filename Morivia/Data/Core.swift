@@ -79,7 +79,12 @@ final class Prefs {
             }
         }
         if backing == .file { saveFile() }
+        Prefs.changed?(name, editor.clearAll ? nil : editor.changes.map { $0.0 })
     }
+
+    /// Told after every change: the set's name and the keys changed (nil when it was emptied). The account's shared
+    /// settings follow through it, as Android's change listeners.
+    nonisolated(unsafe) static var changed: ((String, [String]?) -> Void)?
 
     func put(_ key: String, _ value: Any?) { edit { $0.put(key, value) } }
     func remove(_ key: String) { edit { $0.remove(key) } }

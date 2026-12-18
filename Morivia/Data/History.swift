@@ -405,6 +405,19 @@ final class HistoryStore {
         saveProgress()
     }
 
+    /// Empties Continue Watching; watched marks stay.
+    func clearContinue() {
+        // Without telling the account, the next sync would bring every entry back.
+        var keys: [String] = []
+        for e in progress.values {
+            keys.append(HistorySync.progressKey(e.title.id, e.season, e.episode))
+            keys.append(e.videoId)
+        }
+        sync?.forget(keys.distinct { $0 })
+        progress = [:]
+        saveProgress()
+    }
+
     /// Takes a title out of Continue Watching; watched marks stay.
     func removeFromContinue(_ titleId: String) {
         let gone: [WatchEntry] = progress.values.filter { $0.title.id == titleId }

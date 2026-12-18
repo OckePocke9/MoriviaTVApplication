@@ -59,6 +59,9 @@ final class AppModel {
     let addons = AddonStore()
     /// The profile's library, watched marks and Continue Watching.
     let history = HistoryStore()
+    /// Essential or Advanced: how much of Settings shows.
+    let experience = ExperienceStore()
+    @ObservationIgnored private(set) lazy var sharedSync = SharedSync(account: account, profiles: profiles)
     /// Search, with the open profile's recent searches.
     @ObservationIgnored private(set) lazy var search = SearchModel(addons: addons, tmdb: tmdb) { [weak self] in
         self?.profiles.activeId.map { Prefs.named("morivia_search_\($0)") }
@@ -71,6 +74,8 @@ final class AppModel {
     @ObservationIgnored private(set) lazy var streams = StreamModel(addons: addons)
     /// What the player is playing; nil when no player is open.
     var playing: PlayRequest?
+    /// The address and headers of the last video played, for the source speed test in Advanced.
+    @ObservationIgnored var lastStream: (String, [String: String])?
     /// Episodes started by Up next in a row, for "Still watching?".
     var autoEpisodes = 0
     @ObservationIgnored let catalogs = CatalogSource()
@@ -116,6 +121,7 @@ final class AppModel {
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
 
     init() {
+        Diagnostics.recordCrashes()
         session.load()
         account.load()
         // The session ended on the server or was cleared: back to the sign-in menu.
@@ -141,6 +147,16 @@ final class AppModel {
         history.sync = historySync
         history.fromFurthest = { [weak self] in self?.settings.nextFromFurthest ?? false }
         history.showUnaired = { [weak self] in self?.settings.showUnaired ?? false }
+        sharedSync.applied = { [weak self] kind in
+            guard let self, let id = self.profiles.activeId else { return }
+            switch kind {
+            case .settings: self.settings.loadFor(self.profiles.primaryId ?? id, keysFrom: self.loginsOf(id, .skipTimes))
+            case .experience: self.experience.reload()
+            }
+            if self.screen == .main { self.loadHome() }
+        }
+        // A failure here (an older account database without this table) never marks the account sync as failed.
+        sync.alsoPull = { [weak self] in try? await self?.sharedSync.sync() }
         sync.pullHistory = { [weak self] n, profile in
             guard let self else { return }
             try await self.historySync.pull(n, profile)
@@ -289,12 +305,25 @@ final class AppModel {
     }
 
     /// Points every store at the profile's own data.
+    /// The profile whose copy of an integration [id] uses: its own, or the first profile's.
+    func loginsOf(_ id: String, _ login: SharedLogin) -> String {
+        profiles.ownsLogin(id, login) ? id : (profiles.primaryId ?? id)
+    }
+
+    /// Every profile uses the first profile's settings, add-ons and services, so a change in any profile is a change for
+    /// all. History, library and the tracking accounts stay personal, and each integration can be given a login of the
+    /// profile's own.
     func loadProfileData(_ id: String) {
-        settings.loadFor(id)
-        tmdb.loadFor(id)
-        addons.loadFor(id)
-        debrid.loadFor(id)
+        let shared: String = profiles.primaryId ?? id
+        settings.loadFor(shared, keysFrom: loginsOf(id, .skipTimes))
+        tmdb.loadFor(loginsOf(id, .tmdb))
+        addons.loadFor(shared)
+        debrid.loadFor(loginsOf(id, .debrid))
         history.loadFor(id)
+        // One viewer's search is not left on the screen for the next.
+        search.reset()
+        experience.reload()
+        sharedSync.watch()
         sync.showProfile()
     }
 

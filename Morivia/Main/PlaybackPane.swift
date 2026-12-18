@@ -77,6 +77,8 @@ struct PlaybackPane: View {
             SettingRow(title: L("player_audio"), subtitle: languageLabel(s.audioLanguage)) { dialog = "audio" }
             SettingRow(title: L("playback_subtitle_size"), subtitle: percent(s.subtitleSize)) { dialog = "size" }
 
+            // The rest is for the Advanced experience.
+            if !app.experience.essential {
             PaneHeading(text: L("playback_player_section"))
             KeyToggle(title: L("playback_skip_auto"), key: "skip_auto_intro", checked: s.skipIntroAuto)
             KeyToggle(title: L("playback_skip_recap_auto"), key: "skip_auto_recap", checked: s.skipRecapAuto)
@@ -105,6 +107,7 @@ struct PlaybackPane: View {
             KeyToggle(title: L("playback_subtitle_background"), key: "subtitle_background", checked: s.subtitleBackground)
             SettingRow(title: L("playback_subtitle_position"), subtitle: L(["position_low", "position_middle", "position_high"][min(max(s.subtitleRaise, 0), 2)])) {
                 s.set("subtitle_raise", (s.subtitleRaise + 1) % 3)
+            }
             }
         }
         .fullScreenCover(isPresented: Binding(get: { !dialog.isEmpty }, set: { if !$0 { dialog = "" } })) {

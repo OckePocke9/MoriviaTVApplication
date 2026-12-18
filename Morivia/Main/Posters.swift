@@ -156,6 +156,15 @@ final class PictureCache {
 
     func cached(_ url: String) -> UIImage? { memory.object(forKey: url as NSString) }
 
+    /// What the stored pictures take on disk, in bytes.
+    var diskSize: Int { session.configuration.urlCache?.currentDiskUsage ?? 0 }
+
+    /// Forgets every stored picture, in memory and on disk.
+    func clear() {
+        memory.removeAllObjects()
+        session.configuration.urlCache?.removeAllCachedResponses()
+    }
+
     func load(_ url: String) async -> UIImage? {
         if let image = cached(url) { return image }
         if let task = running[url] { return await task.value }
