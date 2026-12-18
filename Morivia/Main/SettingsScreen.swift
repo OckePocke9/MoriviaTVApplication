@@ -139,6 +139,9 @@ struct SettingsScreen: View {
         case .account: AccountPane()
         case .profiles: ProfilesPane()
         case .appearance: AppearancePane()
+        case .layout: LayoutPane()
+        case .content: ContentPane()
+        case .playback: PlaybackPane()
         case .about: AboutPane()
         default: PaneTitle(text: L(section.titleKey))
         }

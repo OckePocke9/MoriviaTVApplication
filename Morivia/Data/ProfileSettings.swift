@@ -58,6 +58,22 @@ final class ProfileSettings {
     var hiddenDetail: Set<String> { stringSet("hidden_detail") }
     /// The title page has a Trailer button.
     var trailerButton: Bool { bool("trailer_button", true) }
+    /// Hero trailers play without sound.
+    var heroTrailersMuted: Bool { bool("hero_trailers_muted", true) }
+    /// A title page plays its trailer by itself after a moment.
+    var trailerAutoplay: Bool { bool("trailer_autoplay", true) }
+    var trailerDelaySeconds: Int { int("trailer_delay_seconds", 7) }
+    /// The trailer plays behind the page instead of filling the screen.
+    var trailerInBackground: Bool { bool("trailer_in_background", false) }
+    var trailerPauseOnScroll: Bool { bool("trailer_pause_on_scroll", true) }
+    var trailer4k: Bool { bool("trailer_4k", true) }
+
+    /// Shows or hides one part of the title page.
+    func showDetail(_ section: String, _ shown: Bool) {
+        var hidden: Set<String> = hiddenDetail
+        if shown { hidden.remove(section) } else { hidden.insert(section) }
+        set("hidden_detail", Array(hidden))
+    }
 
     // MARK: Layout and Home
 
