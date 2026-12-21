@@ -62,7 +62,8 @@ extension AppModel {
             try? await Task.sleep(for: .milliseconds(1200))
             let profile: Profile? = profiles.active
             let unlocked: Bool = profile.map { !$0.locked } ?? false
-            let shown: Bool = unlocked && settings.homeScreenRow && session.mode != .signedOut
+            // Titles are hidden in the locked-only app: the Top Shelf shows no cards (and fetches no pictures) there.
+            let shown: Bool = !LockedScope.lockedOnly && unlocked && settings.homeScreenRow && session.mode != .signedOut
             var entries: [WatchEntry] = []
             if shown {
                 let all: [WatchEntry] = history.continueWatching().filter { !$0.unreleased }
@@ -80,6 +81,7 @@ extension AppModel {
     }
 
     func openPendingLink() {
+        guard LockedScope.opensLinks else { pendingLink = nil; return }
         guard let link = pendingLink else { return }
         let parts: [String: String] = HomeScreenRow.query(link)
         // A card belongs to a profile; an unlocked one opens straight away, otherwise the viewer picks.

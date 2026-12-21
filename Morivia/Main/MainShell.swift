@@ -224,7 +224,7 @@ private struct Rail: View {
             }
             Spacer().frame(height: labelled ? dp(27) : dp(25))
             VStack(spacing: labelled ? dp(2) : dp(6)) {
-                ForEach(MainTab.allCases.filter { $0 != .live || app.settings.liveTv }, id: \.self) { t in
+                ForEach(MainTab.allCases.filter { LockedScope.shows($0) && ($0 != .live || app.settings.liveTv) }, id: \.self) { t in
                     RailItem(tab: t, selected: t == current, open: open, labelled: labelled) { onSelect(t) }
                         .focused(focus, equals: t)
                 }

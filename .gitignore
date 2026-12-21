@@ -21,6 +21,8 @@ release-artifacts/
 # Apple TV (the Xcode project is made from project.yml by XcodeGen on each build)
 MoriviaTV.xcodeproj/
 Support/Info.plist
+Support/TopShelf-Info.plist
+Support/*.entitlements
 DerivedData/
 *.ipa
 *.apk

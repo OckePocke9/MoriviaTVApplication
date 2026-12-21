@@ -29,6 +29,14 @@ enum TrailerSource {
 actor YouTubeTrailers {
     static let shared = YouTubeTrailers()
 
+    /**
+     * All YouTube traffic is paused, as on the Google TV app (Android `TRAILERS_PAUSED`, Oscar 2026-12-20: YouTube was
+     * bot-checking his home network). While true the app sends nothing to YouTube: no trailers, no previews, no
+     * extraction and no YouTube pictures, and Trailer shows a short notice instead. Set it back to false at the trailer
+     * stage; every trailer path comes back as it was.
+     */
+    static let trailersPaused = true
+
     /// The height of the best picture taken: 1080p, or 2160p with 4K trailers on.
     nonisolated static func maxHeight(_ allow4k: Bool) -> Int { allow4k ? 2160 : 1080 }
 
@@ -44,6 +52,7 @@ actor YouTubeTrailers {
 
     /// The video files of the YouTube video [id], or nil when none can be played here. Asked once at a time per video.
     func resolve(_ id: String, maxHeight: Int) async -> TrailerSource? {
+        if Self.trailersPaused { return nil }
         let key = "\(id)|\(maxHeight)"
         if let (source, until) = found[key] {
             if Date() < until { return source }
@@ -63,6 +72,7 @@ actor YouTubeTrailers {
 
     /// The first of [ids] that can play here, trying at most three.
     func firstPlayable(_ ids: [String], maxHeight: Int) async -> (String, TrailerSource)? {
+        if Self.trailersPaused { return nil }
         var seen: Set<String> = []
         let list: [String] = ids.filter { seen.insert($0).inserted }
         for id in list.prefix(Self.tried) {
@@ -73,7 +83,7 @@ actor YouTubeTrailers {
     }
 
     private func extract(_ id: String, maxHeight: Int, retried: Bool) async -> TrailerSource? {
-        if rateLimited { return nil }
+        if Self.trailersPaused || rateLimited { return nil }
         guard let (key, visitorId) = await config() else { return nil }
         var answers: [(Int, JSONObject)] = []
         var stale = 0
@@ -108,6 +118,7 @@ actor YouTubeTrailers {
     // MARK: The watch page
 
     private func config() async -> (String, String?)? {
+        if Self.trailersPaused { return nil }
         if let apiKey, Date() < configUntil { return (apiKey, visitor) }
         let headers = ["User-Agent": Self.pageAgent, "Accept-Language": "en-US,en;q=0.9"]
         var page: String?

@@ -25,6 +25,11 @@ struct TvLogin: Equatable {
     var signUpUrl: String { webUrl + "#/signup" }
     let expiresAt: Date
     let pollSeconds: Double
+
+    /// The same code, put on screen at [now]: it counts down from a full five minutes, never past the server's own end.
+    func shownFrom(_ now: Date) -> TvLogin {
+        TvLogin(code: code, secret: secret, webUrl: webUrl, expiresAt: TvCodeAhead.shownUntil(expiresAt, now: now), pollSeconds: pollSeconds)
+    }
 }
 
 struct AccountError: Error, LocalizedError {
@@ -44,6 +49,10 @@ final class AccountStore {
 
     private(set) var email: String?
     private(set) var userId: String?
+    /// Told when the server ended the session on its own (its refresh token refused), not when the viewer signed out.
+    @ObservationIgnored var onSessionEnded: (() -> Void)?
+    /// Told when a session starts on this TV (a sign-in), not when one is renewed.
+    @ObservationIgnored var onSignedIn: (() -> Void)?
 
     @ObservationIgnored private var accessToken: String?
     @ObservationIgnored private var refreshToken: String?
@@ -64,41 +73,27 @@ final class AccountStore {
 
     // MARK: Sign-in with a code
 
-    /// Makes a code on this TV and registers it with the account server.
+    /// Asks the account server for a code, as Nuvio TV does: the server makes the code and says how long it lives and
+    /// how often it may be asked about. The secret (a nonce) is what lets this TV collect the approval.
     func startTvLogin() async throws -> TvLogin {
-        let letters = Array(Self.codeLetters)
-        let code = String((0..<Self.codeLength).map { _ in letters[Int.random(in: 0..<letters.count)] })
         var bytes = [UInt8](repeating: 0, count: 24)
         _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
         let secret = Data(bytes).base64EncodedString()
             .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
-        _ = try await post("/rest/v1/rpc/tv_create", ["p_code": code, "p_secret": secret])
-        // Asked every second, so the TV is in the moment the other device has approved.
-        return TvLogin(code: code, secret: secret, webUrl: "\(Self.linkPage)?code=\(code)",
-                       expiresAt: Date().addingTimeInterval(Self.codeValid), pollSeconds: 1)
+        let text = try await post("/rest/v1/rpc/tv_start", ["p_nonce": secret])
+        guard let started = TvCode.parseStart(text, now: Date()) else { throw AccountError(message: "no_code") }
+        return TvLogin(code: started.code, secret: secret, webUrl: "\(Self.linkPage)?code=\(started.code)",
+                       expiresAt: started.expiresAt, pollSeconds: started.poll)
     }
 
-    /// What the viewer's approval left for this TV, or nil while the code is still waiting.
-    func pollTvLogin(_ login: TvLogin) async throws -> String? {
-        let text = try await post("/rest/v1/rpc/tv_poll", ["p_code": login.code, "p_secret": login.secret]).trimmed
-        if text.isEmpty || text == "null" { return nil }
-        // The answer is the approval itself, either as plain text or inside an object or a one-row list.
-        let found: String?
-        if text.hasPrefix("\"") {
-            found = parseJSON(text) as? String
-        } else if text.hasPrefix("{") {
-            found = parseObject(text).flatMap(approvalIn)
-        } else if text.hasPrefix("[") {
-            found = (parseArray(text).first as? JSONObject).flatMap(approvalIn)
-        } else {
-            found = text
-        }
-        guard let f = found, !f.trimmed.isEmpty, f != "null" else { return nil }
-        return f
+    /// What the server says about the code now: still waiting, approved (with what it left for this TV) or run out.
+    func pollTvLogin(_ login: TvLogin) async throws -> TvCode.Status {
+        TvCode.parseStatus(try await post("/rest/v1/rpc/tv_status", ["p_code": login.code, "p_nonce": login.secret]))
     }
 
-    private func approvalIn(_ o: JSONObject) -> String? {
-        ["refresh_token", "refresh", "p_refresh", "token"].map { o.str($0) }.first { !$0.trimmed.isEmpty }
+    /// The TV no longer shows this code: it goes from the server and can no longer be approved.
+    func dropTvLogin(_ login: TvLogin) async throws {
+        _ = try await post("/rest/v1/rpc/tv_drop", ["p_code": login.code, "p_nonce": login.secret])
     }
 
     /// Swaps an approved code's answer for a session of this TV's own.
@@ -158,7 +153,10 @@ final class AccountStore {
             } catch let e as AccountError {
                 // A refused refresh token means the session ended on the server; a network fault, a timeout or being
                 // asked to slow down (408, 429) keeps it.
-                if sessions == before, (400..<500).contains(e.code), e.code != 408, e.code != 429 { clearSession() }
+                if sessions == before, (400..<500).contains(e.code), e.code != 408, e.code != 429 {
+                    clearSession()
+                    onSessionEnded?()
+                }
             } catch {}
             return accessToken
         }
@@ -185,13 +183,22 @@ final class AccountStore {
     /// the account was deleted (on morivia.app, say), so the TV asks once at start instead of showing an
     /// empty account until then. False when the server no longer knows the session, nil when it could not tell.
     func sessionAlive() async -> Bool? {
-        guard let token = await token() else { return false }
-        guard let answer = try? await MoriviaHttp.send("GET", server.url + "/auth/v1/user",
-                                                       headers: ["apikey": server.key, "Authorization": "Bearer \(token)"], timeout: 10)
-        else { return nil }
-        if (200..<300).contains(answer.code) { return true }
-        if [401, 403, 404].contains(answer.code) { return false }
-        return nil
+        guard let access = await token() else { return signedIn ? nil : false }
+        func ask(_ bearer: String) async -> (Int, String)? {
+            guard let a = try? await MoriviaHttp.send("GET", server.url + "/auth/v1/user",
+                                                      headers: ["apikey": server.key, "Authorization": "Bearer \(bearer)"], timeout: 10)
+            else { return nil }
+            return (a.code, a.text)
+        }
+        var answer = await ask(access)
+        // A token the server no longer takes is renewed once before the session counts as gone.
+        if answer?.0 == 401, let renewed = await token(), renewed != access { answer = await ask(renewed) }
+        // As Nuvio TV: the answer must be this account, with an email.
+        switch SessionCheck.verdict(code: answer?.0, body: answer?.1, userId: userId) {
+        case .alive: return true
+        case .gone: return false
+        case .unknown: return nil
+        }
     }
 
     /// Reads from the account server's tables as the signed-in viewer.
@@ -219,10 +226,21 @@ final class AccountStore {
         guard server.configured else { throw AccountError(message: "not_configured") }
         var headers = ["apikey": server.key, "Accept": "application/json"]
         if let bearer { headers["Authorization"] = "Bearer \(bearer)" }
-        let (code, text) = try await MoriviaHttp.send("POST", server.url + path, headers: headers,
-                                                      body: jsonString(json).data(using: .utf8), timeout: 12)
-        guard (200..<300).contains(code) else { throw AccountError(message: serverMessage(text) ?? "http", code: code) }
-        return text
+        let body = jsonString(json).data(using: .utf8)
+        func call() async throws -> String {
+            let (code, text) = try await MoriviaHttp.send("POST", server.url + path, headers: headers, body: body, timeout: 12)
+            guard (200..<300).contains(code) else { throw AccountError(message: serverMessage(text) ?? "http", code: code) }
+            return text
+        }
+        // As Nuvio TV: a sign-in call meeting a server fault or no connection is asked once more at once.
+        let signInCall = path.hasPrefix("/auth/") || path.hasPrefix("/rest/v1/rpc/tv_")
+        do {
+            return try await call()
+        } catch let e as AccountError where signInCall && AuthRetry.status(e.code) {
+            return try await call()
+        } catch let e where signInCall && AuthRetry.error(e) {
+            return try await call()
+        }
     }
 
     private func serverMessage(_ text: String) -> String? {
@@ -235,6 +253,7 @@ final class AccountStore {
     private func keepSession(_ body: String) throws {
         guard let root = parseObject(body) else { throw AccountError(message: "bad_response") }
         guard let (access, refresh) = findTokens(root) else { throw AccountError(message: serverMessage(body) ?? "bad_response") }
+        let wasSignedIn = refreshToken != nil
         sessions += 1
         accessToken = access
         refreshToken = refresh
@@ -246,6 +265,7 @@ final class AccountStore {
         }
         readClaims(access)
         revision += 1
+        if !wasSignedIn { onSignedIn?() }
     }
 
     /// Tokens sit at the top level, or inside "session" or "data", depending on the endpoint.
@@ -293,8 +313,6 @@ final class AccountStore {
     /// Letters and digits that cannot be mistaken for each other on a TV screen.
     static let codeLetters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
     static let codeLength = 8
-    /// How long a code shown on the TV counts down. The account server keeps it for ten minutes.
-    static let codeValid: TimeInterval = 5 * 60
     /// What an approval starts with when it is a one-time ticket from the tv-approve function.
     static let ticket = "otp:"
 }

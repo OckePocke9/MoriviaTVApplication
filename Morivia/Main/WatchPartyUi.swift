@@ -131,9 +131,11 @@ struct PartyJoinDialog: View {
     @State private var digits = ""
     @State private var error = false
     @FocusState private var focus: String?
+    // Closing, the pad fades out the way it came instead of vanishing with its page.
+    @State private var closing = false
 
     var body: some View {
-        MoriviaDialog(width: dp(440), onDismiss: onDone) {
+        MoriviaDialog(width: dp(440), onDismiss: close) {
             Text(L("party_join_title")).font(MoriviaText.title).foregroundStyle(.white).frame(maxWidth: .infinity)
             HStack(spacing: dp(10)) {
                 ForEach(0..<WatchParty.codeLength, id: \.self) { i in
@@ -145,6 +147,7 @@ struct PartyJoinDialog: View {
                 .font(MoriviaText.small).foregroundStyle(Color(hex: 0xFF8A8A)).frame(maxWidth: .infinity)
             pad
         }
+        .opacity(closing ? 0 : 1)
         .onAppear { focus = "5" }
     }
 
@@ -192,7 +195,7 @@ struct PartyJoinDialog: View {
         case "back":
             if !digits.isEmpty { digits.removeLast() }
         case "ok":
-            onDone()
+            close()
         default:
             guard digits.count < WatchParty.codeLength else { return }
             digits += key
@@ -209,10 +212,22 @@ struct PartyJoinDialog: View {
 
     private func complete(_ typed: String) {
         if app.party.join(typed, name: partyMyName(app), color: partyMyColor(app)) {
-            onDone()
+            close()
         } else {
             error = true
             digits = ""
+        }
+    }
+
+    /// Fades the pad out, then closes its page at once, so it goes the way it came.
+    private func close() {
+        guard !closing else { return }
+        let reduce = app.settings.reduceMotion
+        withAnimation(reduce ? nil : .easeOut(duration: railMotion)) { closing = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + (reduce ? 0 : railMotion)) {
+            var quiet = Transaction()
+            quiet.disablesAnimations = true
+            withTransaction(quiet) { onDone() }
         }
     }
 }

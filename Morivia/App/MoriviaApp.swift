@@ -22,6 +22,9 @@ struct RootLayer: Identifiable, Equatable {
     /// Fading away over the next screen, on top of it.
     var leaving = false
     var alpha: Double = 1
+    /// The theme a leaving screen keeps while it fades: what changes under it (a sign-out turning the app Original)
+    /// is never seen on it.
+    var keptTheme: MoriviaTheme? = nil
 }
 
 /**
@@ -38,10 +41,14 @@ struct MoriviaRoot: View {
     @State private var serial = 0
     /// The shared stage is lit.
     @State private var stageOn = true
+    @State private var wasAway = false
+    @Environment(\.scenePhase) private var scenePhase
 
-    private static let loadingMinimum: Duration = .milliseconds(1200)
+    private static let loadingMinimumMs = 1200
     /// Other screens cross in this long.
-    private static let fade = 0.26
+    private static let fade = 0.42
+    /// Between the profile pages' stage and the app.
+    private static let stageCross = 0.46
     /// The screen left fades away over the next one in this long.
     private static let coverFade = 0.46
     /// The new screen's heavy first frames pass unseen under the screen left before that one fades.
@@ -81,10 +88,29 @@ struct MoriviaRoot: View {
         .onAppear { start(Self.wanted(app.screen)) }
         .task {
             guard app.screen == .loading else { return }
-            async let ready: Void = app.warmUp()
-            if app.startupSplash { try? await Task.sleep(for: Self.loadingMinimum) }
-            await ready
+            // The loading screen stays until what comes next is ready, and never shorter than a moment.
+            let started = Date()
+            await app.warmUp()
+            if app.startupSplash {
+                let left = Self.loadingMinimumMs - Int(Date().timeIntervalSince(started) * 1000)
+                if left > 0 { try? await Task.sleep(for: .milliseconds(left)) }
+            }
+            // The next page is built only once the line has finished its sweep and stands empty.
+            await LoadingSweep.shared.awaitEnd()
             app.screen = app.screenAfterLoading()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .active:
+                if wasAway { app.reopened() }
+                wasAway = false
+                Task { await app.devices.foreground() }
+                app.sync.foreground(true)
+            case .background:
+                wasAway = true
+                app.sync.foreground(false)
+            default: break
+            }
         }
     }
 
@@ -114,6 +140,7 @@ struct MoriviaRoot: View {
             }
             screenView(layer.screen)
                 .environment(\.moriviaSharedStage, staged)
+                .environment(\.moriviaTheme, layer.keptTheme ?? app.theme)
         }
         .opacity(layer.alpha)
         .zIndex(layer.leaving ? 1 : 0)
@@ -124,7 +151,7 @@ struct MoriviaRoot: View {
     @ViewBuilder private func screenView(_ screen: Screen) -> some View {
         switch screen {
         case .loading:
-            LoadingScreen(theme: app.theme)
+            LoadingScreen(theme: app.profiles.lastTheme)
         case .signInMenu, .signInQr, .signUpQr, .signInEmail:
             SignInPages()
         case .whoIsWatching:
@@ -165,17 +192,22 @@ struct MoriviaRoot: View {
             cross(to: wanted, id: id, toStage: toStage)
             return
         }
-        withAnimation(.easeInOut(duration: Self.fade)) {
+        let stageAndMain = (current.screen == .main) != (wanted == .main)
+            && (Self.onStage(current.screen) || current.screen == .main) && (toStage || wanted == .main)
+        let motion: Animation? = app.settings.reduceMotion
+            ? nil
+            : SignInTiming.motion(stageAndMain ? Self.stageCross : Self.fade)
+        withAnimation(motion) {
             layers.removeAll { !$0.leaving }
             layers.append(RootLayer(id: id, screen: wanted))
         }
         guard toStage != stageOn else { return }
         // Leaving the stage, its light stays until the old page has faded out and then gives way; coming onto it,
         // the light comes at once.
-        let motion: Animation? = app.settings.reduceMotion
+        let light: Animation? = app.settings.reduceMotion
             ? nil
             : SignInTiming.motion(Self.stageFade, delay: toStage ? 0 : Self.stageHold)
-        withAnimation(motion) { stageOn = toStage }
+        withAnimation(light) { stageOn = toStage }
     }
 
     /// The screen on show stays on top, the next one is built under it, and then the one on top fades away.
@@ -187,12 +219,15 @@ struct MoriviaRoot: View {
         withTransaction(quiet) {
             for index in layers.indices where !layers[index].leaving {
                 layers[index].leaving = true
+                layers[index].keptTheme = app.theme
             }
             layers.append(RootLayer(id: id, screen: wanted, crossIn: true))
             // The stage changes unseen, under the screen on top.
             stageOn = toStage
         }
         Task { @MainActor in
+            // Out of Loading, its line finishes its sweep first.
+            await LoadingSweep.shared.awaitEnd()
             try? await Task.sleep(for: Self.coverWait)
             withAnimation(SignInTiming.motion(Self.coverFade)) {
                 for index in layers.indices where covers.contains(layers[index].id) {

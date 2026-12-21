@@ -71,7 +71,7 @@ struct SettingsScreen: View {
 
     private var sections: [SettingsSection] {
         let essential: Bool = app.experience.essential
-        return SettingsSection.allCases.filter { !essential || $0.essential }
+        return SettingsSection.allCases.filter { LockedScope.shows($0) && (!essential || $0.essential) }
     }
 
     private var current: SettingsSection {
@@ -209,55 +209,158 @@ struct PaneHeading: View {
     }
 }
 
+// MARK: - Settings helpers
+
+/**
+ * Rows that come and go glide open from the top while they fade in, and close the same way: the port of Android's
+ * `Reveal` (expand and fade in the rail's motion), so the rows under them glide instead of jumping.
+ */
+struct Reveal<Content: View>: View {
+    let visible: Bool
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if visible {
+                VStack(alignment: .leading, spacing: 0) { content() }
+                    .transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .clipped()
+        .animation(.easeOut(duration: railMotion), value: visible)
+    }
+}
+
+/**
+ * Coming back to Settings from a screen one of its rows opened (the code page, a profile, Who's watching), focus goes
+ * back to that row, as Android's `SettingsFocus.returnTo` does. Settings first gives focus to its section list as it
+ * appears, so the row asks again a few times while the screen fades in, until it has it. Once the row has kept focus a
+ * few checks, focus is the viewer's: a move made then is never taken back behind them (Android 377).
+ */
+@MainActor
+func takeSettingsFocusBack(_ app: AppModel, keys: Set<String>, current: () -> String?, set: (String) -> Void) async {
+    guard let key = app.settingsReturnTo, keys.contains(key) else { return }
+    app.settingsReturnTo = nil
+    let clock = ContinuousClock()
+    let start = clock.now
+    // Checks in a row the row has had focus; one check right after an ask may still show the ask, not the focus.
+    var kept = 0
+    // The asks come at the same moments as before: each wait after the one before it.
+    var due: Duration = .zero
+    for wait in [60, 200, 420, 700] {
+        due += .milliseconds(wait)
+        while clock.now - start < due {
+            try? await Task.sleep(for: settingsFocusCheck)
+            if Task.isCancelled { return }
+            if current() == key {
+                kept += 1
+                if kept >= settingsFocusKept { return }
+            } else {
+                kept = 0
+            }
+        }
+        if current() != key { set(key) }
+    }
+}
+
+/// How often a row taking focus back checks it has it, and in how many checks in a row it counts as kept.
+private let settingsFocusCheck: Duration = .milliseconds(16)
+private let settingsFocusKept = 3
+
 // MARK: - Account
 
 private struct AccountPane: View {
     @Environment(AppModel.self) private var app
     @State private var ask = false
-    @State private var askSignIn = false
+    @FocusState private var row: String?
+    // Every press of Sync now answers: a sync started here ends on "Synced just now" for a moment, and a press within a
+    // minute of the last good sync (which asks the server nothing) says the same, then the time comes back.
+    @State private var justNow = 0
+    @State private var showJustNow = false
+    @State private var waiting = false
+
+    private static let signInRow = "account/sign_in"
 
     var body: some View {
         let guest: Bool = app.session.mode != .account
         let sync: AccountSync = app.sync
+        // Only the first profile signs the app out of the account (or, as a guest, into one).
+        let first: Bool = app.profiles.activeId != nil && app.profiles.activeId == app.profiles.primaryId
         VStack(alignment: .leading, spacing: 0) {
             PaneTitle(text: L("settings_account"))
             Text(accountLine(guest)).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
-            Spacer().frame(height: dp(20))
             if !guest {
-                SettingRow(title: L("sync_now"), subtitle: syncLine(sync)) { sync.pull(force: true) }
+                // What the account keeps for this profile, counted on this TV; new numbers fade in, nothing moves.
+                Spacer().frame(height: dp(6))
+                ZStack(alignment: .leading) {
+                    Text(summaryLine).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary).lineLimit(1)
+                        .id(summaryLine)
+                        .transition(.opacity)
+                }
+                .animation(.easeOut(duration: railMotion), value: summaryLine)
+            }
+            Spacer().frame(height: dp(20))
+            Reveal(visible: !guest) {
+                SettingRow(title: L("sync_now"), subtitle: syncLine(sync)) { pressSync(sync) }
                 Spacer().frame(height: dp(10))
             }
-            // Only the first profile signs the app out of the account (or, as a guest, into one).
-            if app.profiles.activeId != nil && app.profiles.activeId == app.profiles.primaryId {
-                if guest {
-                    SettingRow(title: L("account_sign_in")) { askSignIn = true }
-                    Spacer().frame(height: dp(10))
+            // Without an account there is nothing to sign out of; a guest may sign in instead, straight to the code
+            // page, with everything saved on this TV kept.
+            Reveal(visible: first && guest) {
+                SettingRow(title: L("account_sign_in")) {
+                    // Back on the code page comes back to this row.
+                    app.settingsReturnTo = Self.signInRow
+                    app.signInFromSettings()
                 }
+                .focused($row, equals: Self.signInRow)
+                Spacer().frame(height: dp(10))
+            }
+            if first && !guest {
                 SettingRow(title: L("settings_sign_out")) { ask = true }
             }
         }
         .onAppear { sync.showProfile() }
+        .task { await takeSettingsFocusBack(app, keys: [Self.signInRow], current: { row }, set: { row = $0 }) }
+        // A guest here may sign in: a code is made now, so the code page opens with it.
+        .task(id: guest && first) {
+            if guest && first { app.prefetchTvLogin(active: true) }
+        }
+        .task(id: justNow) {
+            guard justNow > 0 else { return }
+            showJustNow = true
+            try? await Task.sleep(for: Self.justNowShown)
+            if Task.isCancelled { return }
+            showJustNow = false
+        }
+        .onChange(of: sync.syncing) { _, now in
+            guard !now, waiting else { return }
+            waiting = false
+            if !sync.failed { justNow += 1 }
+        }
         .fullScreenCover(isPresented: $ask) {
-            // Signing out always asks first, so one press of OK never signs the TV out by itself.
-            ChoiceDialog(title: L(guest ? "guest_sign_out_title" : "account_sign_out_title"), choices: [
+            // Signing out always asks first, so one press of OK never signs the TV out by itself. It leaves the account:
+            // what the account kept on this TV goes, and the next start opens on the start menu.
+            ChoiceDialog(title: L("account_sign_out_title"), choices: [
                 Choice(id: "cancel", label: L("editor_cancel")),
                 Choice(id: "out", label: L("settings_sign_out")),
             ], selected: "cancel", mark: false, onDismiss: { ask = false }) { picked in
                 ask = false
-                if picked == "out" { app.signOut() }
+                if picked == "out" { app.signOutHere() }
             }
             .presentationBackground(.clear)
         }
-        .fullScreenCover(isPresented: $askSignIn) {
-            ChoiceDialog(title: L("guest_sign_in_title"), choices: [
-                Choice(id: "cancel", label: L("editor_cancel")),
-                Choice(id: "in", label: L("account_sign_in")),
-            ], selected: "cancel", mark: false, onDismiss: { askSignIn = false }) { picked in
-                askSignIn = false
-                if picked == "in" { app.signOut(toSignIn: true) }
-            }
-            .presentationBackground(.clear)
-        }
+    }
+
+    /// "Synced: Add-ons 3 · Library 12 · …", as Android's Account pane counts it on this TV.
+    private var summaryLine: String {
+        let parts: [(String, Int)] = [
+            (L("addons_title"), app.addons.addons.count),
+            (L("tab_library"), app.history.library.count),
+            (L("tracking_progress_source"), app.history.progressCount),
+            (L("watched_badge"), app.history.watchedCount),
+        ]
+        return L("tracking_synced") + ":  " + parts.map { "\($0.0) \($0.1)" }.joined(separator: "  ·  ")
     }
 
     private func accountLine(_ guest: Bool) -> String {
@@ -266,9 +369,25 @@ private struct AccountPane: View {
         return L("settings_account_signed_in_plain")
     }
 
+    /// A press while it syncs changes nothing; one within a minute of a good sync says so instead of asking again.
+    private func pressSync(_ sync: AccountSync) {
+        if sync.syncing { return }
+        if sync.pull(force: true) {
+            waiting = true
+        } else if !sync.failed && nowMs() - sync.lastSynced < Self.justNowWithinMs {
+            justNow += 1
+        }
+    }
+
+    /// How long Sync now says "Synced just now" after a press.
+    private static let justNowShown: Duration = .milliseconds(3000)
+    /// A press this soon after the last sync says "Synced just now" instead of asking the server again.
+    private static let justNowWithinMs: Int64 = 60_000
+
     private func syncLine(_ sync: AccountSync) -> String {
         if sync.syncing { return L("sync_running") }
         if sync.failed { return L("sync_failed") }
+        if showJustNow { return L("sync_just_now") }
         if sync.lastSynced > 0 {
             let date = Date(timeIntervalSince1970: Double(sync.lastSynced) / 1000)
             let text: String = DateFormatter.localizedString(from: date, dateStyle: .short, timeStyle: .short)
@@ -282,6 +401,11 @@ private struct AccountPane: View {
 
 private struct ProfilesPane: View {
     @Environment(AppModel.self) private var app
+    @FocusState private var row: String?
+
+    private static let addRow = "profiles/add"
+    private static let switchRow = "profiles/switch"
+    private static func profileRow(_ id: String) -> String { "profiles/profile/" + id }
 
     var body: some View {
         let store = app.profiles
@@ -291,16 +415,39 @@ private struct ProfilesPane: View {
                 let parts: [String] = profile.locked ? [L("settings_locked"), profile.theme.displayName] : [profile.theme.displayName]
                 let details: String = parts.joined(separator: " · ")
                 ProfileRow(profile: profile, details: details) {
+                    // Back from the editor comes back to this row.
+                    app.settingsReturnTo = Self.profileRow(profile.id)
                     app.screen = .profileEditor(profileId: profile.id, fromSettings: true)
                 }
+                .focused($row, equals: Self.profileRow(profile.id))
             }
-            if store.profiles.count < maxProfiles {
-                SettingRow(title: L("settings_add_profile")) { app.screen = .profileEditor(profileId: nil, fromSettings: true) }
+            VStack(alignment: .leading, spacing: 0) {
+                // Add profile glides away when the sixth profile is made, and back when one goes; Switch profile
+                // glides with it instead of jumping.
+                Reveal(visible: store.profiles.count < maxProfiles) {
+                    SettingRow(title: L("settings_add_profile")) {
+                        app.settingsReturnTo = Self.addRow
+                        app.screen = .profileEditor(profileId: nil, fromSettings: true)
+                    }
+                    .focused($row, equals: Self.addRow)
+                    Spacer().frame(height: dp(10))
+                }
+                SettingRow(title: L("settings_switch_profile")) {
+                    app.settingsReturnTo = Self.switchRow
+                    app.whoFromSettings = true
+                    app.screen = .whoIsWatching
+                }
+                .focused($row, equals: Self.switchRow)
             }
-            SettingRow(title: L("settings_switch_profile")) {
-                app.whoFromSettings = true
-                app.screen = .whoIsWatching
+        }
+        .task {
+            // A profile deleted in the editor has no row to come back to: Add profile, else Switch profile, takes it.
+            var keys: Set<String> = [Self.addRow, Self.switchRow]
+            keys.formUnion(store.profiles.map { Self.profileRow($0.id) })
+            if let back = app.settingsReturnTo, back.hasPrefix("profiles/"), !keys.contains(back) {
+                app.settingsReturnTo = store.profiles.count < maxProfiles ? Self.addRow : Self.switchRow
             }
+            await takeSettingsFocusBack(app, keys: keys, current: { row }, set: { row = $0 })
         }
     }
 }
@@ -337,11 +484,32 @@ private struct ProfileRow: View {
 private struct AppearancePane: View {
     @Environment(AppModel.self) private var app
     @State private var choosing = ""
+    @State private var rememberLast = AppPrefs.rememberLastProfile
 
     var body: some View {
+        if LockedScope.lockedOnly {
+            // The locked-only app shows only "Start with last profile" here; the other rows stay in the code below.
+            VStack(alignment: .leading, spacing: 0) {
+                PaneTitle(text: L("settings_appearance"))
+                rememberLastRow
+            }
+        } else {
+            fullPane
+        }
+    }
+
+    /// Start with last profile: each opening goes straight in as the profile used last, instead of Who's watching.
+    private var rememberLastRow: some View {
+        SettingToggle(title: L("app_remember_profile"), subtitle: L("app_remember_profile_sub"), checked: rememberLast) { on in
+            rememberLast = on
+            AppPrefs.changeRememberLastProfile(on)
+        }
+    }
+
+    private var fullPane: some View {
         let settings = app.settings
         let active: MoriviaTheme = app.profiles.active?.theme ?? .original
-        VStack(alignment: .leading, spacing: 0) {
+        return VStack(alignment: .leading, spacing: 0) {
             PaneTitle(text: L("settings_appearance"))
             Text(L("appearance_theme")).font(MoriviaText.rowTitle).foregroundStyle(.white)
             Spacer().frame(height: dp(14))
@@ -372,6 +540,7 @@ private struct AppearancePane: View {
                     app.startupSplash = on
                     UserDefaults.standard.set(on, forKey: AppPrefs.startupSplashKey)
                 }
+                rememberLastRow
                 SettingRow(title: L("app_language"), subtitle: Strings.chosen.isEmpty ? L("app_language_device") : languageName(Strings.chosen)) {
                     choosing = "language"
                 }

@@ -117,10 +117,62 @@ final class AccountSync {
     // MARK: Fetching
 
     /// Fetches the account's copy. Without [force], not more often than every few minutes.
-    func pull(force: Bool = false) {
-        guard active, let profile = profiles.activeId else { return }
+    @discardableResult
+    func pull(force: Bool = false) -> Bool {
+        guard active, let profile = profiles.activeId else { return false }
         showProfile()
-        if !force && nowMs() - lastSynced < Self.pullEveryMs { return }
+        if !force && nowMs() - lastSynced < Self.pullEveryMs { return false }
+        // As Nuvio TV: paced, never more often than its rules allow (`SyncPacing`).
+        let now = SyncPacing.upNow()
+        if !(force ? pacing.forced(profile, now) : pacing.entry(profile, now)) { return false }
+        pullEverything(profile)
+        return true
+    }
+
+    /// The app came to the front or went to the background. In front: everything when the last full fetch is
+    /// fifteen minutes old, else what is watched (at most every two minutes), and a look every fifteen minutes.
+    func foreground(_ open: Bool) {
+        ticking?.cancel()
+        ticking = nil
+        pacing.inFront = open
+        guard open else { return }
+        if active, let profile = profiles.activeId,
+           pacing.panel(profile, SyncPacing.upNow()) || pacing.activity(profile, SyncPacing.upNow()) {
+            nudge?.cancel()
+            nudge = Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(SyncPacing.activityDelayMs))
+                if Task.isCancelled || profiles.activeId != profile { return }
+                pullEverything(profile)
+            }
+        }
+        ticking = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(SyncPacing.periodicMs))
+                if Task.isCancelled { return }
+                guard let now = profiles.activeId else { continue }
+                if active && pacing.periodic(now, SyncPacing.upNow()) { pullEverything(now) }
+            }
+        }
+    }
+
+    /// True once this TV has had the account's add-on list (the first profile's, shared by all) at least once.
+    var addonListHere: Bool {
+        guard let id = profiles.primaryId ?? profiles.activeId else { return false }
+        return prefs.bool("addons_joined_\(id)")
+    }
+
+    @ObservationIgnored private let pacing = SyncPacing()
+    @ObservationIgnored private var nudge: Task<Void, Never>?
+    @ObservationIgnored private var ticking: Task<Void, Never>?
+
+    /// What the account has forgotten on this TV after a sign-out: only this TV's id stays.
+    func forgetAccount() {
+        let client = clientId
+        prefs.edit { $0.clear().put("client", client) }
+        lastSynced = 0
+    }
+
+    private func pullEverything(_ profile: String) {
         Task { @MainActor in
             await lock.run { [self] in
                 guard profiles.activeId == profile else { return }
@@ -152,12 +204,12 @@ final class AccountSync {
     func fetchProfiles() async {
         guard active else { return }
         await lock.run { [self] in
-            do {
+            // As Nuvio TV's start-up fetch: three tries, a few seconds apart, before it counts as failed.
+            let fetched = await tryTimes(Self.profileTries, gap: .seconds(3)) {
                 followAccount()
                 try await pullProfiles()
-            } catch {
-                failed = true
             }
+            if !fetched { failed = true }
         }
     }
 
@@ -345,13 +397,22 @@ final class AccountSync {
         func here() -> [String] { addons.addons.map(\.manifestUrl) }
         // An account with nothing where this TV knew several: its list was started over, so this TV fills it again.
         if remote.isEmpty && known.count >= 2 { known.removeAll() }
+        var firstJoin = false
         if !prefs.bool("addons_joined_\(profile)") {
+            firstJoin = true
             // Add-ons another account left on this TV stay on the TV only.
             if !prefs.bool("carry", true) { skip.formUnion(here().filter { !remoteUrls.contains($0) }) }
             prefs.edit { $0.put("addons_joined_\(profile)", true).put("addons_skip_\(profile)", skip) }
         }
         applying = true
         defer { applying = false }
+        if firstJoin {
+            // Defaults a guest was given by an earlier build leave this TV unless the account has them itself: nothing
+            // goes up to an account because it was a default.
+            let drop = guestDefaultsToDrop(remote: remoteUrls, here: addons.guestDefaults)
+            for a in addons.addons where drop.contains(a.manifestUrl) { addons.remove(a) }
+            addons.forgetGuestDefaults()
+        }
         // Taken away or switched off on the account: goes from this TV too.
         let gone = addons.addons.filter { (known.contains($0.manifestUrl) && !remoteUrls.contains($0.manifestUrl))
             || (remoteUrls.contains($0.manifestUrl) && !on.contains($0.manifestUrl)) }
@@ -395,5 +456,13 @@ final class AccountSync {
     /// Marks a profile state that holds theme and picture too.
     private static let stateV2 = "v2|"
     private static let pullEveryMs: Int64 = 5 * 60_000
+    /// Tries at fetching the account's profiles (Nuvio TV: three, three seconds apart).
+    private static let profileTries = 3
     private static let addonsAfterMs = 3_000
+}
+
+/// The guest defaults given by an earlier build that leave this TV when a profile first joins an account: every one
+/// the account does not have itself, also when the account has no add-ons. Nothing goes up because it was a default.
+func guestDefaultsToDrop(remote: Set<String>, here defaults: [String]) -> [String] {
+    defaults.filter { !remote.contains($0) }
 }

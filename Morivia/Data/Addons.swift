@@ -369,16 +369,44 @@ final class AddonStore {
 
     func deleteFor(_ id: String) { prefs(id).clear() }
 
-    /// The first time a profile is used: there are no default add-ons, the viewer chooses their own.
-    func ensureDefaults() {
-        guard let prefs, !prefs.bool(Self.keyDefaultsDone) else { return }
-        prefs.put(Self.keyDefaultsDone, true)
+    /**
+     * The first time a profile is used. An account's profile starts with no add-ons: the viewer chooses their own.
+     * A guest's empty profile would get [guestDefaultUrls] once, all or none, in one change before Home is built; the
+     * list is empty since build 376, so nothing is fetched. They are remembered as defaults, so an account they never belonged to never gets them.
+     */
+    func ensureDefaults(guest: Bool = false) async {
+        guard let prefs else { return }
+        if !prefs.bool(Self.keyDefaultsDone) { prefs.put(Self.keyDefaultsDone, true) }
+        guard guest, !Self.guestDefaultUrls.isEmpty, addons.isEmpty, !prefs.bool(Self.keyGuestDefaultsDone) else { return }
+        let id = profileId
+        var got: [Addon] = []
+        for url in Self.guestDefaultUrls {
+            guard let addon = try? await fetch(url) else { return }
+            got.append(addon)
+        }
+        guard profileId == id, addons.isEmpty, let now = self.prefs else { return }
+        now.edit { $0.put(Self.keyGuestDefaults, got.map(\.manifestUrl)).put(Self.keyGuestDefaultsDone, true) }
+        save(got)
     }
+
+    /// The guest defaults still on this profile as they were given (not installed by the viewer since).
+    var guestDefaults: [String] { Array(prefs?.stringSet(Self.keyGuestDefaults) ?? []) }
+
+    /// The add-on at [url] is the viewer's own from now on, not a default given to a guest.
+    func forgetGuestDefault(_ url: String) {
+        guard let prefs else { return }
+        var left = prefs.stringSet(Self.keyGuestDefaults)
+        if left.remove(url) != nil { prefs.put(Self.keyGuestDefaults, Array(left)) }
+    }
+
+    /// Forgets that any add-on here was a guest default.
+    func forgetGuestDefaults() { prefs?.remove(Self.keyGuestDefaults) }
 
     /// Installs an add-on from its address, or replaces the installed copy with the same id.
     @discardableResult
     func install(_ input: String) async throws -> Addon {
         let addon = try await fetch(Self.normalize(input))
+        forgetGuestDefault(addon.manifestUrl)
         var list = addons
         if let existing = list.firstIndex(where: { $0.id == addon.id }) { list[existing] = addon } else { list.append(addon) }
         save(list)
@@ -474,6 +502,11 @@ final class AddonStore {
 
     private static let keyList = "list"
     private static let keyDefaultsDone = "defaults_done"
+    private static let keyGuestDefaults = "guest_defaults"
+    private static let keyGuestDefaultsDone = "guest_defaults_done"
+    /// Defaults for a viewer without an account (Android: `AddonStore.GUEST_DEFAULTS`). Empty on purpose since build
+    /// 376: no profile, guest or account, ever gets an add-on by itself; a guest starts with none, as an account does.
+    static let guestDefaultUrls: [String] = []
 
     /// Accepts stremio:// links, addresses without https:// and addresses without /manifest.json.
     nonisolated static func normalize(_ input: String) -> String {

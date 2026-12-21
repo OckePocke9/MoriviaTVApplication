@@ -131,11 +131,12 @@ private struct GlowPicture: View {
 /// A short line with a segment of the theme colour sliding along it: the app is getting ready.
 struct MoriviaLoadingLine: View {
     let theme: MoriviaTheme
+    @State private var started: TimeInterval = 0
 
     var body: some View {
-        TimelineView(.animation) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let progress = (t.truncatingRemainder(dividingBy: 1.1)) / 1.1
+        TimelineView(.animation) { _ in
+            // Each step of the sweep redraws the line and nothing else; where it is comes from `LoadingSweep`.
+            let progress = LoadingSweep.shared.at(ProcessInfo.processInfo.systemUptime)
             Canvas { ctx, size in
                 let corner = size.height / 2
                 let track = Path(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: corner)
@@ -154,5 +155,10 @@ struct MoriviaLoadingLine: View {
             }
         }
         .frame(width: dp(168), height: dp(4))
+        .onAppear {
+            started = ProcessInfo.processInfo.systemUptime
+            LoadingSweep.shared.begin(started)
+        }
+        .onDisappear { LoadingSweep.shared.end(started) }
     }
 }

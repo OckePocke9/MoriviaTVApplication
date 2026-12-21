@@ -162,7 +162,14 @@ final class ProfileStore {
     /// Leaves the profile without choosing another (back to Who's watching).
     func deselect() { activeId = nil }
 
-    private func rememberTheme(_ theme: MoriviaTheme) {
+    /// Every profile of this space goes, with the one in use.
+    func clearAll() {
+        profiles.removeAll()
+        activeId = nil
+        prefs.clear()
+    }
+
+    func rememberTheme(_ theme: MoriviaTheme) {
         prefs.put(Self.keyLastTheme, theme.key)
         UserDefaults.standard.set(theme.key, forKey: AppPrefs.lastThemeKey)
     }
@@ -189,11 +196,52 @@ enum SessionMode: String { case signedOut = "SIGNED_OUT", guest = "GUEST", accou
 final class SessionStore {
     @ObservationIgnored private let prefs = Prefs.named("morivia_session")
     private(set) var mode: SessionMode = .signedOut
+    /// The start menu was left once (a way in was chosen); signed out after that, the TV is used without an account.
+    private(set) var seenStart = false
 
-    func load() { mode = SessionMode(rawValue: prefs.string("mode") ?? "") ?? .signedOut }
+    func load() {
+        mode = SessionMode(rawValue: prefs.string("mode") ?? "") ?? .signedOut
+        // A TV that was already signed in or used without an account has been past the menu.
+        seenStart = prefs.bool("seen_start", mode != .signedOut)
+    }
+
+    func markSeen() {
+        if seenStart { return }
+        seenStart = true
+        prefs.put("seen_start", true)
+    }
+
+    /// Signed out of an account: the start menu shows at every start again until a way in is chosen.
+    func forgetSeen() {
+        seenStart = false
+        prefs.put("seen_start", false)
+    }
 
     func set(_ newMode: SessionMode) {
         mode = newMode
         prefs.put("mode", newMode.rawValue)
     }
+}
+
+/// The name of the one profile a TV used without an account gets by itself.
+let guestProfileName = "Profile 1"
+
+/// The theme the app shows with no profile chosen: an account's first profile's on Who's watching, else Original.
+func themeWithoutProfile(_ mode: SessionMode, signingOut: Bool, firstProfile: MoriviaTheme?) -> MoriviaTheme {
+    (mode == .account && !signingOut) ? (firstProfile ?? .original) : .original
+}
+
+/// Where an opening of the app lands once the loading screen is done.
+enum StartPage { case menu, home, whoIsWatching }
+
+/**
+ * A fresh opening (a cold start, or the app left and opened again): one profile without a lock goes straight in;
+ * with "Start with last profile" on, the profile used last does too, unless it has a PIN lock or is gone.
+ * lastLocked is nil when there is no profile used last.
+ */
+func startPage(mode: SessionMode, seenStart: Bool, profileCount: Int, onlyLocked: Bool, rememberLast: Bool, lastLocked: Bool?) -> StartPage {
+    if mode == .signedOut && !seenStart { return .menu }
+    if profileCount == 1 && !onlyLocked { return .home }
+    if rememberLast && lastLocked == false { return .home }
+    return .whoIsWatching
 }

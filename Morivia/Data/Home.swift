@@ -70,7 +70,7 @@ extension AppModel {
         homeBuilding = true
         homeTask = Task { [self] in
             defer { homeBuilding = false }
-            addons.ensureDefaults()
+            await addons.ensureDefaults(guest: guest)
             let revision = addons.revision
             let arrangement: String = homeArrangementNow()
             let hidden = settings.hiddenCatalogs

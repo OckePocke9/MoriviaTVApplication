@@ -5,7 +5,10 @@ struct HomeScreen: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        if app.continueAll {
+        // Home is not built yet in the locked-only Apple TV app: the page stays empty.
+        if LockedScope.lockedOnly {
+            Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if app.continueAll {
             ContinueAllScreen()
         } else {
             page
@@ -130,7 +133,7 @@ struct HeroPage<Content: View>: View {
         }
         .task(id: "\(current?.id ?? "")|\(heroFocused)|\(app.settings.heroTrailers)|\(covered)") {
             heroTrailer = nil
-            guard let item = current, !covered, app.settings.heroTrailers, heroFocused else { return }
+            guard let item = current, !covered, app.settings.heroTrailers, heroFocused, !YouTubeTrailers.trailersPaused else { return }
             try? await Task.sleep(for: heroTrailerWait)
             guard !Task.isCancelled else { return }
             let found: String? = await app.addons.meta(item.type, item.id)?.trailers.first

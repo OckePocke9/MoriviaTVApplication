@@ -287,6 +287,17 @@ final class HistorySync {
         forget(keys)
     }
 
+    /// Watched marks sent up without touching any position (the account's own positions win). For [GuestCarry].
+    func sendWatched(_ titleId: String, _ type: String, _ name: String, _ videos: [(Int?, Int?)]) {
+        guard active, !videos.isEmpty, let n = number() else { return }
+        let now: Int64 = nowMs()
+        let rows: [JSONObject] = videos.map { pair in
+            ["content_id": titleId, "season": orNull(pair.0), "episode": orNull(pair.1),
+             "content_type": type, "title": name, "watched_at": now]
+        }
+        Task { @MainActor in _ = await send("sync_push_watched_items", n, "p_items", rows) }
+    }
+
     /// Removes positions from the account, so no TV offers to resume them.
     func forget(_ keys: [String]) {
         guard active, !keys.isEmpty, let n = number() else { return }

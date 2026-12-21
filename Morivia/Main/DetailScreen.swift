@@ -100,7 +100,8 @@ struct DetailScreen: View {
                 playFocused = true
             }
             .task(id: "\(meta.id)|\(playFocused)|\(trailerPlayed)|\(covered)|\(app.settings.trailerAutoplay)") {
-                guard !covered, playFocused, !trailerPlayed, app.settings.trailerAutoplay, !meta.trailers.isEmpty else { return }
+                guard !covered, playFocused, !trailerPlayed, app.settings.trailerAutoplay, !meta.trailers.isEmpty,
+                      !YouTubeTrailers.trailersPaused else { return }
                 try? await Task.sleep(for: .seconds(app.settings.trailerDelaySeconds))
                 guard !Task.isCancelled, app.trailer == nil, app.playing == nil else { return }
                 trailerPlayed = true
@@ -366,7 +367,10 @@ private struct TrailerCard: View {
             let shape = RoundedRectangle(cornerRadius: dp(12))
             ZStack {
                 shape.fill(surfaces.cardRest)
-                CachedPicture(url: "https://i.ytimg.com/vi/\(id)/mqdefault.jpg")
+                // No YouTube picture while trailers are paused (see YouTubeTrailers.trailersPaused).
+                if !YouTubeTrailers.trailersPaused {
+                    CachedPicture(url: "https://i.ytimg.com/vi/\(id)/mqdefault.jpg")
+                }
                 ArtBadge(text: "▶")
             }
             .frame(width: dp(224), height: dp(126))

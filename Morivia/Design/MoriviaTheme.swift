@@ -136,10 +136,18 @@ enum MoriviaColors {
 struct MoriviaSurfaces: Equatable {
     var background: Color
     var cardRest: Color
+    /// AMOLED black is on (black background or black cards).
+    var black = false
+
+    /// Dialogs, menus and panels: pure black with AMOLED black on, dark grey off.
+    var dialog: Color { black ? .black : MoriviaColors.dialog }
+    /// A faint edge that keeps a black card apart from a black page; none otherwise.
+    var edge: Color { black ? Color.white.opacity(0.12) : .clear }
 
     static func of(blackBackground: Bool, blackCards: Bool) -> MoriviaSurfaces {
         MoriviaSurfaces(background: blackBackground ? .black : MoriviaColors.background,
-                        cardRest: blackCards ? .black : MoriviaColors.glassRest)
+                        cardRest: blackCards ? .black : MoriviaColors.glassRest,
+                        black: blackBackground || blackCards)
     }
 }
 

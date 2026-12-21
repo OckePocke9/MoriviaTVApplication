@@ -269,7 +269,7 @@ struct TrailerScreen: View {
     }
 
     private func openYouTube() {
-        guard let url = URL(string: "youtube://watch/\(id)") else { return }
+        guard !YouTubeTrailers.trailersPaused, let url = URL(string: "youtube://watch/\(id)") else { return }
         UIApplication.shared.open(url) { opened in
             Task { @MainActor in if !opened { app.showNotice("notice_no_trailer_app") } }
         }

@@ -105,6 +105,10 @@ final class HistoryStore {
 
     var loadedProfile: String? { profileId }
 
+    /// How many positions and Morivia watched marks the profile has, for Settings > Account.
+    var progressCount: Int { progress.count }
+    var watchedCount: Int { own.count }
+
     private func prefs(_ id: String) -> Prefs { Prefs.named("morivia_history_\(id)", .file) }
 
     func loadFor(_ id: String) {
@@ -189,6 +193,29 @@ final class HistoryStore {
         for s in library { byKey[syncKey(s.title.type, s.title.id)] = s }
         let saved: [SavedTitle] = pendingUpserts.compactMap { byKey[$0] }
         return PendingLibrary(profileId: profileId, saved: saved, removed: Array(pendingDeletes.values), revision: libraryRevision)
+    }
+
+    /// Titles, positions and watched marks brought from use without an account: kept here and waiting to be sent.
+    func adoptGuest(_ plan: GuestCarry.Plan) {
+        if !plan.library.isEmpty {
+            var seen: Set<String> = []
+            library = (library + plan.library)
+                .filter { seen.insert(syncKey($0.title.type, $0.title.id)).inserted }
+                .sorted { $0.addedAt > $1.addedAt }
+            for saved in plan.library { pendingUpserts.insert(syncKey(saved.title.type, saved.title.id)) }
+            libraryRevision += 1
+            saveLibrary()
+            saveLibrarySync()
+        }
+        if !plan.progress.isEmpty {
+            for entry in plan.progress { progress[entry.videoId] = entry }
+            saveProgress()
+        }
+        if !plan.watched.isEmpty {
+            watched.formUnion(plan.watched)
+            own.formUnion(plan.watched)
+            saveWatched()
+        }
     }
 
     /// The account has what was sent; anything changed here meanwhile stays waiting.

@@ -124,6 +124,40 @@ final class SharedSync {
         if let failure { throw failure }
     }
 
+    /**
+     * At every sign-in, before Who's watching (Android build 376: Sign in and Sign up also ask Essential or Advanced):
+     * the account's own choice comes to this TV and counts as seen; an account without one leaves this TV with none,
+     * without anything going up, so the choice is asked after the profile is entered and then goes up to the account.
+     * No answer keeps this TV's choice as it is.
+     */
+    func takeExperienceAtSignIn() async throws {
+        guard let user = account.userId else { return }
+        var failure: Error?
+        await lock.run { [self] in
+            do {
+                let kind: Kind = .experience
+                let rows: [JSONObject] = parseArray(try await account.userGet(
+                    "/rest/v1/account_data?user_id=eq.\(user)&kind=eq.\(kind.rawValue)&select=data,updated_at"))
+                    .compactMap { $0 as? JSONObject }
+                let theirs: JSONObject? = rows.first
+                let file = "morivia_experience"
+                let prefs = Prefs.named(file)
+                // Written from the account: the change this makes is not sent back.
+                quiet.insert(file)
+                if let theirs {
+                    decode(kind, prefs, theirs.obj("data") ?? [:])
+                    let at: Int64 = theirs.long("updated_at") ?? 0
+                    state.edit { $0.put(seenKey(kind), at).put(changedKey(kind), at) }
+                } else {
+                    prefs.clear()
+                }
+            } catch {
+                failure = error
+            }
+        }
+        if let failure { throw failure }
+    }
+
     // MARK: Sets to and from JSON (the shared typed format: b, i, l, f, s, ss)
 
     private func encode(_ kind: Kind, _ prefs: Prefs) -> JSONObject {
