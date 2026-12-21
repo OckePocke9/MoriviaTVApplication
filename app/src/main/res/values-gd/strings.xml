@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Falamhaich</string>
     <string name="search_voice">Lorg le guth</string>
     <string name="search_voice_prompt">Can tiotal</string>
-    <string name="search_top">Am prìomh thoradh</string>
+    <string name="search_no_speech">Cha deach bruidhinn a mhothachadh. Feuch ris a-rithist.</string>
+    <string name="search_top">Na prìomh thoraidhean</string>
     <string name="search_none">Cha deach dad a lorg airson “%1$s”.</string>
     <string name="search_no_sources">Chan urrainn do ghin dhe na tuilleadain agad lorg. Stàlaich fear as urrainn ann an Roghainnean → Susbaint is rùrachadh.</string>
     <string name="discover_type">Seòrsa</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Thoir an t-ionad-tasgaidh air falbh</string>
     <string name="who_menu_hint">Cùm OK air pròifil airson barrachd roghainnean</string>
     <string name="who_add_pin">Cuir còd PIN ris</string>
+    <string name="who_remove_pin">Thoir air falbh an glas PIN</string>
     <string name="who_move">Gluais a’ phròifil</string>
     <string name="who_move_hint">Gluaisidh clì is deas a’ phròifil. Brùth OK nuair a bhios i na h-àite.</string>
     <string name="who_delete_title">An sguab thu às %1$s?</string>
@@ -567,6 +569,18 @@
         <item quantity="few">An dèidh %1$d mionaidean</item>
         <item quantity="other">An dèidh %1$d mionaidean</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d gnè</item>
+        <item quantity="two">%1$d gnè</item>
+        <item quantity="few">%1$d gnè</item>
+        <item quantity="other">%1$d gnè</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d bhliadhna</item>
+        <item quantity="two">%1$d bhliadhna</item>
+        <item quantity="few">%1$d bliadhnaichean</item>
+        <item quantity="other">%1$d bliadhna</item>
+    </plurals>
     <string name="update_check">Thoir sùil airson ùrachaidhean</string>
     <string name="update_checking">A’ lorg tionndadh ùr…</string>
     <string name="update_current">Tha an tionndadh as ùire agad</string>
@@ -583,15 +597,6 @@
     <string name="experience_advanced">Adhartach</string>
     <string name="experience_advanced_sub">Gach roghainn</string>
     <string name="experience_pane_intro">Cha dèan atharrachadh ach duilleagan fhalach no a shealltainn. Fanaidh na roghainnean agad mar a tha iad.</string>
-    <string name="setup_playback_title">Cluich</string>
-    <string name="setup_playback_sub">Ciamar bu chòir do thiotalan tòiseachadh?</string>
-    <string name="setup_language_title">Cànanan</string>
-    <string name="setup_language_sub">Na fo-thiotalan is an fhuaim as fheàrr leat</string>
-    <string name="setup_addon_title">Aon rud eile</string>
-    <string name="setup_addon_sub">Stàlaich aon tuilleadan gus tòiseachadh air sruthadh.</string>
-    <string name="setup_addon_open">Fosgail tuilleadain</string>
-    <string name="setup_addon_later">Uaireigin eile</string>
-    <string name="setup_continue">Lean air adhart</string>
     <string name="phone_page_plugins">Ionadan-tasgaidh phlugan</string>
     <string name="more_audio_delay">Dàil na fuaime  %1$s d</string>
     <string name="more_audio_later">Fuaim nas anmoiche</string>
@@ -787,8 +792,6 @@
     <string name="signin_guest">Lean air adhart gun chunntas</string>
     <string name="signin_sign_up">Clàraich</string>
     <string name="settings_sign_out">Clàraich a-mach</string>
-    <string name="guest_sign_out_title">An clàraich thu a-mach? Thèid gach rud a tha air a shàbhaladh air an TBh seo a thoirt air falbh.</string>
-    <string name="guest_sign_in_title">Clàraich a-steach do chunntas? Thèid na chaidh a shàbhaladh air an TBh seo gun chunntas a thoirt air falbh.</string>
     <string name="settings_account">Cunntas</string>
     <string name="settings_account_guest">Tha thu a’ cleachdadh Morivia gun chunntas. Thèid a h-uile rud a shàbhaladh air an uidheam seo is cha tèid dad a shioncronachadh.</string>
     <string name="settings_account_signed_in">Air clàradh a-steach mar %1$s.</string>
@@ -799,6 +802,7 @@
     <string name="account_signup_qr_steps">Sganaich an còd gus an cunntas agad a chruthachadh air %1$s. An uair sin aontaich ris an TBh seo an sin leis a’ chòd gu h-ìosal.</string>
     <string name="account_qr_valid">Tha an còd dligheach fad %1$s</string>
     <string name="account_qr_expired">Dh’fhalbh an ùine air a’ chòd. Faigh fear ùr.</string>
+    <string name="account_signed_out_notice">Chaidh do chlàradh a-mach.</string>
     <string name="account_qr_approved">Air aontachadh. A’ clàradh a-steach…</string>
     <string name="account_qr_new">Còd ùr</string>
     <string name="account_use_email">Post-d is facal-faire</string>
@@ -810,7 +814,7 @@
     <string name="account_create">Cruthaich cunntas</string>
     <string name="account_check_email">Thoir sùil air a’ phost-d agad is dearbh an seòladh, an uair sin clàraich a-steach.</string>
     <string name="account_bad_email">Cuir a-steach seòladh puist-d dligheach.</string>
-    <string name="account_password_short">Feumaidh am facal-faire 6 caractaran air a’ char as lugha.</string>
+    <string name="account_password_short">Feumaidh am facal-faire 8 caractaran air a’ char as lugha.</string>
     <string name="account_wrong">Post-d no facal-faire ceàrr.</string>
     <string name="account_signup_refused">Cha do ghabh am frithealaiche ris a’ chunntas sin. Dh’fhaoidte gu bheil e ann mu thràth.</string>
     <string name="account_failed">Cha b’ urrainn dhuinn frithealaiche nan cunntas a ruigsinn. Feuch ris a-rithist.</string>
@@ -821,6 +825,7 @@
     <string name="sync_running">Ga shioncronachadh…</string>
     <string name="sync_failed">Cha b’ urrainn dhuinn an cunntas a ruigsinn. Feuch ris a-rithist.</string>
     <string name="sync_last">Sioncronachadh mu dheireadh %1$s</string>
+    <string name="sync_just_now">Air a shioncronachadh an-dràsta</string>
     <string name="sync_what">Roghainnean, tuilleadain, plugain, cruinneachaidhean, leabharlann, air fhaicinn agus Lean ort a’ coimhead on chunntas agad.</string>
     <string name="party_title">Pàrtaidh coimhead</string>
     <string name="settings_watch_party">Pàrtaidh coimhead</string>
@@ -1005,9 +1010,6 @@
     <string name="playback_subtitles_preferred_sub">Cha tèid fo-thiotalan thuilleadan a liostadh ach sna cànanan fho-thiotalan agad</string>
     <string name="appearance_large_text">Teacsa mòr</string>
     <string name="appearance_large_text_sub">A h-uile teacsa aon mheud nas motha, airson leughadh o nas fhaide air falbh</string>
-    <string name="layout_new_episodes">Prògraman ùra air an Dachaigh</string>
-    <string name="layout_new_episodes_sub">Sreathan a leanas tu le prògram nach fhaca tu</string>
-    <string name="calendar_new_episodes">Prògraman ùra</string>
     <string name="update_beta">Tionndaidhean deuchainn</string>
     <string name="update_beta_sub">Tairg tionndaidhean deuchainn de Morivia cuideachd mus bi iad deiseil</string>
     <string name="detail_episodes_left">Prògraman air fhàgail: %1$d</string>
@@ -1015,6 +1017,7 @@
     <string name="trailer_failed">Chan eil YouTube a’ ceadachadh an treilear seo a chluich an seo.</string>
     <string name="trailer_open_youtube">Fosgail ann an YouTube</string>
     <string name="trailer_none">Chan eil treilear aig an tiotal seo.</string>
+    <string name="trailers_paused">Tha na trèilearan nan stad an-dràsta.</string>
     <string name="more_dolby_file">Dolby Vision airson an fhaidhle seo</string>
     <string name="player_rated">Rangachadh %1$s</string>
     <string name="tab_live">TBh beò</string>
@@ -1154,6 +1157,10 @@
     <string name="playback_passthrough_sub">Cuiridh e Dolby Digital agus Dolby Digital Plus, Atmos cuideachd, gun dì-chòdachadh gu TBh no glacadair a ghabhas iad. Thèid an dì-chòdachadh san aplacaid mur gabh.</string>
     <string name="app_close_fully">Dùin an aplacaid gu tur</string>
     <string name="app_close_fully_sub">Cuiridh fàgail stad air Morivia sa chùlaibh cuideachd</string>
+
+    <string name="app_remember_profile">Tòisich leis a’ phròifil mu dheireadh</string>
+
+    <string name="app_remember_profile_sub">Fosglaidh seo a’ phròifil mu dheireadh an àite duilleag nam pròifilean</string>
     <string name="playback_external_skips">Amannan leum do chluicheadairean eile</string>
     <string name="playback_external_skips_sub">Cuir amannan an ro-ràdh, an ath-shealladh is nan creideasan nuair a dh’fhosglas bhidio ann an aplacaid eile</string>
     <string name="advanced_check">Thoir sùil air na ceanglaichean</string>
@@ -1162,8 +1169,5 @@
     <string name="advanced_check_down">Chan eil e a’ freagairt</string>
     <string name="account_key_refused">Dhiùlt an t-seirbheis iuchair a chaidh a shàbhaladh air morivia.app</string>
     <string name="settings_search_history_clear">Falamhaich eachdraidh nan lorg</string>
-    <string name="settings_search_history_clear_sub">Bheir seo air falbh na lorgan o chionn goirid aig a’ phròifil seo</string>
-    <string name="settings_search_history_ask">Falamhaich na lorgan o chionn goirid aig a’ phròifil seo?</string>
-    <string name="settings_search_history_cleared">Chaidh eachdraidh nan lorg fhalamhachadh</string>
     <string name="account_sign_out_title">Clàraich a-mach às a’ chunntas seo air an TBh seo?</string>
 </resources>

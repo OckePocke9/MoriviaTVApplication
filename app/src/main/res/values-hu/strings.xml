@@ -108,7 +108,8 @@
     <string name="search_recent_clear">Törlés</string>
     <string name="search_voice">Hangalapú keresés</string>
     <string name="search_voice_prompt">Mondj egy címet</string>
-    <string name="search_top">Legjobb találat</string>
+    <string name="search_no_speech">Nem észlelhető beszéd. Próbáld újra.</string>
+    <string name="search_top">Legjobb találatok</string>
     <string name="search_none">Nincs találat erre: „%1$s”.</string>
     <string name="search_no_sources">Egyik bővítmény sem tud keresni. Telepíts egyet: Beállítások → Tartalom és felfedezés.</string>
     <string name="discover_type">Típus</string>
@@ -469,6 +470,7 @@
     <string name="plugins_remove">Tár eltávolítása</string>
     <string name="who_menu_hint">További lehetőségekhez tartsa nyomva az OK gombot egy profilon</string>
     <string name="who_add_pin">PIN-kód hozzáadása</string>
+    <string name="who_remove_pin">PIN-zár eltávolítása</string>
     <string name="who_move">Profil áthelyezése</string>
     <string name="who_move_hint">A balra és a jobbra gomb mozgatja a profilt. Nyomja meg az OK gombot, ha a helyén van.</string>
     <string name="who_delete_title">Törli ezt: %1$s?</string>
@@ -540,15 +542,6 @@
     <string name="experience_advanced">Haladó</string>
     <string name="experience_advanced_sub">Minden beállítás</string>
     <string name="experience_pane_intro">A váltás csak oldalakat mutat vagy rejt. A beállításaid megmaradnak.</string>
-    <string name="setup_playback_title">Lejátszás</string>
-    <string name="setup_playback_sub">Hogyan induljanak a címek?</string>
-    <string name="setup_language_title">Nyelvek</string>
-    <string name="setup_language_sub">Előnyben részesített felirat és hang</string>
-    <string name="setup_addon_title">Még egy dolog</string>
-    <string name="setup_addon_sub">Telepíts egy bővítményt a streameléshez.</string>
-    <string name="setup_addon_open">Bővítmények megnyitása</string>
-    <string name="setup_addon_later">Később</string>
-    <string name="setup_continue">Tovább</string>
     <string name="phone_page_plugins">Beépülőtárak</string>
     <string name="more_audio_delay">Hang késleltetése  %1$s mp</string>
     <string name="more_audio_later">Hang később</string>
@@ -567,6 +560,14 @@
     <plurals name="layout_showcase_after">
         <item quantity="one">%1$d perc után</item>
         <item quantity="other">%1$d perc után</item>
+    </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d műfaj</item>
+        <item quantity="other">%1$d műfaj</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d év</item>
+        <item quantity="other">%1$d év</item>
     </plurals>
     <string name="app_language">Az alkalmazás nyelve</string>
     <string name="app_language_device">Az eszköz nyelve</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Folytatás fiók nélkül</string>
     <string name="signin_sign_up">Regisztráció</string>
     <string name="settings_sign_out">Kijelentkezés</string>
-    <string name="guest_sign_out_title">Kijelentkezel? Minden, amit ezen a tévén mentettél, törlődik.</string>
-    <string name="guest_sign_in_title">Bejelentkezel egy fiókba? Ami fiók nélkül van mentve ezen a tévén, törlődik.</string>
     <string name="settings_account">Fiók</string>
     <string name="settings_account_guest">Fiók nélkül használod a Moriviát. Minden ezen az eszközön marad, semmi sem szinkronizálódik.</string>
     <string name="settings_account_signed_in">Bejelentkezve: %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Olvasd be a kódot, és hozd létre a fiókodat itt: %1$s. Utána ott hagyd jóvá ezt a tévét az alábbi kóddal.</string>
     <string name="account_qr_valid">A kód még %1$s érvényes</string>
     <string name="account_qr_expired">A kód lejárt. Kérj újat.</string>
+    <string name="account_signed_out_notice">Kijelentkeztettünk.</string>
     <string name="account_qr_approved">Jóváhagyva. Bejelentkezés…</string>
     <string name="account_qr_new">Új kód</string>
     <string name="account_use_email">E-mail és jelszó</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Fiók létrehozása</string>
     <string name="account_check_email">Ellenőrizd az e-mailt, erősítsd meg a címet, majd jelentkezz be.</string>
     <string name="account_bad_email">Adj meg érvényes e-mail címet.</string>
-    <string name="account_password_short">A jelszó legalább 6 karakter legyen.</string>
+    <string name="account_password_short">A jelszó legalább 8 karakter legyen.</string>
     <string name="account_wrong">Hibás e-mail vagy jelszó.</string>
     <string name="account_signup_refused">A szerver nem fogadta el a fiókot. Talán már létezik.</string>
     <string name="account_failed">Nem érhető el a fiókszerver. Próbáld újra.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Szinkronizálás…</string>
     <string name="sync_failed">A fiók nem érhető el. Próbáld újra.</string>
     <string name="sync_last">Utoljára szinkronizálva: %1$s</string>
+    <string name="sync_just_now">Épp most szinkronizálva</string>
     <string name="sync_what">Beállítások, bővítmények, pluginek, gyűjtemények, könyvtár, megnézett és Folytatás a fiókodból.</string>
     <string name="party_title">Közös nézés</string>
     <string name="settings_watch_party">Közös nézés</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">A kiegészítők feliratai csak a feliratnyelveiden jelennek meg</string>
     <string name="appearance_large_text">Nagy szöveg</string>
     <string name="appearance_large_text_sub">Minden szöveg egy mérettel nagyobb, távolabbról olvasáshoz</string>
-    <string name="layout_new_episodes">Új epizódok a Kezdőlapon</string>
-    <string name="layout_new_episodes_sub">Követett sorozatok nem látott epizóddal</string>
-    <string name="calendar_new_episodes">Új epizódok</string>
     <string name="update_beta">Tesztverziók</string>
     <string name="update_beta_sub">A Morivia tesztverzióit is felajánlja, mielőtt elkészülnek</string>
     <string name="detail_episodes_left">Hátralévő részek: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">A YouTube nem engedi itt lejátszani ezt az előzetest.</string>
     <string name="trailer_open_youtube">Megnyitás a YouTube-ban</string>
     <string name="trailer_none">Ehhez a címhez nincs előzetes.</string>
+    <string name="trailers_paused">Az előzetesek egyelőre szünetelnek.</string>
     <string name="more_dolby_file">Dolby Vision ehhez a fájlhoz</string>
     <string name="player_rated">Korhatár %1$s</string>
     <string name="tab_live">Élő TV</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">A Dolby Digitalt és a Dolby Digital Plust, az Atmost is, dekódolás nélkül küldi az azt fogadó tévére vagy erősítőre. Ellenkező esetben az app dekódolja.</string>
     <string name="app_close_fully">Alkalmazás teljes bezárása</string>
     <string name="app_close_fully_sub">A kilépés a háttérben is leállítja a Moriviát</string>
+
+    <string name="app_remember_profile">Indítás az utolsó profillal</string>
+
+    <string name="app_remember_profile_sub">A legutóbb használt profilt nyitja meg a profiloldal helyett</string>
     <string name="playback_external_skips">Átugrási idők más lejátszóknak</string>
     <string name="playback_external_skips_sub">Az intró, az összefoglaló és a stáblista idejének küldése, ha a videó másik alkalmazásban nyílik meg</string>
     <string name="advanced_check">Kapcsolatok ellenőrzése</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Nem érhető el</string>
     <string name="account_key_refused">A szolgáltatás elutasított egy morivia.app-on mentett kulcsot</string>
     <string name="settings_search_history_clear">Keresési előzmények törlése</string>
-    <string name="settings_search_history_clear_sub">Törli a profil legutóbbi kereséseit</string>
-    <string name="settings_search_history_ask">Törlöd a profil legutóbbi kereséseit?</string>
-    <string name="settings_search_history_cleared">Keresési előzmények törölve</string>
     <string name="account_sign_out_title">Kijelentkezel ebből a fiókból ezen a tévén?</string>
 </resources>

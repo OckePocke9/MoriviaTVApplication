@@ -110,7 +110,8 @@
     <string name="search_recent_clear">אויסמעקן</string>
     <string name="search_voice">קול־זוכן</string>
     <string name="search_voice_prompt">זאָגט אַ טיטל</string>
-    <string name="search_top">בעסטער רעזולטאַט</string>
+    <string name="search_no_speech">קיין רעדע נישט דערקענט. פרובירט נאכאמאל.</string>
+    <string name="search_top">בעסטע רעזולטאַטן</string>
     <string name="search_none">גאָרנישט געפֿונען פֿאַר „%1$s“.</string>
     <string name="search_no_sources">קיינער פֿון אייַערע add-ons קען נישט זוכן. אינסטאַלירט איינעם וואָס קען אין באַשטימונגען → אינהאַלט און אַנטדעקן.</string>
     <string name="discover_type">סאָרט</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">אַוועקנעמען די רעפּאָזיטאָריע</string>
     <string name="who_menu_hint">האַלט OK אויף אַ פּראָפֿיל פֿאַר מער ברירות</string>
     <string name="who_add_pin">צולייגן אַ PIN-קאָד</string>
+    <string name="who_remove_pin">אַוועקנעמען דעם PIN-שלאָס</string>
     <string name="who_move">רירן פּראָפֿיל</string>
     <string name="who_move_hint">לינקס און רעכטס רירן דעם פּראָפֿיל. דריקט OK ווען ער איז אויפֿן אָרט.</string>
     <string name="who_delete_title">אויסמעקן %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">נאָך %1$d מינוט</item>
         <item quantity="other">נאָך %1$d מינוט</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d זשאַנער</item>
+        <item quantity="other">%1$d זשאַנערס</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d יאָר</item>
+        <item quantity="other">%1$d יאָר</item>
+    </plurals>
     <string name="update_check">זוכן דערהייַנטיקונגען</string>
     <string name="update_checking">מע זוכט אַ נייַע ווערסיע…</string>
     <string name="update_current">איר האָט די נייַסטע ווערסיע</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">אַוואַנסירט</string>
     <string name="experience_advanced_sub">יעדע באַשטימונג</string>
     <string name="experience_pane_intro">בייַטן באַהאַלט אָדער ווייַזט נאָר זייַטן. אייַערע באַשטימונגען בלייַבן ווי זיי זענען.</string>
-    <string name="setup_playback_title">אָפּשפּילן</string>
-    <string name="setup_playback_sub">ווי זאָלן טיטלען זיך אָנהייבן?</string>
-    <string name="setup_language_title">שפּראַכן</string>
-    <string name="setup_language_sub">אייַערע בילכערדיקע אונטערטיטלען און קלאַנג</string>
-    <string name="setup_addon_title">נאָך איין זאַך</string>
-    <string name="setup_addon_sub">אינסטאַלירט איין add-on כּדי אָנצוהייבן סטרימען.</string>
-    <string name="setup_addon_open">עפֿענען add-ons</string>
-    <string name="setup_addon_later">שפּעטער</string>
-    <string name="setup_continue">ווייַטער</string>
     <string name="phone_page_plugins">פּלאַגין־רעפּאָזיטאָריעס</string>
     <string name="more_audio_delay">קלאַנג־פֿאַרהאַלטונג  %1$s s</string>
     <string name="more_audio_later">קלאַנג שפּעטער</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">ווייַטער אָן אַ קאָנטע</string>
     <string name="signin_sign_up">זיך פֿאַרשרייַבן</string>
     <string name="settings_sign_out">אויסלאָגירן</string>
-    <string name="guest_sign_out_title">אויסלאָגירן? אַלץ וואָס איז אָפּגעהיט אויף דער TV ווערט אַוועקגענומען.</string>
-    <string name="guest_sign_in_title">אייַנלאָגירן אין אַ קאָנטע? וואָס איז אָפּגעהיט אויף דער TV אָן אַ קאָנטע ווערט אַוועקגענומען.</string>
     <string name="settings_account">קאָנטע</string>
     <string name="settings_account_guest">איר ניצט Morivia אָן אַ קאָנטע. אַלץ ווערט אָפּגעהיט אויף דעם מכשיר און גאָרנישט ווערט סינכראָניזירט.</string>
     <string name="settings_account_signed_in">אייַנגעלאָגירט ווי %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">סקאַנירט דעם קאָד כּדי צו שאַפֿן אייַער קאָנטע אויף %1$s. דערנאָך דערלויבט דאָרט די TV מיטן קאָד אונטן.</string>
     <string name="account_qr_valid">דער קאָד גילט %1$s</string>
     <string name="account_qr_expired">דער קאָד איז אויסגעגאַנגען. נעמט אַ נייַעם.</string>
+    <string name="account_signed_out_notice">מען האָט דיך אַרויסגעלאָגט.</string>
     <string name="account_qr_approved">דערלויבט. מע לאָגירט אייַן…</string>
     <string name="account_qr_new">נייַער קאָד</string>
     <string name="account_use_email">בליצפּאָסט און פּאַראָל</string>
@@ -808,7 +808,7 @@
     <string name="account_create">שאַפֿן אַ קאָנטע</string>
     <string name="account_check_email">קוקט אין אייַער בליצפּאָסט און באַשטעטיקט דעם אַדרעס, דערנאָך לאָגירט אייַן.</string>
     <string name="account_bad_email">שרייַבט אַרייַן אַ גילטיקן בליצפּאָסט־אַדרעס.</string>
-    <string name="account_password_short">די פּאַראָל דאַרף האָבן כאָטש 6 צייכנס.</string>
+    <string name="account_password_short">די פּאַראָל דאַרף האָבן כאָטש 8 צייכנס.</string>
     <string name="account_wrong">פֿאַלשער בליצפּאָסט אָדער פּאַראָל.</string>
     <string name="account_signup_refused">דער סערווער האָט נישט אָנגענומען די קאָנטע. אפֿשר עקזיסטירט זי שוין.</string>
     <string name="account_failed">מען האָט נישט געקענט דערגרייכן דעם קאָנטע־סערווער. פּרוּווט נאָך אַ מאָל.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">מע סינכראָניזירט…</string>
     <string name="sync_failed">מען האָט נישט געקענט דערגרייכן די קאָנטע. פּרוּווט נאָך אַ מאָל.</string>
     <string name="sync_last">לעצט סינכראָניזירט %1$s</string>
+    <string name="sync_just_now">פּונקט איצט סינכראָניזירט</string>
     <string name="sync_what">באַשטימונגען, add-ons, פּלאַגינס, זאַמלונגען, ביבליאָטעק, געזען און ווייַטער קוקן פֿון אייַער קאָנטע.</string>
     <string name="party_title">קוק־פּאַרטי</string>
     <string name="settings_watch_party">קוק־פּאַרטי</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">אונטערטיטלען פֿון add-ons ווערן געוויזן נאָר אין אייַערע אונטערטיטל־שפּראַכן</string>
     <string name="appearance_large_text">גרויסער טעקסט</string>
     <string name="appearance_large_text_sub">דער גאַנצער טעקסט אַ גרייס גרעסער, צום לייענען פֿון ווייַטער</string>
-    <string name="layout_new_episodes">נייַע עפּיזאָדן אויף היים</string>
-    <string name="layout_new_episodes_sub">סעריעס וואָס איר פֿאָלגט מיט אַן עפּיזאָד וואָס איר האָט נישט געזען</string>
-    <string name="calendar_new_episodes">נייַע עפּיזאָדן</string>
     <string name="update_beta">פּרוּוו־ווערסיעס</string>
     <string name="update_beta_sub">אויך פֿאָרלייגן פּרוּוו־ווערסיעס פֿון Morivia איידער זיי זענען פֿאַרטיק</string>
     <string name="detail_episodes_left">עפּיזאָדן געבליבן: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube לאָזט נישט שפּילן דעם טריילער דאָ.</string>
     <string name="trailer_open_youtube">עפֿענען אין YouTube</string>
     <string name="trailer_none">דער טיטל האָט נישט קיין טריילער.</string>
+    <string name="trailers_paused">טריילערס זענען דערווייל אפגעשטעלט.</string>
     <string name="more_dolby_file">Dolby Vision פֿאַר דער טעקע</string>
     <string name="player_rated">אָפּגעשאַצט %1$s</string>
     <string name="tab_live">לייַוו־TV</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">שיקט Dolby Digital און Dolby Digital Plus, אַרייַנגערעכנט Atmos, אומדעקאָדירט צו אַ TV אָדער ריסיווער וואָס נעמט זיי אָן. דעקאָדירט אין דער אַפּ ווען ניט.</string>
     <string name="app_close_fully">פֿאַרמאַכן די אַפּ אין גאַנצן</string>
     <string name="app_close_fully_sub">אַרויסגיין שטעלט אויך אָפּ Morivia אינעם הינטערגרונט</string>
+
+    <string name="app_remember_profile">אָנהייבן מיט דעם לעצטן פּראָפֿיל</string>
+
+    <string name="app_remember_profile_sub">עפֿנט דעם לעצט גענוצטן פּראָפֿיל אַנשטאָט דעם פּראָפֿיל־בלאַט</string>
     <string name="playback_external_skips">איבערשפּרינג־צייַטן צו אַנדערע שפּילערס</string>
     <string name="playback_external_skips_sub">שיקן אינטראָ־, איבערבליק־ און טיטרן־צייַטן ווען אַ ווידעאָ עפֿנט זיך אין אַן אַנדער אַפּ</string>
     <string name="advanced_check">קאָנטראָלירן פֿאַרבינדונגען</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">נישט דערגרייכבאַר</string>
     <string name="account_key_refused">אַ שליסל אָפּגעהיט אויף morivia.app איז אָפּגעוואָרפֿן געוואָרן פֿון זייַן סערוויס</string>
     <string name="settings_search_history_clear">אויסמעקן זוך־היסטאָריע</string>
-    <string name="settings_search_history_clear_sub">מעקט אויס דעם פּראָפֿילס לעצטע זוכונגען</string>
-    <string name="settings_search_history_ask">אויסמעקן דעם פּראָפֿילס לעצטע זוכונגען?</string>
-    <string name="settings_search_history_cleared">זוך־היסטאָריע אויסגעמעקט</string>
     <string name="account_sign_out_title">אויסלאָגירן פֿון דער קאָנטע אויף דער TV?</string>
 </resources>

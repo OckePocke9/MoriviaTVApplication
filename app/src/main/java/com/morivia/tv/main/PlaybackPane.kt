@@ -204,7 +204,6 @@ internal fun PlaybackPane() {
             default = d.externalSkipTimes, checked = s.externalSkipTimes,
             onChange = s::changeExternalSkipTimes,
         )
-        SettingToggle(stringResource(R.string.playback_frame_rate), subtitle = stringResource(R.string.playback_frame_rate_sub), default = d.matchFrameRate, checked = s.matchFrameRate, onChange = s::changeMatchFrameRate)
         SettingRow(
             stringResource(R.string.playback_boost),
             subtitle = if (s.volumeBoost == 0) off else "+${s.volumeBoost} dB",

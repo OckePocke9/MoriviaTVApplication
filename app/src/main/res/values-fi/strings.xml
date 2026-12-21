@@ -115,7 +115,8 @@
     <string name="search_recent_clear">Tyhjennä</string>
     <string name="search_voice">Puhehaku</string>
     <string name="search_voice_prompt">Sano nimike</string>
-    <string name="search_top">Paras tulos</string>
+    <string name="search_no_speech">Puhetta ei havaittu. Yritä uudelleen.</string>
+    <string name="search_top">Parhaat tulokset</string>
     <string name="search_none">Haulla “%1$s” ei löytynyt mitään.</string>
     <string name="search_no_sources">Yksikään lisäosasi ei tue hakua. Asenna sellainen kohdassa Asetukset → Sisältö ja löytäminen.</string>
     <string name="discover_type">Tyyppi</string>
@@ -479,6 +480,7 @@
     <string name="plugins_remove">Poista varasto</string>
     <string name="who_menu_hint">Pidä OK painettuna profiilin kohdalla, niin saat lisää valintoja</string>
     <string name="who_add_pin">Lisää PIN-koodi</string>
+    <string name="who_remove_pin">Poista PIN-lukitus</string>
     <string name="who_move">Siirrä profiilia</string>
     <string name="who_move_hint">Vasen ja oikea siirtävät profiilia. Paina OK, kun se on paikallaan.</string>
     <string name="who_delete_title">Poistetaanko %1$s?</string>
@@ -538,6 +540,14 @@
         <item quantity="one">%1$d minuutin kuluttua</item>
         <item quantity="other">%1$d minuutin kuluttua</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d lajityyppi</item>
+        <item quantity="other">%1$d lajityyppiä</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d vuosi</item>
+        <item quantity="other">%1$d vuotta</item>
+    </plurals>
     <string name="update_check">Tarkista päivitykset</string>
     <string name="update_checking">Etsitään uutta versiota…</string>
     <string name="update_current">Sinulla on uusin versio</string>
@@ -554,15 +564,6 @@
     <string name="experience_advanced">Kaikki</string>
     <string name="experience_advanced_sub">Jokainen asetus</string>
     <string name="experience_pane_intro">Vaihto vain piilottaa tai näyttää sivuja. Asetuksesi säilyvät.</string>
-    <string name="setup_playback_title">Toisto</string>
-    <string name="setup_playback_sub">Miten ohjelmat käynnistyvät?</string>
-    <string name="setup_language_title">Kielet</string>
-    <string name="setup_language_sub">Haluamasi tekstitys ja ääni</string>
-    <string name="setup_addon_title">Vielä yksi asia</string>
-    <string name="setup_addon_sub">Asenna yksi lisäosa, niin voit aloittaa.</string>
-    <string name="setup_addon_open">Avaa lisäosat</string>
-    <string name="setup_addon_later">Myöhemmin</string>
-    <string name="setup_continue">Jatka</string>
     <string name="phone_page_plugins">Liitännäisten lähteet</string>
     <string name="more_audio_delay">Äänen viive  %1$s s</string>
     <string name="more_audio_later">Ääni myöhemmin</string>
@@ -791,8 +792,6 @@
     <string name="signin_guest">Jatka ilman tiliä</string>
     <string name="signin_sign_up">Rekisteröidy</string>
     <string name="settings_sign_out">Kirjaudu ulos</string>
-    <string name="guest_sign_out_title">Kirjaudutaanko ulos? Kaikki tähän TV:hen tallennettu poistetaan.</string>
-    <string name="guest_sign_in_title">Kirjaudutaanko tilille? Tähän televisioon ilman tiliä tallennettu poistetaan.</string>
     <string name="settings_account">Tili</string>
     <string name="settings_account_guest">Käytät Moriviaa ilman tiliä. Kaikki tallennetaan tälle laitteelle, eikä mitään synkronoida.</string>
     <string name="settings_account_signed_in">Kirjautunut: %1$s.</string>
@@ -803,6 +802,7 @@
     <string name="account_signup_qr_steps">Skannaa koodi ja luo tili osoitteessa %1$s. Hyväksy sitten tämä TV siellä alla olevalla koodilla.</string>
     <string name="account_qr_valid">Koodi on voimassa %1$s</string>
     <string name="account_qr_expired">Koodi on vanhentunut. Hae uusi.</string>
+    <string name="account_signed_out_notice">Sinut kirjattiin ulos.</string>
     <string name="account_qr_approved">Hyväksytty. Kirjaudutaan…</string>
     <string name="account_qr_new">Uusi koodi</string>
     <string name="account_use_email">Sähköposti ja salasana</string>
@@ -814,7 +814,7 @@
     <string name="account_create">Luo tili</string>
     <string name="account_check_email">Tarkista sähköpostisi ja vahvista osoite, kirjaudu sitten sisään.</string>
     <string name="account_bad_email">Anna kelvollinen sähköpostiosoite.</string>
-    <string name="account_password_short">Salasanassa on oltava vähintään 6 merkkiä.</string>
+    <string name="account_password_short">Salasanassa on oltava vähintään 8 merkkiä.</string>
     <string name="account_wrong">Väärä sähköposti tai salasana.</string>
     <string name="account_signup_refused">Palvelin ei hyväksynyt tiliä. Ehkä se on jo olemassa.</string>
     <string name="account_failed">Tilipalvelimeen ei saatu yhteyttä. Yritä uudelleen.</string>
@@ -825,6 +825,7 @@
     <string name="sync_running">Synkronoidaan…</string>
     <string name="sync_failed">Tiliin ei saatu yhteyttä. Yritä uudelleen.</string>
     <string name="sync_last">Viimeksi synkronoitu %1$s</string>
+    <string name="sync_just_now">Synkronoitu juuri</string>
     <string name="sync_what">Asetukset, lisäosat, laajennukset, kokoelmat, kirjasto, katsotut ja Jatka katsomista tililtäsi.</string>
     <string name="party_title">Yhteiskatselu</string>
     <string name="settings_watch_party">Yhteiskatselu</string>
@@ -1009,9 +1010,6 @@
     <string name="playback_subtitles_preferred_sub">Lisäosien tekstitykset näytetään vain tekstityskielilläsi</string>
     <string name="appearance_large_text">Suuri teksti</string>
     <string name="appearance_large_text_sub">Kaikki teksti kokoa suurempana, luettavaksi kauempaa</string>
-    <string name="layout_new_episodes">Uudet jaksot Kotiin</string>
-    <string name="layout_new_episodes_sub">Seuraamasi sarjat, joissa on katsomaton jakso</string>
-    <string name="calendar_new_episodes">Uudet jaksot</string>
     <string name="update_beta">Testiversiot</string>
     <string name="update_beta_sub">Tarjoa myös Morivian testiversioita ennen kuin ne ovat valmiita</string>
     <string name="detail_episodes_left">Jaksoja jäljellä: %1$d</string>
@@ -1019,6 +1017,7 @@
     <string name="trailer_failed">YouTube ei salli tämän trailerin toistoa täällä.</string>
     <string name="trailer_open_youtube">Avaa YouTubessa</string>
     <string name="trailer_none">Tällä nimikkeellä ei ole traileria.</string>
+    <string name="trailers_paused">Trailerit on toistaiseksi keskeytetty.</string>
     <string name="more_dolby_file">Dolby Vision tälle tiedostolle</string>
     <string name="player_rated">Ikäraja %1$s</string>
     <string name="tab_live">Suora TV</string>
@@ -1158,6 +1157,10 @@
     <string name="playback_passthrough_sub">Lähettää Dolby Digitalin ja Dolby Digital Plusin, myös Atmosin, purkamattomana televisioon tai vahvistimeen, joka ottaa sen vastaan. Muuten ääni puretaan sovelluksessa.</string>
     <string name="app_close_fully">Sulje sovellus kokonaan</string>
     <string name="app_close_fully_sub">Poistuminen pysäyttää Morivian myös taustalla</string>
+
+    <string name="app_remember_profile">Aloita viimeisimmällä profiililla</string>
+
+    <string name="app_remember_profile_sub">Avaa viimeksi käytetyn profiilin profiilisivun sijaan</string>
     <string name="playback_external_skips">Ohitusajat muille soittimille</string>
     <string name="playback_external_skips_sub">Lähetä alun, kertauksen ja lopputekstien ajat, kun video avataan toisessa sovelluksessa</string>
     <string name="advanced_check">Tarkista yhteydet</string>
@@ -1166,8 +1169,5 @@
     <string name="advanced_check_down">Ei tavoitettavissa</string>
     <string name="account_key_refused">Palvelu hylkäsi morivia.appiin tallennetun avaimen</string>
     <string name="settings_search_history_clear">Tyhjennä hakuhistoria</string>
-    <string name="settings_search_history_clear_sub">Poistaa tämän profiilin viimeisimmät haut</string>
-    <string name="settings_search_history_ask">Tyhjennetäänkö profiilin viimeisimmät haut?</string>
-    <string name="settings_search_history_cleared">Hakuhistoria tyhjennetty</string>
     <string name="account_sign_out_title">Kirjaudutaanko tililtä ulos tällä televisiolla?</string>
 </resources>

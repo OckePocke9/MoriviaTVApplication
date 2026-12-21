@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Netyî</string>
     <string name="search_voice">Cweraedje al vwès</string>
     <string name="search_voice_prompt">Dijhoz on tite</string>
-    <string name="search_top">Prumî rizultat</string>
+    <string name="search_no_speech">Nole vwès etindowe. Rissayîz.</string>
+    <string name="search_top">Prumîs rizultats</string>
     <string name="search_none">Rén di trové po “%1$s”.</string>
     <string name="search_no_sources">Nouk di vos add-ons ni sait cweri. Astalez-è onk ki sait dins Apontiaedjes → Contnou &amp; discovraedje.</string>
     <string name="discover_type">Sôre</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Oister l’ depo</string>
     <string name="who_menu_hint">Tinoz OK so on profil po pus d’ tchoes</string>
     <string name="who_add_pin">Radjouter on côde PIN</string>
+    <string name="who_remove_pin">Oister l’ eclawaedje pa PIN</string>
     <string name="who_move">Bodjî l’ profil</string>
     <string name="who_move_hint">Hintche eyet droete bodjèt l’ profil. Tchoukîz so OK cwand il est a s’ plaece.</string>
     <string name="who_delete_title">Disfacer %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Après %1$d munute</item>
         <item quantity="other">Après %1$d munutes</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d djinre</item>
+        <item quantity="other">%1$d djinres</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d anêye</item>
+        <item quantity="other">%1$d anêyes</item>
+    </plurals>
     <string name="update_check">Cweri des metaedjes a djoû</string>
     <string name="update_checking">Cweraedje d’ ene novele modêye…</string>
     <string name="update_current">Vos avoz l’ dierinne modêye</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Sipepieus</string>
     <string name="experience_advanced_sub">Tos les apontiaedjes</string>
     <string name="experience_pane_intro">Candjî ni fwait k’ catchî ou mostrer des pådjes. Vos apontiaedjes dimorèt come il estént.</string>
-    <string name="setup_playback_title">Djouwaedje</string>
-    <string name="setup_playback_sub">Kimint les tites dvèt-i cmincî?</string>
-    <string name="setup_language_title">Lingaedjes</string>
-    <string name="setup_language_sub">Vos sos-tites eyet vosse son preferés</string>
-    <string name="setup_addon_title">Co ene sacwè</string>
-    <string name="setup_addon_sub">Astalez èn add-on po cmincî a rwaitî.</string>
-    <string name="setup_addon_open">Drovi les add-ons</string>
-    <string name="setup_addon_later">Pus tård</string>
-    <string name="setup_continue">Continuwer</string>
     <string name="phone_page_plugins">Depos di tchôkes-divins</string>
     <string name="more_audio_delay">Tårdjaedje do son  %1$s s</string>
     <string name="more_audio_later">Son pus tård</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Continuwer sins conte</string>
     <string name="signin_sign_up">S’ inscrire</string>
     <string name="settings_sign_out">Si disraloyî</string>
-    <string name="guest_sign_out_title">Si disraloyî? Tot çou k’ est schapé so cisse TV chal serè oisté.</string>
-    <string name="guest_sign_in_title">Si raloyî a on conte? Çou k’ est schapé so cisse TV chal sins conte serè oisté.</string>
     <string name="settings_account">Conte</string>
     <string name="settings_account_guest">Vos eployîz Morivia sins conte. Tot est schapé so cist éndjin chal eyet rén n’ est sincronijhî.</string>
     <string name="settings_account_signed_in">Raloyî come %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Scanez l’ côde po ahiver vosse conte so %1$s. Pwis aprovez cisse TV chal la avou l’ côde cial dizo.</string>
     <string name="account_qr_valid">Li côde est valide co %1$s</string>
     <string name="account_qr_expired">Li côde a spiré. Prindoz-è on novea.</string>
+    <string name="account_signed_out_notice">Vos avoz stî dislodjî.</string>
     <string name="account_qr_approved">Aprové. Raloyaedje…</string>
     <string name="account_qr_new">Novea côde</string>
     <string name="account_use_email">Emile eyet sicret</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Ahiver on conte</string>
     <string name="account_check_email">Waitîz vos emiles eyet acertinez l’ adresse, pwis raloyîz-ve.</string>
     <string name="account_bad_email">Tapez ene adresse emile valide.</string>
-    <string name="account_password_short">Li sicret doet aveur 6 caracteres pol moens.</string>
+    <string name="account_password_short">Li sicret doet aveur 8 caracteres pol moens.</string>
     <string name="account_wrong">Emile ou sicret nén bon.</string>
     <string name="account_signup_refused">Li sierveu n’ a nén accepté ç’ conte la. Ptchete k’ il egzistêye ddja.</string>
     <string name="account_failed">Dji n’ a nén polu djonde li sierveu des contes. Rissayîz.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Sincronijhaedje…</string>
     <string name="sync_failed">Li conte n’ a nén polou esse djondou. Rissayîz.</string>
     <string name="sync_last">Dierin sincronijhaedje %1$s</string>
+    <string name="sync_just_now">Sincronijhî tot dåbôrd</string>
     <string name="sync_what">Apontiaedjes, add-ons, tchôkes-divins, ramexhnêyes, bibliotecke, rwaitî eyet Continuwer a rwaitî di vosse conte.</string>
     <string name="party_title">Rwaitaedje eshonne</string>
     <string name="settings_watch_party">Rwaitaedje eshonne</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Les sos-tites des add-ons sont metous e djivêye rén k’ dins vos lingaedjes di sos-tites</string>
     <string name="appearance_large_text">Grand tecse</string>
     <string name="appearance_large_text_sub">Tot l’ tecse ene grandeu pus grand, po lére di pus lon</string>
-    <string name="layout_new_episodes">Noveas episôdes sol Måjhon</string>
-    <string name="layout_new_episodes_sub">Les séreyes ki vos shuvoz avou èn episôde ki vos n’ avoz nén veyou</string>
-    <string name="calendar_new_episodes">Noveas episôdes</string>
     <string name="update_beta">Modêyes di saye</string>
     <string name="update_beta_sub">Prepozer eto des modêyes di saye di Morivia divant k’ elles soeyexhe finixheyes</string>
     <string name="detail_episodes_left">Episôdes ki dmorèt: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube ni permete nén di djouwer cisse anonce chal vaici.</string>
     <string name="trailer_open_youtube">Drovi dins YouTube</string>
     <string name="trailer_none">Ci tite chal n’ a nole anonce.</string>
+    <string name="trailers_paused">Les bandes-anonces sont-st arestêyes po l\' moumint.</string>
     <string name="more_dolby_file">Dolby Vision po ç’ fitchî chal</string>
     <string name="player_rated">Noté %1$s</string>
     <string name="tab_live">TV en direct</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Evoye li Dolby Digital eyet l’ Dolby Digital Plus, Atmos eto, sins dicôder a ene TV ou on ricepteu ki les prind. Dicôdé dins l’ programe cwand nén.</string>
     <string name="app_close_fully">Clôre l’ programe tot a fwait</string>
     <string name="app_close_fully_sub">Cwiter arestêye eto Morivia e fond</string>
+
+    <string name="app_remember_profile">Enondaer avou l’ dierin profil</string>
+
+    <string name="app_remember_profile_sub">Drove li dierin profil eployî el plaece del pådje des profils</string>
     <string name="playback_external_skips">Tins a passer po les ôtes djouweus</string>
     <string name="playback_external_skips_sub">Evoyî les tins d’ intro, d’ rapel eyet d’ djeneriks cwand ene videyo si drove dins ene ôte programe</string>
     <string name="advanced_check">Verifyî les raloyaedjes</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Nén djondåve</string>
     <string name="account_key_refused">Ene clé schapêye so morivia.app a stî rfuzêye pa s’ siervice</string>
     <string name="settings_search_history_clear">Netyî l’ istwere des cweraedjes</string>
-    <string name="settings_search_history_clear_sub">Oistêye les cweraedjes d’ ndaver di ç’ profil chal</string>
-    <string name="settings_search_history_ask">Netyî les cweraedjes d’ ndaver di ç’ profil chal?</string>
-    <string name="settings_search_history_cleared">Istwere des cweraedjes netyeye</string>
     <string name="account_sign_out_title">Si disraloyî di ç’ conte chal so cisse TV chal?</string>
 </resources>

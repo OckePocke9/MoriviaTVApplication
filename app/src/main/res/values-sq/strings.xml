@@ -108,7 +108,8 @@
     <string name="search_recent_clear">Pastro</string>
     <string name="search_voice">Kërkim me zë</string>
     <string name="search_voice_prompt">Thoni një titull</string>
-    <string name="search_top">Rezultati kryesor</string>
+    <string name="search_no_speech">Nuk u dallua zë. Provo përsëri.</string>
+    <string name="search_top">Rezultatet kryesore</string>
     <string name="search_none">Asgjë për “%1$s”.</string>
     <string name="search_no_sources">Asnjë shtesë nuk kërkon. Instaloni një te Cilësimet → Përmbajtja dhe zbulimi.</string>
     <string name="discover_type">Lloji</string>
@@ -469,6 +470,7 @@
     <string name="plugins_remove">Hiq depon</string>
     <string name="who_menu_hint">Mbaj shtypur OK mbi një profil për më shumë mundësi</string>
     <string name="who_add_pin">Shto kod PIN</string>
+    <string name="who_remove_pin">Hiq kyçjen me PIN</string>
     <string name="who_move">Zhvendos profilin</string>
     <string name="who_move_hint">Majtas dhe djathtas e zhvendosin profilin. Shtyp OK kur të jetë në vend.</string>
     <string name="who_delete_title">Të fshihet %1$s?</string>
@@ -540,15 +542,6 @@
     <string name="experience_advanced">E avancuar</string>
     <string name="experience_advanced_sub">Të gjitha cilësimet</string>
     <string name="experience_pane_intro">Ndërrimi vetëm shfaq ose fsheh faqe. Cilësimet mbeten.</string>
-    <string name="setup_playback_title">Luajtja</string>
-    <string name="setup_playback_sub">Si të nisin titujt?</string>
-    <string name="setup_language_title">Gjuhët</string>
-    <string name="setup_language_sub">Titrat dhe audioja e preferuar</string>
-    <string name="setup_addon_title">Edhe një gjë</string>
-    <string name="setup_addon_sub">Instaloni një shtesë për të filluar.</string>
-    <string name="setup_addon_open">Hap shtesat</string>
-    <string name="setup_addon_later">Më vonë</string>
-    <string name="setup_continue">Vazhdo</string>
     <string name="phone_page_plugins">Depo plugin</string>
     <string name="more_audio_delay">Vonesa e zërit  %1$s s</string>
     <string name="more_audio_later">Zëri më vonë</string>
@@ -567,6 +560,14 @@
     <plurals name="layout_showcase_after">
         <item quantity="one">Pas %1$d minute</item>
         <item quantity="other">Pas %1$d minutash</item>
+    </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d zhanër</item>
+        <item quantity="other">%1$d zhanre</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d vit</item>
+        <item quantity="other">%1$d vjet</item>
     </plurals>
     <string name="app_language">Gjuha e aplikacionit</string>
     <string name="app_language_device">Gjuha e pajisjes</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Vazhdo pa llogari</string>
     <string name="signin_sign_up">Regjistrohu</string>
     <string name="settings_sign_out">Dil</string>
-    <string name="guest_sign_out_title">Të dilni? Gjithçka e ruajtur në këtë televizor hiqet.</string>
-    <string name="guest_sign_in_title">Të hysh në një llogari? Ajo që është ruajtur në këtë TV pa llogari do të hiqet.</string>
     <string name="settings_account">Llogaria</string>
     <string name="settings_account_guest">Po përdorni Morivia pa llogari. Gjithçka ruhet në këtë pajisje dhe asgjë nuk sinkronizohet.</string>
     <string name="settings_account_signed_in">Hytë si %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Skanoni kodin për të krijuar llogarinë te %1$s. Pastaj miratojeni atje këtë televizor me kodin më poshtë.</string>
     <string name="account_qr_valid">Kodi vlen edhe %1$s</string>
     <string name="account_qr_expired">Kodi skadoi. Merrni një të ri.</string>
+    <string name="account_signed_out_notice">U shkëputët nga llogaria.</string>
     <string name="account_qr_approved">U miratua. Po hyhet…</string>
     <string name="account_qr_new">Kod i ri</string>
     <string name="account_use_email">Email dhe fjalëkalim</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Krijo llogari</string>
     <string name="account_check_email">Kontrolloni emailin, konfirmoni adresën dhe hyni.</string>
     <string name="account_bad_email">Shkruani një adresë emaili të vlefshme.</string>
-    <string name="account_password_short">Fjalëkalimi duhet të ketë të paktën 6 shenja.</string>
+    <string name="account_password_short">Fjalëkalimi duhet të ketë të paktën 8 shenja.</string>
     <string name="account_wrong">Email ose fjalëkalim i gabuar.</string>
     <string name="account_signup_refused">Serveri nuk e pranoi llogarinë. Ndoshta ekziston.</string>
     <string name="account_failed">Serveri i llogarive nuk arrihet. Provoni përsëri.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Po sinkronizohet…</string>
     <string name="sync_failed">Llogaria nuk u arrit. Provo përsëri.</string>
     <string name="sync_last">Sinkronizuar së fundi %1$s</string>
+    <string name="sync_just_now">Sapo u sinkronizua</string>
     <string name="sync_what">Cilësimet, shtesat, plugin-et, koleksionet, biblioteka, të parat dhe Vazhdo shikimin nga llogaria jote.</string>
     <string name="party_title">Shikim bashkë</string>
     <string name="settings_watch_party">Shikim bashkë</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Titrat nga shtesat shfaqen vetëm në gjuhët e tua të titrave</string>
     <string name="appearance_large_text">Tekst i madh</string>
     <string name="appearance_large_text_sub">I gjithë teksti një masë më i madh, për lexim nga larg</string>
-    <string name="layout_new_episodes">Episode të reja në Kreu</string>
-    <string name="layout_new_episodes_sub">Seriale që ndjek me një episod të pashikuar</string>
-    <string name="calendar_new_episodes">Episode të reja</string>
     <string name="update_beta">Versione prove</string>
     <string name="update_beta_sub">Ofro edhe versione prove të Morivia para se të jenë gati</string>
     <string name="detail_episodes_left">Episode të mbetura: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube nuk lejon që ky trailer të luhet këtu.</string>
     <string name="trailer_open_youtube">Hap në YouTube</string>
     <string name="trailer_none">Ky titull nuk ka trailer.</string>
+    <string name="trailers_paused">Trailerat janë pezulluar për momentin.</string>
     <string name="more_dolby_file">Dolby Vision për këtë skedar</string>
     <string name="player_rated">Vlerësimi %1$s</string>
     <string name="tab_live">TV drejtpërdrejt</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Dërgon Dolby Digital dhe Dolby Digital Plus, përfshirë Atmos, të padekoduar te një televizor ose marrës që i pranon. Përndryshe i dekodon aplikacioni.</string>
     <string name="app_close_fully">Mbyll aplikacionin plotësisht</string>
     <string name="app_close_fully_sub">Dalja ndalon edhe Morivia në sfond</string>
+
+    <string name="app_remember_profile">Nis me profilin e fundit</string>
+
+    <string name="app_remember_profile_sub">Hap profilin e përdorur së fundi në vend të faqes së profileve</string>
     <string name="playback_external_skips">Kohët e kapërcimit për luajtës të tjerë</string>
     <string name="playback_external_skips_sub">Dërgo kohët e hyrjes, përmbledhjes dhe titrave kur një video hapet në një aplikacion tjetër</string>
     <string name="advanced_check">Kontrollo lidhjet</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Nuk përgjigjet</string>
     <string name="account_key_refused">Shërbimi refuzoi një çelës të ruajtur në morivia.app</string>
     <string name="settings_search_history_clear">Pastro historikun e kërkimit</string>
-    <string name="settings_search_history_clear_sub">Heq kërkimet e fundit të këtij profili</string>
-    <string name="settings_search_history_ask">Të pastrohen kërkimet e fundit të këtij profili?</string>
-    <string name="settings_search_history_cleared">Historiku i kërkimit u pastrua</string>
     <string name="account_sign_out_title">Të dilet nga kjo llogari në këtë televizor?</string>
 </resources>

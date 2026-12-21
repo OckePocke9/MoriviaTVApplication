@@ -117,7 +117,8 @@
     <string name="search_recent_clear">Clear</string>
     <string name="search_voice">Voice search</string>
     <string name="search_voice_prompt">Say a title</string>
-    <string name="search_top">Top result</string>
+    <string name="search_no_speech">No speech detected. Try again.</string>
+    <string name="search_top">Top results</string>
     <string name="search_none">Nothing found for “%1$s”.</string>
     <string name="search_no_sources">None of your add-ons can search. Install one that can in Settings → Content &amp; discovery.</string>
     <string name="discover_type">Type</string>
@@ -515,6 +516,7 @@
     <string name="plugins_remove">Remove the repository</string>
     <string name="who_menu_hint">Hold OK on a profile for more options</string>
     <string name="who_add_pin">Add PIN code</string>
+    <string name="who_remove_pin">Remove PIN lock</string>
     <string name="who_move">Move profile</string>
     <string name="who_move_hint">Left and right move the profile. Press OK when it is in place.</string>
     <string name="who_delete_title">Delete %1$s?</string>
@@ -574,6 +576,14 @@
         <item quantity="one">After %1$d minute</item>
         <item quantity="other">After %1$d minutes</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d genre</item>
+        <item quantity="other">%1$d genres</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d year</item>
+        <item quantity="other">%1$d years</item>
+    </plurals>
     <string name="update_check">Check for updates</string>
     <string name="update_checking">Looking for a new version…</string>
     <string name="update_current">You have the newest version</string>
@@ -590,15 +600,6 @@
     <string name="experience_advanced">Advanced</string>
     <string name="experience_advanced_sub">Every setting</string>
     <string name="experience_pane_intro">Switching only hides or shows pages. Your settings stay as they are.</string>
-    <string name="setup_playback_title">Playback</string>
-    <string name="setup_playback_sub">How should titles start?</string>
-    <string name="setup_language_title">Languages</string>
-    <string name="setup_language_sub">Your preferred subtitles and audio</string>
-    <string name="setup_addon_title">One more thing</string>
-    <string name="setup_addon_sub">Install one add-on to start streaming.</string>
-    <string name="setup_addon_open">Open add-ons</string>
-    <string name="setup_addon_later">Later</string>
-    <string name="setup_continue">Continue</string>
     <string name="phone_page_plugins">Plugin repositories</string>
     <string name="more_audio_delay">Sound delay  %1$s s</string>
     <string name="more_audio_later">Sound later</string>
@@ -795,8 +796,6 @@
     <string name="signin_guest">Continue without account</string>
     <string name="signin_sign_up">Sign up</string>
     <string name="settings_sign_out">Sign out</string>
-    <string name="guest_sign_out_title">Sign out? Everything saved on this TV is removed.</string>
-    <string name="guest_sign_in_title">Sign in to an account? What is saved on this TV without an account is removed.</string>
     <string name="settings_account">Account</string>
     <string name="settings_account_guest">You are using Morivia without an account. Everything is saved on this device and nothing syncs.</string>
     <string name="settings_account_signed_in">Signed in as %1$s.</string>
@@ -807,6 +806,7 @@
     <string name="account_signup_qr_steps">Scan the code to create your account on %1$s. Then approve this TV there with the code below.</string>
     <string name="account_qr_valid">The code is valid for %1$s</string>
     <string name="account_qr_expired">The code has expired. Get a new one.</string>
+    <string name="account_signed_out_notice">You were signed out.</string>
     <string name="account_qr_approved">Approved. Signing in…</string>
     <string name="account_qr_new">New code</string>
     <string name="account_use_email">Email and password</string>
@@ -818,7 +818,7 @@
     <string name="account_create">Create account</string>
     <string name="account_check_email">Check your email and confirm the address, then sign in.</string>
     <string name="account_bad_email">Enter a valid email address.</string>
-    <string name="account_password_short">The password needs at least 6 characters.</string>
+    <string name="account_password_short">The password needs at least 8 characters.</string>
     <string name="account_wrong">Wrong email or password.</string>
     <string name="account_signup_refused">The server did not accept that account. Maybe it already exists.</string>
     <string name="account_failed">Couldn’t reach the account server. Try again.</string>
@@ -829,6 +829,7 @@
     <string name="sync_running">Syncing…</string>
     <string name="sync_failed">The account could not be reached. Try again.</string>
     <string name="sync_last">Last synced %1$s</string>
+    <string name="sync_just_now">Synced just now</string>
     <string name="sync_what">Settings, add-ons, plugins, collections, library, watched and Continue Watching from your account.</string>
     <string name="party_title">Watch party</string>
     <string name="settings_watch_party">Watch party</string>
@@ -1013,9 +1014,6 @@
     <string name="playback_subtitles_preferred_sub">Add-on subtitles are listed only in your subtitle languages</string>
     <string name="appearance_large_text">Large text</string>
     <string name="appearance_large_text_sub">All text a size larger, for reading from further away</string>
-    <string name="layout_new_episodes">New episodes on Home</string>
-    <string name="layout_new_episodes_sub">Series you follow with an episode you have not seen</string>
-    <string name="calendar_new_episodes">New episodes</string>
     <string name="update_beta">Test versions</string>
     <string name="update_beta_sub">Also offer test versions of Morivia before they are finished</string>
     <string name="detail_episodes_left">Episodes left: %1$d</string>
@@ -1023,6 +1021,7 @@
     <string name="trailer_failed">YouTube does not allow this trailer to play here.</string>
     <string name="trailer_open_youtube">Open in YouTube</string>
     <string name="trailer_none">This title has no trailer.</string>
+    <string name="trailers_paused">Trailers are paused for now.</string>
     <string name="more_dolby_file">Dolby Vision for this file</string>
     <string name="player_rated">Rated %1$s</string>
     <string name="tab_live">Live TV</string>
@@ -1162,6 +1161,10 @@
     <string name="playback_passthrough_sub">Sends Dolby Digital and Dolby Digital Plus, Atmos included, undecoded to a TV or receiver that takes them. Decoded in the app when it does not.</string>
     <string name="app_close_fully">Close app fully</string>
     <string name="app_close_fully_sub">Exit also stops Morivia in the background</string>
+
+    <string name="app_remember_profile">Start with last profile</string>
+
+    <string name="app_remember_profile_sub">Opens the profile used last instead of the profile page</string>
     <string name="playback_external_skips">Skip times to other players</string>
     <string name="playback_external_skips_sub">Send intro, recap and credits times when a video opens in another app</string>
     <string name="advanced_check">Check connections</string>
@@ -1170,8 +1173,5 @@
     <string name="advanced_check_down">Not reachable</string>
     <string name="account_key_refused">A key saved on morivia.app was refused by its service</string>
     <string name="settings_search_history_clear">Clear search history</string>
-    <string name="settings_search_history_clear_sub">Removes this profile’s recent searches</string>
-    <string name="settings_search_history_ask">Clear this profile’s recent searches?</string>
-    <string name="settings_search_history_cleared">Search history cleared</string>
     <string name="account_sign_out_title">Sign out of this account on this TV?</string>
 </resources>

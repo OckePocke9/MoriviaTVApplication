@@ -108,7 +108,8 @@
     <string name="search_recent_clear">Išvalyti</string>
     <string name="search_voice">Paieška balsu</string>
     <string name="search_voice_prompt">Pasakykite pavadinimą</string>
-    <string name="search_top">Geriausias rezultatas</string>
+    <string name="search_no_speech">Kalba neaptikta. Bandykite dar kartą.</string>
+    <string name="search_top">Geriausi rezultatai</string>
     <string name="search_none">Pagal „%1$s“ nieko nerasta.</string>
     <string name="search_no_sources">Nė vienas priedas negali ieškoti. Įdiekite tokį: Nustatymai → Turinys ir atradimai.</string>
     <string name="discover_type">Tipas</string>
@@ -469,6 +470,7 @@
     <string name="plugins_remove">Pašalinti saugyklą</string>
     <string name="who_menu_hint">Daugiau parinkčių – palaikykite OK ant profilio</string>
     <string name="who_add_pin">Pridėti PIN kodą</string>
+    <string name="who_remove_pin">Pašalinti PIN užraktą</string>
     <string name="who_move">Perkelti profilį</string>
     <string name="who_move_hint">Kairėn ir dešinėn perkelia profilį. Paspauskite OK, kai jis bus vietoje.</string>
     <string name="who_delete_title">Ištrinti %1$s?</string>
@@ -540,15 +542,6 @@
     <string name="experience_advanced">Išplėstinis</string>
     <string name="experience_advanced_sub">Visi nustatymai</string>
     <string name="experience_pane_intro">Perjungus tik parodomi ar paslepiami puslapiai. Nustatymai lieka.</string>
-    <string name="setup_playback_title">Atkūrimas</string>
-    <string name="setup_playback_sub">Kaip turi prasidėti įrašai?</string>
-    <string name="setup_language_title">Kalbos</string>
-    <string name="setup_language_sub">Pageidaujami subtitrai ir garsas</string>
-    <string name="setup_addon_title">Dar vienas dalykas</string>
-    <string name="setup_addon_sub">Įdiekite priedą, kad pradėtumėte žiūrėti.</string>
-    <string name="setup_addon_open">Atidaryti priedus</string>
-    <string name="setup_addon_later">Vėliau</string>
-    <string name="setup_continue">Tęsti</string>
     <string name="phone_page_plugins">Įskiepių saugyklos</string>
     <string name="more_audio_delay">Garso vėlinimas  %1$s s</string>
     <string name="more_audio_later">Garsas vėliau</string>
@@ -569,6 +562,18 @@
         <item quantity="few">Po %1$d minučių</item>
         <item quantity="many">Po %1$d minutės</item>
         <item quantity="other">Po %1$d minučių</item>
+    </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d žanras</item>
+        <item quantity="few">%1$d žanrai</item>
+        <item quantity="many">%1$d žanro</item>
+        <item quantity="other">%1$d žanrų</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d metai</item>
+        <item quantity="few">%1$d metai</item>
+        <item quantity="many">%1$d metų</item>
+        <item quantity="other">%1$d metų</item>
     </plurals>
     <string name="app_language">Programos kalba</string>
     <string name="app_language_device">Įrenginio kalba</string>
@@ -787,8 +792,6 @@
     <string name="signin_guest">Tęsti be paskyros</string>
     <string name="signin_sign_up">Registruotis</string>
     <string name="settings_sign_out">Atsijungti</string>
-    <string name="guest_sign_out_title">Atsijungti? Viskas, kas išsaugota šiame televizoriuje, bus pašalinta.</string>
-    <string name="guest_sign_in_title">Prisijungti prie paskyros? Tai, kas šiame televizoriuje išsaugota be paskyros, bus pašalinta.</string>
     <string name="settings_account">Paskyra</string>
     <string name="settings_account_guest">Naudojate Morivia be paskyros. Viskas saugoma šiame įrenginyje ir nieko nesinchronizuojama.</string>
     <string name="settings_account_signed_in">Prisijungta kaip %1$s.</string>
@@ -799,6 +802,7 @@
     <string name="account_signup_qr_steps">Nuskaitykite kodą ir sukurkite paskyrą svetainėje %1$s. Tada ten patvirtinkite šį televizorių žemiau esančiu kodu.</string>
     <string name="account_qr_valid">Kodas galioja dar %1$s</string>
     <string name="account_qr_expired">Kodas nebegalioja. Gaukite naują.</string>
+    <string name="account_signed_out_notice">Buvote atjungti.</string>
     <string name="account_qr_approved">Patvirtinta. Jungiamasi…</string>
     <string name="account_qr_new">Naujas kodas</string>
     <string name="account_use_email">El. paštas ir slaptažodis</string>
@@ -810,7 +814,7 @@
     <string name="account_create">Sukurti paskyrą</string>
     <string name="account_check_email">Patikrinkite el. paštą, patvirtinkite adresą ir prisijunkite.</string>
     <string name="account_bad_email">Įveskite tinkamą el. pašto adresą.</string>
-    <string name="account_password_short">Slaptažodį turi sudaryti bent 6 simboliai.</string>
+    <string name="account_password_short">Slaptažodį turi sudaryti bent 8 simboliai.</string>
     <string name="account_wrong">Neteisingas el. paštas arba slaptažodis.</string>
     <string name="account_signup_refused">Serveris nepriėmė paskyros. Galbūt ji jau yra.</string>
     <string name="account_failed">Nepavyko pasiekti paskyrų serverio. Bandykite dar kartą.</string>
@@ -821,6 +825,7 @@
     <string name="sync_running">Sinchronizuojama…</string>
     <string name="sync_failed">Nepavyko pasiekti paskyros. Bandykite dar kartą.</string>
     <string name="sync_last">Paskutinį kartą sinchronizuota %1$s</string>
+    <string name="sync_just_now">Ką tik sinchronizuota</string>
     <string name="sync_what">Nustatymai, priedai, papildiniai, kolekcijos, biblioteka, peržiūrėti ir Žiūrėti toliau iš jūsų paskyros.</string>
     <string name="party_title">Žiūrėjimas kartu</string>
     <string name="settings_watch_party">Žiūrėjimas kartu</string>
@@ -1005,9 +1010,6 @@
     <string name="playback_subtitles_preferred_sub">Priedų subtitrai rodomi tik jūsų subtitrų kalbomis</string>
     <string name="appearance_large_text">Didelis tekstas</string>
     <string name="appearance_large_text_sub">Visas tekstas dydžiu didesnis, kad būtų galima skaityti iš toliau</string>
-    <string name="layout_new_episodes">Nauji epizodai pradžioje</string>
-    <string name="layout_new_episodes_sub">Sekami serialai su nematytu epizodu</string>
-    <string name="calendar_new_episodes">Nauji epizodai</string>
     <string name="update_beta">Bandomosios versijos</string>
     <string name="update_beta_sub">Siūlyti ir bandomąsias Morivia versijas, kol jos dar nebaigtos</string>
     <string name="detail_episodes_left">Liko serijų: %1$d</string>
@@ -1015,6 +1017,7 @@
     <string name="trailer_failed">YouTube neleidžia čia paleisti šio anonso.</string>
     <string name="trailer_open_youtube">Atidaryti YouTube</string>
     <string name="trailer_none">Šis pavadinimas neturi anonso.</string>
+    <string name="trailers_paused">Anonsai kol kas sustabdyti.</string>
     <string name="more_dolby_file">Dolby Vision šiam failui</string>
     <string name="player_rated">Reitingas %1$s</string>
     <string name="tab_live">Tiesioginė TV</string>
@@ -1154,6 +1157,10 @@
     <string name="playback_passthrough_sub">Siunčia Dolby Digital ir Dolby Digital Plus, įskaitant Atmos, nedekoduotus į televizorių ar imtuvą, kuris juos priima. Kitaip juos dekoduoja programa.</string>
     <string name="app_close_fully">Visiškai uždaryti programą</string>
     <string name="app_close_fully_sub">Išėjus Morivia sustabdoma ir fone</string>
+
+    <string name="app_remember_profile">Pradėti nuo paskutinio profilio</string>
+
+    <string name="app_remember_profile_sub">Atidaro paskutinį naudotą profilį vietoj profilių puslapio</string>
     <string name="playback_external_skips">Praleidimo laikai kitiems grotuvams</string>
     <string name="playback_external_skips_sub">Siųsti įžangos, santraukos ir titrų laikus, kai vaizdo įrašas atidaromas kitoje programoje</string>
     <string name="advanced_check">Tikrinti ryšius</string>
@@ -1162,8 +1169,5 @@
     <string name="advanced_check_down">Neatsako</string>
     <string name="account_key_refused">Paslauga atmetė morivia.app išsaugotą raktą</string>
     <string name="settings_search_history_clear">Išvalyti paieškos istoriją</string>
-    <string name="settings_search_history_clear_sub">Pašalina naujausias šio profilio paieškas</string>
-    <string name="settings_search_history_ask">Išvalyti naujausias šio profilio paieškas?</string>
-    <string name="settings_search_history_cleared">Paieškos istorija išvalyta</string>
     <string name="account_sign_out_title">Atsijungti nuo šios paskyros šiame televizoriuje?</string>
 </resources>

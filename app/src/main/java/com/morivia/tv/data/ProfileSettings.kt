@@ -49,7 +49,6 @@ class ProfileSettings(private val context: Context) {
         heroTrailersMuted = p.getBoolean("hero_trailers_muted", true)
         showHero = p.getBoolean("show_hero", true)
         showContinue = p.getBoolean("show_continue", true)
-        showNewEpisodes = p.getBoolean("show_new_episodes", true)
         showLiveRow = p.getBoolean("show_live_row", true)
         liveTv = p.getBoolean("live_tv", true)
         railLabels = p.getBoolean("rail_labels", true)
@@ -99,6 +98,13 @@ class ProfileSettings(private val context: Context) {
         appFont = value
         com.morivia.tv.design.MoriviaFonts.choice = value
         prefs?.edit { putString("app_font", value) }
+    }
+
+    /** Signed out, no profile's text settings apply: normal size, Morivia's font. Nothing saved changes. */
+    fun plainText() {
+        largeText = false
+        appFont = FONT_MORIVIA
+        com.morivia.tv.design.MoriviaFonts.choice = FONT_MORIVIA
     }
 
     fun changeBlackCards(value: Boolean) {
@@ -213,9 +219,6 @@ class ProfileSettings(private val context: Context) {
     var railLabels by mutableStateOf(true)
         private set
 
-    /** New episodes of followed series as a row on Home. */
-    var showNewEpisodes by mutableStateOf(true)
-        private set
     var showCatalogType by mutableStateOf(true)
         private set
     var showAddonName by mutableStateOf(false)
@@ -245,7 +248,6 @@ class ProfileSettings(private val context: Context) {
     fun changeHeroTrailersMuted(v: Boolean) { heroTrailersMuted = v; keep("hero_trailers_muted", v) }
     fun changeShowHero(v: Boolean) { showHero = v; keep("show_hero", v) }
     fun changeShowContinue(v: Boolean) { showContinue = v; keep("show_continue", v) }
-    fun changeShowNewEpisodes(v: Boolean) { showNewEpisodes = v; keep("show_new_episodes", v) }
     fun changeShowLiveRow(v: Boolean) { showLiveRow = v; keep("show_live_row", v) }
     fun changeLiveTv(v: Boolean) { liveTv = v; keep("live_tv", v) }
     fun changeRailLabels(v: Boolean) { railLabels = v; keep("rail_labels", v) }
@@ -299,7 +301,7 @@ class ProfileSettings(private val context: Context) {
 
     /**
      * An address for posters with {imdb} where the title's IMDb id goes, such as a rating-poster service.
-     * It may hold the viewer's own key, so it stays on this TV.
+     * It goes to the account with the first profile's settings ([SharedSync]), so it comes back after signing out.
      */
     var posterPattern by mutableStateOf("")
         private set
@@ -402,7 +404,16 @@ class ProfileSettings(private val context: Context) {
     /** Keeps the link that started a video and the release group of its series. */
     fun rememberStart(videoId: String, titleId: String, stream: Stream) {
         val p = prefs ?: return
-        stream.bingeGroup?.let { p.edit { putString("binge_$titleId", "${stream.addon}\n$it") } }
+        stream.bingeGroup?.let { group ->
+            // The newest [BINGE_MAX] series are kept, in order, so what goes to the account stays small.
+            val order = p.getString(BINGE_ORDER, null).orEmpty().split('\n').filter { it.isNotEmpty() }
+            val (next, dropped) = bingeOrderAfter(order, titleId)
+            p.edit {
+                putString("binge_$titleId", "${stream.addon}\n$group")
+                putString(BINGE_ORDER, next.joinToString("\n"))
+                dropped.forEach { remove("binge_$it") }
+            }
+        }
         if (stream.url == null && !stream.isTorrent) return
         val links = runCatching { JSONObject(p.getString("last_links", "{}") ?: "{}") }.getOrDefault(JSONObject())
         links.put(
@@ -532,7 +543,8 @@ class ProfileSettings(private val context: Context) {
         skipCreditsAuto = p.getBoolean("skip_auto_credits", skipAll)
         mpvOnFail = p.getBoolean("mpv_on_fail", true)
         animePlayer = p.getString("anime_player", ANIME_PLAYER_SAME) ?: ANIME_PLAYER_SAME
-        matchFrameRate = p.getBoolean("match_frame_rate", true)
+        // The TV keeps its own frame rate: Match frame rate was taken away, whatever was kept before.
+        matchFrameRate = false
         nightLevel = p.getInt("night_level", 0)
         skipSilence = p.getBoolean("skip_silence", false)
         stillWatchingAfter = p.getInt("still_watching", 3)
@@ -630,7 +642,7 @@ class ProfileSettings(private val context: Context) {
 
     /** Whether the standard player or MPV opens this title when nothing else decides. */
     fun usesMpv(meta: MetaDetail?): Boolean = (animeEngine(meta) ?: playerChoice) == PLAYER_MPV
-    var matchFrameRate by mutableStateOf(true)
+    var matchFrameRate by mutableStateOf(false)
         private set
     var nightLevel by mutableIntStateOf(0)
         private set

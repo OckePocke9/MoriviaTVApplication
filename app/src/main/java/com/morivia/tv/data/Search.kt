@@ -51,6 +51,13 @@ class SearchModel(
     fun recent(): List<String> =
         historyPrefs()?.getString(KEY_RECENT, null)?.split('\n')?.filter { it.isNotBlank() }.orEmpty()
 
+    /** Takes one search out of the recent searches. */
+    fun forgetRecent(q: String) {
+        val prefs = historyPrefs() ?: return
+        prefs.edit { putString(KEY_RECENT, recent().filter { it != q }.joinToString("\n")) }
+        historyVersion++
+    }
+
     fun clearRecent() {
         historyPrefs()?.edit { remove(KEY_RECENT) }
         historyVersion++
@@ -136,6 +143,7 @@ class SearchModel(
                 return@launch
             }
             val known = async { database?.searchKnown(q).orEmpty() }
+            val people = async { database?.searchPeople(q).orEmpty() }
             val fromDatabase = async { known.await().map { it.first } }
             val lists = sources.map { (addon, catalog) ->
                 async { runCatching { addons.catalog(addon, catalog, mapOf("search" to q)) }.getOrDefault(emptyList()) }
@@ -152,6 +160,9 @@ class SearchModel(
             fromDatabase.await().forEach { item ->
                 if (item.type == TmdbStore.PERSON || names.add(sameTitle(item))) byType.getOrPut(item.type) { mutableListOf() }.add(item)
             }
+            // Every person matching the search, not only the few the mixed search gives.
+            val morePeople = people.await()
+            if (morePeople.isNotEmpty()) byType[TmdbStore.PERSON] = allPeople(byType[TmdbStore.PERSON].orEmpty(), morePeople).toMutableList()
             val order = listOf("movie", "series")
             val votes = known.await().associate { (item, n) -> sameTitle(item) to n }
             // Names written a little differently at TMDB and in the add-on (an apostrophe, a year range) still match.
@@ -190,10 +201,14 @@ class SearchModel(
             // above leads; then the famous ones with every word searched for, by TMDB's vote count.
             val most = all.maxOfOrNull { votesOf(it) } ?: 0
             // A person named just so ("adam sandler") leads the top results with their photo.
-            val person = all.firstOrNull { it.type == TmdbStore.PERSON && core(it.name) == core(q) }
-            val tops = (listOfNotNull(person, top) + all
+            // Oscar 2026-12-20: Top results are movies and series only; people have their own row.
+            val tops = (listOfNotNull(top?.takeIf { it.type in order }) + all
                 .filter { it.type in order && matchesWords(q, it) && votesOf(it).let { n -> n >= FAMOUS_VOTES && n * 20 >= most } }
-                .sortedByDescending { votesOf(it) })
+                .sortedByDescending { votesOf(it) } +
+                // Oscar 2026-12-20: always up to five. The row is filled with the next movies and series that have
+                // every word searched for, best known first by TMDB's vote count, then the rest in the add-ons' order.
+                all.filter { it.type in order && it.type != TmdbStore.PERSON && matchesWords(q, it) }.sortedByDescending { votesOf(it) } +
+                all.filter { it.type in order && it.type != TmdbStore.PERSON })
                 .distinct()
                 .take(MAX_TOP)
             // Then one row per kind (Movies, Series, …), without the top results, in the order the add-ons gave them.
@@ -228,6 +243,10 @@ class SearchModel(
     }
 }
 
+/** The people of a search: those of TMDB's people search in its order, then any other the mixed search found, each once. */
+internal fun allPeople(fromMixed: List<MetaPreview>, fromPeopleSearch: List<MetaPreview>): List<MetaPreview> =
+    (fromPeopleSearch + fromMixed).distinctBy { it.id }
+
 /** The row of one kind of title, in the add-ons' own order. None when empty. */
 internal fun searchRow(type: String, items: List<MetaPreview>): SearchGroup? =
     if (items.isEmpty()) null else SearchGroup(type, items)
@@ -253,3 +272,57 @@ internal fun core(name: String): String = java.text.Normalizer.normalize(name.lo
 
 private val NOT_WORD = Regex("[^\\p{L}\\p{N}]+")
 private val MARKS = Regex("\\p{M}+")
+
+/**
+ * Words said through the keyboard's microphone (hold the remote's microphone button while the keyboard is up) come
+ * into the field after what stands there, a word or more at once and after a space. Letters typed one by one never
+ * come that way, nor does a space or a deleted letter. Returns the words said, or null when [now] is typing.
+ */
+internal fun spokenAfter(before: String, now: String): String? {
+    if (before.isBlank() || !now.startsWith(before)) return null
+    val added = now.substring(before.length)
+    if (added.firstOrNull()?.isWhitespace() != true) return null
+    return added.trim().takeIf { words -> words.count { it.isLetterOrDigit() } >= 2 }
+}
+
+/**
+ * After the keyboard's microphone has started over [hidden] text: the words said so far, or null once the field no
+ * longer holds that text at its start (it was deleted into), when the field is back to plain typing.
+ */
+internal fun saidOver(hidden: String, now: String): String? =
+    if (now.startsWith(hidden)) now.substring(hidden.length).trim() else null
+
+/** The remote's keys that can start the keyboard's or the system's voice input. */
+internal fun isVoiceKey(keyCode: Int): Boolean = keyCode == 84 || keyCode == 219 || keyCode == 231 || keyCode == 319
+
+/** What the keyboard does to the field, as far as telling speech from typing goes. */
+internal enum class ImeEdit { Commit, Compose, FinishComposing }
+
+/** A key on the remote this recently means the keyboard is being typed on, never spoken to. */
+internal const val KEY_QUIET_MS = 700L
+/** The keyboard tidies up right after it opens; that is never speech. */
+internal const val OPEN_QUIET_MS = 800L
+/** Nor is its answer to a change the app made to the field itself. */
+internal const val APP_QUIET_MS = 1000L
+
+/**
+ * Whether the keyboard's own call is speech. Holding the remote's microphone while the keyboard is up starts the
+ * keyboard's listening, which first closes any word in progress with no key pressed, and later puts the words said
+ * in at once, also with no key pressed. Typing always comes with a key, a letter at a time.
+ */
+internal fun speechSign(
+    edit: ImeEdit,
+    length: Int,
+    composing: Boolean,
+    sinceKeyMs: Long,
+    sinceOpenMs: Long,
+    sinceAppEditMs: Long,
+    /** Text in the field, the app in front and the keyboard up: a screen saver or another app coming over the page closes the word too. */
+    fieldHasText: Boolean,
+): Boolean {
+    if (!fieldHasText || sinceKeyMs < KEY_QUIET_MS || sinceAppEditMs < APP_QUIET_MS) return false
+    return when (edit) {
+        ImeEdit.FinishComposing -> sinceOpenMs >= OPEN_QUIET_MS
+        ImeEdit.Commit, ImeEdit.Compose -> !composing && length >= 2
+    }
+}

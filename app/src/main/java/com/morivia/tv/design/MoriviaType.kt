@@ -75,3 +75,22 @@ object MoriviaText {
 
 /** Joins short facts with dots. Each one is isolated, so "57 min" keeps its order in a right-to-left line. */
 fun joinFacts(parts: List<String>): String = parts.joinToString("  ·  ") { "\u2068$it\u2069" }
+
+/**
+ * Reads the app's typefaces in every weight it uses and lays out [words] with them once, away from the screen's
+ * thread: done as the app starts, the first screens' text no longer loads its typeface while the loading line moves.
+ */
+fun warmFonts(context: android.content.Context, words: List<String>) {
+    val resolver = androidx.compose.ui.text.font.createFontFamilyResolver(context)
+    listOf(JakartaHeadings to listOf(600, 700, 800), InterFamily to listOf(400, 500, 600, 700)).forEach { (family, weights) ->
+        weights.forEach { weight ->
+            runCatching {
+                val typeface = resolver.resolve(family, FontWeight(weight)).value as? android.graphics.Typeface ?: return@runCatching
+                val paint = android.graphics.Paint().apply { this.typeface = typeface; textSize = WARM_TEXT_PX }
+                words.forEach { paint.measureText(it) }
+            }
+        }
+    }
+}
+
+private const val WARM_TEXT_PX = 36f

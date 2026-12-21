@@ -34,7 +34,8 @@ data class TvLogin(
     /** The same page opened on "create account": a new viewer makes the account there and approves the TV. */
     val signUpUrl: String = "$webUrl#/signup",
     val expiresAtMs: Long,
-    val pollSeconds: Int,
+    /** How often the server may be asked about the code: never more often than every two seconds. */
+    val pollMs: Long,
 )
 
 class AccountException(message: String, val code: Int = 0) : Exception(message)
@@ -68,39 +69,33 @@ class AccountStore(context: Context) {
 
     // ---- Sign-in with a code ----
 
-    /** Makes a code on this TV and registers it with the account server. */
+    /**
+     * Asks the account server for a code, as Nuvio TV does: the server makes the code and says how long it lives and how
+     * often it may be asked about. [secret] (a nonce) never leaves the TV but for the server, and is what lets it
+     * collect the approval.
+     */
     suspend fun startTvLogin(): TvLogin {
-        val random = SecureRandom()
-        val code = String(CharArray(CODE_LENGTH) { CODE_LETTERS[random.nextInt(CODE_LETTERS.length)] })
-        val secret = ByteArray(24).also { random.nextBytes(it) }
+        val secret = ByteArray(24).also { SecureRandom().nextBytes(it) }
             .let { Base64.encodeToString(it, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP) }
-        post("/rest/v1/rpc/tv_create", JSONObject().put("p_code", code).put("p_secret", secret))
+        val text = post("/rest/v1/rpc/tv_start", JSONObject().put("p_nonce", secret))
+        val started = TvCode.parseStart(text, System.currentTimeMillis()) ?: throw AccountException("no_code")
         return TvLogin(
-            code = code,
+            code = started.code,
             secret = secret,
-            webUrl = "$LINK_PAGE?code=$code",
-            expiresAtMs = System.currentTimeMillis() + CODE_VALID_MS,
-            // Asked every second, so the TV is in the moment the phone has approved.
-            pollSeconds = 1,
+            webUrl = "$LINK_PAGE?code=${started.code}",
+            expiresAtMs = started.expiresAtMs,
+            pollMs = started.pollMs,
         )
     }
 
-    /** What the viewer's approval left for this TV, or null while the code is still waiting. */
-    suspend fun pollTvLogin(login: TvLogin): String? {
-        val text = post("/rest/v1/rpc/tv_poll", JSONObject().put("p_code", login.code).put("p_secret", login.secret)).trim()
-        if (text.isEmpty() || text == "null") return null
-        // The answer is the approval itself, either as plain text or inside an object or a one-row list.
-        val found = when {
-            text.startsWith("\"") -> runCatching { JSONObject("{\"v\":$text}").optString("v") }.getOrNull()
-            text.startsWith("{") -> runCatching { JSONObject(text) }.getOrNull()?.let(::approvalIn)
-            text.startsWith("[") -> runCatching { org.json.JSONArray(text).optJSONObject(0) }.getOrNull()?.let(::approvalIn)
-            else -> text
-        }
-        return found?.takeIf { it.isNotBlank() && it != "null" }
-    }
+    /** What the server says about the code now: still waiting, approved (with what it left for this TV) or run out. */
+    suspend fun pollTvLogin(login: TvLogin): TvCode.Status =
+        TvCode.parseStatus(post("/rest/v1/rpc/tv_status", JSONObject().put("p_code", login.code).put("p_nonce", login.secret)))
 
-    private fun approvalIn(o: JSONObject): String? =
-        listOf("refresh_token", "refresh", "p_refresh", "token").map { o.optString(it) }.firstOrNull { it.isNotBlank() }
+    /** The TV no longer shows this code: it goes from the server and can no longer be approved. */
+    suspend fun dropTvLogin(login: TvLogin) {
+        post("/rest/v1/rpc/tv_drop", JSONObject().put("p_code", login.code).put("p_nonce", login.secret))
+    }
 
     /** Swaps an approved code's answer for a session of this TV's own. */
     suspend fun finishTvLogin(approval: String) {
@@ -218,23 +213,22 @@ class AccountStore(context: Context) {
                 .header("apikey", server.key)
                 .header("Authorization", "Bearer $token")
                 .build()
-            accountClient.newCall(request).execute().use { it.code }
+            accountClient.newCall(request).execute().use { it.code to it.body?.string().orEmpty() }
         }.getOrNull()
         val token = token() ?: return@withContext false
         var answer = ask(token)
         // Turned down: the token may only have run out (a clock that is behind kept it); the session itself is
         // gone only when a renewed token is turned down too, or cannot be had.
-        if (answer == 401) {
+        if (answer?.first == 401) {
             refused = token
             val fresh = token() ?: return@withContext false
-            answer = if (fresh == token) 401 else ask(fresh)
+            answer = if (fresh == token) answer else ask(fresh)
         }
-        answer?.let { code ->
-            when {
-                code in 200..299 -> true
-                code == 401 || code == 403 || code == 404 -> false
-                else -> null
-            }
+        // As Nuvio TV: the answer must also be this account, with an email; no answer or a server error keeps it.
+        when (SessionCheck.verdict(answer?.first, answer?.second, userId)) {
+            SessionCheck.Verdict.ALIVE -> true
+            SessionCheck.Verdict.GONE -> false
+            SessionCheck.Verdict.UNKNOWN -> null
         }
     }
 
@@ -278,7 +272,7 @@ class AccountStore(context: Context) {
             .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
             .post(json.toString().toRequestBody(JSON_TYPE))
             .build()
-        try {
+        fun call(): String = try {
             accountClient.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()
                 if (!response.isSuccessful) throw AccountException(serverMessage(text) ?: "http", response.code)
@@ -289,6 +283,15 @@ class AccountStore(context: Context) {
             // request after it: the kept connections are dropped, so the next request opens a new one.
             MoriviaHttp.client.connectionPool.evictAll()
             throw e
+        }
+        // The sign-in calls are asked once more on server trouble, as Nuvio TV does (see [AuthRetry]).
+        val signInCall = path.startsWith("/auth/") || path.startsWith("/rest/v1/rpc/tv_")
+        try {
+            call()
+        } catch (e: AccountException) {
+            if (signInCall && AuthRetry.status(e.code)) call() else throw e
+        } catch (e: java.io.IOException) {
+            if (signInCall && AuthRetry.error(e)) call() else throw e
         }
     }
 
@@ -319,13 +322,7 @@ class AccountStore(context: Context) {
     }
 
     /** Tokens sit at the top level, or inside "session" or "data", depending on the endpoint. */
-    private fun findTokens(o: JSONObject?): Pair<String, String>? {
-        if (o == null) return null
-        val access = o.optString("access_token")
-        val refresh = o.optString("refresh_token")
-        if (access.isNotBlank() && refresh.isNotBlank()) return access to refresh
-        return listOf("session", "data").firstNotNullOfOrNull { findTokens(o.optJSONObject(it)) }
-    }
+    private fun findTokens(o: JSONObject?): Pair<String, String>? = sessionTokensIn(o)
 
     /** Counts sign-ins and sign-outs, so an answer that arrives late can tell it is out of date. */
     @Volatile private var sessions = 0
@@ -370,3 +367,15 @@ class AccountStore(context: Context) {
 
 /** What an approval starts with when it is a one-time ticket from the tv-approve function. */
 private const val TICKET = "otp:"
+
+/**
+ * The session in an answer of the account server, at its top or inside "session" or "data". A sign up answered with
+ * one is signed in at once (no email confirmation asked): the TV then goes straight on to the profiles.
+ */
+internal fun sessionTokensIn(o: JSONObject?): Pair<String, String>? {
+    if (o == null) return null
+    val access = o.optString("access_token")
+    val refresh = o.optString("refresh_token")
+    if (access.isNotBlank() && refresh.isNotBlank()) return access to refresh
+    return listOf("session", "data").firstNotNullOfOrNull { sessionTokensIn(o.optJSONObject(it)) }
+}

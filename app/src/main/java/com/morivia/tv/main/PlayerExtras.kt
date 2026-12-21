@@ -317,12 +317,83 @@ internal fun matchDisplay(context: Context, frameRate: Float, height: Int = 0) {
     }
 }
 
+/**
+ * Like [matchDisplay], but waits until the TV has really changed mode (and a moment more, while its picture and
+ * sound settle), so the video can start after the change instead of during it. True when the mode changed.
+ */
+internal fun displayModeFor(context: Context, frameRate: Float, height: Int): Int? {
+    val settings = AppGraph.settings
+    if (!settings.matchFrameRate && !settings.matchResolution) return null
+    val rate = if (settings.matchFrameRate) frameRate else 0f
+    val lines = if (settings.matchResolution) height else 0
+    if (rate <= 0f && lines <= 0) return null
+    val window = context.activity()?.window ?: return null
+    @Suppress("DEPRECATION")
+    val display = window.windowManager.defaultDisplay
+    val wanted = FrameRate.mode(display.supportedModes.map(::pictureMode), pictureMode(display.mode), rate, lines)
+    return wanted.takeIf { it != 0 && it != display.mode.modeId }
+}
+
+internal suspend fun switchDisplayFor(context: Context, frameRate: Float, height: Int): Boolean {
+    val wanted = displayModeFor(context, frameRate, height) ?: return false
+    val window = context.activity()?.window ?: return false
+    @Suppress("DEPRECATION")
+    val display = window.windowManager.defaultDisplay
+    val manager = context.getSystemService(android.hardware.display.DisplayManager::class.java) ?: return false
+    val changed = kotlinx.coroutines.CompletableDeferred<Unit>()
+    val listener = object : android.hardware.display.DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {}
+        override fun onDisplayRemoved(displayId: Int) {}
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId == display.displayId && display.mode.modeId == wanted) changed.complete(Unit)
+        }
+    }
+    manager.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
+    try {
+        window.attributes = window.attributes.apply { preferredDisplayModeId = wanted }
+        kotlinx.coroutines.withTimeoutOrNull(MODE_CHANGE_WAIT_MS) { changed.await() }
+    } finally {
+        manager.unregisterDisplayListener(listener)
+    }
+    // The TV shows nothing and plays no sound for a moment after the change: the video waits for it.
+    kotlinx.coroutines.delay(MODE_SETTLE_MS)
+    return true
+}
+
+/** Gives the TV back its own mode and waits until it has changed and settled. */
+internal suspend fun restoreDisplay(context: Context) {
+    val window = context.activity()?.window ?: return
+    @Suppress("DEPRECATION")
+    val display = window.windowManager.defaultDisplay
+    val before = display.mode.modeId
+    val manager = context.getSystemService(android.hardware.display.DisplayManager::class.java) ?: return
+    val changed = kotlinx.coroutines.CompletableDeferred<Unit>()
+    val listener = object : android.hardware.display.DisplayManager.DisplayListener {
+        override fun onDisplayAdded(displayId: Int) {}
+        override fun onDisplayRemoved(displayId: Int) {}
+        override fun onDisplayChanged(displayId: Int) {
+            if (displayId == display.displayId && display.mode.modeId != before) changed.complete(Unit)
+        }
+    }
+    manager.registerDisplayListener(listener, Handler(Looper.getMainLooper()))
+    try {
+        window.attributes = window.attributes.apply { preferredDisplayModeId = 0 }
+        if (kotlinx.coroutines.withTimeoutOrNull(MODE_CHANGE_WAIT_MS) { changed.await() } == null) return
+    } finally {
+        manager.unregisterDisplayListener(listener)
+    }
+    kotlinx.coroutines.delay(MODE_SETTLE_MS)
+}
+
+private const val MODE_CHANGE_WAIT_MS = 4_000L
+private const val MODE_SETTLE_MS = 900L
+
 private fun pictureMode(mode: android.view.Display.Mode) = PictureMode(mode.modeId, mode.physicalWidth, mode.physicalHeight, mode.refreshRate)
 
 /** Measures the frame rate while the video plays, for files (often MKV) that do not state it. */
 @OptIn(UnstableApi::class)
 internal class FrameRateMeter : VideoFrameMetadataListener {
-    private val times = LongArray(72)
+    private val times = LongArray(30)
     private var count = 0
 
     var rate by mutableFloatStateOf(0f)

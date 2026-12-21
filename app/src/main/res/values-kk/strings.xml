@@ -115,7 +115,8 @@
     <string name="search_recent_clear">Тазалау</string>
     <string name="search_voice">Дауыспен іздеу</string>
     <string name="search_voice_prompt">Атауын айтыңыз</string>
-    <string name="search_top">Ең үздік нәтиже</string>
+    <string name="search_no_speech">Сөйлеу анықталмады. Қайталап көріңіз.</string>
+    <string name="search_top">Ең үздік нәтижелер</string>
     <string name="search_none">«%1$s» бойынша ештеңе табылмады.</string>
     <string name="search_no_sources">Қосымшаларыңыздың ешқайсысы іздей алмайды. Баптаулар → Мазмұн және шолу бөлімінде іздей алатынын орнатыңыз.</string>
     <string name="discover_type">Түрі</string>
@@ -512,6 +513,7 @@
     <string name="plugins_remove">Репозиторийді жою</string>
     <string name="who_menu_hint">Қосымша мүмкіндіктер үшін профильде OK батырмасын басып тұрыңыз</string>
     <string name="who_add_pin">PIN код қосу</string>
+    <string name="who_remove_pin">PIN құлпын жою</string>
     <string name="who_move">Профильді жылжыту</string>
     <string name="who_move_hint">Солға және оңға профильді жылжытады. Орнына келгенде OK басыңыз.</string>
     <string name="who_delete_title">%1$s жойылсын ба?</string>
@@ -571,6 +573,14 @@
         <item quantity="one">%1$d минуттан кейін</item>
         <item quantity="other">%1$d минуттан кейін</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d жанр</item>
+        <item quantity="other">%1$d жанр</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d жыл</item>
+        <item quantity="other">%1$d жыл</item>
+    </plurals>
     <string name="update_check">Жаңартуларды тексеру</string>
     <string name="update_checking">Жаңа нұсқа ізделуде…</string>
     <string name="update_current">Сізде ең жаңа нұсқа</string>
@@ -587,15 +597,6 @@
     <string name="experience_advanced">Кеңейтілген</string>
     <string name="experience_advanced_sub">Барлық баптаулар</string>
     <string name="experience_pane_intro">Ауыстыру тек беттерді жасырады немесе көрсетеді. Баптауларыңыз өзгеріссіз қалады.</string>
-    <string name="setup_playback_title">Ойнату</string>
-    <string name="setup_playback_sub">Атаулар қалай басталсын?</string>
-    <string name="setup_language_title">Тілдер</string>
-    <string name="setup_language_sub">Қалаған субтитрлер мен аудио</string>
-    <string name="setup_addon_title">Тағы бір нәрсе</string>
-    <string name="setup_addon_sub">Ағынды бастау үшін бір қосымша орнатыңыз.</string>
-    <string name="setup_addon_open">Қосымшаларды ашу</string>
-    <string name="setup_addon_later">Кейінірек</string>
-    <string name="setup_continue">Жалғастыру</string>
     <string name="phone_page_plugins">Плагин репозиторийлері</string>
     <string name="more_audio_delay">Дыбыс кешігуі  %1$s с</string>
     <string name="more_audio_later">Дыбысты кешірек</string>
@@ -791,8 +792,6 @@
     <string name="signin_guest">Тіркелгісіз жалғастыру</string>
     <string name="signin_sign_up">Тіркелу</string>
     <string name="settings_sign_out">Шығу</string>
-    <string name="guest_sign_out_title">Шығасыз ба? Осы теледидарда сақталғанның бәрі жойылады.</string>
-    <string name="guest_sign_in_title">Тіркелгіге кіресіз бе? Осы теледидарда тіркелгісіз сақталғандар жойылады.</string>
     <string name="settings_account">Тіркелгі</string>
     <string name="settings_account_guest">Сіз Morivia-ны тіркелгісіз пайдаланып отырсыз. Бәрі осы құрылғыда сақталады және ештеңе синхрондалмайды.</string>
     <string name="settings_account_signed_in">%1$s ретінде кірдіңіз.</string>
@@ -803,6 +802,7 @@
     <string name="account_signup_qr_steps">%1$s сайтында тіркелгі жасау үшін кодты сканерлеңіз. Содан кейін сол жерде төмендегі кодпен осы теледидарды растаңыз.</string>
     <string name="account_qr_valid">Код %1$s жарамды</string>
     <string name="account_qr_expired">Кодтың мерзімі өтті. Жаңасын алыңыз.</string>
+    <string name="account_signed_out_notice">Сіз жүйеден шықтыңыз.</string>
     <string name="account_qr_approved">Расталды. Кіру орындалуда…</string>
     <string name="account_qr_new">Жаңа код</string>
     <string name="account_use_email">Email және құпиясөз</string>
@@ -814,7 +814,7 @@
     <string name="account_create">Тіркелгі жасау</string>
     <string name="account_check_email">Поштаңызды тексеріп, мекенжайды растаңыз, содан кейін кіріңіз.</string>
     <string name="account_bad_email">Жарамды email мекенжайын енгізіңіз.</string>
-    <string name="account_password_short">Құпиясөзде кемінде 6 таңба болуы керек.</string>
+    <string name="account_password_short">Құпиясөзде кемінде 8 таңба болуы керек.</string>
     <string name="account_wrong">Email немесе құпиясөз қате.</string>
     <string name="account_signup_refused">Сервер бұл тіркелгіні қабылдамады. Мүмкін, ол бұрыннан бар.</string>
     <string name="account_failed">Тіркелгі серверіне қосылу мүмкін болмады. Қайталап көріңіз.</string>
@@ -825,6 +825,7 @@
     <string name="sync_running">Синхрондалуда…</string>
     <string name="sync_failed">Тіркелгіге қосылу мүмкін болмады. Қайталап көріңіз.</string>
     <string name="sync_last">Соңғы синхрондау: %1$s</string>
+    <string name="sync_just_now">Жаңа ғана синхрондалды</string>
     <string name="sync_what">Тіркелгіңізден баптаулар, қосымшалар, плагиндер, жинақтар, кітапхана, көрілгендер және «Көруді жалғастыру».</string>
     <string name="party_title">Бірге көру</string>
     <string name="settings_watch_party">Бірге көру</string>
@@ -1009,9 +1010,6 @@
     <string name="playback_subtitles_preferred_sub">Қосымша субтитрлері тек сіздің субтитр тілдеріңізде тізімделеді</string>
     <string name="appearance_large_text">Үлкен мәтін</string>
     <string name="appearance_large_text_sub">Алыстан оқу үшін барлық мәтін бір өлшемге үлкенірек</string>
-    <string name="layout_new_episodes">Басты бетте жаңа бөлімдер</string>
-    <string name="layout_new_episodes_sub">Сіз көрмеген бөлімі бар, бақылап жүрген сериалдар</string>
-    <string name="calendar_new_episodes">Жаңа бөлімдер</string>
     <string name="update_beta">Сынақ нұсқалары</string>
     <string name="update_beta_sub">Morivia-ның аяқталмаған сынақ нұсқаларын да ұсыну</string>
     <string name="detail_episodes_left">Қалған бөлімдер: %1$d</string>
@@ -1019,6 +1017,7 @@
     <string name="trailer_failed">YouTube бұл трейлерді мұнда ойнатуға рұқсат бермейді.</string>
     <string name="trailer_open_youtube">YouTube-та ашу</string>
     <string name="trailer_none">Бұл атаудың трейлері жоқ.</string>
+    <string name="trailers_paused">Трейлерлер әзірге тоқтатылған.</string>
     <string name="more_dolby_file">Осы файлға арналған Dolby Vision</string>
     <string name="player_rated">Рейтингі: %1$s</string>
     <string name="tab_live">Тікелей ТВ</string>
@@ -1158,6 +1157,10 @@
     <string name="playback_passthrough_sub">Dolby Digital және Dolby Digital Plus дыбысын, Atmos қоса, оны қабылдайтын теледидарға немесе ресиверге декодтамай жібереді. Қабылдамаса, қолданбада декодталады.</string>
     <string name="app_close_fully">Қолданбаны толық жабу</string>
     <string name="app_close_fully_sub">Шығу Morivia-ны фонда да тоқтатады</string>
+
+    <string name="app_remember_profile">Соңғы профильмен бастау</string>
+
+    <string name="app_remember_profile_sub">Профильдер беті орнына соңғы қолданылған профильді ашады</string>
     <string name="playback_external_skips">Өткізу уақыттарын басқа ойнатқыштарға беру</string>
     <string name="playback_external_skips_sub">Бейне басқа қолданбада ашылғанда кіріспе, қысқаша мазмұн және титрлер уақыттарын жіберу</string>
     <string name="advanced_check">Қосылымдарды тексеру</string>
@@ -1166,8 +1169,5 @@
     <string name="advanced_check_down">Қолжетімсіз</string>
     <string name="account_key_refused">morivia.app сайтында сақталған кілтті оның қызметі қабылдамады</string>
     <string name="settings_search_history_clear">Іздеу тарихын тазалау</string>
-    <string name="settings_search_history_clear_sub">Осы профильдің соңғы іздеулерін жояды</string>
-    <string name="settings_search_history_ask">Осы профильдің соңғы іздеулері тазалансын ба?</string>
-    <string name="settings_search_history_cleared">Іздеу тарихы тазаланды</string>
     <string name="account_sign_out_title">Осы теледидарда бұл тіркелгіден шығасыз ба?</string>
 </resources>

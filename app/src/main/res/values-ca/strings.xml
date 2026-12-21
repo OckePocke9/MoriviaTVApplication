@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Esborra</string>
     <string name="search_voice">Cerca per veu</string>
     <string name="search_voice_prompt">Digues un títol</string>
-    <string name="search_top">Millor resultat</string>
+    <string name="search_no_speech">No s\'ha detectat cap veu. Torna-ho a provar.</string>
+    <string name="search_top">Millors resultats</string>
     <string name="search_none">No s’ha trobat res per a «%1$s».</string>
     <string name="search_no_sources">Cap dels teus complements no pot cercar. Instal·la’n un que pugui a Configuració → Contingut i descoberta.</string>
     <string name="discover_type">Tipus</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Elimina el repositori</string>
     <string name="who_menu_hint">Mantén premut OK en un perfil per a més opcions</string>
     <string name="who_add_pin">Afegeix un PIN</string>
+    <string name="who_remove_pin">Elimina el bloqueig amb PIN</string>
     <string name="who_move">Mou el perfil</string>
     <string name="who_move_hint">Esquerra i dreta mouen el perfil. Prem OK quan sigui al seu lloc.</string>
     <string name="who_delete_title">Vols suprimir %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Després de %1$d minut</item>
         <item quantity="other">Després de %1$d minuts</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d gènere</item>
+        <item quantity="other">%1$d gèneres</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d any</item>
+        <item quantity="other">%1$d anys</item>
+    </plurals>
     <string name="update_check">Cerca actualitzacions</string>
     <string name="update_checking">S’està cercant una versió nova…</string>
     <string name="update_current">Tens la versió més recent</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Avançada</string>
     <string name="experience_advanced_sub">Tota la configuració</string>
     <string name="experience_pane_intro">Canviar només amaga o mostra pàgines. La teva configuració es manté igual.</string>
-    <string name="setup_playback_title">Reproducció</string>
-    <string name="setup_playback_sub">Com han de començar els títols?</string>
-    <string name="setup_language_title">Idiomes</string>
-    <string name="setup_language_sub">Els teus subtítols i àudio preferits</string>
-    <string name="setup_addon_title">Una cosa més</string>
-    <string name="setup_addon_sub">Instal·la un complement per començar a reproduir.</string>
-    <string name="setup_addon_open">Obre els complements</string>
-    <string name="setup_addon_later">Més tard</string>
-    <string name="setup_continue">Continua</string>
     <string name="phone_page_plugins">Repositoris de connectors</string>
     <string name="more_audio_delay">Retard de l’àudio  %1$s s</string>
     <string name="more_audio_later">Àudio més tard</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Continua sense compte</string>
     <string name="signin_sign_up">Registra’t</string>
     <string name="settings_sign_out">Tanca la sessió</string>
-    <string name="guest_sign_out_title">Vols tancar la sessió? S’eliminarà tot el que s’ha desat en aquest televisor.</string>
-    <string name="guest_sign_in_title">Vols iniciar sessió en un compte? El que s’ha desat en aquest televisor sense compte s’eliminarà.</string>
     <string name="settings_account">Compte</string>
     <string name="settings_account_guest">Fas servir Morivia sense compte. Tot es desa en aquest dispositiu i no se sincronitza res.</string>
     <string name="settings_account_signed_in">Sessió iniciada com a %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Escaneja el codi per crear un compte a %1$s. Després aprova aquest televisor allà amb el codi de sota.</string>
     <string name="account_qr_valid">El codi és vàlid %1$s</string>
     <string name="account_qr_expired">El codi ha caducat. Obtén-ne un de nou.</string>
+    <string name="account_signed_out_notice">S\'ha tancat la sessió.</string>
     <string name="account_qr_approved">Aprovat. S’està iniciant la sessió…</string>
     <string name="account_qr_new">Codi nou</string>
     <string name="account_use_email">Correu i contrasenya</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Crea un compte</string>
     <string name="account_check_email">Revisa el correu i confirma l’adreça, després inicia la sessió.</string>
     <string name="account_bad_email">Introdueix una adreça de correu vàlida.</string>
-    <string name="account_password_short">La contrasenya ha de tenir almenys 6 caràcters.</string>
+    <string name="account_password_short">La contrasenya ha de tenir almenys 8 caràcters.</string>
     <string name="account_wrong">Correu o contrasenya incorrectes.</string>
     <string name="account_signup_refused">El servidor no ha acceptat aquest compte. Potser ja existeix.</string>
     <string name="account_failed">No s’ha pogut accedir al servidor de comptes. Torna-ho a provar.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">S’està sincronitzant…</string>
     <string name="sync_failed">No s’ha pogut accedir al compte. Torna-ho a provar.</string>
     <string name="sync_last">Última sincronització %1$s</string>
+    <string name="sync_just_now">Sincronitzat ara mateix</string>
     <string name="sync_what">Configuració, complements, connectors, col·leccions, biblioteca, vistos i Continua mirant del teu compte.</string>
     <string name="party_title">Sessió conjunta</string>
     <string name="settings_watch_party">Sessió conjunta</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Els subtítols dels complements només es mostren en els teus idiomes de subtítols</string>
     <string name="appearance_large_text">Text gran</string>
     <string name="appearance_large_text_sub">Tot el text una mida més gran, per llegir des de més lluny</string>
-    <string name="layout_new_episodes">Episodis nous a Inici</string>
-    <string name="layout_new_episodes_sub">Sèries que segueixes amb un episodi que no has vist</string>
-    <string name="calendar_new_episodes">Episodis nous</string>
     <string name="update_beta">Versions de prova</string>
     <string name="update_beta_sub">Ofereix també versions de prova de Morivia abans que estiguin acabades</string>
     <string name="detail_episodes_left">Episodis restants: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube no permet reproduir aquest tràiler aquí.</string>
     <string name="trailer_open_youtube">Obre a YouTube</string>
     <string name="trailer_none">Aquest títol no té tràiler.</string>
+    <string name="trailers_paused">Els tràilers estan en pausa de moment.</string>
     <string name="more_dolby_file">Dolby Vision per a aquest fitxer</string>
     <string name="player_rated">Classificació per edats %1$s</string>
     <string name="tab_live">TV en directe</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Envia Dolby Digital i Dolby Digital Plus, Atmos inclòs, sense descodificar a un televisor o receptor que els accepti. Si no, l’app els descodifica.</string>
     <string name="app_close_fully">Tanca l’aplicació del tot</string>
     <string name="app_close_fully_sub">En sortir també s’atura Morivia en segon pla</string>
+
+    <string name="app_remember_profile">Inicia amb l’últim perfil</string>
+
+    <string name="app_remember_profile_sub">Obre l’últim perfil usat en lloc de la pàgina de perfils</string>
     <string name="playback_external_skips">Temps de salt per a altres reproductors</string>
     <string name="playback_external_skips_sub">Envia els temps de la introducció, el resum i els crèdits quan un vídeo s’obre en una altra app</string>
     <string name="advanced_check">Comprova les connexions</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">No respon</string>
     <string name="account_key_refused">El servei ha rebutjat una clau desada a morivia.app</string>
     <string name="settings_search_history_clear">Esborra l’historial de cerca</string>
-    <string name="settings_search_history_clear_sub">Elimina les cerques recents d’aquest perfil</string>
-    <string name="settings_search_history_ask">Vols esborrar les cerques recents d’aquest perfil?</string>
-    <string name="settings_search_history_cleared">S’ha esborrat l’historial de cerca</string>
     <string name="account_sign_out_title">Vols tancar la sessió d’aquest compte en aquest televisor?</string>
 </resources>

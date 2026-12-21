@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Ачысціць</string>
     <string name="search_voice">Галасавы пошук</string>
     <string name="search_voice_prompt">Скажыце назву</string>
-    <string name="search_top">Лепшы вынік</string>
+    <string name="search_no_speech">Голас не распазнаны. Паспрабуйце яшчэ раз.</string>
+    <string name="search_top">Лепшыя вынікі</string>
     <string name="search_none">Па запыце «%1$s» нічога не знойдзена.</string>
     <string name="search_no_sources">Ні адзін з вашых дадаткаў не ўмее шукаць. Усталюйце такі ў Налады → Змест і агляд.</string>
     <string name="discover_type">Тып</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Выдаліць сховішча</string>
     <string name="who_menu_hint">Утрымлівайце OK на профілі для іншых дзеянняў</string>
     <string name="who_add_pin">Дадаць PIN-код</string>
+    <string name="who_remove_pin">Выдаліць блакіроўку PIN-кодам</string>
     <string name="who_move">Перамясціць профіль</string>
     <string name="who_move_hint">Улева і ўправа перамяшчаюць профіль. Націсніце OK, калі ён на месцы.</string>
     <string name="who_delete_title">Выдаліць %1$s?</string>
@@ -567,6 +569,18 @@
         <item quantity="many">Праз %1$d хвілін</item>
         <item quantity="other">Праз %1$d хвіліны</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d жанр</item>
+        <item quantity="few">%1$d жанры</item>
+        <item quantity="many">%1$d жанраў</item>
+        <item quantity="other">%1$d жанру</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d год</item>
+        <item quantity="few">%1$d гады</item>
+        <item quantity="many">%1$d гадоў</item>
+        <item quantity="other">%1$d года</item>
+    </plurals>
     <string name="update_check">Праверыць абнаўленні</string>
     <string name="update_checking">Пошук новай версіі…</string>
     <string name="update_current">У вас найноўшая версія</string>
@@ -583,15 +597,6 @@
     <string name="experience_advanced">Пашыраны</string>
     <string name="experience_advanced_sub">Усе налады</string>
     <string name="experience_pane_intro">Пераключэнне толькі хавае або паказвае старонкі. Вашы налады застаюцца як ёсць.</string>
-    <string name="setup_playback_title">Прайграванне</string>
-    <string name="setup_playback_sub">Як павінны пачынацца назвы?</string>
-    <string name="setup_language_title">Мовы</string>
-    <string name="setup_language_sub">Пажаданыя субцітры і гук</string>
-    <string name="setup_addon_title">Яшчэ адно</string>
-    <string name="setup_addon_sub">Усталюйце адзін дадатак, каб пачаць прагляд.</string>
-    <string name="setup_addon_open">Адкрыць дадаткі</string>
-    <string name="setup_addon_later">Пазней</string>
-    <string name="setup_continue">Працягнуць</string>
     <string name="phone_page_plugins">Сховішчы плагінаў</string>
     <string name="more_audio_delay">Затрымка гуку  %1$s с</string>
     <string name="more_audio_later">Гук пазней</string>
@@ -787,8 +792,6 @@
     <string name="signin_guest">Працягнуць без уліковага запісу</string>
     <string name="signin_sign_up">Зарэгістравацца</string>
     <string name="settings_sign_out">Выйсці з уліковага запісу</string>
-    <string name="guest_sign_out_title">Выйсці? Усё, што захавана на гэтым тэлевізары, будзе выдалена.</string>
-    <string name="guest_sign_in_title">Увайсці ва ўліковы запіс? Тое, што захавана на гэтым тэлевізары без уліковага запісу, будзе выдалена.</string>
     <string name="settings_account">Уліковы запіс</string>
     <string name="settings_account_guest">Вы карыстаецеся Morivia без уліковага запісу. Усё захоўваецца на гэтай прыладзе, і нічога не сінхранізуецца.</string>
     <string name="settings_account_signed_in">Вы ўвайшлі як %1$s.</string>
@@ -799,6 +802,7 @@
     <string name="account_signup_qr_steps">Адсканіруйце код, каб стварыць уліковы запіс на %1$s. Потым пацвердзіце там гэты тэлевізар кодам ніжэй.</string>
     <string name="account_qr_valid">Код дзейнічае %1$s</string>
     <string name="account_qr_expired">Тэрмін дзеяння кода скончыўся. Атрымайце новы.</string>
+    <string name="account_signed_out_notice">Вы выйшлі з акаўнта.</string>
     <string name="account_qr_approved">Пацверджана. Уваход…</string>
     <string name="account_qr_new">Новы код</string>
     <string name="account_use_email">Электронная пошта і пароль</string>
@@ -810,7 +814,7 @@
     <string name="account_create">Стварыць уліковы запіс</string>
     <string name="account_check_email">Праверце пошту і пацвердзіце адрас, затым увайдзіце.</string>
     <string name="account_bad_email">Увядзіце сапраўдны адрас электроннай пошты.</string>
-    <string name="account_password_short">Пароль павінен мець не менш за 6 знакаў.</string>
+    <string name="account_password_short">Пароль павінен мець не менш за 8 знакаў.</string>
     <string name="account_wrong">Няправільная пошта або пароль.</string>
     <string name="account_signup_refused">Сервер не прыняў гэты ўліковы запіс. Магчыма, ён ужо існуе.</string>
     <string name="account_failed">Сервер уліковых запісаў недаступны. Паспрабуйце зноў.</string>
@@ -821,6 +825,7 @@
     <string name="sync_running">Сінхранізацыя…</string>
     <string name="sync_failed">Уліковы запіс недаступны. Паспрабуйце зноў.</string>
     <string name="sync_last">Апошняя сінхранізацыя %1$s</string>
+    <string name="sync_just_now">Толькі што сінхранізавана</string>
     <string name="sync_what">Налады, дадаткі, плагіны, калекцыі, бібліятэка, прагледжанае і «Працягнуць прагляд» з вашага ўліковага запісу.</string>
     <string name="party_title">Сумесны прагляд</string>
     <string name="settings_watch_party">Сумесны прагляд</string>
@@ -1005,9 +1010,6 @@
     <string name="playback_subtitles_preferred_sub">Субцітры з дадаткаў паказваюцца толькі на вашых мовах субцітраў</string>
     <string name="appearance_large_text">Буйны тэкст</string>
     <string name="appearance_large_text_sub">Увесь тэкст на адзін памер большы, для чытання здалёк</string>
-    <string name="layout_new_episodes">Новыя серыі на Галоўнай</string>
-    <string name="layout_new_episodes_sub">Серыялы, за якімі вы сочыце, з серыяй, якую вы не бачылі</string>
-    <string name="calendar_new_episodes">Новыя серыі</string>
     <string name="update_beta">Тэставыя версіі</string>
     <string name="update_beta_sub">Прапаноўваць таксама тэставыя версіі Morivia да іх завяршэння</string>
     <string name="detail_episodes_left">Засталося серый: %1$d</string>
@@ -1015,6 +1017,7 @@
     <string name="trailer_failed">YouTube не дазваляе прайграваць гэты трэйлер тут.</string>
     <string name="trailer_open_youtube">Адкрыць у YouTube</string>
     <string name="trailer_none">У гэтай назвы няма трэйлера.</string>
+    <string name="trailers_paused">Трэйлеры пакуль прыпыненыя.</string>
     <string name="more_dolby_file">Dolby Vision для гэтага файла</string>
     <string name="player_rated">Узроставы рэйтынг %1$s</string>
     <string name="tab_live">Прамы эфір</string>
@@ -1154,6 +1157,10 @@
     <string name="playback_passthrough_sub">Перадае Dolby Digital і Dolby Digital Plus, у тым ліку Atmos, без дэкадавання на тэлевізар або рэсівер, які іх прымае. Інакш іх дэкадуе праграма.</string>
     <string name="app_close_fully">Цалкам закрываць праграму</string>
     <string name="app_close_fully_sub">Выхад спыняе і Morivia ў фоне</string>
+
+    <string name="app_remember_profile">Запускаць з апошнім профілем</string>
+
+    <string name="app_remember_profile_sub">Адкрывае апошні профіль замест старонкі профіляў</string>
     <string name="playback_external_skips">Час пропуску ў іншыя плэеры</string>
     <string name="playback_external_skips_sub">Перадаваць час уступу, нагадвання і тытраў, калі відэа адкрываецца ў іншай праграме</string>
     <string name="advanced_check">Праверыць злучэнні</string>
@@ -1162,8 +1169,5 @@
     <string name="advanced_check_down">Не адказвае</string>
     <string name="account_key_refused">Ключ, захаваны на morivia.app, адхілены сэрвісам</string>
     <string name="settings_search_history_clear">Ачысціць гісторыю пошуку</string>
-    <string name="settings_search_history_clear_sub">Выдаляе нядаўнія пошукі гэтага профілю</string>
-    <string name="settings_search_history_ask">Ачысціць нядаўнія пошукі гэтага профілю?</string>
-    <string name="settings_search_history_cleared">Гісторыя пошуку ачышчана</string>
     <string name="account_sign_out_title">Выйсці з гэтага ўліковага запісу на гэтым тэлевізары?</string>
 </resources>

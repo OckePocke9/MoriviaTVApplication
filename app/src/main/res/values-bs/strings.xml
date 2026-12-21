@@ -108,7 +108,8 @@
     <string name="search_recent_clear">Obriši</string>
     <string name="search_voice">Glasovno pretraživanje</string>
     <string name="search_voice_prompt">Recite naslov</string>
-    <string name="search_top">Najbolji rezultat</string>
+    <string name="search_no_speech">Govor nije prepoznat. Pokušajte ponovo.</string>
+    <string name="search_top">Najbolji rezultati</string>
     <string name="search_none">Ništa nije pronađeno za „%1$s”.</string>
     <string name="search_no_sources">Nijedan dodatak ne može pretraživati. Instalirajte ga u Postavke → Sadržaj i otkrivanje.</string>
     <string name="discover_type">Vrsta</string>
@@ -469,6 +470,7 @@
     <string name="plugins_remove">Ukloni repozitorij</string>
     <string name="who_menu_hint">Držite OK na profilu za više opcija</string>
     <string name="who_add_pin">Dodaj PIN kôd</string>
+    <string name="who_remove_pin">Ukloni zaključavanje PIN-om</string>
     <string name="who_move">Premjesti profil</string>
     <string name="who_move_hint">Lijevo i desno pomjeraju profil. Pritisnite OK kada je na mjestu.</string>
     <string name="who_delete_title">Izbrisati %1$s?</string>
@@ -540,15 +542,6 @@
     <string name="experience_advanced">Napredni</string>
     <string name="experience_advanced_sub">Sve postavke</string>
     <string name="experience_pane_intro">Promjena samo prikazuje ili skriva stranice. Postavke ostaju.</string>
-    <string name="setup_playback_title">Reprodukcija</string>
-    <string name="setup_playback_sub">Kako naslovi trebaju započeti?</string>
-    <string name="setup_language_title">Jezici</string>
-    <string name="setup_language_sub">Željeni titlovi i zvuk</string>
-    <string name="setup_addon_title">Još nešto</string>
-    <string name="setup_addon_sub">Instalirajte dodatak i počnite gledati.</string>
-    <string name="setup_addon_open">Otvori dodatke</string>
-    <string name="setup_addon_later">Kasnije</string>
-    <string name="setup_continue">Nastavi</string>
     <string name="phone_page_plugins">Repozitoriji priključaka</string>
     <string name="more_audio_delay">Kašnjenje zvuka  %1$s s</string>
     <string name="more_audio_later">Zvuk kasnije</string>
@@ -568,6 +561,16 @@
         <item quantity="one">Nakon %1$d minute</item>
         <item quantity="few">Nakon %1$d minute</item>
         <item quantity="other">Nakon %1$d minuta</item>
+    </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d žanr</item>
+        <item quantity="few">%1$d žanra</item>
+        <item quantity="other">%1$d žanrova</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d godina</item>
+        <item quantity="few">%1$d godine</item>
+        <item quantity="other">%1$d godina</item>
     </plurals>
     <string name="app_language">Jezik aplikacije</string>
     <string name="app_language_device">Jezik uređaja</string>
@@ -786,8 +789,6 @@
     <string name="signin_guest">Nastavi bez računa</string>
     <string name="signin_sign_up">Registracija</string>
     <string name="settings_sign_out">Odjava</string>
-    <string name="guest_sign_out_title">Odjaviti se? Sve sačuvano na ovom televizoru se briše.</string>
-    <string name="guest_sign_in_title">Prijaviti se na račun? Ono što je sačuvano na ovom TV-u bez računa bit će uklonjeno.</string>
     <string name="settings_account">Račun</string>
     <string name="settings_account_guest">Koristite Moriviju bez računa. Sve se sprema na ovom uređaju i ništa se ne sinkronizira.</string>
     <string name="settings_account_signed_in">Prijavljeni kao %1$s.</string>
@@ -798,6 +799,7 @@
     <string name="account_signup_qr_steps">Skenirajte kod da izradite račun na %1$s. Zatim ondje odobrite ovaj televizor kodom ispod.</string>
     <string name="account_qr_valid">Kod vrijedi još %1$s</string>
     <string name="account_qr_expired">Kod je istekao. Zatražite novi.</string>
+    <string name="account_signed_out_notice">Odjavljeni ste.</string>
     <string name="account_qr_approved">Odobreno. Prijava…</string>
     <string name="account_qr_new">Novi kod</string>
     <string name="account_use_email">E-pošta i lozinka</string>
@@ -809,7 +811,7 @@
     <string name="account_create">Izradi račun</string>
     <string name="account_check_email">Provjerite e-poštu, potvrdite adresu pa se prijavite.</string>
     <string name="account_bad_email">Unesite ispravnu adresu e-pošte.</string>
-    <string name="account_password_short">Lozinka mora imati barem 6 znakova.</string>
+    <string name="account_password_short">Lozinka mora imati barem 8 znakova.</string>
     <string name="account_wrong">Pogrešna e-pošta ili lozinka.</string>
     <string name="account_signup_refused">Server nije prihvatio račun. Možda već postoji.</string>
     <string name="account_failed">Server računa nije dostupan. Pokušajte ponovo.</string>
@@ -820,6 +822,7 @@
     <string name="sync_running">Sinhronizacija…</string>
     <string name="sync_failed">Račun nije dostupan. Pokušajte ponovo.</string>
     <string name="sync_last">Posljednja sinhronizacija %1$s</string>
+    <string name="sync_just_now">Upravo sinhronizovano</string>
     <string name="sync_what">Postavke, dodaci, pluginovi, kolekcije, biblioteka, pogledano i Nastavi gledanje s vašeg računa.</string>
     <string name="party_title">Zajedničko gledanje</string>
     <string name="settings_watch_party">Zajedničko gledanje</string>
@@ -1004,9 +1007,6 @@
     <string name="playback_subtitles_preferred_sub">Titlovi iz dodataka prikazuju se samo na vašim jezicima titlova</string>
     <string name="appearance_large_text">Veliki tekst</string>
     <string name="appearance_large_text_sub">Sav tekst za jednu veličinu veći, za čitanje izdaleka</string>
-    <string name="layout_new_episodes">Nove epizode na Početnoj</string>
-    <string name="layout_new_episodes_sub">Serije koje pratite s epizodom koju niste gledali</string>
-    <string name="calendar_new_episodes">Nove epizode</string>
     <string name="update_beta">Probne verzije</string>
     <string name="update_beta_sub">Ponudi i probne verzije Morivie prije nego što budu gotove</string>
     <string name="detail_episodes_left">Preostalo epizoda: %1$d</string>
@@ -1014,6 +1014,7 @@
     <string name="trailer_failed">YouTube ne dozvoljava da se ovaj trailer pusti ovdje.</string>
     <string name="trailer_open_youtube">Otvori u YouTubeu</string>
     <string name="trailer_none">Ovaj naslov nema trailer.</string>
+    <string name="trailers_paused">Traileri su za sada pauzirani.</string>
     <string name="more_dolby_file">Dolby Vision za ovu datoteku</string>
     <string name="player_rated">Ocjena %1$s</string>
     <string name="tab_live">TV uživo</string>
@@ -1153,6 +1154,10 @@
     <string name="playback_passthrough_sub">Šalje Dolby Digital i Dolby Digital Plus, uključujući Atmos, nedekodirano televizoru ili prijemniku koji ih prihvata. Inače ih dekodira aplikacija.</string>
     <string name="app_close_fully">Potpuno zatvori aplikaciju</string>
     <string name="app_close_fully_sub">Izlaz zaustavlja i Morivia u pozadini</string>
+
+    <string name="app_remember_profile">Pokreni sa posljednjim profilom</string>
+
+    <string name="app_remember_profile_sub">Otvara posljednji korišteni profil umjesto stranice profila</string>
     <string name="playback_external_skips">Vremena preskakanja drugim plejerima</string>
     <string name="playback_external_skips_sub">Šalji vremena uvoda, sažetka i odjavne špice kada se video otvara u drugoj aplikaciji</string>
     <string name="advanced_check">Provjeri veze</string>
@@ -1161,8 +1166,5 @@
     <string name="advanced_check_down">Ne odgovara</string>
     <string name="account_key_refused">Ključ sačuvan na morivia.app je odbila njegova usluga</string>
     <string name="settings_search_history_clear">Očisti historiju pretrage</string>
-    <string name="settings_search_history_clear_sub">Uklanja nedavne pretrage ovog profila</string>
-    <string name="settings_search_history_ask">Očistiti nedavne pretrage ovog profila?</string>
-    <string name="settings_search_history_cleared">Historija pretrage očišćena</string>
     <string name="account_sign_out_title">Odjaviti se s ovog računa na ovom televizoru?</string>
 </resources>

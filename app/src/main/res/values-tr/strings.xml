@@ -114,7 +114,8 @@
     <string name="search_recent_clear">Temizle</string>
     <string name="search_voice">Sesli arama</string>
     <string name="search_voice_prompt">Bir başlık söyleyin</string>
-    <string name="search_top">En iyi sonuç</string>
+    <string name="search_no_speech">Konuşma algılanmadı. Tekrar deneyin.</string>
+    <string name="search_top">En iyi sonuçlar</string>
     <string name="search_none">“%1$s” için bir şey bulunamadı.</string>
     <string name="search_no_sources">Eklentilerinizin hiçbiri arama yapamıyor. Ayarlar → İçerik ve keşif bölümünden arama yapabilen bir tane yükleyin.</string>
     <string name="discover_type">Tür</string>
@@ -511,6 +512,7 @@
     <string name="plugins_remove">Depoyu kaldır</string>
     <string name="who_menu_hint">Daha fazla seçenek için bir profilde OK’ye basılı tutun</string>
     <string name="who_add_pin">PIN kodu ekle</string>
+    <string name="who_remove_pin">PIN kilidini kaldır</string>
     <string name="who_move">Profili taşı</string>
     <string name="who_move_hint">Sol ve sağ profili taşır. Yerine gelince OK’ye basın.</string>
     <string name="who_delete_title">%1$s silinsin mi?</string>
@@ -570,6 +572,14 @@
         <item quantity="one">%1$d dakika sonra</item>
         <item quantity="other">%1$d dakika sonra</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d kategori</item>
+        <item quantity="other">%1$d kategori</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d yıl</item>
+        <item quantity="other">%1$d yıl</item>
+    </plurals>
     <string name="update_check">Güncellemeleri denetle</string>
     <string name="update_checking">Yeni sürüm aranıyor…</string>
     <string name="update_current">En yeni sürüme sahipsiniz</string>
@@ -586,15 +596,6 @@
     <string name="experience_advanced">Gelişmiş</string>
     <string name="experience_advanced_sub">Tüm ayarlar</string>
     <string name="experience_pane_intro">Geçiş yalnızca sayfaları gizler veya gösterir. Ayarlarınız olduğu gibi kalır.</string>
-    <string name="setup_playback_title">Oynatma</string>
-    <string name="setup_playback_sub">Başlıklar nasıl başlasın?</string>
-    <string name="setup_language_title">Diller</string>
-    <string name="setup_language_sub">Tercih ettiğiniz altyazı ve ses</string>
-    <string name="setup_addon_title">Son bir şey</string>
-    <string name="setup_addon_sub">Yayın izlemeye başlamak için bir eklenti yükleyin.</string>
-    <string name="setup_addon_open">Eklentileri aç</string>
-    <string name="setup_addon_later">Sonra</string>
-    <string name="setup_continue">Devam</string>
     <string name="phone_page_plugins">Eklenti modülü depoları</string>
     <string name="more_audio_delay">Ses gecikmesi  %1$s sn</string>
     <string name="more_audio_later">Ses daha geç</string>
@@ -790,8 +791,6 @@
     <string name="signin_guest">Hesapsız devam et</string>
     <string name="signin_sign_up">Kaydol</string>
     <string name="settings_sign_out">Oturumu kapat</string>
-    <string name="guest_sign_out_title">Oturum kapatılsın mı? Bu TV’de kaydedilen her şey kaldırılır.</string>
-    <string name="guest_sign_in_title">Bir hesapta oturum açılsın mı? Bu TV’de hesapsız kaydedilenler kaldırılır.</string>
     <string name="settings_account">Hesap</string>
     <string name="settings_account_guest">Morivia’yı hesapsız kullanıyorsunuz. Her şey bu cihazda kaydedilir ve hiçbir şey eşitlenmez.</string>
     <string name="settings_account_signed_in">%1$s olarak oturum açıldı.</string>
@@ -802,6 +801,7 @@
     <string name="account_signup_qr_steps">Hesabınızı %1$s üzerinde oluşturmak için kodu tarayın. Sonra bu TV’yi orada aşağıdaki kodla onaylayın.</string>
     <string name="account_qr_valid">Kod %1$s geçerli</string>
     <string name="account_qr_expired">Kodun süresi doldu. Yeni bir tane alın.</string>
+    <string name="account_signed_out_notice">Oturumunuz kapatıldı.</string>
     <string name="account_qr_approved">Onaylandı. Oturum açılıyor…</string>
     <string name="account_qr_new">Yeni kod</string>
     <string name="account_use_email">E-posta ve şifre</string>
@@ -813,7 +813,7 @@
     <string name="account_create">Hesap oluştur</string>
     <string name="account_check_email">E-postanızı kontrol edip adresi onaylayın, sonra oturum açın.</string>
     <string name="account_bad_email">Geçerli bir e-posta adresi girin.</string>
-    <string name="account_password_short">Şifre en az 6 karakter olmalıdır.</string>
+    <string name="account_password_short">Şifre en az 8 karakter olmalıdır.</string>
     <string name="account_wrong">Yanlış e-posta veya şifre.</string>
     <string name="account_signup_refused">Sunucu bu hesabı kabul etmedi. Belki zaten vardır.</string>
     <string name="account_failed">Hesap sunucusuna ulaşılamadı. Tekrar deneyin.</string>
@@ -824,6 +824,7 @@
     <string name="sync_running">Eşitleniyor…</string>
     <string name="sync_failed">Hesaba ulaşılamadı. Tekrar deneyin.</string>
     <string name="sync_last">Son eşitleme: %1$s</string>
+    <string name="sync_just_now">Az önce eşitlendi</string>
     <string name="sync_what">Hesabınızdan ayarlar, eklentiler, eklenti modülleri, koleksiyonlar, kitaplık, izlenenler ve İzlemeye Devam Et.</string>
     <string name="party_title">İzleme partisi</string>
     <string name="settings_watch_party">İzleme partisi</string>
@@ -1008,9 +1009,6 @@
     <string name="playback_subtitles_preferred_sub">Eklenti altyazıları yalnızca altyazı dillerinizde listelenir</string>
     <string name="appearance_large_text">Büyük metin</string>
     <string name="appearance_large_text_sub">Daha uzaktan okumak için tüm metinler bir boy büyük</string>
-    <string name="layout_new_episodes">Ana Sayfa’da yeni bölümler</string>
-    <string name="layout_new_episodes_sub">Görmediğiniz bir bölümü olan takip ettiğiniz diziler</string>
-    <string name="calendar_new_episodes">Yeni bölümler</string>
     <string name="update_beta">Test sürümleri</string>
     <string name="update_beta_sub">Morivia’nın test sürümlerini bitmeden önce de sun</string>
     <string name="detail_episodes_left">Kalan bölümler: %1$d</string>
@@ -1018,6 +1016,7 @@
     <string name="trailer_failed">YouTube bu fragmanın burada oynatılmasına izin vermiyor.</string>
     <string name="trailer_open_youtube">YouTube’da aç</string>
     <string name="trailer_none">Bu başlığın fragmanı yok.</string>
+    <string name="trailers_paused">Fragmanlar şimdilik duraklatıldı.</string>
     <string name="more_dolby_file">Bu dosya için Dolby Vision</string>
     <string name="player_rated">Yaş sınırı: %1$s</string>
     <string name="tab_live">Canlı TV</string>
@@ -1157,6 +1156,10 @@
     <string name="playback_passthrough_sub">Atmos dahil Dolby Digital ve Dolby Digital Plus’ı çözülmeden, bunları destekleyen bir TV’ye veya alıcıya gönderir. Desteklemiyorsa uygulamada çözülür.</string>
     <string name="app_close_fully">Uygulamayı tamamen kapat</string>
     <string name="app_close_fully_sub">Çıkış, Morivia’yı arka planda da durdurur</string>
+
+    <string name="app_remember_profile">Son profille başlat</string>
+
+    <string name="app_remember_profile_sub">Profil sayfası yerine son kullanılan profili açar</string>
     <string name="playback_external_skips">Atlama zamanları diğer oynatıcılara</string>
     <string name="playback_external_skips_sub">Bir video başka bir uygulamada açıldığında giriş, özet ve jenerik zamanlarını gönder</string>
     <string name="advanced_check">Bağlantıları denetle</string>
@@ -1165,8 +1168,5 @@
     <string name="advanced_check_down">Ulaşılamıyor</string>
     <string name="account_key_refused">morivia.app’te kaydedilen bir anahtar hizmeti tarafından reddedildi</string>
     <string name="settings_search_history_clear">Arama geçmişini temizle</string>
-    <string name="settings_search_history_clear_sub">Bu profilin son aramalarını kaldırır</string>
-    <string name="settings_search_history_ask">Bu profilin son aramaları temizlensin mi?</string>
-    <string name="settings_search_history_cleared">Arama geçmişi temizlendi</string>
     <string name="account_sign_out_title">Bu TV’de bu hesaptan çıkış yapılsın mı?</string>
 </resources>

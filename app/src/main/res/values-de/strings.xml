@@ -108,7 +108,8 @@
     <string name="search_recent_clear">Löschen</string>
     <string name="search_voice">Sprachsuche</string>
     <string name="search_voice_prompt">Sag einen Titel</string>
-    <string name="search_top">Bester Treffer</string>
+    <string name="search_no_speech">Keine Sprache erkannt. Versuche es noch einmal.</string>
+    <string name="search_top">Beste Treffer</string>
     <string name="search_none">Nichts gefunden für „%1$s“.</string>
     <string name="search_no_sources">Keines deiner Add-ons kann suchen. Installiere eines, das es kann, unter Einstellungen → Inhalte &amp; Entdecken.</string>
     <string name="discover_type">Typ</string>
@@ -469,6 +470,7 @@
     <string name="plugins_remove">Repository entfernen</string>
     <string name="who_menu_hint">OK auf einem Profil gedrückt halten für weitere Optionen</string>
     <string name="who_add_pin">PIN-Code hinzufügen</string>
+    <string name="who_remove_pin">PIN-Sperre entfernen</string>
     <string name="who_move">Profil verschieben</string>
     <string name="who_move_hint">Links und rechts verschieben das Profil. OK drücken, wenn es am richtigen Platz ist.</string>
     <string name="who_delete_title">%1$s löschen?</string>
@@ -540,15 +542,6 @@
     <string name="experience_advanced">Erweitert</string>
     <string name="experience_advanced_sub">Alle Einstellungen</string>
     <string name="experience_pane_intro">Der Wechsel blendet nur Seiten ein oder aus. Deine Einstellungen bleiben.</string>
-    <string name="setup_playback_title">Wiedergabe</string>
-    <string name="setup_playback_sub">Wie sollen Titel starten?</string>
-    <string name="setup_language_title">Sprachen</string>
-    <string name="setup_language_sub">Bevorzugte Untertitel und Tonspur</string>
-    <string name="setup_addon_title">Noch etwas</string>
-    <string name="setup_addon_sub">Installiere ein Add-on, um mit dem Streamen zu beginnen.</string>
-    <string name="setup_addon_open">Add-ons öffnen</string>
-    <string name="setup_addon_later">Später</string>
-    <string name="setup_continue">Weiter</string>
     <string name="phone_page_plugins">Plugin-Repositories</string>
     <string name="more_audio_delay">Tonversatz  %1$s s</string>
     <string name="more_audio_later">Ton später</string>
@@ -567,6 +560,14 @@
     <plurals name="layout_showcase_after">
         <item quantity="one">Nach %1$d Minute</item>
         <item quantity="other">Nach %1$d Minuten</item>
+    </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d Genre</item>
+        <item quantity="other">%1$d Genres</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d Jahr</item>
+        <item quantity="other">%1$d Jahre</item>
     </plurals>
     <string name="player_chapters">Kapitel</string>
     <string name="player_chapter_number">Kapitel %1$d</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Ohne Konto fortfahren</string>
     <string name="signin_sign_up">Registrieren</string>
     <string name="settings_sign_out">Abmelden</string>
-    <string name="guest_sign_out_title">Abmelden? Alles auf diesem Fernseher Gespeicherte wird entfernt.</string>
-    <string name="guest_sign_in_title">Bei einem Konto anmelden? Was auf diesem Fernseher ohne Konto gespeichert ist, wird entfernt.</string>
     <string name="settings_account">Konto</string>
     <string name="settings_account_guest">Du nutzt Morivia ohne Konto. Alles wird auf diesem Gerät gespeichert, nichts wird synchronisiert.</string>
     <string name="settings_account_signed_in">Angemeldet als %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Scanne den Code, um dein Konto auf %1$s zu erstellen. Bestätige dort danach diesen Fernseher mit dem Code unten.</string>
     <string name="account_qr_valid">Der Code gilt noch %1$s</string>
     <string name="account_qr_expired">Der Code ist abgelaufen. Hol dir einen neuen.</string>
+    <string name="account_signed_out_notice">Du wurdest abgemeldet.</string>
     <string name="account_qr_approved">Bestätigt. Anmeldung läuft…</string>
     <string name="account_qr_new">Neuer Code</string>
     <string name="account_use_email">E-Mail und Passwort</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Konto erstellen</string>
     <string name="account_check_email">Prüfe deine E-Mails, bestätige die Adresse und melde dich dann an.</string>
     <string name="account_bad_email">Gib eine gültige E-Mail-Adresse ein.</string>
-    <string name="account_password_short">Das Passwort braucht mindestens 6 Zeichen.</string>
+    <string name="account_password_short">Das Passwort braucht mindestens 8 Zeichen.</string>
     <string name="account_wrong">Falsche E-Mail oder falsches Passwort.</string>
     <string name="account_signup_refused">Der Server hat das Konto nicht angenommen. Vielleicht gibt es das Konto schon.</string>
     <string name="account_failed">Kontoserver nicht erreichbar. Versuche es erneut.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Wird synchronisiert…</string>
     <string name="sync_failed">Das Konto war nicht erreichbar. Versuch es noch einmal.</string>
     <string name="sync_last">Zuletzt synchronisiert %1$s</string>
+    <string name="sync_just_now">Gerade synchronisiert</string>
     <string name="sync_what">Einstellungen, Add-ons, Plugins, Sammlungen, Mediathek, Gesehenes und Weiterschauen aus deinem Konto.</string>
     <string name="party_title">Watch Party</string>
     <string name="settings_watch_party">Watch Party</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Untertitel von Add-ons erscheinen nur in deinen Untertitelsprachen</string>
     <string name="appearance_large_text">Große Schrift</string>
     <string name="appearance_large_text_sub">Aller Text eine Stufe größer, zum Lesen aus größerer Entfernung</string>
-    <string name="layout_new_episodes">Neue Folgen auf Start</string>
-    <string name="layout_new_episodes_sub">Serien, denen du folgst, mit einer Folge, die du noch nicht gesehen hast</string>
-    <string name="calendar_new_episodes">Neue Folgen</string>
     <string name="update_beta">Testversionen</string>
     <string name="update_beta_sub">Auch Testversionen von Morivia anbieten, bevor sie fertig sind</string>
     <string name="detail_episodes_left">Verbleibende Folgen: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube erlaubt nicht, diesen Trailer hier abzuspielen.</string>
     <string name="trailer_open_youtube">In YouTube öffnen</string>
     <string name="trailer_none">Für diesen Titel gibt es keinen Trailer.</string>
+    <string name="trailers_paused">Trailer sind vorerst pausiert.</string>
     <string name="more_dolby_file">Dolby Vision für diese Datei</string>
     <string name="player_rated">Freigegeben %1$s</string>
     <string name="tab_live">Live-TV</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Sendet Dolby Digital und Dolby Digital Plus, auch Atmos, unverändert an einen Fernseher oder Receiver, der es annimmt. Sonst wird in der App dekodiert.</string>
     <string name="app_close_fully">App vollständig schließen</string>
     <string name="app_close_fully_sub">Beenden stoppt Morivia auch im Hintergrund</string>
+
+    <string name="app_remember_profile">Mit letztem Profil starten</string>
+
+    <string name="app_remember_profile_sub">Öffnet das zuletzt genutzte Profil statt der Profilseite</string>
     <string name="playback_external_skips">Sprungzeiten an andere Player</string>
     <string name="playback_external_skips_sub">Intro-, Rückblick- und Abspannzeiten mitsenden, wenn ein Video in einer anderen App geöffnet wird</string>
     <string name="advanced_check">Verbindungen prüfen</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Nicht erreichbar</string>
     <string name="account_key_refused">Ein auf morivia.app gespeicherter Schlüssel wurde vom Dienst abgelehnt</string>
     <string name="settings_search_history_clear">Suchverlauf löschen</string>
-    <string name="settings_search_history_clear_sub">Entfernt die letzten Suchen dieses Profils</string>
-    <string name="settings_search_history_ask">Die letzten Suchen dieses Profils löschen?</string>
-    <string name="settings_search_history_cleared">Suchverlauf gelöscht</string>
     <string name="account_sign_out_title">Auf diesem Fernseher vom Konto abmelden?</string>
 </resources>

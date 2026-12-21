@@ -21,7 +21,13 @@ import com.morivia.tv.design.MoriviaWordmark
 @Composable
 fun LoadingScreen(theme: MoriviaTheme, lit: Boolean = true) {
     val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+    // The name keeps the look it had on the first frame to the last: a profile's settings landing while this screen
+    // shows (its typeface, its App icon choice, or what the account sync brings) never restyle it mid-way.
+    val font = remember { com.morivia.tv.design.JakartaSans }
+    val markFollows = remember { com.morivia.tv.AppGraph.settings.iconFollowsTheme }
     androidx.compose.runtime.LaunchedEffect(Unit) {
+        // The fade starts once the first heavy frames are over (fonts, the mark, the stage), so every step of it shows.
+        com.morivia.tv.design.settle()
         shown.animateTo(1f, androidx.compose.animation.core.tween(520, easing = androidx.compose.animation.core.FastOutSlowInEasing))
     }
     val page: @Composable (@Composable androidx.compose.foundation.layout.BoxScope.() -> Unit) -> Unit = { body ->
@@ -30,11 +36,12 @@ fun LoadingScreen(theme: MoriviaTheme, lit: Boolean = true) {
     }
     page {
         Column(
-            Modifier.align(Alignment.Center).graphicsLayer { alpha = shown.value },
+            // Each piece is drawn at the fade's strength, without a picture of the whole first (cheaper on a TV's chip).
+            Modifier.align(Alignment.Center).graphicsLayer { alpha = shown.value; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha },
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(40.dp),
         ) {
-            MoriviaWordmark(markSize = com.morivia.tv.design.START_MARK_SIZE, textSize = com.morivia.tv.design.START_MARK_TEXT, theme = theme, markFollowsTheme = com.morivia.tv.AppGraph.settings.iconFollowsTheme)
+            MoriviaWordmark(markSize = com.morivia.tv.design.START_MARK_SIZE, textSize = com.morivia.tv.design.START_MARK_TEXT, theme = theme, markFollowsTheme = markFollows, fontFamily = font)
             MoriviaLoadingLine(theme)
         }
     }

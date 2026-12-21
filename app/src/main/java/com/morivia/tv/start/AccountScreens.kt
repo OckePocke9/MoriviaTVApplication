@@ -8,6 +8,8 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
@@ -103,13 +105,33 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
     var login by remember { mutableStateOf(ahead) }
     var phase by remember { mutableStateOf(if (ahead != null) QrPhase.Waiting else QrPhase.Loading) }
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    val first = remember { FocusRequester() }
+    // Focus starts on New code (Oscar); Email and password is one step down.
+    val newCode = remember { FocusRequester() }
+    val email = remember { FocusRequester() }
+    var focusedOnce by remember { mutableStateOf(false) }
+    // A code that runs out is swapped for a new one by itself, and focus stays where the viewer left it.
+    val renewal = remember { com.morivia.tv.data.CodeRenewal() }
+    var keepFocus by remember { mutableStateOf(false) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    // The code on screen: when the page stops showing it (a new code, Back, Email and password, the page closing) it
+    // goes from the server, unless it was just approved.
+    val shown = remember { arrayOf<TvLogin?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        onDispose {
+            val left = shown[0]
+            shown[0] = null
+            if (left != null && com.morivia.tv.data.TvCodeAhead.dropOnLeave(phase == QrPhase.Approved)) graph.dropTvLogin(left)
+        }
+    }
 
-    BackHandler { graph.screen = Screen.SignInMenu }
+    BackHandler { if (graph.signInFromApp) graph.backFromSignIn() else graph.screen = Screen.SignInMenu }
 
     LaunchedEffect(attempt) {
         var current: TvLogin? = if (attempt == 0) ahead else null
-        if (current == null) {
+        // A code on screen stays there until the next one has come, and then the two cross softly: the QR, the
+        // code and its time change once, with no empty box or spinner in between.
+        val swapping = current == null && login != null && phase == QrPhase.Waiting
+        if (current == null && !swapping) {
             login = null
             if (!account.server.configured) {
                 phase = QrPhase.NotConfigured
@@ -128,16 +150,34 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
             if (round < CODE_TRIES) delay(900)
         }
         if (current == null) {
+            renewal.onFetchFailed()
             phase = QrPhase.Failed
             return@LaunchedEffect
         }
+        // On screen a code always counts down from a full five minutes (the server gives it ten).
+        if (attempt != 0 || current !== ahead) {
+            current = current.copy(expiresAtMs = com.morivia.tv.data.TvCodeAhead.shownUntil(current.expiresAtMs, System.currentTimeMillis()))
+        }
+        shown[0]?.takeIf { it.code != current.code }?.let(graph::dropTvLogin)
+        shown[0] = current
         login = current
         phase = QrPhase.Waiting
         var failures = 0
         while (true) {
-            delay(current.pollSeconds * 1000L)
+            // As Nuvio TV: asked no more often than the server allows, and never more often than every two seconds.
+            delay(current.pollMs.coerceAtLeast(com.morivia.tv.data.TvCode.POLL_FLOOR_MS))
             if (System.currentTimeMillis() >= current.expiresAtMs) {
-                phase = QrPhase.Expired
+                // On screen, the next code comes by itself with the same soft change as "New code"; this one's
+                // questions to the server end here, before the next code is made.
+                if (renewal.onExpired(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))) {
+                    keepFocus = true
+                    attempt++
+                } else {
+                    // The last code of the row: it goes from the server and the page says so.
+                    shown[0]?.let(graph::dropTvLogin)
+                    shown[0] = null
+                    phase = QrPhase.Expired
+                }
                 return@LaunchedEffect
             }
             val status = runCatching { account.pollTvLogin(current) }
@@ -154,7 +194,22 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
                 continue
             }
             failures = 0
-            val approval = status.getOrNull() ?: continue
+            val approval = when (val said = status.getOrNull()) {
+                is com.morivia.tv.data.TvCode.Status.Approved -> said.ticket
+                // The server says the code is over: the next one comes by itself as at 00:00, while renewals are left.
+                com.morivia.tv.data.TvCode.Status.Expired -> {
+                    if (renewal.onExpired(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))) {
+                        keepFocus = true
+                        attempt++
+                    } else {
+                        shown[0]?.let(graph::dropTvLogin)
+                        shown[0] = null
+                        phase = QrPhase.Expired
+                    }
+                    return@LaunchedEffect
+                }
+                else -> continue
+            }
             phase = QrPhase.Approved
             // The approval is handed out once, so a lost answer here is asked for again, not given up on.
             var finished = runCatching { account.finishTvLogin(approval) }
@@ -179,10 +234,19 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
         }
     }
 
-    LaunchedEffect(phase) { runCatching { first.requestFocus() } }
+    LaunchedEffect(phase) {
+        if (keepFocus) return@LaunchedEffect
+        // On opening, and when the code could not be made or ran out, focus goes to New code; otherwise it stays
+        // where the viewer has it. Without a server there is no code to ask for, so Email and password.
+        if (phase == QrPhase.NotConfigured) runCatching { email.requestFocus() }
+        else if (!focusedOnce || phase == QrPhase.Failed || phase == QrPhase.Expired) runCatching { newCode.requestFocus() }
+        focusedOnce = true
+    }
 
     val remainingMs = ((login?.expiresAtMs ?: 0L) - now).coerceAtLeast(0L)
-    val expired = phase == QrPhase.Expired || (phase == QrPhase.Waiting && login != null && remainingMs == 0L)
+    // At 00:00 the page waits a moment for the next code instead of saying it ran out, while one comes by itself.
+    val expired = phase == QrPhase.Expired ||
+        (phase == QrPhase.Waiting && login != null && remainingMs == 0L && renewal.count >= com.morivia.tv.data.CodeRenewal.MAX)
 
     SignInBackdrop {
         Row(
@@ -216,20 +280,22 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
                     style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary),
                 )
                 Spacer(Modifier.height(22.dp))
+                Crossfade(if (expired) "— — —" else login?.code ?: " ", animationSpec = tween(SOFT_MS, easing = FastOutSlowInEasing), label = "code") { shownCode ->
                 BasicText(
-                    if (expired) "— — —" else login?.code ?: " ",
+                    shownCode,
                     // The server's codes can be long; those are set smaller so they stay on one or two lines.
                     style = MoriviaText.Display.copy(
                         color = Color.White,
                         fontSize = when {
-                            (login?.code?.length ?: 0) > 24 -> 17.sp
-                            (login?.code?.length ?: 0) > 10 -> 20.sp
+                            shownCode.length > 24 -> 17.sp
+                            shownCode.length > 10 -> 20.sp
                             else -> 40.sp
                         },
-                        letterSpacing = if ((login?.code?.length ?: 0) > 10) 1.sp else 6.sp,
+                        letterSpacing = if (shownCode.length > 10) 1.sp else 6.sp,
                         fontWeight = FontWeight.Bold,
                     ),
                 )
+                }
                 Spacer(Modifier.height(10.dp))
                 Crossfade(if (expired) QrPhase.Expired else phase, animationSpec = tween(SOFT_MS, easing = FastOutSlowInEasing), label = "qr line") { at ->
                     val line = when (at) {
@@ -244,21 +310,34 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
                     BasicText(line, style = MoriviaText.Body.copy(color = if (problem) ErrorColor else MoriviaColors.TextSecondary))
                 }
                 Spacer(Modifier.height(20.dp))
+                // A new code can be asked for at any time, also while this one still counts down.
                 val again = expired || phase == QrPhase.Failed
+                val renew = again || phase == QrPhase.Waiting || phase == QrPhase.Loading
+                // The button keeps its place while there is no code to replace and fades in and out there, so the
+                // card and the button under it never jump.
+                val renewShown by androidx.compose.animation.core.animateFloatAsState(
+                    if (renew) 1f else 0f, tween(SOFT_MS, easing = FastOutSlowInEasing), label = "new code",
+                )
                 Column(Modifier.width(320.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    if (again) {
-                        CapsuleButton(
-                            stringResource(R.string.account_qr_new),
-                            onClick = { attempt++ },
-                            height = 44.dp,
-                            modifier = Modifier.fillMaxWidth().focusRequester(first),
-                        )
-                    }
+                    CapsuleButton(
+                        stringResource(R.string.account_qr_new),
+                        onClick = {
+                            if (!renew) return@CapsuleButton
+                            renewal.onManual()
+                            keepFocus = false
+                            attempt++
+                        },
+                        height = 44.dp,
+                        modifier = Modifier.fillMaxWidth()
+                            .graphicsLayer { alpha = renewShown }
+                            .focusProperties { canFocus = renew }
+                            .focusRequester(newCode),
+                    )
                     CapsuleButton(
                         stringResource(R.string.account_use_email),
                         onClick = { graph.screen = Screen.SignInEmail(signUp) },
                         height = 44.dp,
-                        modifier = Modifier.fillMaxWidth().then(if (again) Modifier else Modifier.focusRequester(first)),
+                        modifier = Modifier.fillMaxWidth().focusRequester(email),
                     )
                 }
             }
@@ -267,6 +346,7 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
 }
 
 private const val BUSY = "busy"
+private const val SIGN_UP_PASSWORD = 8
 private const val CODE_TRIES = 3
 /** Unanswered questions about the code in a row before the page says the server cannot be reached. */
 private const val POLL_FAILURES = 20
@@ -303,7 +383,9 @@ internal fun AnimatedVisibilityScope.EmailSignInScreen(signUp: Boolean) {
         when {
             !account.server.configured -> error = R.string.account_not_configured
             !address.contains('@') || address.length < 5 -> error = R.string.account_bad_email
-            password.length < 6 -> error = R.string.account_password_short
+            // As on morivia.app: a new account's password has at least eight characters; signing in asks only for one.
+            signUp && password.length < SIGN_UP_PASSWORD -> error = R.string.account_password_short
+            password.isEmpty() -> return
             else -> {
                 busy = true
                 error = null
@@ -372,7 +454,10 @@ internal fun AnimatedVisibilityScope.EmailSignInScreen(signUp: Boolean) {
                 onDone = { submit() },
             )
             Spacer(Modifier.height(10.dp))
-            BasicText(error?.let { stringResource(it) } ?: " ", style = MoriviaText.Small.copy(color = ErrorColor))
+            // A message fades in and out in its own line, which is always there.
+            Crossfade(error, animationSpec = tween(SOFT_MS, easing = FastOutSlowInEasing), label = "form error") { shown ->
+                BasicText(shown?.let { stringResource(it) } ?: " ", style = MoriviaText.Small.copy(color = ErrorColor))
+            }
             Spacer(Modifier.height(16.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 CapsuleButton(
@@ -383,7 +468,11 @@ internal fun AnimatedVisibilityScope.EmailSignInScreen(signUp: Boolean) {
                 CapsuleButton(stringResource(R.string.player_back), onClick = {
                     if (!busy) graph.screen = codePage
                 })
-                if (busy) MoriviaSpinner(size = 26.dp)
+                androidx.compose.animation.AnimatedVisibility(
+                    busy,
+                    enter = fadeIn(tween(SOFT_MS, easing = FastOutSlowInEasing)),
+                    exit = androidx.compose.animation.fadeOut(tween(SOFT_MS, easing = FastOutSlowInEasing)),
+                ) { MoriviaSpinner(size = 26.dp) }
             }
             }
             }

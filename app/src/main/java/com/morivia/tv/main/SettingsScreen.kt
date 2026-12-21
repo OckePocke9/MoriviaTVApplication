@@ -356,22 +356,57 @@ private fun AccountPane() {
             },
             style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary),
         )
+        if (!guest) {
+            // What the account keeps for this profile, counted on this TV; the line is there from the start and new
+            // numbers fade in, so nothing moves when they change.
+            val summary = listOf(
+                stringResource(R.string.addons_title) to graph.addons.addons.size,
+                stringResource(R.string.tab_library) to graph.history.library.size,
+                stringResource(R.string.tracking_progress_source) to graph.history.progressCount,
+                stringResource(R.string.watched_badge) to graph.history.watchedCount,
+            ).joinToString("  ·  ", prefix = stringResource(R.string.tracking_synced) + ":  ") { (label, count) -> "$label $count" }
+            Spacer(Modifier.height(6.dp))
+            androidx.compose.animation.Crossfade(summary, animationSpec = com.morivia.tv.design.railMotion(), label = "accountSummary") { shown ->
+                BasicText(shown, style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary), maxLines = 1)
+            }
+        }
         Spacer(Modifier.height(20.dp))
         Reveal(!guest) {
             val sync = graph.sync
             androidx.compose.runtime.LaunchedEffect(graph.profiles.activeId) { sync.showProfile() }
+            // Every press answers: a sync started here ends on "Synced just now" for a moment, and a press within half
+            // a minute of the last sync (which asks the server nothing) says the same, honestly, then the time comes back.
+            var justNow by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+            var showJustNow by remember { mutableStateOf(false) }
+            var waiting by remember { mutableStateOf(false) }
+            androidx.compose.runtime.LaunchedEffect(justNow) {
+                if (justNow == 0) return@LaunchedEffect
+                showJustNow = true
+                kotlinx.coroutines.delay(SYNC_JUST_NOW_MS)
+                showJustNow = false
+            }
+            androidx.compose.runtime.LaunchedEffect(sync.syncing) {
+                if (!sync.syncing && waiting) {
+                    waiting = false
+                    if (!sync.failed) justNow++
+                }
+            }
             SettingRow(
                 title = stringResource(R.string.sync_now),
                 subtitle = when {
                     sync.syncing -> stringResource(R.string.sync_running)
                     sync.failed -> stringResource(R.string.sync_failed)
+                    showJustNow -> stringResource(R.string.sync_just_now)
                     sync.lastSynced > 0 -> stringResource(
                         R.string.sync_last,
                         java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT).format(java.util.Date(sync.lastSynced)),
                     )
                     else -> stringResource(R.string.sync_what)
                 },
-                onClick = { sync.pull(force = true) },
+                onClick = {
+                    if (sync.pull(force = true)) waiting = true
+                    else if (!sync.syncing && !sync.failed && System.currentTimeMillis() - sync.lastSynced < SYNC_JUST_NOW_WITHIN_MS) justNow++
+                },
             )
             Spacer(Modifier.height(10.dp))
         }
@@ -379,33 +414,24 @@ private fun AccountPane() {
         if (graph.profiles.activeId == null || graph.profiles.activeId != graph.profiles.primaryId) return@Column
         // Signing out is asked first; a guest who signs out also takes everything saved on this TV along.
         var ask by remember { mutableStateOf(false) }
-        // A guest can move to an account from here, as from the start menu.
-        var askSignIn by remember { mutableStateOf(false) }
+        // A guest here may sign in: a code is made now, so the code page opens with it (one per visit at most).
+        androidx.compose.runtime.LaunchedEffect(guest) { if (guest) graph.prefetchTvLogin(active = true) }
         Reveal(guest) {
-            SettingRow(title = stringResource(R.string.account_sign_in), onClick = { askSignIn = true })
+            // Straight to the code page; what is saved on this TV stays.
+            SettingRow(title = stringResource(R.string.account_sign_in), onClick = {
+                // Back on the code page comes back to this row.
+                SettingsFocus.returnTo = SettingsFocus.last
+                graph.signInFromSettings()
+            })
             Spacer(Modifier.height(10.dp))
         }
-        if (askSignIn) {
-            com.morivia.tv.design.ChoiceDialog(
-                title = stringResource(R.string.guest_sign_in_title),
-                choices = listOf(
-                    com.morivia.tv.design.Choice("cancel", stringResource(R.string.editor_cancel)),
-                    com.morivia.tv.design.Choice("in", stringResource(R.string.account_sign_in)),
-                ),
-                selected = "cancel",
-                mark = false,
-                onDismiss = { askSignIn = false },
-                onPick = { picked ->
-                    askSignIn = false
-                    if (picked == "in") graph.signOut(toSignIn = true)
-                },
-            )
-        }
+        // Without an account there is nothing to sign out of.
+        if (guest) return@Column
         SettingRow(title = stringResource(R.string.settings_sign_out), onClick = { ask = true })
         if (ask) {
             com.morivia.tv.design.ChoiceDialog(
                 // Signing out always asks first, so one press of OK never signs the TV out by itself.
-                title = stringResource(if (guest) R.string.guest_sign_out_title else R.string.account_sign_out_title),
+                title = stringResource(R.string.account_sign_out_title),
                 choices = listOf(
                     com.morivia.tv.design.Choice("cancel", stringResource(R.string.editor_cancel)),
                     com.morivia.tv.design.Choice("out", stringResource(R.string.settings_sign_out)),
@@ -415,7 +441,7 @@ private fun AccountPane() {
                 onDismiss = { ask = false },
                 onPick = { picked ->
                     ask = false
-                    if (picked == "out") graph.signOut()
+                    if (picked == "out") graph.signOutHere()
                 },
             )
         }
@@ -578,6 +604,13 @@ private fun AppearancePane() {
                 onChange = com.morivia.tv.data.AppPrefs::changeStartupSplash,
             )
             SettingToggle(
+                title = stringResource(R.string.app_remember_profile),
+                subtitle = stringResource(R.string.app_remember_profile_sub),
+                default = false,
+                checked = com.morivia.tv.data.AppPrefs.rememberLastProfile,
+                onChange = com.morivia.tv.data.AppPrefs::changeRememberLastProfile,
+            )
+            SettingToggle(
                 title = stringResource(R.string.app_close_fully),
                 subtitle = stringResource(R.string.app_close_fully_sub),
                 default = false,
@@ -671,3 +704,8 @@ private val LIST_FADE = 40.dp
  * faded out by then.
  */
 private const val SECTION_SETTLE_MS = RAIL_MS.toLong()
+
+/** How long Sync now says "Synced just now" after a press. */
+private const val SYNC_JUST_NOW_MS = 3_000L
+/** A press this soon after the last sync says "Synced just now" instead of asking the server again. */
+private const val SYNC_JUST_NOW_WITHIN_MS = 60_000L

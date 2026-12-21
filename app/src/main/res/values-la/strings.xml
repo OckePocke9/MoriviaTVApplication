@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Purga</string>
     <string name="search_voice">Quaestio vocalis</string>
     <string name="search_voice_prompt">Dic titulum</string>
-    <string name="search_top">Optimum inventum</string>
+    <string name="search_no_speech">Nulla vox audita. Iterum conare.</string>
+    <string name="search_top">Optima inventa</string>
     <string name="search_none">Nihil inventum pro “%1$s”.</string>
     <string name="search_no_sources">Nullum additamentorum tuorum quaerere potest. Institue unum quod potest in Optionibus → Contenta et exploratio.</string>
     <string name="discover_type">Genus</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Remove repositorium</string>
     <string name="who_menu_hint">Tene OK in profilo pro pluribus optionibus</string>
     <string name="who_add_pin">Adde codicem PIN</string>
+    <string name="who_remove_pin">Seram PIN tolle</string>
     <string name="who_move">Move profilum</string>
     <string name="who_move_hint">Sinistra et dextra profilum movent. Preme OK cum in loco est.</string>
     <string name="who_delete_title">Delere %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Post %1$d minutam</item>
         <item quantity="other">Post %1$d minutas</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d genus</item>
+        <item quantity="other">%1$d genera</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d annus</item>
+        <item quantity="other">%1$d anni</item>
+    </plurals>
     <string name="update_check">Quaere renovationes</string>
     <string name="update_checking">Nova versio quaeritur…</string>
     <string name="update_current">Novissimam versionem habes</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Provecta</string>
     <string name="experience_advanced_sub">Omnes optiones</string>
     <string name="experience_pane_intro">Mutatio solum paginas celat vel monstrat. Optiones tuae ut sunt manent.</string>
-    <string name="setup_playback_title">Reproductio</string>
-    <string name="setup_playback_sub">Quomodo tituli incipiant?</string>
-    <string name="setup_language_title">Linguae</string>
-    <string name="setup_language_sub">Subtituli et sonus quos mavis</string>
-    <string name="setup_addon_title">Unum adhuc</string>
-    <string name="setup_addon_sub">Institue unum additamentum ut rivos spectare incipias.</string>
-    <string name="setup_addon_open">Aperi additamenta</string>
-    <string name="setup_addon_later">Postea</string>
-    <string name="setup_continue">Perge</string>
     <string name="phone_page_plugins">Repositoria plugins</string>
     <string name="more_audio_delay">Mora soni  %1$s s</string>
     <string name="more_audio_later">Sonus serius</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Perge sine ratione</string>
     <string name="signin_sign_up">Inscribe te</string>
     <string name="settings_sign_out">Exi</string>
-    <string name="guest_sign_out_title">Exire? Omnia in hoc televisorio servata removentur.</string>
-    <string name="guest_sign_in_title">In rationem inire? Quae in hoc televisorio sine ratione servata sunt removentur.</string>
     <string name="settings_account">Ratio</string>
     <string name="settings_account_guest">Morivia sine ratione uteris. Omnia in hoc instrumento servantur nec quicquam synchronizatur.</string>
     <string name="settings_account_signed_in">Intrasti ut %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Codicem lege ut rationem tuam in %1$s crees. Deinde ibi hoc televisorium cum codice infra approba.</string>
     <string name="account_qr_valid">Codex valet per %1$s</string>
     <string name="account_qr_expired">Codex exspiravit. Novum accipe.</string>
+    <string name="account_signed_out_notice">Exitum ex ratione fecisti.</string>
     <string name="account_qr_approved">Approbatum. Initur…</string>
     <string name="account_qr_new">Novus codex</string>
     <string name="account_use_email">Inscriptio electronica et tessera</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Crea rationem</string>
     <string name="account_check_email">Inspice epistulas tuas et inscriptionem confirma, deinde ini.</string>
     <string name="account_bad_email">Inscribe inscriptionem electronicam validam.</string>
-    <string name="account_password_short">Tessera saltem sex characteres requirit.</string>
+    <string name="account_password_short">Tessera saltem octo characteres requirit.</string>
     <string name="account_wrong">Inscriptio electronica vel tessera falsa.</string>
     <string name="account_signup_refused">Servitrum illam rationem non accepit. Fortasse iam exstat.</string>
     <string name="account_failed">Servitrum rationum attingi non potuit. Iterum conare.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Synchronizatur…</string>
     <string name="sync_failed">Ratio attingi non potuit. Iterum conare.</string>
     <string name="sync_last">Ultima synchronizatio %1$s</string>
+    <string name="sync_just_now">Modo synchronizatum</string>
     <string name="sync_what">Optiones, additamenta, plugins, collectiones, bibliotheca, spectata et Perge spectare ex ratione tua.</string>
     <string name="party_title">Convivium spectandi</string>
     <string name="settings_watch_party">Convivium spectandi</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Subtituli additamentorum solum in linguis subtitulorum tuis indicantur</string>
     <string name="appearance_large_text">Textus magnus</string>
     <string name="appearance_large_text_sub">Omnis textus gradu maior, ad legendum e longinquo</string>
-    <string name="layout_new_episodes">Nova episodia in Domo</string>
-    <string name="layout_new_episodes_sub">Series quas sequeris cum episodio quod non vidisti</string>
-    <string name="calendar_new_episodes">Nova episodia</string>
     <string name="update_beta">Versiones probationis</string>
     <string name="update_beta_sub">Etiam versiones probationis Moriviae offer antequam perfectae sunt</string>
     <string name="detail_episodes_left">Episodia reliqua: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube hanc praevisionem hic reproduci non sinit.</string>
     <string name="trailer_open_youtube">Aperi in YouTube</string>
     <string name="trailer_none">Hic titulus nullam praevisionem habet.</string>
+    <string name="trailers_paused">Praevisa interim suspensa sunt.</string>
     <string name="more_dolby_file">Dolby Vision pro hac plica</string>
     <string name="player_rated">Aestimatum %1$s</string>
     <string name="tab_live">TV directa</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Dolby Digital et Dolby Digital Plus, Atmos inclusum, non decodificata ad televisorium vel receptorium mittit quod ea accipit. Si non accipit, in applicatione decodificantur.</string>
     <string name="app_close_fully">Claude applicationem omnino</string>
     <string name="app_close_fully_sub">Exi etiam Moriviam in fundo sistit</string>
+
+    <string name="app_remember_profile">Incipe cum ultimo profilo</string>
+
+    <string name="app_remember_profile_sub">Ultimum profilum adhibitum aperit loco paginae profilorum</string>
     <string name="playback_external_skips">Tempora praetermittendi aliis lectoribus</string>
     <string name="playback_external_skips_sub">Mitte tempora prologi, recapitulationis et titulorum finalium cum video in alia applicatione aperitur</string>
     <string name="advanced_check">Inspice conexiones</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Attingi non potest</string>
     <string name="account_key_refused">Clavis in morivia.app servata a servitio suo recusata est</string>
     <string name="settings_search_history_clear">Purga historiam quaestionum</string>
-    <string name="settings_search_history_clear_sub">Quaestiones recentes huius profili removet</string>
-    <string name="settings_search_history_ask">Purgare quaestiones recentes huius profili?</string>
-    <string name="settings_search_history_cleared">Historia quaestionum purgata</string>
     <string name="account_sign_out_title">Ex hac ratione in hoc televisorio exire?</string>
 </resources>

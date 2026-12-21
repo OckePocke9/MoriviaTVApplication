@@ -108,7 +108,8 @@
     <string name="search_recent_clear">Wissen</string>
     <string name="search_voice">Spraakzoeken</string>
     <string name="search_voice_prompt">Noem een titel</string>
-    <string name="search_top">Beste resultaat</string>
+    <string name="search_no_speech">Geen spraak gedetecteerd. Probeer het opnieuw.</string>
+    <string name="search_top">Beste resultaten</string>
     <string name="search_none">Niets gevonden voor “%1$s”.</string>
     <string name="search_no_sources">Geen van je add-ons kan zoeken. Installeer er een via Instellingen → Content en ontdekken.</string>
     <string name="discover_type">Type</string>
@@ -469,6 +470,7 @@
     <string name="plugins_remove">Repository verwijderen</string>
     <string name="who_menu_hint">Houd OK ingedrukt op een profiel voor meer opties</string>
     <string name="who_add_pin">Pincode toevoegen</string>
+    <string name="who_remove_pin">Pincodeslot verwijderen</string>
     <string name="who_move">Profiel verplaatsen</string>
     <string name="who_move_hint">Links en rechts verplaatsen het profiel. Druk op OK als het op zijn plek staat.</string>
     <string name="who_delete_title">%1$s verwijderen?</string>
@@ -540,15 +542,6 @@
     <string name="experience_advanced">Geavanceerd</string>
     <string name="experience_advanced_sub">Alle instellingen</string>
     <string name="experience_pane_intro">Wisselen toont of verbergt alleen pagina’s. Je instellingen blijven.</string>
-    <string name="setup_playback_title">Afspelen</string>
-    <string name="setup_playback_sub">Hoe moeten titels starten?</string>
-    <string name="setup_language_title">Talen</string>
-    <string name="setup_language_sub">Je voorkeur voor ondertitels en geluid</string>
-    <string name="setup_addon_title">Nog één ding</string>
-    <string name="setup_addon_sub">Installeer een add-on om te beginnen met streamen.</string>
-    <string name="setup_addon_open">Add-ons openen</string>
-    <string name="setup_addon_later">Later</string>
-    <string name="setup_continue">Doorgaan</string>
     <string name="phone_page_plugins">Plug-inrepository’s</string>
     <string name="more_audio_delay">Geluidsvertraging  %1$s s</string>
     <string name="more_audio_later">Geluid later</string>
@@ -567,6 +560,14 @@
     <plurals name="layout_showcase_after">
         <item quantity="one">Na %1$d minuut</item>
         <item quantity="other">Na %1$d minuten</item>
+    </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d genre</item>
+        <item quantity="other">%1$d genres</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d jaar</item>
+        <item quantity="other">%1$d jaar</item>
     </plurals>
     <string name="player_chapters">Hoofdstukken</string>
     <string name="player_chapter_number">Hoofdstuk %1$d</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Doorgaan zonder account</string>
     <string name="signin_sign_up">Registreren</string>
     <string name="settings_sign_out">Uitloggen</string>
-    <string name="guest_sign_out_title">Uitloggen? Alles wat op deze tv is opgeslagen, wordt verwijderd.</string>
-    <string name="guest_sign_in_title">Aanmelden bij een account? Wat op deze tv zonder account is opgeslagen, wordt verwijderd.</string>
     <string name="settings_account">Account</string>
     <string name="settings_account_guest">Je gebruikt Morivia zonder account. Alles wordt op dit apparaat bewaard en niets wordt gesynchroniseerd.</string>
     <string name="settings_account_signed_in">Ingelogd als %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Scan de code om je account te maken op %1$s. Keur deze tv daar daarna goed met de code hieronder.</string>
     <string name="account_qr_valid">De code is %1$s geldig</string>
     <string name="account_qr_expired">De code is verlopen. Vraag een nieuwe.</string>
+    <string name="account_signed_out_notice">Je bent afgemeld.</string>
     <string name="account_qr_approved">Goedgekeurd. Inloggen…</string>
     <string name="account_qr_new">Nieuwe code</string>
     <string name="account_use_email">E-mail en wachtwoord</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Account maken</string>
     <string name="account_check_email">Controleer je e-mail, bevestig het adres en log dan in.</string>
     <string name="account_bad_email">Voer een geldig e-mailadres in.</string>
-    <string name="account_password_short">Het wachtwoord moet minstens 6 tekens hebben.</string>
+    <string name="account_password_short">Het wachtwoord moet minstens 8 tekens hebben.</string>
     <string name="account_wrong">Verkeerd e-mailadres of wachtwoord.</string>
     <string name="account_signup_refused">De server accepteerde het account niet. Misschien bestaat het al.</string>
     <string name="account_failed">De accountserver is niet bereikbaar. Probeer opnieuw.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Synchroniseren…</string>
     <string name="sync_failed">Het account was niet bereikbaar. Probeer het opnieuw.</string>
     <string name="sync_last">Laatst gesynchroniseerd %1$s</string>
+    <string name="sync_just_now">Zojuist gesynchroniseerd</string>
     <string name="sync_what">Instellingen, add-ons, plug-ins, collecties, bibliotheek, bekeken en Verder kijken van je account.</string>
     <string name="party_title">Samen kijken</string>
     <string name="settings_watch_party">Samen kijken</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Ondertitels van add-ons verschijnen alleen in je ondertiteltalen</string>
     <string name="appearance_large_text">Grote tekst</string>
     <string name="appearance_large_text_sub">Alle tekst een maat groter, om van verder weg te lezen</string>
-    <string name="layout_new_episodes">Nieuwe afleveringen op Start</string>
-    <string name="layout_new_episodes_sub">Series die je volgt met een aflevering die je nog niet zag</string>
-    <string name="calendar_new_episodes">Nieuwe afleveringen</string>
     <string name="update_beta">Testversies</string>
     <string name="update_beta_sub">Ook testversies van Morivia aanbieden voordat ze klaar zijn</string>
     <string name="detail_episodes_left">Afleveringen over: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube staat niet toe dat deze trailer hier wordt afgespeeld.</string>
     <string name="trailer_open_youtube">Openen in YouTube</string>
     <string name="trailer_none">Deze titel heeft geen trailer.</string>
+    <string name="trailers_paused">Trailers zijn voorlopig gepauzeerd.</string>
     <string name="more_dolby_file">Dolby Vision voor dit bestand</string>
     <string name="player_rated">Leeftijd %1$s</string>
     <string name="tab_live">Live-tv</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Stuurt Dolby Digital en Dolby Digital Plus, ook Atmos, ongedecodeerd naar een tv of receiver die het aanneemt. Anders decodeert de app het.</string>
     <string name="app_close_fully">App volledig sluiten</string>
     <string name="app_close_fully_sub">Afsluiten stopt Morivia ook op de achtergrond</string>
+
+    <string name="app_remember_profile">Starten met laatste profiel</string>
+
+    <string name="app_remember_profile_sub">Opent het laatst gebruikte profiel in plaats van de profielpagina</string>
     <string name="playback_external_skips">Overslaantijden naar andere spelers</string>
     <string name="playback_external_skips_sub">Tijden van intro, samenvatting en aftiteling meesturen als een video in een andere app opent</string>
     <string name="advanced_check">Verbindingen controleren</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Niet bereikbaar</string>
     <string name="account_key_refused">Een sleutel die op morivia.app is opgeslagen, is door de dienst geweigerd</string>
     <string name="settings_search_history_clear">Zoekgeschiedenis wissen</string>
-    <string name="settings_search_history_clear_sub">Verwijdert de recente zoekopdrachten van dit profiel</string>
-    <string name="settings_search_history_ask">Recente zoekopdrachten van dit profiel wissen?</string>
-    <string name="settings_search_history_cleared">Zoekgeschiedenis gewist</string>
     <string name="account_sign_out_title">Afmelden bij dit account op deze tv?</string>
 </resources>

@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Wisse</string>
     <string name="search_voice">Zeuke mit stum</string>
     <string name="search_voice_prompt">Zèg ’ne titel</string>
-    <string name="search_top">Bèste rezultaot</string>
+    <string name="search_no_speech">Gein spraok gevónje. Perbeer \'t opnuuj.</string>
+    <string name="search_top">Bèste rezultaote</string>
     <string name="search_none">Niks gevónge veur “%1$s”.</string>
     <string name="search_no_sources">Gein van dien add-ons kan zeuke. Installeer d’r eine dee ’t kan in Instellinge → Inhoud &amp; óntdekke.</string>
     <string name="discover_type">Soort</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">De repository wechhaole</string>
     <string name="who_menu_hint">Hawt OK ingedrök op ’n perfiel veur mieë opties</string>
     <string name="who_add_pin">PIN-code biedoon</string>
+    <string name="who_remove_pin">PIN-slot wechhaole</string>
     <string name="who_move">Perfiel verplaotse</string>
     <string name="who_move_hint">Links en rechs verplaotse ’t perfiel. Drök OK wen ’t op zien plaots steit.</string>
     <string name="who_delete_title">%1$s wisse?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Nao %1$d minuut</item>
         <item quantity="other">Nao %1$d minute</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d genre</item>
+        <item quantity="other">%1$d genres</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d jaor</item>
+        <item quantity="other">%1$d jaor</item>
+    </plurals>
     <string name="update_check">Op updates kóntrolere</string>
     <string name="update_checking">Nao ’n nuuj versie zeuke…</string>
     <string name="update_current">Doe höbs de nuujste versie</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Geavanceerd</string>
     <string name="experience_advanced_sub">Alle instellinge</string>
     <string name="experience_pane_intro">Wissele verstaek of tuint allein pagina’s. Dien instellinge blieve wie ze zien.</string>
-    <string name="setup_playback_title">Aafspele</string>
-    <string name="setup_playback_sub">Wie mótte titels starte?</string>
-    <string name="setup_language_title">Taole</string>
-    <string name="setup_language_sub">Dien veurkeur veur óndertitels en audio</string>
-    <string name="setup_addon_title">Nog ein ding</string>
-    <string name="setup_addon_sub">Installeer ein add-on um te beginne mit streame.</string>
-    <string name="setup_addon_open">Add-ons äöpene</string>
-    <string name="setup_addon_later">Later</string>
-    <string name="setup_continue">Wiejer</string>
     <string name="phone_page_plugins">Plugin-repositories</string>
     <string name="more_audio_delay">Vertraging geluid  %1$s s</string>
     <string name="more_audio_later">Geluid later</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Wiejer zónger account</string>
     <string name="signin_sign_up">Registrere</string>
     <string name="settings_sign_out">Aafmelde</string>
-    <string name="guest_sign_out_title">Aafmelde? Alles wat op dees TV opgeslage is, weurt weggehaold.</string>
-    <string name="guest_sign_in_title">Aanmelde bie ’n account? Wat zónger account op dees TV opgeslage is, weurt weggehaold.</string>
     <string name="settings_account">Account</string>
     <string name="settings_account_guest">Doe gebroeks Morivia zónger account. Alles weurt op dit toestel opgeslage en niks weurt gesynchroniseerd.</string>
     <string name="settings_account_signed_in">Aangemeld es %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Scan de code um dien account te make op %1$s. Keur dan dees TV doa goed mit de code hieónger.</string>
     <string name="account_qr_valid">De code is geldig veur %1$s</string>
     <string name="account_qr_expired">De code is verloupe. Haal ’n nuuj.</string>
+    <string name="account_signed_out_notice">Doe bös aafgemeld.</string>
     <string name="account_qr_approved">Goedgekeurd. Bezig mit aanmelde…</string>
     <string name="account_qr_new">Nuuj code</string>
     <string name="account_use_email">E-mail en wachwaord</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Account make</string>
     <string name="account_check_email">Kiek in dien e-mail en bevestig ’t adres, meld dich dan aan.</string>
     <string name="account_bad_email">Gef e geldig e-mailadres in.</string>
-    <string name="account_password_short">’t Wachwaord haet minstens 6 teikens nujig.</string>
+    <string name="account_password_short">’t Wachwaord haet minstens 8 teikens nujig.</string>
     <string name="account_wrong">Verkeerd e-mailadres of wachwaord.</string>
     <string name="account_signup_refused">De server haet dat account neet aangenome. Mesjiens besteit ’t al.</string>
     <string name="account_failed">De accountserver waor neet bereikbaar. Perbeer ’t opnuuj.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Bezig mit synchronisere…</string>
     <string name="sync_failed">’t Account waor neet bereikbaar. Perbeer ’t opnuuj.</string>
     <string name="sync_last">Lèst gesynchroniseerd %1$s</string>
+    <string name="sync_just_now">Krek gesynchroniseerd</string>
     <string name="sync_what">Instellinge, add-ons, plugins, collecties, bibliotheek, gezien en Wiejer kieke oet dien account.</string>
     <string name="party_title">Kiekfieës</string>
     <string name="settings_watch_party">Kiekfieës</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Óndertitels van add-ons waere allein in dien óndertiteltaole getuund</string>
     <string name="appearance_large_text">Groete teks</string>
     <string name="appearance_large_text_sub">Alle teks ein maot groeter, um van wiejer aaf te leze</string>
-    <string name="layout_new_episodes">Nuuj aafleveringe op Begin</string>
-    <string name="layout_new_episodes_sub">Series dees se volgs mit ’n aaflevering dees se nog neet gezien höbs</string>
-    <string name="calendar_new_episodes">Nuuj aafleveringe</string>
     <string name="update_beta">Testversies</string>
     <string name="update_beta_sub">Auch testversies van Morivia aanbeje veurdet ze klaor zien</string>
     <string name="detail_episodes_left">Aafleveringe euver: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube lit dees trailer hie neet aafspele.</string>
     <string name="trailer_open_youtube">Äöpene in YouTube</string>
     <string name="trailer_none">Dees titel haet gein trailer.</string>
+    <string name="trailers_paused">Trailers zien veur noe gepauzeerd.</string>
     <string name="more_dolby_file">Dolby Vision veur dit bestand</string>
     <string name="player_rated">Beoordeild %1$s</string>
     <string name="tab_live">Live TV</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Stuurt Dolby Digital en Dolby Digital Plus, inclusief Atmos, ongedecodeerd nao ’n TV of receiver dee ’t aankan. Angers weurt ’t in de app gedecodeerd.</string>
     <string name="app_close_fully">App hielemaol sloete</string>
     <string name="app_close_fully_sub">Aafsloete stop Morivia auch op de achtergrónd</string>
+
+    <string name="app_remember_profile">Starte mit ’t lèste profiel</string>
+
+    <string name="app_remember_profile_sub">Äöpent ’t lèst gebroekde profiel in plaats vaan de profielpagina</string>
     <string name="playback_external_skips">Euversjlaontiede nao angere spelers</string>
     <string name="playback_external_skips_sub">Intro-, saamevattings- en aftitelingtiede sture wen ’n video in ’n angere app äöpent</string>
     <string name="advanced_check">Verbindinge kóntrolere</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Neet bereikbaar</string>
     <string name="account_key_refused">’ne Sleutel opgeslage op morivia.app is door zien dèns geweigerd</string>
     <string name="settings_search_history_clear">Zeukgeschiedenis wisse</string>
-    <string name="settings_search_history_clear_sub">Haolt de recente zeukopdrachte van dit perfiel weg</string>
-    <string name="settings_search_history_ask">Recente zeukopdrachte van dit perfiel wisse?</string>
-    <string name="settings_search_history_cleared">Zeukgeschiedenis gewis</string>
     <string name="account_sign_out_title">Aafmelde van dit account op dees TV?</string>
 </resources>

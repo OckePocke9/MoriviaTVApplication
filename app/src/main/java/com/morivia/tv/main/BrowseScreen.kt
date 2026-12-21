@@ -38,10 +38,24 @@ fun BrowseScreen(type: String, title: String) {
     var restoreKey by remember { mutableStateOf(focusKey) }
     // Back from a title shows this page as it was left; focus goes back to the card that had it.
     val returns = com.morivia.tv.design.LocalReturns.current
-    LaunchedEffect(returns) { if (returns > 0) restoreKey = focusKey }
+    LaunchedEffect(returns) {
+        if (returns <= 0) return@LaunchedEffect
+        val key = focusKey
+        restoreKey = key
+        holdFocus(key, { focusKey }) { focusKey = it; restoreKey = it }
+    }
+    BackFromTrailer({ focusKey }) { focusKey = it; restoreKey = it }
     // The hero follows Home's hero settings: shown or not, and from the catalogs chosen for it.
     val today = remember { java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date()) }
-    val hero = if (!AppGraph.settings.showHero) emptyList() else {
+    // The hero waits until the catalogs it is drawn from have come in (or given up), so it opens on its real first
+    // title instead of showing another one first while the rows arrive in a different order.
+    val heroRows = rows.filter { it.title == null }.let { plain ->
+        plain.filter { it.source.key in AppGraph.settings.heroCatalogs }.ifEmpty { plain.take(2) }
+    }
+    var heroWaited by remember(type) { mutableStateOf(false) }
+    LaunchedEffect(type) { kotlinx.coroutines.delay(HERO_WAIT_MS); heroWaited = true }
+    val heroReady = heroWaited || heroRows.all { it.pager.items.size >= ROW_TITLES || it.pager.ended || it.pager.failed }
+    val hero = if (!AppGraph.settings.showHero || !heroReady) emptyList() else {
         val hide = AppGraph.settings.hideUnreleased
         AppGraph.heroOf(
             rows.filter { it.title == null && it.pager.items.isNotEmpty() }.map { row ->
@@ -49,14 +63,17 @@ fun BrowseScreen(type: String, title: String) {
             },
         )
     }
+    val heroComing = AppGraph.settings.showHero && !heroReady
 
     HeroPage(
         hero = hero,
         restoreHero = restoreKey == BROWSE_HERO,
         onHeroFocused = { focusKey = BROWSE_HERO; restoreKey = FOCUS_RESTORED },
         spacing = 28.dp,
+        heroComing = heroComing,
+        tab = if (type == "movie") MainTab.MOVIES.name else MainTab.SERIES.name,
     ) { rowSpec ->
-        if (hero.isEmpty()) {
+        if (hero.isEmpty() && !heroComing) {
             item("title") {
                 BasicText(title, modifier = Modifier.padding(start = 48.dp), style = MoriviaText.Display.copy(color = Color.White))
             }
@@ -94,7 +111,7 @@ fun BrowseScreen(type: String, title: String) {
             when {
                 pager.items.isNotEmpty() -> {
                     val home = HomeRow(row.source.addon, row.source.catalog, pager.items, pager.extras, row.title)
-                    val restore = if (restoreKey == BROWSE_HERO && hero.isEmpty() && index == 0) "${home.key}|${pager.items.first().id}" else restoreKey
+                    val restore = if (restoreKey == BROWSE_HERO && hero.isEmpty() && !heroComing && index == 0) "${home.key}|${pager.items.first().id}" else restoreKey
                     CompositionLocalProvider(LocalBringIntoViewSpec provides rowSpec) {
                         CatalogRow(home, restore, onFocused = { focusKey = it; restoreKey = FOCUS_RESTORED }, showType = false)
                     }
@@ -115,6 +132,7 @@ fun BrowseScreen(type: String, title: String) {
 }
 
 private const val BROWSE_HERO = "hero"
+private const val HERO_WAIT_MS = 4_000L
 private const val ROW_RETRIES = 3
 private const val ROW_RETRY_MS = 2_000L
 private const val ROW_RETRY_LATER_MS = 30_000L

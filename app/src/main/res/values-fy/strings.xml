@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Wiskje</string>
     <string name="search_voice">Sykje mei stim</string>
     <string name="search_voice_prompt">Sis in titel</string>
-    <string name="search_top">Bêste resultaat</string>
+    <string name="search_no_speech">Gjin spraak fûn. Besykje it opnij.</string>
+    <string name="search_top">Bêste resultaten</string>
     <string name="search_none">Neat fûn foar “%1$s”.</string>
     <string name="search_no_sources">Gjin fan dyn tafoegings kin sykje. Ynstallearje der ien dy’t it kin yn Ynstellingen → Ynhâld en ûntdekking.</string>
     <string name="discover_type">Type</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">It repository fuortsmite</string>
     <string name="who_menu_hint">Hâld OK op in profyl yndrukt foar mear opsjes</string>
     <string name="who_add_pin">PIN-koade tafoegje</string>
+    <string name="who_remove_pin">PIN-slot fuortsmite</string>
     <string name="who_move">Profyl ferpleatse</string>
     <string name="who_move_hint">Links en rjochts ferpleatse it profyl. Druk op OK as it op syn plak stiet.</string>
     <string name="who_delete_title">%1$s wiskje?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Nei %1$d minút</item>
         <item quantity="other">Nei %1$d minuten</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d sjenre</item>
+        <item quantity="other">%1$d sjenres</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d jier</item>
+        <item quantity="other">%1$d jier</item>
+    </plurals>
     <string name="update_check">Nei fernijings sykje</string>
     <string name="update_checking">Nei in nije ferzje sykje…</string>
     <string name="update_current">Do hast de nijste ferzje</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Avansearre</string>
     <string name="experience_advanced_sub">Alle ynstellingen</string>
     <string name="experience_pane_intro">Wikseljen ferberget of lit allinnich siden sjen. Dyn ynstellingen bliuwe sa’t se binne.</string>
-    <string name="setup_playback_title">Ofspyljen</string>
-    <string name="setup_playback_sub">Hoe moatte titels begjinne?</string>
-    <string name="setup_language_title">Talen</string>
-    <string name="setup_language_sub">Dyn foarkar foar ûndertitels en lûd</string>
-    <string name="setup_addon_title">Noch ien ding</string>
-    <string name="setup_addon_sub">Ynstallearje ien tafoeging om te begjinnen mei streamen.</string>
-    <string name="setup_addon_open">Tafoegings iepenje</string>
-    <string name="setup_addon_later">Letter</string>
-    <string name="setup_continue">Trochgean</string>
     <string name="phone_page_plugins">Plugin-repositories</string>
     <string name="more_audio_delay">Lûdfertraging  %1$s s</string>
     <string name="more_audio_later">Lûd letter</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Trochgean sûnder akkount</string>
     <string name="signin_sign_up">Registrearje</string>
     <string name="settings_sign_out">Ofmelde</string>
-    <string name="guest_sign_out_title">Ofmelde? Alles wat op dizze TV bewarre is, wurdt fuorthelle.</string>
-    <string name="guest_sign_in_title">Oanmelde by in account? Wat op dizze tv sûnder account bewarre is, wurdt fuortsmiten.</string>
     <string name="settings_account">Akkount</string>
     <string name="settings_account_guest">Do brûkst Morivia sûnder akkount. Alles wurdt op dit apparaat bewarre en neat wurdt syngronisearre.</string>
     <string name="settings_account_signed_in">Oanmeld as %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Scan de koade om dyn akkount oan te meitsjen op %1$s. Keur dizze TV dêrnei dêr goed mei de koade hjirûnder.</string>
     <string name="account_qr_valid">De koade is jildich foar %1$s</string>
     <string name="account_qr_expired">De koade is ferrûn. Freegje in nije oan.</string>
+    <string name="account_signed_out_notice">Do bist ôfmeld.</string>
     <string name="account_qr_approved">Goedkard. Oanmelde…</string>
     <string name="account_qr_new">Nije koade</string>
     <string name="account_use_email">E-mail en wachtwurd</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Akkount oanmeitsje</string>
     <string name="account_check_email">Kontrolearje dyn e-mail en befêstigje it adres, meld dy dan oan.</string>
     <string name="account_bad_email">Fier in jildich e-mailadres yn.</string>
-    <string name="account_password_short">It wachtwurd hat op syn minst 6 tekens nedich.</string>
+    <string name="account_password_short">It wachtwurd hat op syn minst 8 tekens nedich.</string>
     <string name="account_wrong">Ferkeard e-mailadres of wachtwurd.</string>
     <string name="account_signup_refused">De server hat dat akkount net oannommen. Miskien bestiet it al.</string>
     <string name="account_failed">Koe de akkountserver net berikke. Besykje it nochris.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Syngronisearje…</string>
     <string name="sync_failed">It akkount wie net te berikken. Besykje it nochris.</string>
     <string name="sync_last">Lêst syngronisearre %1$s</string>
+    <string name="sync_just_now">Krekt syngronisearre</string>
     <string name="sync_what">Ynstellingen, tafoegings, plugins, kolleksjes, bibleteek, sjoen en Fierder sjen út dyn akkount.</string>
     <string name="party_title">Sjenfeest</string>
     <string name="settings_watch_party">Sjenfeest</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Ûndertitels fan tafoegings wurde allinnich yn dyn ûndertiteltalen toand</string>
     <string name="appearance_large_text">Grutte tekst</string>
     <string name="appearance_large_text_sub">Alle tekst ien maat grutter, om fan fierder ôf te lêzen</string>
-    <string name="layout_new_episodes">Nije ôfleverings op Thús</string>
-    <string name="layout_new_episodes_sub">Searjes dy’t do folgest mei in ôflevering dy’t do net sjoen hast</string>
-    <string name="calendar_new_episodes">Nije ôfleverings</string>
     <string name="update_beta">Testferzjes</string>
     <string name="update_beta_sub">Ek testferzjes fan Morivia oanbiede foardat se klear binne</string>
     <string name="detail_episodes_left">Ôfleverings oer: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube stiet net ta dat dizze trailer hjir ôfspile wurdt.</string>
     <string name="trailer_open_youtube">Iepenje yn YouTube</string>
     <string name="trailer_none">Dizze titel hat gjin trailer.</string>
+    <string name="trailers_paused">Trailers binne foar no op skoft set.</string>
     <string name="more_dolby_file">Dolby Vision foar dit bestân</string>
     <string name="player_rated">Leeftyd %1$s</string>
     <string name="tab_live">Live-tv</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Stjoert Dolby Digital en Dolby Digital Plus, ek Atmos, net-dekodearre nei in tv of ûntfanger dy’t it oannimt. Oars dekodearret de app it.</string>
     <string name="app_close_fully">App hielendal slute</string>
     <string name="app_close_fully_sub">Ofslute stoppet Morivia ek op ’e eftergrûn</string>
+
+    <string name="app_remember_profile">Begjinne mei it lêste profyl</string>
+
+    <string name="app_remember_profile_sub">Iepenet it lêst brûkte profyl yn plak fan de profylside</string>
     <string name="playback_external_skips">Oerslaantiden foar oare spilers</string>
     <string name="playback_external_skips_sub">Tiden fan yntro, gearfetting en ôftiteling meistjoere as in fideo yn in oare app iepenet</string>
     <string name="advanced_check">Ferbinings kontrolearje</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Net te berikken</string>
     <string name="account_key_refused">In kaai bewarre op morivia.app is troch de tsjinst wegere</string>
     <string name="settings_search_history_clear">Sykskiednis wiskje</string>
-    <string name="settings_search_history_clear_sub">Smyt de resinte sykopdrachten fan dit profyl fuort</string>
-    <string name="settings_search_history_ask">Resinte sykopdrachten fan dit profyl wiskje?</string>
-    <string name="settings_search_history_cleared">Sykskiednis wiske</string>
     <string name="account_sign_out_title">Ofmelde fan dit akkount op dizze tv?</string>
 </resources>

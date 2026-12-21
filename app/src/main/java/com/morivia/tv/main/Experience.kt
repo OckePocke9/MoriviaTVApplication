@@ -83,42 +83,24 @@ private fun Tick(focused: Boolean) {
     Image(MoriviaIcons.Check, contentDescription = null, modifier = Modifier.size(22.dp), colorFilter = ColorFilter.tint(if (focused) MoriviaColors.InkDark else Color.White))
 }
 
-/** Shown once, before Home, until an experience is chosen. Essential continues with a short setup. */
+/**
+ * Shown once, before Home, until an experience is chosen: only Essential or Advanced, as Nuvio TV asks (Oscar, build
+ * 376). Either choice goes on to Home. Playback and languages keep their defaults (show the source list, next episode
+ * on, torrents off, English subtitles and sound) and are changed in Settings > Playback.
+ */
 @Composable
 fun ExperienceSetup() {
-    var step by rememberSaveable { mutableIntStateOf(0) }
-    val theme = AppGraph.profiles.active?.theme ?: LocalMoriviaTheme.current
-
-    fun finish() {
-        AppGraph.experience.choose(ExperienceStore.ESSENTIAL)
-    }
-    BackHandler(enabled = step > 0) { step -= 1 }
     // After Who's watching the pages are the app's own grey or black, without the theme's light.
     androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-        key(step) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 48.dp, vertical = 40.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                when (step) {
-                    0 -> ChooseStep(
-                        onEssential = { step = 1 },
-                        onAdvanced = { AppGraph.experience.choose(ExperienceStore.ADVANCED) },
-                    )
-                    1 -> PlaybackStep { step = 2 }
-                    2 -> LanguageStep { step = 3 }
-                    else -> AddonStep(
-                        onAddons = {
-                            AppGraph.settingsSection = "CONTENT"
-                            AppGraph.settingsIntoPane = true
-                            AppGraph.mainTab = MainTab.SETTINGS.name
-                            finish()
-                        },
-                        onLater = { finish() },
-                    )
-                }
-            }
+        Column(
+            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 48.dp, vertical = 40.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            ChooseStep(
+                onEssential = { AppGraph.experience.choose(ExperienceStore.ESSENTIAL) },
+                onAdvanced = { AppGraph.experience.choose(ExperienceStore.ADVANCED) },
+            )
         }
     }
 }
@@ -169,90 +151,3 @@ private fun ChoiceCard(title: String, text: String, modifier: Modifier, onClick:
     }
 }
 
-@Composable
-private fun PlaybackStep(onNext: () -> Unit) {
-    val s = AppGraph.settings
-    val d = AppGraph.defaults
-    val first = remember { FocusRequester() }
-    var consent by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
-    StepHeading(stringResource(R.string.setup_playback_title), stringResource(R.string.setup_playback_sub))
-    Column(Modifier.width(560.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        val manual = s.autoplay == ProfileSettings.AUTOPLAY_MANUAL
-        SettingRow(
-            stringResource(R.string.playback_autoplay),
-            subtitle = stringResource(if (manual) R.string.playback_autoplay_manual else R.string.playback_autoplay_first),
-            isDefault = manual,
-            modifier = Modifier.focusRequester(first),
-            onClick = { s.changeAutoplay(if (manual) ProfileSettings.AUTOPLAY_FIRST else ProfileSettings.AUTOPLAY_MANUAL, s.autoplayRegex) },
-        )
-        SettingToggle(stringResource(R.string.playback_next_episode), default = d.autoplayNext, checked = s.autoplayNext, onChange = s::changeAutoplayNext)
-        SettingToggle(
-            stringResource(R.string.playback_p2p),
-            subtitle = stringResource(R.string.playback_p2p_sub),
-            default = d.p2pAllowed,
-            checked = s.p2pAllowed,
-            onChange = { on -> if (on) consent = true else s.changeP2pAllowed(false) },
-        )
-    }
-    Spacer(Modifier.height(24.dp))
-    CapsuleButton(stringResource(R.string.setup_continue), onClick = onNext, primary = true)
-    if (consent) {
-        P2pConsentDialog(onAllow = { consent = false; s.changeP2pAllowed(true) }, onDismiss = { consent = false })
-    }
-}
-
-@Composable
-private fun LanguageStep(onNext: () -> Unit) {
-    val s = AppGraph.settings
-    val d = AppGraph.defaults
-    val first = remember { FocusRequester() }
-    var choosing by remember { mutableStateOf<Boolean?>(null) }
-    val unknown = stringResource(R.string.player_unknown_language)
-    val auto = stringResource(R.string.playback_language_auto)
-    val off = stringResource(R.string.player_off)
-    val device = stringResource(R.string.playback_language_device)
-    fun label(code: String) = when (code) {
-        ProfileSettings.LANGUAGE_AUTO -> auto
-        ProfileSettings.LANGUAGE_OFF -> off
-        ProfileSettings.LANGUAGE_DEVICE -> device
-        else -> Languages.name(code, unknown)
-    }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
-    StepHeading(stringResource(R.string.setup_language_title), stringResource(R.string.setup_language_sub))
-    Column(Modifier.width(560.dp).heightIn(min = 140.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        SettingRow(stringResource(R.string.player_subtitles), subtitle = label(s.subtitleLanguage), isDefault = s.subtitleLanguage == d.subtitleLanguage, modifier = Modifier.focusRequester(first), onClick = { choosing = true })
-        SettingRow(stringResource(R.string.player_audio), subtitle = label(s.audioLanguage), isDefault = s.audioLanguage == d.audioLanguage, onClick = { choosing = false })
-    }
-    Spacer(Modifier.height(24.dp))
-    CapsuleButton(stringResource(R.string.setup_continue), onClick = onNext, primary = true)
-    choosing?.let { subtitles ->
-        val codes = if (subtitles) {
-            listOf(ProfileSettings.LANGUAGE_AUTO, ProfileSettings.LANGUAGE_OFF, ProfileSettings.LANGUAGE_DEVICE)
-        } else {
-            listOf(ProfileSettings.LANGUAGE_AUTO, ProfileSettings.LANGUAGE_DEVICE)
-        }
-        ChoiceDialog(
-            stringResource(if (subtitles) R.string.player_subtitles else R.string.player_audio),
-            codes.map { Choice(it, label(it)) } + languageChoices(label("und")),
-            if (subtitles) s.subtitleLanguage else s.audioLanguage,
-            default = if (subtitles) d.subtitleLanguage else d.audioLanguage,
-            onPick = {
-                if (subtitles) s.changeSubtitleLanguage(it) else s.changeAudioLanguage(it)
-                choosing = null
-            },
-            onDismiss = { choosing = null },
-        )
-    }
-}
-
-@Composable
-private fun AddonStep(onAddons: () -> Unit, onLater: () -> Unit) {
-    val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
-    StepHeading(stringResource(R.string.setup_addon_title), stringResource(R.string.setup_addon_sub))
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        CapsuleButton(stringResource(R.string.setup_addon_open), onClick = onAddons, primary = true, modifier = Modifier.focusRequester(first))
-        CapsuleButton(stringResource(R.string.setup_addon_later), onClick = onLater)
-    }
-}

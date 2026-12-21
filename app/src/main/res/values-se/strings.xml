@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Sihko</string>
     <string name="search_voice">Jietnaohcan</string>
     <string name="search_voice_prompt">Dadjal namahusa</string>
-    <string name="search_top">Buoremus boađus</string>
+    <string name="search_no_speech">Ii gullon maidige. Geahččal ođđasit.</string>
+    <string name="search_top">Buoremus boađusat</string>
     <string name="search_none">Ii gávdnon mihkkege “%1$s” várás.</string>
     <string name="search_no_sources">Ii oktage du lasáhusain sáhte ohcat. Sajáiduhte dakkára mii sáhttá, Heivehusat → Sisdoallu ja gávdnan.</string>
     <string name="discover_type">Šládja</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Váldde vuorkká eret</string>
     <string name="who_menu_hint">Doala OK profiilla alde eanet válljejumiid várás</string>
     <string name="who_add_pin">Lasit PIN-koda</string>
+    <string name="who_remove_pin">Váldde PIN-lohka eret</string>
     <string name="who_move">Sirdde profiilla</string>
     <string name="who_move_hint">Gurut ja olgeš sirdet profiilla. Deaddil OK go dat lea sajistis.</string>
     <string name="who_delete_title">Sihkkotgo %1$s?</string>
@@ -566,6 +568,16 @@
         <item quantity="two">%1$d minuhta maŋŋil</item>
         <item quantity="other">%1$d minuhta maŋŋil</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d šánra</item>
+        <item quantity="two">%1$d šánrra</item>
+        <item quantity="other">%1$d šánrra</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d jahki</item>
+        <item quantity="two">%1$d jagi</item>
+        <item quantity="other">%1$d jagi</item>
+    </plurals>
     <string name="update_check">Oza ođasmahttimiid</string>
     <string name="update_checking">Ohcá ođđa veršuvnna…</string>
     <string name="update_current">Dus lea ođđaseamos veršuvdna</string>
@@ -582,15 +594,6 @@
     <string name="experience_advanced">Viiddiduvvon</string>
     <string name="experience_advanced_sub">Buot heivehusat</string>
     <string name="experience_pane_intro">Molsun dušše čiehká dahje čájeha siidduid. Du heivehusat bissot nugo leat.</string>
-    <string name="setup_playback_title">Čuojaheapmi</string>
-    <string name="setup_playback_sub">Movt namahusat galget álgit?</string>
-    <string name="setup_language_title">Gielat</string>
-    <string name="setup_language_sub">Teavsttat ja jietna maid háliidat</string>
-    <string name="setup_addon_title">Okta ášši vel</string>
-    <string name="setup_addon_sub">Sajáiduhte ovtta lasáhusa vai álggát rávdnjet.</string>
-    <string name="setup_addon_open">Raba lasáhusaid</string>
-    <string name="setup_addon_later">Maŋŋelaš</string>
-    <string name="setup_continue">Joatkke</string>
     <string name="phone_page_plugins">Lassemoduvllaid vuorkkát</string>
     <string name="more_audio_delay">Jiena maŋideapmi  %1$s s</string>
     <string name="more_audio_later">Jietna maŋŋelaš</string>
@@ -786,8 +789,6 @@
     <string name="signin_guest">Joatkke kontu haga</string>
     <string name="signin_sign_up">Čálit iežat</string>
     <string name="settings_sign_out">Čálit olggos</string>
-    <string name="guest_sign_out_title">Čálitgo olggos? Buot mii lea vurkejuvvon dán TV:ii váldojuvvo eret.</string>
-    <string name="guest_sign_in_title">Čálihit sisa kontui? Dat mii lea vurkejuvvon dán TV:ii kontu haga, sihkkojuvvo.</string>
     <string name="settings_account">Konto</string>
     <string name="settings_account_guest">Don geavahat Moriviaid kontu haga. Buot vurkejuvvo dán ovttadahkii iige mihkkege synkroniserejuvvo.</string>
     <string name="settings_account_signed_in">Sisačálihuvvon %1$s.</string>
@@ -798,6 +799,7 @@
     <string name="account_signup_qr_steps">Skánne koda vai ráhkadat kontu %1$s:s. Dohkkehe dasto dán TV:a doppe vuolábeale kodain.</string>
     <string name="account_qr_valid">Koda doaibmá %1$s</string>
     <string name="account_qr_expired">Koda lea nohkan. Viečča ođđa.</string>
+    <string name="account_signed_out_notice">Don logget olggos.</string>
     <string name="account_qr_approved">Dohkkehuvvon. Čálih sisa…</string>
     <string name="account_qr_new">Ođđa koda</string>
     <string name="account_use_email">E-boasta ja beassansátni</string>
@@ -809,7 +811,7 @@
     <string name="account_create">Ráhkat kontu</string>
     <string name="account_check_email">Dárkkis e-boasttat ja duođaš čujuhusa, ja čálit dasto sisa.</string>
     <string name="account_bad_email">Čále gustovaš e-boastačujuhusa.</string>
-    <string name="account_password_short">Beassansánis galget leat unnimusat 6 mearkka.</string>
+    <string name="account_password_short">Beassansánis galget leat unnimusat 8 mearkka.</string>
     <string name="account_wrong">Boasttu e-boasta dahje beassansátni.</string>
     <string name="account_signup_refused">Bálvá ii vuostáiváldán dan kontu. Soaitá juo gávdnot.</string>
     <string name="account_failed">Ii olahan kontobálvá. Geahččal ođđasit.</string>
@@ -820,6 +822,7 @@
     <string name="sync_running">Synkronisere…</string>
     <string name="sync_failed">Konto ii olahan. Geahččal ođđasit.</string>
     <string name="sync_last">Maŋimuš synkroniserejuvvon %1$s</string>
+    <string name="sync_just_now">Dál synkroniserejuvvon</string>
     <string name="sync_what">Heivehusat, lasáhusat, lassemoduvllat, čoakkáldagat, girjerájus, geahččan ja Joatka geahččama du kontus.</string>
     <string name="party_title">Geahččanbeallit</string>
     <string name="settings_watch_party">Geahččanbeallit</string>
@@ -1004,9 +1007,6 @@
     <string name="playback_subtitles_preferred_sub">Lasáhusaid teakstat listejuvvojit dušše du teakstagielaide</string>
     <string name="appearance_large_text">Stuorra teaksta</string>
     <string name="appearance_large_text_sub">Buot teaksta ovtta sturrodaga stuorát, lohkat guhkkelis</string>
-    <string name="layout_new_episodes">Ođđa oasit Ruovttus</string>
-    <string name="layout_new_episodes_sub">Ráiddut maid čuovut ja main lea oassi maid it leat oaidnán</string>
-    <string name="calendar_new_episodes">Ođđa oasit</string>
     <string name="update_beta">Geahččalanveršuvnnat</string>
     <string name="update_beta_sub">Fála maiddái Morivia geahččalanveršuvnnaid ovdal go leat gárvvisat</string>
     <string name="detail_episodes_left">Oasit báhcán: %1$d</string>
@@ -1014,6 +1014,7 @@
     <string name="trailer_failed">YouTube ii divte dán trailera čuojahuvvot dáppe.</string>
     <string name="trailer_open_youtube">Raba YouTube:s</string>
     <string name="trailer_none">Dán namahusas ii leat trailer.</string>
+    <string name="trailers_paused">Trailerat leat dál bissehuvvon.</string>
     <string name="more_dolby_file">Dolby Vision dán fiillii</string>
     <string name="player_rated">Ahkerádji %1$s</string>
     <string name="tab_live">Njuolggo-TV</string>
@@ -1153,6 +1154,10 @@
     <string name="playback_passthrough_sub">Sádde Dolby Digital ja Dolby Digital Plus, maiddái Atmos, dekodekeahttá TV:i dahje vuostáiváldái mii daid dohkkeha. Muđui appa dekode daid.</string>
     <string name="app_close_fully">Gidde ášši ollásit</string>
     <string name="app_close_fully_sub">Olggosmannan bisseha maiddái Morivia duogážis</string>
+
+    <string name="app_remember_profile">Álggat maŋimus profiillain</string>
+
+    <string name="app_remember_profile_sub">Rahpá maŋimusat geavahuvvon profiilla profiilasiiddu sajis</string>
     <string name="playback_external_skips">Njuikunáiggit eará speallariidda</string>
     <string name="playback_external_skips_sub">Sádde álggahusa, čoahkkáigeasu ja loahppateavsttaid áiggiid go video rahppojuvvo eará ášškas</string>
     <string name="advanced_check">Dárkkis oktavuođaid</string>
@@ -1161,8 +1166,5 @@
     <string name="advanced_check_down">Ii vástit</string>
     <string name="account_key_refused">Bálvalus hilggui čoavdaga mii lei vurkejuvvon morivia.app:ii</string>
     <string name="settings_search_history_clear">Sihko ohcanhistorjjá</string>
-    <string name="settings_search_history_clear_sub">Sihkku dán profiilla maŋimus ohcamiid</string>
-    <string name="settings_search_history_ask">Sihkut dán profiilla maŋimus ohcamiid?</string>
-    <string name="settings_search_history_cleared">Ohcanhistorjá sihkkojuvvon</string>
     <string name="account_sign_out_title">Olggosčáliheagat dán kontos dán TV:s?</string>
 </resources>

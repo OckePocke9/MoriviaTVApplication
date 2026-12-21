@@ -46,183 +46,113 @@ import kotlinx.coroutines.CancellationException
  * (type, order, genre, year, watched or not), worked out here on the list's titles, and the titles below.
  */
 @Composable
-internal fun ServiceLists(service: TrackSource, sourceName: String) {
-    var lists by remember(service) { mutableStateOf<List<TrackList>>(emptyList()) }
+internal fun ServiceLists(service: TrackSource, sourceName: String, onSwitch: (() -> Unit)?) {
+    // What was read last is drawn at once, and read again quietly behind (see [ServiceListMemory]).
+    val account = service.label + "|" + AppGraph.profiles.activeId.orEmpty()
+    var lists by remember(service) { mutableStateOf(ServiceListMemory.lists[account].orEmpty()) }
     var chosen by rememberSaveable(service.label) { mutableStateOf("") }
     var titles by remember(service) { mutableStateOf<List<MetaPreview>?>(null) }
     var failed by remember(service) { mutableStateOf(false) }
-    var focusKey by rememberSaveable(service.label) { mutableStateOf("") }
-    var restoreKey by remember(service) { mutableStateOf(focusKey) }
-    // Back from a title shows this page as it was left; focus goes back to the card that had it.
-    val returns = com.morivia.tv.design.LocalReturns.current
-    // Opening the page from the side menu always lands on the first title, top left; only Back
-    // from a title goes back to the card that had focus.
-    val opened = AppGraph.mainTab == MainTab.LIBRARY.name
-    var landFirst by remember { mutableStateOf(false) }
-    LaunchedEffect(opened) { landFirst = opened }
-    LaunchedEffect(returns) { if (returns > 0 && !landFirst) restoreKey = focusKey }
-    val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState()
-    val firstTitle = remember { FocusRequester() }
-
-    var type by rememberSaveable { mutableStateOf(LibraryType.All) }
-    var sort by rememberSaveable { mutableStateOf(LibrarySort.Added) }
-    var genre by rememberSaveable { mutableStateOf("") }
-    var year by rememberSaveable { mutableStateOf("") }
-    var seen by rememberSaveable { mutableStateOf("") }
-    var choosing by remember { mutableStateOf("") }
-    var filteredFor by rememberSaveable { mutableStateOf("") }
-
     var managing by remember(service) { mutableStateOf(false) }
     var revision by remember(service) { mutableIntStateOf(0) }
     LaunchedEffect(service, revision) {
-        lists = try {
+        val read = try {
             service.lists()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             // The list of lists did not answer; the watchlist may still.
-            listOf(TrackList(WATCHLIST, AppGraph.text(R.string.list_watchlist)))
+            ServiceListMemory.lists[account] ?: listOf(TrackList(WATCHLIST, AppGraph.text(R.string.list_watchlist)))
         }
+        ServiceListMemory.lists[account] = read
+        if (read != lists) lists = read
     }
     val visible = lists.filter { it.id == WATCHLIST || listKey(service, it) !in AppGraph.settings.hiddenServiceLists }
     val current = visible.firstOrNull { it.id == chosen } ?: visible.firstOrNull()
+    // The list whose titles are shown: another one picked keeps these in place until its own titles have come.
+    var shownList by remember(service) { mutableStateOf<TrackList?>(null) }
     LaunchedEffect(service, current?.id) {
         val list = current ?: return@LaunchedEffect
-        // Another list or service: a genre or year picked for the last one may not exist here, so they start over.
-        val shown = service.label + "/" + list.id
-        if (filteredFor.isNotEmpty() && filteredFor != shown) { genre = ""; year = "" }
-        filteredFor = shown
-        titles = null
+        val kept = ServiceListMemory.titles[account + "|" + list.id]
+        if (titles == null || failed) {
+            shownList = list
+            titles = kept
+        }
         failed = false
         try {
-            titles = service.items(list.id)
+            val read = service.items(list.id)
+            ServiceListMemory.titles[account + "|" + list.id] = read
+            shownList = list
+            if (read != titles) titles = read
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            failed = true
+            shownList = list
+            // A list read before stays; only one never read shows that it could not be read.
+            if (kept == null) {
+                titles = null
+                failed = true
+            }
         }
+    }
+    var refocus by remember { mutableIntStateOf(0) }
+    var refocusChip by remember { mutableStateOf("") }
+    fun backTo(chip: String) {
+        refocusChip = chip
+        refocus++
     }
 
-    // Laid out as Morivia's own library: which list and the kind of title on the first line; how
-    // the titles are sorted and filtered on the second, with managing the lists last.
-    val entry101 = androidx.compose.foundation.lazy.rememberLazyListState()
-    LazyRow(
-        state = entry101,
-        modifier = Modifier.enterAtStart(entry101),
-        contentPadding = PaddingValues(horizontal = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item("source") { SourceLabel(sourceName) }
-        if (current != null) {
-            item("list") {
-                SelectChip(current.name, selected = false, onClick = { choosing = "list" }, opensList = true)
-            }
-        }
-        items(LibraryType.entries, key = { "type/" + it.name }) { t ->
-            SelectChip(stringResource(t.labelRes), selected = t == type, onClick = { type = t })
-        }
-    }
-    if (managing) ManageListsDialog(service, onChanged = { revision++ }) { managing = false }
-    val history = AppGraph.history
-    val ofType = titles?.filter { type.type == null || it.type == type.type }
-    val genres = ofType.orEmpty().flatMap { it.genres }.distinct().sorted()
-    val years = ofType.orEmpty().mapNotNull { it.releaseInfo?.take(4)?.takeIf { y -> y.toIntOrNull() != null } }.distinct().sortedDescending()
-    Spacer(Modifier.height(10.dp))
-    val entry120 = androidx.compose.foundation.lazy.rememberLazyListState()
-    LazyRow(
-        state = entry120,
-        modifier = Modifier.enterAtStart(entry120),
-        contentPadding = PaddingValues(horizontal = 48.dp),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-    ) {
-        item("sort") { SelectChip(stringResource(sort.labelRes), selected = false, onClick = { choosing = "sort" }) }
-        item("genre") {
-            SelectChip(genre.ifEmpty { stringResource(R.string.discover_all_genres) }, selected = genre.isNotEmpty(), onClick = { choosing = "genre" })
-        }
-        item("year") {
-            SelectChip(year.ifEmpty { stringResource(R.string.discover_all_years) }, selected = year.isNotEmpty(), onClick = { choosing = "year" })
-        }
-        item("seen") {
-            SelectChip(
-                stringResource(when (seen) { "yes" -> R.string.watched_badge; "no" -> R.string.library_unwatched; else -> R.string.library_any_watched }),
-                selected = seen.isNotEmpty(),
-                onClick = { seen = when (seen) { "" -> "yes"; "yes" -> "no"; else -> "" } },
-            )
-        }
-        item("manage") { SelectChip(stringResource(R.string.lists_manage), selected = false, onClick = { managing = true }) }
+    var choosing by remember { mutableStateOf("") }
+    if (managing) ManageListsDialog(service, onChanged = { revision++ }) {
+        managing = false
+        backTo("chip_manage")
     }
     if (choosing == "list") {
-        ChoiceDialog(
-            stringResource(R.string.library_choose_list),
-            visible.map { Choice(it.id, it.name) },
-            current?.id.orEmpty(),
-            onPick = {
-                chosen = it
+        // As Type's list: it opens and closes softly, one pick closes it, and the titles change once it has gone.
+        var picked by remember { mutableStateOf<String?>(null) }
+        LibraryChoices(
+            title = stringResource(R.string.library_choose_list),
+            choices = visible.map { Choice(it.id, it.name) },
+            start = setOfNotNull(current?.id),
+            isTicked = { set, key -> key in set },
+            toggle = { _, key -> setOf(key) },
+            onChange = { picked = it.firstOrNull() },
+            onDismiss = {
                 choosing = ""
+                picked?.let { chosen = it }
+                backTo("chip_list")
             },
-            onDismiss = { choosing = "" },
-        )
-    } else if (choosing.isNotEmpty()) {
-        val all = stringResource(if (choosing == "genre") R.string.discover_all_genres else R.string.discover_all_years)
-        val choices = when (choosing) {
-            "sort" -> LibrarySort.entries.map { Choice(it.name, stringResource(it.labelRes)) }
-            "genre" -> listOf(Choice("", all)) + genres.map { Choice(it, it) }
-            else -> listOf(Choice("", all)) + years.map { Choice(it, it) }
-        }
-        ChoiceDialog(
-            stringResource(when (choosing) { "sort" -> R.string.library_sort; "genre" -> R.string.discover_genre; else -> R.string.discover_year }),
-            choices,
-            when (choosing) { "sort" -> sort.name; "genre" -> genre; else -> year },
-            onPick = {
-                when (choosing) { "sort" -> sort = LibrarySort.valueOf(it); "genre" -> genre = it; else -> year = it }
-                choosing = ""
-            },
-            onDismiss = { choosing = "" },
+            closeOnPick = true,
         )
     }
-    // The service gives its list newest first, so "Newest" keeps its order; the rest are sorted here.
-    val shown = ofType
-        ?.filter { genre.isEmpty() || genre in it.genres }
-        ?.filter { year.isEmpty() || it.releaseInfo?.startsWith(year) == true }
-        ?.filter { seen.isEmpty() || history.isWatched(it.id) == (seen == "yes") }
-        ?.let { list ->
-            when (sort) {
-                LibrarySort.Added -> list
-                LibrarySort.Name -> list.sortedBy { it.name.lowercase() }
-                LibrarySort.NameBack -> list.sortedByDescending { it.name.lowercase() }
-                LibrarySort.Year -> list.sortedByDescending { it.releaseInfo?.take(4) ?: "" }
-                LibrarySort.Rating -> list.sortedByDescending { it.imdbRating?.toFloatOrNull() ?: 0f }
-            }
-        }
-    val ready = !shown.isNullOrEmpty()
-    LaunchedEffect(landFirst, ready) {
-        if (!landFirst || !ready) return@LaunchedEffect
-        restoreKey = FOCUS_RESTORED
-        grid.scrollToItem(0)
-        repeat(2) { androidx.compose.runtime.withFrameNanos { } }
-        runCatching { firstTitle.requestFocus() }
-        // Past the moment the screen around gives the page its focus back, then Back from a title restores again.
-        repeat(LAND_FIRST_FRAMES) { androidx.compose.runtime.withFrameNanos { } }
-        landFirst = false
-    }
-    val note = Modifier.padding(start = 48.dp, top = 28.dp)
-    when {
-        failed -> BasicText(stringResource(R.string.tracking_sync_failed), modifier = note, style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary))
-        shown == null -> MoriviaSpinner(note, size = 28.dp)
-        shown.isEmpty() -> BasicText(stringResource(R.string.library_list_empty), modifier = note, style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary))
-        else -> LazyVerticalGrid(
-            state = grid,
-            columns = GridCells.Fixed(PosterColumns),
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = 20.dp, bottom = 48.dp),
-            horizontalArrangement = Arrangement.spacedBy(18.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
-        ) {
-            itemsIndexed(shown, key = { _, item -> item.id }) { index, item ->
-                val requester = if (index == 0) firstTitle else remember { FocusRequester() }
-                if (item.id == restoreKey) LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
-                PosterCard(item, modifier = Modifier.focusRequester(requester), onFocused = { focusKey = item.id; restoreKey = FOCUS_RESTORED })
-            }
-        }
-    }
+    // Laid out as Morivia's own library: whose library and which list on the first line, the filters below. A genre
+    // or year picked for another list or service starts over (see listKey).
+    LibraryBody(
+        listKey = service.label + "/" + shownList?.id.orEmpty(),
+        titles = titles,
+        addedAt = null,
+        failed = failed,
+        emptyText = R.string.library_list_empty,
+        source = when (service) {
+            AppGraph.trakt -> com.morivia.tv.data.TrackingSources.TRAKT
+            AppGraph.simkl -> com.morivia.tv.data.TrackingSources.SIMKL
+            else -> com.morivia.tv.data.TrackingSources.MDBLIST
+        },
+        sourceName = sourceName,
+        followRemoval = false,
+        onSwitch = onSwitch,
+        listChip = (shownList ?: current)?.let { list -> { m -> SelectChip(list.name, selected = false, onClick = { choosing = "list" }, modifier = m, opensList = true) } },
+        manageChip = { m -> SelectChip(stringResource(R.string.lists_manage), selected = false, onClick = { managing = true }, modifier = m) },
+        refocus = refocus,
+        refocusChip = refocusChip,
+    )
+}
+
+/**
+ * The lists and titles of each service account as last read while the app runs, so the Library draws them at once
+ * when its page is built again and reads them again behind. Kept in memory only, never stored or sent.
+ */
+private object ServiceListMemory {
+    val lists = java.util.concurrent.ConcurrentHashMap<String, List<TrackList>>()
+    val titles = java.util.concurrent.ConcurrentHashMap<String, List<MetaPreview>>()
 }

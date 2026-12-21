@@ -42,9 +42,6 @@ internal fun LayoutPane() {
     var choosingShowcase by remember { mutableStateOf(false) }
     var choosingDelay by remember { mutableStateOf(false) }
     var editingPosters by remember { mutableStateOf(false) }
-    var clearingSearches by remember { mutableStateOf(false) }
-    val clearRow = remember { FocusRequester() }
-    var refocusClear by remember { mutableStateOf(false) }
     val showcaseTimes = listOf(0, 1, 2, 5, 10, 20).map { minutes ->
         Choice(
             minutes.toString(),
@@ -78,7 +75,6 @@ internal fun LayoutPane() {
             SettingToggle(stringResource(R.string.layout_hero_trailers_muted), subtitle = stringResource(R.string.layout_hero_trailers_muted_sub), default = d.heroTrailersMuted, checked = s.heroTrailersMuted, onChange = s::changeHeroTrailersMuted)
         }
         SettingToggle(stringResource(R.string.layout_continue), default = d.showContinue, checked = s.showContinue, onChange = s::changeShowContinue)
-        SettingToggle(stringResource(R.string.layout_new_episodes), subtitle = stringResource(R.string.layout_new_episodes_sub), default = d.showNewEpisodes, checked = s.showNewEpisodes, onChange = s::changeShowNewEpisodes)
         SettingToggle(stringResource(R.string.tab_live), subtitle = stringResource(R.string.layout_live_tv_sub), default = d.liveTv, checked = s.liveTv, onChange = s::changeLiveTv)
         SettingToggle(stringResource(R.string.layout_live_row), subtitle = stringResource(R.string.layout_live_row_sub), default = d.showLiveRow, checked = s.showLiveRow, onChange = s::changeShowLiveRow)
         SettingToggle(stringResource(R.string.layout_home_row), subtitle = stringResource(R.string.layout_home_row_sub), default = d.homeScreenRow, checked = s.homeScreenRow, onChange = s::changeHomeScreenRow)
@@ -96,12 +92,6 @@ internal fun LayoutPane() {
         SettingToggle(stringResource(R.string.layout_glow), default = d.focusGlow, checked = s.focusGlow, onChange = s::changeFocusGlow)
         SettingToggle(stringResource(R.string.layout_sidebar_names), default = d.sidebarNames, checked = s.sidebarNames, onChange = s::changeSidebarNames)
         SettingToggle(stringResource(R.string.layout_rail_labels), default = d.railLabels, checked = s.railLabels, onChange = s::changeRailLabels)
-        SettingRow(
-            stringResource(R.string.settings_search_history_clear),
-            modifier = Modifier.focusRequester(clearRow),
-            subtitle = stringResource(R.string.settings_search_history_clear_sub),
-            onClick = { clearingSearches = true },
-        )
         SettingToggle(stringResource(R.string.layout_reduce_motion), subtitle = stringResource(R.string.layout_reduce_motion_sub), default = d.reduceMotion, checked = s.reduceMotion, onChange = s::changeReduceMotion)
         SettingRow(
             stringResource(R.string.layout_showcase),
@@ -142,14 +132,6 @@ internal fun LayoutPane() {
         ).forEach { (section, name) ->
             SettingToggle(stringResource(name), default = true, checked = section !in s.hiddenDetail, onChange = { s.showDetail(section, it) })
         }
-    }
-    // When the question closes, focus goes back to the row that asked it.
-    if (clearingSearches) ClearSearchesDialog(onDismiss = { clearingSearches = false; refocusClear = true })
-    LaunchedEffect(refocusClear) {
-        if (!refocusClear) return@LaunchedEffect
-        androidx.compose.runtime.withFrameNanos { }
-        runCatching { clearRow.requestFocus() }
-        refocusClear = false
     }
     if (editingPosters) {
         TextEntryDialog(
@@ -197,25 +179,3 @@ internal fun LayoutPane() {
     }
 }
 
-/** Asks before the open profile's recent searches are cleared; focus starts on Cancel. */
-@Composable
-private fun ClearSearchesDialog(onDismiss: () -> Unit) {
-    val cancel = remember { FocusRequester() }
-    MoriviaDialog(onDismiss = onDismiss) {
-        LaunchedEffect(Unit) { runCatching { cancel.requestFocus() } }
-        BasicText(stringResource(R.string.settings_search_history_ask), style = MoriviaText.Title.copy(color = Color.White))
-        Spacer(Modifier.height(22.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            CapsuleButton(
-                stringResource(R.string.search_recent_clear),
-                onClick = {
-                    AppGraph.search.clearRecent()
-                    AppGraph.showNotice(R.string.settings_search_history_cleared)
-                    onDismiss()
-                },
-                primary = true,
-            )
-            CapsuleButton(stringResource(R.string.pin_cancel), onClick = onDismiss, modifier = Modifier.focusRequester(cancel))
-        }
-    }
-}

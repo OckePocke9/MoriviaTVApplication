@@ -114,7 +114,8 @@
     <string name="search_recent_clear">Təmizlə</string>
     <string name="search_voice">Səsli axtarış</string>
     <string name="search_voice_prompt">Başlığı deyin</string>
-    <string name="search_top">Ən yaxşı nəticə</string>
+    <string name="search_no_speech">Səs aşkarlanmadı. Yenidən cəhd edin.</string>
+    <string name="search_top">Ən yaxşı nəticələr</string>
     <string name="search_none">“%1$s” üçün heç nə tapılmadı.</string>
     <string name="search_no_sources">Əlavələrinizin heç biri axtarış edə bilmir. Ayarlar → Məzmun və kəşf bölməsində bacaran birini quraşdırın.</string>
     <string name="discover_type">Növ</string>
@@ -511,6 +512,7 @@
     <string name="plugins_remove">Deponu sil</string>
     <string name="who_menu_hint">Daha çox seçim üçün profildə OK düyməsini basılı saxlayın</string>
     <string name="who_add_pin">PIN kodu əlavə et</string>
+    <string name="who_remove_pin">PIN kilidini sil</string>
     <string name="who_move">Profili daşı</string>
     <string name="who_move_hint">Sol və sağ profili daşıyır. Yerinə çatanda OK basın.</string>
     <string name="who_delete_title">%1$s silinsin?</string>
@@ -570,6 +572,14 @@
         <item quantity="one">%1$d dəqiqədən sonra</item>
         <item quantity="other">%1$d dəqiqədən sonra</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d janr</item>
+        <item quantity="other">%1$d janr</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d il</item>
+        <item quantity="other">%1$d il</item>
+    </plurals>
     <string name="update_check">Yeniləmələri yoxla</string>
     <string name="update_checking">Yeni versiya axtarılır…</string>
     <string name="update_current">Ən yeni versiyaya maliksiniz</string>
@@ -586,15 +596,6 @@
     <string name="experience_advanced">Təkmil</string>
     <string name="experience_advanced_sub">Bütün ayarlar</string>
     <string name="experience_pane_intro">Dəyişmək yalnız səhifələri gizlədir və ya göstərir. Ayarlarınız olduğu kimi qalır.</string>
-    <string name="setup_playback_title">Oynatma</string>
-    <string name="setup_playback_sub">Başlıqlar necə başlasın?</string>
-    <string name="setup_language_title">Dillər</string>
-    <string name="setup_language_sub">Üstünlük verdiyiniz altyazılar və səs</string>
-    <string name="setup_addon_title">Bir şey də</string>
-    <string name="setup_addon_sub">Yayıma başlamaq üçün bir əlavə quraşdırın.</string>
-    <string name="setup_addon_open">Əlavələri aç</string>
-    <string name="setup_addon_later">Sonra</string>
-    <string name="setup_continue">Davam et</string>
     <string name="phone_page_plugins">Plugin depoları</string>
     <string name="more_audio_delay">Səs gecikməsi  %1$s s</string>
     <string name="more_audio_later">Səs daha gec</string>
@@ -790,8 +791,6 @@
     <string name="signin_guest">Hesabsız davam et</string>
     <string name="signin_sign_up">Qeydiyyatdan keç</string>
     <string name="settings_sign_out">Çıxış et</string>
-    <string name="guest_sign_out_title">Çıxış edilsin? Bu TV-də saxlanılan hər şey silinəcək.</string>
-    <string name="guest_sign_in_title">Hesaba daxil olunsun? Bu TV-də hesabsız saxlanılanlar silinəcək.</string>
     <string name="settings_account">Hesab</string>
     <string name="settings_account_guest">Morivia-dan hesabsız istifadə edirsiniz. Hər şey bu cihazda saxlanılır və heç nə sinxronlaşdırılmır.</string>
     <string name="settings_account_signed_in">%1$s kimi daxil olmusunuz.</string>
@@ -802,6 +801,7 @@
     <string name="account_signup_qr_steps">%1$s saytında hesab yaratmaq üçün kodu skan edin. Sonra bu TV-ni orada aşağıdakı kodla təsdiqləyin.</string>
     <string name="account_qr_valid">Kod %1$s etibarlıdır</string>
     <string name="account_qr_expired">Kodun vaxtı bitib. Yenisini alın.</string>
+    <string name="account_signed_out_notice">Hesabdan çıxış edildi.</string>
     <string name="account_qr_approved">Təsdiqləndi. Daxil olunur…</string>
     <string name="account_qr_new">Yeni kod</string>
     <string name="account_use_email">E-poçt və parol</string>
@@ -813,7 +813,7 @@
     <string name="account_create">Hesab yarat</string>
     <string name="account_check_email">E-poçtunuzu yoxlayın və ünvanı təsdiqləyin, sonra daxil olun.</string>
     <string name="account_bad_email">Düzgün e-poçt ünvanı daxil edin.</string>
-    <string name="account_password_short">Parol ən azı 6 simvoldan ibarət olmalıdır.</string>
+    <string name="account_password_short">Parol ən azı 8 simvoldan ibarət olmalıdır.</string>
     <string name="account_wrong">E-poçt və ya parol yanlışdır.</string>
     <string name="account_signup_refused">Server bu hesabı qəbul etmədi. Bəlkə artıq mövcuddur.</string>
     <string name="account_failed">Hesab serverinə çatmaq olmadı. Yenidən cəhd edin.</string>
@@ -824,6 +824,7 @@
     <string name="sync_running">Sinxronlaşdırılır…</string>
     <string name="sync_failed">Hesaba çatmaq olmadı. Yenidən cəhd edin.</string>
     <string name="sync_last">Son sinxronlaşdırma: %1$s</string>
+    <string name="sync_just_now">İndicə sinxronlaşdırıldı</string>
     <string name="sync_what">Hesabınızdan ayarlar, əlavələr, pluginlər, kolleksiyalar, kitabxana, izlənilənlər və İzləməyə davam et.</string>
     <string name="party_title">Birgə izləmə</string>
     <string name="settings_watch_party">Birgə izləmə</string>
@@ -1008,9 +1009,6 @@
     <string name="playback_subtitles_preferred_sub">Əlavə altyazıları yalnız altyazı dillərinizdə siyahılanır</string>
     <string name="appearance_large_text">Böyük mətn</string>
     <string name="appearance_large_text_sub">Uzaqdan oxumaq üçün bütün mətn bir ölçü böyük</string>
-    <string name="layout_new_episodes">Əsas səhifədə yeni bölümlər</string>
-    <string name="layout_new_episodes_sub">İzləmədiyiniz bölümü olan, izlədiyiniz seriallar</string>
-    <string name="calendar_new_episodes">Yeni bölümlər</string>
     <string name="update_beta">Test versiyaları</string>
     <string name="update_beta_sub">Morivia-nın tamamlanmamış test versiyalarını da təklif et</string>
     <string name="detail_episodes_left">Qalan bölümlər: %1$d</string>
@@ -1018,6 +1016,7 @@
     <string name="trailer_failed">YouTube bu treylerin burada oynadılmasına icazə vermir.</string>
     <string name="trailer_open_youtube">YouTube-da aç</string>
     <string name="trailer_none">Bu başlığın treyleri yoxdur.</string>
+    <string name="trailers_paused">Treylerlər hələlik dayandırılıb.</string>
     <string name="more_dolby_file">Bu fayl üçün Dolby Vision</string>
     <string name="player_rated">Reytinq: %1$s</string>
     <string name="tab_live">Canlı TV</string>
@@ -1157,6 +1156,10 @@
     <string name="playback_passthrough_sub">Dolby Digital və Dolby Digital Plus səsini, Atmos daxil olmaqla, dekodlaşdırmadan onu qəbul edən TV və ya resiverə göndərir. Qəbul etmədikdə tətbiqdə dekodlaşdırılır.</string>
     <string name="app_close_fully">Tətbiqi tam bağla</string>
     <string name="app_close_fully_sub">Çıxış Morivia-nı arxa fonda da dayandırır</string>
+
+    <string name="app_remember_profile">Son profillə başla</string>
+
+    <string name="app_remember_profile_sub">Profil səhifəsi əvəzinə son istifadə olunan profili açır</string>
     <string name="playback_external_skips">Ötürmə vaxtları digər pleyerlərə</string>
     <string name="playback_external_skips_sub">Video başqa tətbiqdə açılanda giriş, xülasə və titr vaxtlarını göndər</string>
     <string name="advanced_check">Bağlantıları yoxla</string>
@@ -1165,8 +1168,5 @@
     <string name="advanced_check_down">Əlçatan deyil</string>
     <string name="account_key_refused">morivia.app saytında saxlanılan açar öz xidməti tərəfindən rədd edildi</string>
     <string name="settings_search_history_clear">Axtarış tarixçəsini təmizlə</string>
-    <string name="settings_search_history_clear_sub">Bu profilin son axtarışlarını silir</string>
-    <string name="settings_search_history_ask">Bu profilin son axtarışları təmizlənsin?</string>
-    <string name="settings_search_history_cleared">Axtarış tarixçəsi təmizləndi</string>
     <string name="account_sign_out_title">Bu TV-də bu hesabdan çıxılsın?</string>
 </resources>

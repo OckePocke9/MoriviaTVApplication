@@ -108,7 +108,8 @@
     <string name="search_recent_clear">Очистить</string>
     <string name="search_voice">Голосовой поиск</string>
     <string name="search_voice_prompt">Назовите название</string>
-    <string name="search_top">Лучший результат</string>
+    <string name="search_no_speech">Речь не распознана. Попробуйте ещё раз.</string>
+    <string name="search_top">Лучшие результаты</string>
     <string name="search_none">По запросу «%1$s» ничего не найдено.</string>
     <string name="search_no_sources">Ни одно дополнение не умеет искать. Установите такое в Настройки → Контент и поиск.</string>
     <string name="discover_type">Тип</string>
@@ -469,6 +470,7 @@
     <string name="plugins_remove">Удалить репозиторий</string>
     <string name="who_menu_hint">Удерживайте OK на профиле, чтобы открыть другие действия</string>
     <string name="who_add_pin">Добавить PIN-код</string>
+    <string name="who_remove_pin">Снять защиту PIN-кодом</string>
     <string name="who_move">Переместить профиль</string>
     <string name="who_move_hint">Влево и вправо перемещают профиль. Нажмите OK, когда он встанет на место.</string>
     <string name="who_delete_title">Удалить %1$s?</string>
@@ -540,15 +542,6 @@
     <string name="experience_advanced">Расширенный</string>
     <string name="experience_advanced_sub">Все настройки</string>
     <string name="experience_pane_intro">Смена режима только показывает или скрывает страницы. Настройки сохраняются.</string>
-    <string name="setup_playback_title">Воспроизведение</string>
-    <string name="setup_playback_sub">Как запускать видео?</string>
-    <string name="setup_language_title">Языки</string>
-    <string name="setup_language_sub">Предпочитаемые субтитры и звук</string>
-    <string name="setup_addon_title">И ещё кое-что</string>
-    <string name="setup_addon_sub">Установите дополнение, чтобы начать смотреть.</string>
-    <string name="setup_addon_open">Открыть дополнения</string>
-    <string name="setup_addon_later">Позже</string>
-    <string name="setup_continue">Продолжить</string>
     <string name="phone_page_plugins">Репозитории плагинов</string>
     <string name="more_audio_delay">Задержка звука  %1$s с</string>
     <string name="more_audio_later">Звук позже</string>
@@ -569,6 +562,18 @@
         <item quantity="few">Через %1$d минуты</item>
         <item quantity="many">Через %1$d минут</item>
         <item quantity="other">Через %1$d минуты</item>
+    </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d жанр</item>
+        <item quantity="few">%1$d жанра</item>
+        <item quantity="many">%1$d жанров</item>
+        <item quantity="other">%1$d жанра</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d год</item>
+        <item quantity="few">%1$d года</item>
+        <item quantity="many">%1$d лет</item>
+        <item quantity="other">%1$d года</item>
     </plurals>
     <string name="app_language">Язык приложения</string>
     <string name="app_language_device">Язык устройства</string>
@@ -787,8 +792,6 @@
     <string name="signin_guest">Продолжить без аккаунта</string>
     <string name="signin_sign_up">Зарегистрироваться</string>
     <string name="settings_sign_out">Выйти</string>
-    <string name="guest_sign_out_title">Выйти? Всё сохранённое на этом телевизоре будет удалено.</string>
-    <string name="guest_sign_in_title">Войти в аккаунт? Всё, что сохранено на этом телевизоре без аккаунта, будет удалено.</string>
     <string name="settings_account">Аккаунт</string>
     <string name="settings_account_guest">Вы используете Morivia без аккаунта. Всё хранится на этом устройстве и не синхронизируется.</string>
     <string name="settings_account_signed_in">Вы вошли как %1$s.</string>
@@ -799,6 +802,7 @@
     <string name="account_signup_qr_steps">Отсканируйте код, чтобы создать аккаунт на %1$s. Затем подтвердите там этот телевизор кодом ниже.</string>
     <string name="account_qr_valid">Код действует ещё %1$s</string>
     <string name="account_qr_expired">Код истёк. Получите новый.</string>
+    <string name="account_signed_out_notice">Вы вышли из аккаунта.</string>
     <string name="account_qr_approved">Подтверждено. Вход…</string>
     <string name="account_qr_new">Новый код</string>
     <string name="account_use_email">Почта и пароль</string>
@@ -810,7 +814,7 @@
     <string name="account_create">Создать аккаунт</string>
     <string name="account_check_email">Проверьте почту, подтвердите адрес и войдите.</string>
     <string name="account_bad_email">Введите правильный адрес почты.</string>
-    <string name="account_password_short">Пароль должен быть не короче 6 символов.</string>
+    <string name="account_password_short">Пароль должен быть не короче 8 символов.</string>
     <string name="account_wrong">Неверная почта или пароль.</string>
     <string name="account_signup_refused">Сервер не принял аккаунт. Возможно, он уже есть.</string>
     <string name="account_failed">Сервер аккаунтов недоступен. Попробуйте снова.</string>
@@ -821,6 +825,7 @@
     <string name="sync_running">Синхронизация…</string>
     <string name="sync_failed">Не удалось связаться с аккаунтом. Повторите попытку.</string>
     <string name="sync_last">Последняя синхронизация %1$s</string>
+    <string name="sync_just_now">Только что синхронизировано</string>
     <string name="sync_what">Настройки, дополнения, плагины, коллекции, библиотека, просмотренное и «Продолжить просмотр» из вашего аккаунта.</string>
     <string name="party_title">Совместный просмотр</string>
     <string name="settings_watch_party">Совместный просмотр</string>
@@ -1005,9 +1010,6 @@
     <string name="playback_subtitles_preferred_sub">Субтитры из дополнений показываются только на ваших языках</string>
     <string name="appearance_large_text">Крупный текст</string>
     <string name="appearance_large_text_sub">Весь текст на размер больше, чтобы читать издалека</string>
-    <string name="layout_new_episodes">Новые серии на Главной</string>
-    <string name="layout_new_episodes_sub">Сериалы, за которыми вы следите, с непросмотренной серией</string>
-    <string name="calendar_new_episodes">Новые серии</string>
     <string name="update_beta">Тестовые версии</string>
     <string name="update_beta_sub">Предлагать и тестовые версии Morivia до их готовности</string>
     <string name="detail_episodes_left">Осталось серий: %1$d</string>
@@ -1015,6 +1017,7 @@
     <string name="trailer_failed">YouTube не разрешает воспроизводить этот трейлер здесь.</string>
     <string name="trailer_open_youtube">Открыть в YouTube</string>
     <string name="trailer_none">У этого названия нет трейлера.</string>
+    <string name="trailers_paused">Трейлеры пока приостановлены.</string>
     <string name="more_dolby_file">Dolby Vision для этого файла</string>
     <string name="player_rated">Рейтинг %1$s</string>
     <string name="tab_live">ТВ в прямом эфире</string>
@@ -1154,6 +1157,10 @@
     <string name="playback_passthrough_sub">Передаёт Dolby Digital и Dolby Digital Plus, включая Atmos, без декодирования на телевизор или ресивер, который их принимает. Иначе их декодирует приложение.</string>
     <string name="app_close_fully">Полностью закрывать приложение</string>
     <string name="app_close_fully_sub">Выход останавливает и Morivia в фоне</string>
+
+    <string name="app_remember_profile">Запускать с последним профилем</string>
+
+    <string name="app_remember_profile_sub">Открывает последний профиль вместо страницы профилей</string>
     <string name="playback_external_skips">Время пропуска для других плееров</string>
     <string name="playback_external_skips_sub">Передавать время заставки, краткого содержания и титров, когда видео открывается в другом приложении</string>
     <string name="advanced_check">Проверить подключения</string>
@@ -1162,8 +1169,5 @@
     <string name="advanced_check_down">Не отвечает</string>
     <string name="account_key_refused">Сервис отклонил ключ, сохранённый на morivia.app</string>
     <string name="settings_search_history_clear">Очистить историю поиска</string>
-    <string name="settings_search_history_clear_sub">Удаляет недавние поиски этого профиля</string>
-    <string name="settings_search_history_ask">Очистить недавние поиски этого профиля?</string>
-    <string name="settings_search_history_cleared">История поиска очищена</string>
     <string name="account_sign_out_title">Выйти из этого аккаунта на этом телевизоре?</string>
 </resources>

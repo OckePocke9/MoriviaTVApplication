@@ -108,7 +108,8 @@
     <string name="search_recent_clear">Vymazať</string>
     <string name="search_voice">Hlasové hľadanie</string>
     <string name="search_voice_prompt">Povedzte názov</string>
-    <string name="search_top">Najlepší výsledok</string>
+    <string name="search_no_speech">Nebola rozpoznaná žiadna reč. Skúste to znova.</string>
+    <string name="search_top">Najlepšie výsledky</string>
     <string name="search_none">Pre „%1$s“ sa nič nenašlo.</string>
     <string name="search_no_sources">Žiadny z doplnkov nevie hľadať. Nainštalujte nejaký v Nastavenia → Obsah a objavovanie.</string>
     <string name="discover_type">Typ</string>
@@ -469,6 +470,7 @@
     <string name="plugins_remove">Odstrániť repozitár</string>
     <string name="who_menu_hint">Podržte OK na profile pre ďalšie možnosti</string>
     <string name="who_add_pin">Pridať kód PIN</string>
+    <string name="who_remove_pin">Odstrániť zámok PIN</string>
     <string name="who_move">Presunúť profil</string>
     <string name="who_move_hint">Vľavo a vpravo profil posúvajú. Keď bude na mieste, stlačte OK.</string>
     <string name="who_delete_title">Odstrániť %1$s?</string>
@@ -540,15 +542,6 @@
     <string name="experience_advanced">Pokročilý</string>
     <string name="experience_advanced_sub">Všetky nastavenia</string>
     <string name="experience_pane_intro">Prepnutie len zobrazí alebo skryje stránky. Nastavenia zostanú.</string>
-    <string name="setup_playback_title">Prehrávanie</string>
-    <string name="setup_playback_sub">Ako sa majú tituly spúšťať?</string>
-    <string name="setup_language_title">Jazyky</string>
-    <string name="setup_language_sub">Preferované titulky a zvuk</string>
-    <string name="setup_addon_title">Ešte jedna vec</string>
-    <string name="setup_addon_sub">Nainštalujte doplnok a začnite sledovať.</string>
-    <string name="setup_addon_open">Otvoriť doplnky</string>
-    <string name="setup_addon_later">Neskôr</string>
-    <string name="setup_continue">Pokračovať</string>
     <string name="phone_page_plugins">Repozitáre pluginov</string>
     <string name="more_audio_delay">Oneskorenie zvuku  %1$s s</string>
     <string name="more_audio_later">Zvuk neskôr</string>
@@ -569,6 +562,18 @@
         <item quantity="few">Po %1$d minútach</item>
         <item quantity="many">Po %1$d minúty</item>
         <item quantity="other">Po %1$d minútach</item>
+    </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d žáner</item>
+        <item quantity="few">%1$d žánre</item>
+        <item quantity="many">%1$d žánru</item>
+        <item quantity="other">%1$d žánrov</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d rok</item>
+        <item quantity="few">%1$d roky</item>
+        <item quantity="many">%1$d roka</item>
+        <item quantity="other">%1$d rokov</item>
     </plurals>
     <string name="app_language">Jazyk aplikácie</string>
     <string name="app_language_device">Jazyk zariadenia</string>
@@ -787,8 +792,6 @@
     <string name="signin_guest">Pokračovať bez účtu</string>
     <string name="signin_sign_up">Registrovať sa</string>
     <string name="settings_sign_out">Odhlásiť sa</string>
-    <string name="guest_sign_out_title">Odhlásiť sa? Všetko uložené v tomto televízore sa odstráni.</string>
-    <string name="guest_sign_in_title">Prihlásiť sa do účtu? Čo je na tomto televízore uložené bez účtu, bude odstránené.</string>
     <string name="settings_account">Účet</string>
     <string name="settings_account_guest">Používate Moriviu bez účtu. Všetko sa ukladá v tomto zariadení a nič sa nesynchronizuje.</string>
     <string name="settings_account_signed_in">Prihlásený ako %1$s.</string>
@@ -799,6 +802,7 @@
     <string name="account_signup_qr_steps">Naskenujte kód a vytvorte si účet na %1$s. Potom tam tento televízor schváľte kódom nižšie.</string>
     <string name="account_qr_valid">Kód platí ešte %1$s</string>
     <string name="account_qr_expired">Platnosť kódu vypršala. Získajte nový.</string>
+    <string name="account_signed_out_notice">Boli ste odhlásení.</string>
     <string name="account_qr_approved">Schválené. Prihlasuje sa…</string>
     <string name="account_qr_new">Nový kód</string>
     <string name="account_use_email">E-mail a heslo</string>
@@ -810,7 +814,7 @@
     <string name="account_create">Vytvoriť účet</string>
     <string name="account_check_email">Skontrolujte e-mail, potvrďte adresu a potom sa prihláste.</string>
     <string name="account_bad_email">Zadajte platnú e-mailovú adresu.</string>
-    <string name="account_password_short">Heslo musí mať aspoň 6 znakov.</string>
+    <string name="account_password_short">Heslo musí mať aspoň 8 znakov.</string>
     <string name="account_wrong">Nesprávny e-mail alebo heslo.</string>
     <string name="account_signup_refused">Server účet neprijal. Možno už existuje.</string>
     <string name="account_failed">Server účtov je nedostupný. Skúste znova.</string>
@@ -821,6 +825,7 @@
     <string name="sync_running">Synchronizácia…</string>
     <string name="sync_failed">K účtu sa nepodarilo pripojiť. Skúste to znova.</string>
     <string name="sync_last">Naposledy synchronizované %1$s</string>
+    <string name="sync_just_now">Práve synchronizované</string>
     <string name="sync_what">Nastavenia, doplnky, pluginy, kolekcie, knižnica, pozreté a Pokračovať v pozeraní z vášho účtu.</string>
     <string name="party_title">Spoločné sledovanie</string>
     <string name="settings_watch_party">Spoločné sledovanie</string>
@@ -1005,9 +1010,6 @@
     <string name="playback_subtitles_preferred_sub">Titulky z doplnkov sa zobrazia len vo vašich jazykoch titulkov</string>
     <string name="appearance_large_text">Veľké písmo</string>
     <string name="appearance_large_text_sub">Všetok text o veľkosť väčší, na čítanie z diaľky</string>
-    <string name="layout_new_episodes">Nové diely na Domov</string>
-    <string name="layout_new_episodes_sub">Sledované seriály s nevideným dielom</string>
-    <string name="calendar_new_episodes">Nové diely</string>
     <string name="update_beta">Testovacie verzie</string>
     <string name="update_beta_sub">Ponúkať aj testovacie verzie Morivie, kým nie sú hotové</string>
     <string name="detail_episodes_left">Zostáva dielov: %1$d</string>
@@ -1015,6 +1017,7 @@
     <string name="trailer_failed">YouTube nepovoľuje prehrať túto upútavku tu.</string>
     <string name="trailer_open_youtube">Otvoriť v YouTube</string>
     <string name="trailer_none">Tento titul nemá upútavku.</string>
+    <string name="trailers_paused">Upútavky sú zatiaľ pozastavené.</string>
     <string name="more_dolby_file">Dolby Vision pre tento súbor</string>
     <string name="player_rated">Prístupnosť %1$s</string>
     <string name="tab_live">Živé vysielanie</string>
@@ -1154,6 +1157,10 @@
     <string name="playback_passthrough_sub">Posiela Dolby Digital a Dolby Digital Plus, aj Atmos, nedekódované do televízora alebo receivera, ktorý ich prijme. Inak ich dekóduje aplikácia.</string>
     <string name="app_close_fully">Zavrieť aplikáciu úplne</string>
     <string name="app_close_fully_sub">Ukončenie zastaví aj Morivia na pozadí</string>
+
+    <string name="app_remember_profile">Spúšťať s posledným profilom</string>
+
+    <string name="app_remember_profile_sub">Otvorí naposledy použitý profil namiesto stránky profilov</string>
     <string name="playback_external_skips">Časy preskočenia pre iné prehrávače</string>
     <string name="playback_external_skips_sub">Posielať časy úvodu, zhrnutia a titulkov, keď sa video otvorí v inej aplikácii</string>
     <string name="advanced_check">Skontrolovať pripojenia</string>
@@ -1162,8 +1169,5 @@
     <string name="advanced_check_down">Neodpovedá</string>
     <string name="account_key_refused">Služba odmietla kľúč uložený na morivia.app</string>
     <string name="settings_search_history_clear">Vymazať históriu vyhľadávania</string>
-    <string name="settings_search_history_clear_sub">Odstráni nedávne vyhľadávania tohto profilu</string>
-    <string name="settings_search_history_ask">Vymazať nedávne vyhľadávania tohto profilu?</string>
-    <string name="settings_search_history_cleared">História vyhľadávania vymazaná</string>
     <string name="account_sign_out_title">Odhlásiť sa z tohto účtu na tomto televízore?</string>
 </resources>

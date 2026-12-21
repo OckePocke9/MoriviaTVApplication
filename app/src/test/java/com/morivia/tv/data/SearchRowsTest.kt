@@ -38,4 +38,19 @@ class SearchRowsTest {
         assertEquals(core("amelie"), core("AMÉLIE"))
         assertEquals("batman", core("The Batman"))
     }
+
+    private fun person(name: String, id: Int, photo: String? = "p") = MetaPreview(id = "tmdbperson:$id", type = TmdbStore.PERSON, name = name, poster = photo)
+
+    @Test
+    fun everyMatchingPersonShowsOnceInThePeopleSearchOrder() {
+        val mixed = listOf(person("Adam Sandler", 19292))
+        val search = listOf(person("Adam Sandler", 19292), person("Adam Sandler Jr", 5, photo = null), person("Sandler Adams", 7))
+        val people = allPeople(mixed, search)
+        assertEquals(listOf("tmdbperson:19292", "tmdbperson:5", "tmdbperson:7"), people.map { it.id })
+    }
+
+    @Test
+    fun peopleFromTheMixedSearchAreKeptWhenThePeopleSearchMissesThem() {
+        assertEquals(listOf("tmdbperson:1", "tmdbperson:2"), allPeople(listOf(person("B", 2)), listOf(person("A", 1))).map { it.id })
+    }
 }

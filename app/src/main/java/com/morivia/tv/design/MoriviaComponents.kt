@@ -260,6 +260,8 @@ fun MoriviaWordmark(
     theme: MoriviaTheme = LocalMoriviaTheme.current,
     /** The mark itself takes the theme's colours (Appearance: App icon follows theme). */
     markFollowsTheme: Boolean = false,
+    /** The lettering's typeface; a screen that must never change mid-way passes the one it started with. */
+    fontFamily: androidx.compose.ui.text.font.FontFamily = JakartaSans,
 ) {
     val ink = if (onThemeColour) theme.ink else Color.White
     // The modifier stays outside so start padding follows the screen's own direction.
@@ -280,7 +282,7 @@ fun MoriviaWordmark(
             }
             BasicText(
                 "Morivia",
-                style = TextStyle(fontFamily = JakartaSans, fontWeight = FontWeight.Bold, fontSize = textSize, color = ink),
+                style = TextStyle(fontFamily = fontFamily, fontWeight = FontWeight.Bold, fontSize = textSize, color = ink),
             )
         }
         }
@@ -325,5 +327,12 @@ fun MoriviaMark(size: Dp, onThemeColour: Boolean, theme: MoriviaTheme = LocalMor
         )
     } else {
         Image(markPainter(R.drawable.morivia_mark), contentDescription = null, modifier = Modifier.size(size))
+    }
+}
+
+/** Reads the mark's pictures ahead, away from the screen's thread, so the first screen with the mark does not. */
+fun warmMarkPictures(resources: android.content.res.Resources) {
+    listOf(R.drawable.morivia_mark, R.drawable.morivia_mark_cutout).forEach { id ->
+        runCatching { markPictures.getOrPut(id) { androidx.compose.ui.graphics.ImageBitmap.imageResource(resources, id) }.prepareToDraw() }
     }
 }

@@ -109,7 +109,8 @@ fun StreamsScreen() {
     val ordered = rules.sorted(if (showFiltered) listedAll else passing) { it }.sortedBy { waits(it) }
     // "Show hidden" lists everything, past the limits too.
     val playable = if (showFiltered) ordered else rules.limited(ordered) { it }
-    val shown = playable.filter { filter == ALL || it.addon == filter }
+    // Grouped by picture size, 4K first, each group keeping its own order.
+    val shown = playable.filter { filter == ALL || it.addon == filter }.sortedBy { qualityGroup(it) }
     val hiddenTorrents = if (viaDebrid) 0 else all.count { it.isTorrent }
     val subtitle = episodeLine(request)
     var askFor by remember { mutableStateOf<Stream?>(null) }
@@ -123,7 +124,9 @@ fun StreamsScreen() {
             askAuto = auto
         } else {
             val external = stream.url != null && animeEngine == null && settings.playerChoice == ProfileSettings.PLAYER_EXTERNAL
-            play(context, request, stream, subtitle, external = external, auto = auto)
+            // Chosen by hand, the list fades into the player's loading screen instead of being cut from it.
+            if (auto || external) play(context, request, stream, subtitle, external = external, auto = auto)
+            else com.morivia.tv.design.ScreenLeave.run(through = true) { play(context, request, stream, subtitle) }
         }
     }
 
@@ -151,6 +154,7 @@ fun StreamsScreen() {
             return@LaunchedEffect
         }
         val rule = runCatching { Regex(settings.autoplayRegex, RegexOption.IGNORE_CASE) }.getOrNull()
+        var askedExact = false
         val began = System.currentTimeMillis()
         val deadline = began + settings.sourceWaitSeconds * 1000L
         while (true) {
@@ -174,13 +178,30 @@ fun StreamsScreen() {
                 model.answers.flatMap { it.streams }
                     .firstOrNull { it.plays(AppGraph.torrentSources) && AppGraph.offers(it) && it.identity !in model.tried && WatchParty.hintFor(it) == hint }
             }
+            // The host's source is listed but its debrid service has not said yet that it holds it: that answer is
+            // waited for (asked at once), rather than starting another source.
+            val exactWaiting = shared != null && fromParty == null && System.currentTimeMillis() - began < PARTY_WAIT_MS &&
+                shared !in AppGraph.debrid.checked && model.answers.any { a -> a.streams.any { WatchParty.hintFor(it) == shared } }
+            if (exactWaiting && !askedExact) {
+                askedExact = true
+                launch { runCatching { AppGraph.debrid.checkCached(listOf(shared)) } }
+            }
             // While add-ons are still answering, the party's source is waited for.
-            val pick = fromParty ?: if (shared != null && model.loading) null else sameGroup ?: byMode.takeIf { groupWaitOver }
+            // Joining a party never shows the list: when this TV does not have the host's exact source, the best
+            // one it has starts instead.
+            val pick = if (exactWaiting) null else fromParty ?: if (shared != null && model.loading) null else sameGroup ?: byMode.takeIf { groupWaitOver }
+                ?: if (shared != null) candidates.firstOrNull() else null
             if (pick != null) {
+                if (shared != null) android.util.Log.i("MoriviaParty", "join: exact=${pick === fromParty} all=${model.answers.sumOf { it.streams.size }} sameHint=${model.answers.flatMap { it.streams }.filter { WatchParty.hintFor(it) == shared }.map { "${it.plays(AppGraph.torrentSources)}/${AppGraph.offers(it)}/${it.identity in model.tried}" }} hintIsHash=${shared.length == 40}")
                 begin(pick)
                 return@LaunchedEffect
             }
-            if (!model.loading || System.currentTimeMillis() > deadline) {
+            // A party's source is waited for while the add-ons still answer, past the usual wait; then this TV's best one starts.
+            // Just after the app starts the debrid service may not be known yet, and nothing seems playable for a moment.
+            val partyWaiting = shared != null && (model.loading || candidates.isEmpty() || exactWaiting) && System.currentTimeMillis() - began < PARTY_WAIT_MS
+            if (!partyWaiting && (!model.loading || System.currentTimeMillis() > deadline)) {
+                if (shared != null || model.partyOnly) android.util.Log.i("MoriviaParty", "join: shared=${shared != null} loading=${model.loading} candidates=${candidates.size}")
+                if (shared != null) candidates.firstOrNull()?.let { begin(it); return@LaunchedEffect }
                 model.autoplayHandled = true
                 autoPending = false
                 return@LaunchedEffect
@@ -211,6 +232,14 @@ fun StreamsScreen() {
     var focusedOnce by remember(request.videoId) { mutableStateOf(false) }
     var moved by remember(request.videoId) { mutableStateOf(false) }
     val list = rememberLazyListState()
+    val lastMove = remember { longArrayOf(0L) }
+    // Sources that come in after the page opened glide in softly instead of appearing at once.
+    val listIn = remember(request.videoId) { androidx.compose.animation.core.Animatable(if (shown.isNotEmpty()) 1f else 0f) }
+    LaunchedEffect(shown.isNotEmpty()) {
+        if (shown.isNotEmpty() && listIn.value < 1f) {
+            listIn.animateTo(1f, androidx.compose.animation.core.tween(com.morivia.tv.design.PAGE_FADE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+        }
+    }
     // Coming back from the player, the source that was played has the focus; otherwise the first one.
     val focusAt = model.played?.let { shown.indexOf(it) }?.takeIf { it >= 0 } ?: 0
     // It keeps the focus, also after the cached ones have moved to the top, until a key is pressed.
@@ -218,7 +247,9 @@ fun StreamsScreen() {
         if (shown.isNotEmpty() && (!focusedOnce || !moved)) {
             focusedOnce = true
             // The source above it stays in view, which shows that the list goes on upwards.
-            list.scrollToItem((focusAt - 1).coerceAtLeast(0))
+            // The list holds a heading before each group, so the row's place counts the headings above it.
+            val at = focusAt + shown.take(focusAt + 1).map { qualityGroup(it) }.distinct().size
+            list.scrollToItem((at - 1).coerceAtLeast(0))
             withFrameNanos { }
             runCatching { firstRequester.requestFocus() }
         }
@@ -292,12 +323,24 @@ fun StreamsScreen() {
                     Note(stringResource(R.string.streams_looking))
                 }
                 shown.isEmpty() -> Note(stringResource(R.string.streams_none))
-                else -> LazyColumn(
+                // The focused source rests at one height and the list glides under it, as on Home, so a held key
+                // moves on in one even motion instead of catching up at the edge in jerks.
+                else -> androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides SourcesScrollSpec) { LazyColumn(
                     state = list,
                     // Scrolled, the sources fade out under the title instead of being cut in half by it. The fade
                     // needs a layer of its own, so it is only there while the list is scrolled.
                     modifier = Modifier
+                        // A held or very quick key moves on at an even pace the scrolling can follow, never ahead of it.
+                        .onPreviewKeyEvent { e ->
+                            val k = e.nativeKeyEvent
+                            if (k.action != android.view.KeyEvent.ACTION_DOWN) return@onPreviewKeyEvent false
+                            if (k.keyCode != android.view.KeyEvent.KEYCODE_DPAD_DOWN && k.keyCode != android.view.KeyEvent.KEYCODE_DPAD_UP) return@onPreviewKeyEvent false
+                            val now = k.eventTime
+                            if (now - lastMove[0] < SOURCE_STEP_MS) true else { lastMove[0] = now; false }
+                        }
                         .graphicsLayer {
+                            alpha = listIn.value
+                            translationY = (1f - listIn.value) * 24.dp.toPx()
                             compositingStrategy = if (list.canScrollBackward) CompositingStrategy.Offscreen else CompositingStrategy.Auto
                         }
                         .drawWithContent {
@@ -316,12 +359,25 @@ fun StreamsScreen() {
                     contentPadding = PaddingValues(bottom = 48.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    itemsIndexed(shown, key = { i, _ -> keys[i] }) { index, stream ->
-                        StreamRow(
-                            stream,
-                            modifier = if (index == focusAt) Modifier.focusRequester(firstRequester) else Modifier,
-                            onClick = { start(stream) },
-                        )
+                    // Each heading is an item of its own, so every source row stays the same, reusable size.
+                    shown.forEachIndexed { index, stream ->
+                        val group = qualityGroup(stream)
+                        if (index == 0 || qualityGroup(shown[index - 1]) != group) {
+                            item(key = "group/$group", contentType = "group") {
+                                BasicText(
+                                    QUALITY_GROUPS[group],
+                                    style = MoriviaText.Title.copy(color = Color.White),
+                                    modifier = Modifier.padding(top = if (index == 0) 0.dp else 12.dp),
+                                )
+                            }
+                        }
+                        item(key = keys[index], contentType = "source") {
+                            StreamRow(
+                                stream,
+                                modifier = if (index == focusAt) Modifier.focusRequester(firstRequester) else Modifier,
+                                onClick = { start(stream) },
+                            )
+                        }
                     }
                     if (model.loading) {
                         item("loading") {
@@ -331,7 +387,7 @@ fun StreamsScreen() {
                     if (hiddenTorrents > 0) {
                         item("hidden") { Note(stringResource(R.string.streams_torrents_hidden, hiddenTorrents)) }
                     }
-                }
+                } }
             }
             if (shown.isEmpty() && hiddenTorrents > 0 && !model.loading) {
                 Spacer(Modifier.height(10.dp))
@@ -340,8 +396,15 @@ fun StreamsScreen() {
         }
     }
 
-    if (autoPending) {
-        AutoStartCover(onCancel = {
+    // From a watch party's Watch the list is never seen: Back from the player goes straight back to the party page.
+    var started by remember(request.videoId) { mutableStateOf(false) }
+    val playingNow = AppGraph.playing != null
+    LaunchedEffect(playingNow) {
+        if (playingNow) started = true else if (started && model.partyOnly) model.close()
+    }
+    if (autoPending || (model.partyOnly && started)) {
+        // Joining a party's source, the list is never seen: the cover is whole, and the player comes in over it.
+        AutoStartCover(solid = shared != null || model.partyOnly, onCancel = {
             autoPending = false
             model.autoplayHandled = true
         })
@@ -378,6 +441,27 @@ private fun episodeLine(request: StreamRequest): String? {
         video.episode?.let { stringResource(R.string.detail_episode, it) },
         video.title.takeIf { it.isNotBlank() },
     ).joinToString("  ·  ")
+}
+
+/** How long joining a party's title waits for the add-ons to find the host's source. */
+private const val PARTY_WAIT_MS = 30_000L
+
+/** Keeps the focused source near the top third of the list while it scrolls. */
+private object SourcesScrollSpec : androidx.compose.foundation.gestures.BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float = offset - containerSize * SOURCE_REST
+}
+
+private const val SOURCE_REST = 0.3f
+private const val SOURCE_STEP_MS = 120L
+
+/** The headings of the source groups, in their order. */
+private val QUALITY_GROUPS = listOf("4K", "1080p", "720p", "SD")
+
+private fun qualityGroup(stream: Stream): Int = when (stream.quality) {
+    "4K" -> 0
+    "1080p" -> 1
+    "720p" -> 2
+    else -> 3
 }
 
 private fun play(
@@ -461,13 +545,22 @@ private fun StreamRow(stream: Stream, modifier: Modifier, onClick: () -> Unit) {
                 )
                 Spacer(Modifier.height(3.dp))
             }
+            // Worked out once per source, not again on every frame a row scrolls in.
+            val rules = AppGraph.settings.rules
+            val resolving = AppGraph.debrid.resolving
+            val title = remember(stream, rules, resolving) {
+                (rules.nameOf(stream)?.let { listOf(it) } ?: listOf(stream.addon, stream.name.replace('\n', ' '), if (stream.isUsenet) "Usenet" else if (!stream.isTorrent) "" else if (resolving) "Debrid" else "P2P")).filter { it.isNotBlank() }.distinct().joinToString("  ·  ")
+            }
             BasicText(
-                (AppGraph.settings.rules.nameOf(stream)?.let { listOf(it) } ?: listOf(stream.addon, stream.name.replace('\n', ' '), if (stream.isUsenet) "Usenet" else if (!stream.isTorrent) "" else if (AppGraph.debrid.resolving) "Debrid" else "P2P")).filter { it.isNotBlank() }.distinct().joinToString("  ·  "),
+                title,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 style = MoriviaText.Body.copy(color = ink),
             )
-            val details = if (stream.url == null && !stream.isTorrent && !stream.isUsenet) stringResource(R.string.streams_external) else AppGraph.settings.rules.detailsOf(stream) ?: stream.description
+            val external = stringResource(R.string.streams_external)
+            val details = remember(stream, rules, external) {
+                if (stream.url == null && !stream.isTorrent && !stream.isUsenet) external else rules.detailsOf(stream) ?: stream.description
+            }
             if (details.isNotBlank()) {
                 BasicText(details, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MoriviaText.Small.copy(color = soft, textDirection = TextDirection.Content))
             }
@@ -498,10 +591,11 @@ internal fun youTubeIntent(context: Context, id: String): Intent? {
 
 /** Shown while Morivia waits for the first source that fits; the button shows the list instead. */
 @Composable
-private fun AutoStartCover(onCancel: () -> Unit) {
+private fun AutoStartCover(solid: Boolean = false, onCancel: () -> Unit) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.72f)), contentAlignment = Alignment.Center) {
+    val backdrop = if (solid) com.morivia.tv.design.LocalMoriviaSurfaces.current.background else Color.Black.copy(alpha = 0.72f)
+    Box(Modifier.fillMaxSize().background(backdrop), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             MoriviaSpinner(size = 40.dp)
             Spacer(Modifier.height(18.dp))

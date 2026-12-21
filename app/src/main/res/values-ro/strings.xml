@@ -108,7 +108,8 @@
     <string name="search_recent_clear">Șterge</string>
     <string name="search_voice">Căutare vocală</string>
     <string name="search_voice_prompt">Spune un titlu</string>
-    <string name="search_top">Cel mai bun rezultat</string>
+    <string name="search_no_speech">Nu s-a detectat vorbire. Încearcă din nou.</string>
+    <string name="search_top">Cele mai bune rezultate</string>
     <string name="search_none">Nimic găsit pentru „%1$s”.</string>
     <string name="search_no_sources">Niciun supliment nu poate căuta. Instalează unul în Setări → Conținut și descoperire.</string>
     <string name="discover_type">Tip</string>
@@ -469,6 +470,7 @@
     <string name="plugins_remove">Elimină depozitul</string>
     <string name="who_menu_hint">Ține apăsat OK pe un profil pentru mai multe opțiuni</string>
     <string name="who_add_pin">Adaugă cod PIN</string>
+    <string name="who_remove_pin">Elimină blocarea cu PIN</string>
     <string name="who_move">Mută profilul</string>
     <string name="who_move_hint">Stânga și dreapta mută profilul. Apasă OK când este la locul lui.</string>
     <string name="who_delete_title">Ștergi %1$s?</string>
@@ -540,15 +542,6 @@
     <string name="experience_advanced">Avansată</string>
     <string name="experience_advanced_sub">Toate setările</string>
     <string name="experience_pane_intro">Schimbarea doar arată sau ascunde pagini. Setările rămân.</string>
-    <string name="setup_playback_title">Redare</string>
-    <string name="setup_playback_sub">Cum să pornească titlurile?</string>
-    <string name="setup_language_title">Limbi</string>
-    <string name="setup_language_sub">Subtitrările și audio preferate</string>
-    <string name="setup_addon_title">Încă un lucru</string>
-    <string name="setup_addon_sub">Instalează un supliment ca să începi să urmărești.</string>
-    <string name="setup_addon_open">Deschide suplimentele</string>
-    <string name="setup_addon_later">Mai târziu</string>
-    <string name="setup_continue">Continuă</string>
     <string name="phone_page_plugins">Depozite de pluginuri</string>
     <string name="more_audio_delay">Întârziere sunet  %1$s s</string>
     <string name="more_audio_later">Sunet mai târziu</string>
@@ -568,6 +561,16 @@
         <item quantity="one">După %1$d minut</item>
         <item quantity="few">După %1$d minute</item>
         <item quantity="other">După %1$d de minute</item>
+    </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d gen</item>
+        <item quantity="few">%1$d genuri</item>
+        <item quantity="other">%1$d de genuri</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d an</item>
+        <item quantity="few">%1$d ani</item>
+        <item quantity="other">%1$d de ani</item>
     </plurals>
     <string name="app_language">Limba aplicației</string>
     <string name="app_language_device">Limba dispozitivului</string>
@@ -786,8 +789,6 @@
     <string name="signin_guest">Continuă fără cont</string>
     <string name="signin_sign_up">Înregistrare</string>
     <string name="settings_sign_out">Deconectare</string>
-    <string name="guest_sign_out_title">Te deconectezi? Tot ce este salvat pe acest televizor se șterge.</string>
-    <string name="guest_sign_in_title">Te conectezi la un cont? Ce este salvat pe acest televizor fără cont va fi șters.</string>
     <string name="settings_account">Cont</string>
     <string name="settings_account_guest">Folosești Morivia fără cont. Totul este salvat pe acest dispozitiv și nimic nu se sincronizează.</string>
     <string name="settings_account_signed_in">Conectat ca %1$s.</string>
@@ -798,6 +799,7 @@
     <string name="account_signup_qr_steps">Scanează codul ca să îți creezi contul pe %1$s. Apoi aprobă acolo acest televizor cu codul de mai jos.</string>
     <string name="account_qr_valid">Codul mai e valabil %1$s</string>
     <string name="account_qr_expired">Codul a expirat. Ia unul nou.</string>
+    <string name="account_signed_out_notice">Ai fost deconectat.</string>
     <string name="account_qr_approved">Aprobat. Se conectează…</string>
     <string name="account_qr_new">Cod nou</string>
     <string name="account_use_email">E-mail și parolă</string>
@@ -809,7 +811,7 @@
     <string name="account_create">Creează cont</string>
     <string name="account_check_email">Verifică e-mailul, confirmă adresa, apoi conectează-te.</string>
     <string name="account_bad_email">Introdu o adresă de e-mail validă.</string>
-    <string name="account_password_short">Parola trebuie să aibă cel puțin 6 caractere.</string>
+    <string name="account_password_short">Parola trebuie să aibă cel puțin 8 caractere.</string>
     <string name="account_wrong">E-mail sau parolă greșită.</string>
     <string name="account_signup_refused">Serverul nu a acceptat contul. Poate există deja.</string>
     <string name="account_failed">Serverul de conturi nu poate fi accesat. Încearcă din nou.</string>
@@ -820,6 +822,7 @@
     <string name="sync_running">Se sincronizează…</string>
     <string name="sync_failed">Contul nu a putut fi contactat. Încearcă din nou.</string>
     <string name="sync_last">Ultima sincronizare %1$s</string>
+    <string name="sync_just_now">Sincronizat chiar acum</string>
     <string name="sync_what">Setări, suplimente, pluginuri, colecții, bibliotecă, vizionate și Continuă vizionarea din contul tău.</string>
     <string name="party_title">Vizionare în grup</string>
     <string name="settings_watch_party">Vizionare în grup</string>
@@ -1004,9 +1007,6 @@
     <string name="playback_subtitles_preferred_sub">Subtitrările din suplimente apar doar în limbile tale de subtitrare</string>
     <string name="appearance_large_text">Text mare</string>
     <string name="appearance_large_text_sub">Tot textul cu o mărime mai mare, pentru citit de la distanță</string>
-    <string name="layout_new_episodes">Episoade noi pe Acasă</string>
-    <string name="layout_new_episodes_sub">Seriale urmărite cu un episod nevăzut</string>
-    <string name="calendar_new_episodes">Episoade noi</string>
     <string name="update_beta">Versiuni de test</string>
     <string name="update_beta_sub">Oferă și versiuni de test ale Morivia înainte să fie gata</string>
     <string name="detail_episodes_left">Episoade rămase: %1$d</string>
@@ -1014,6 +1014,7 @@
     <string name="trailer_failed">YouTube nu permite redarea acestui trailer aici.</string>
     <string name="trailer_open_youtube">Deschide în YouTube</string>
     <string name="trailer_none">Acest titlu nu are trailer.</string>
+    <string name="trailers_paused">Trailerele sunt deocamdată în pauză.</string>
     <string name="more_dolby_file">Dolby Vision pentru acest fișier</string>
     <string name="player_rated">Clasificare %1$s</string>
     <string name="tab_live">TV în direct</string>
@@ -1153,6 +1154,10 @@
     <string name="playback_passthrough_sub">Trimite Dolby Digital și Dolby Digital Plus, inclusiv Atmos, nedecodat către un televizor sau receiver care le acceptă. Altfel le decodează aplicația.</string>
     <string name="app_close_fully">Închide aplicația complet</string>
     <string name="app_close_fully_sub">Ieșirea oprește și Morivia în fundal</string>
+
+    <string name="app_remember_profile">Pornește cu ultimul profil</string>
+
+    <string name="app_remember_profile_sub">Deschide ultimul profil folosit în locul paginii de profiluri</string>
     <string name="playback_external_skips">Timpi de sărire pentru alte playere</string>
     <string name="playback_external_skips_sub">Trimite timpii introducerii, rezumatului și genericului când un videoclip se deschide în altă aplicație</string>
     <string name="advanced_check">Verifică conexiunile</string>
@@ -1161,8 +1166,5 @@
     <string name="advanced_check_down">Nu răspunde</string>
     <string name="account_key_refused">Serviciul a respins o cheie salvată pe morivia.app</string>
     <string name="settings_search_history_clear">Șterge istoricul căutărilor</string>
-    <string name="settings_search_history_clear_sub">Elimină căutările recente ale acestui profil</string>
-    <string name="settings_search_history_ask">Ștergi căutările recente ale acestui profil?</string>
-    <string name="settings_search_history_cleared">Istoricul căutărilor a fost șters</string>
     <string name="account_sign_out_title">Te deconectezi de la acest cont pe acest televizor?</string>
 </resources>

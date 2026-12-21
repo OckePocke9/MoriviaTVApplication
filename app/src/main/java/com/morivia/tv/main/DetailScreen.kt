@@ -122,7 +122,7 @@ fun DetailScreen() {
     // While the seasons or the episodes have focus, the page shows them from their Episodes heading down.
     var seasonsFocused by remember { mutableStateOf(false) }
     var episodesFocused by remember { mutableStateOf(false) }
-    val listSpec = remember(listState) { EpisodesScrollSpec(listState, HomeScrollSpec(listState) { topFocused }) { seasonsFocused || episodesFocused } }
+    val listSpec = remember(listState) { StillAfterTrailer(EpisodesScrollSpec(listState, HomeScrollSpec(listState) { topFocused }) { seasonsFocused || episodesFocused }) }
     val playRequester = remember { FocusRequester() }
     // The episodes are known here: the series' check on its cards follows what is watched of them.
     LaunchedEffect(meta.id, meta.videos.size) { AppGraph.history.noteSeries(meta) }
@@ -142,7 +142,7 @@ fun DetailScreen() {
     var backgroundTrailer by remember(meta.id) { mutableStateOf(false) }
     val covered = com.morivia.tv.design.LocalCovered.current
     LaunchedEffect(playFocused, keys, meta.trailers, AppGraph.settings.trailerAutoplay, trailerPlayed, covered) {
-        if (covered || !playFocused || trailerPlayed || !AppGraph.settings.trailerAutoplay || meta.trailers.isEmpty()) return@LaunchedEffect
+        if (covered || !playFocused || trailerPlayed || !AppGraph.settings.trailerAutoplay || meta.trailers.isEmpty() || (com.morivia.tv.data.YouTubeTrailers.TRAILERS_PAUSED && !com.morivia.tv.BuildConfig.OFFLINE_TRAILER_TEST)) return@LaunchedEffect
         delay(AppGraph.settings.trailerDelaySeconds * 1000L)
         if (AppGraph.trailer == null && AppGraph.playing == null) {
             trailerPlayed = true
@@ -337,11 +337,31 @@ private fun DetailTop(
     onTrailer: () -> Unit = {},
 ) {
     val context = LocalContext.current
+    var found by remember(meta.id) { mutableStateOf<List<SiteRating>>(emptyList()) }
+    var ratingsAsked by remember(meta.id) { mutableStateOf(false) }
+    val rated = AppGraph.mdblist.showsRatings
+    LaunchedEffect(meta.id, rated) {
+        found = if (rated) AppGraph.mdblist.ratings(meta.id, meta.type == "movie") else emptyList()
+        ratingsAsked = true
+    }
+    var logoFailed by remember(meta.logo) { mutableStateOf(meta.logo == null) }
+    var logoShown by remember(meta.logo) { mutableStateOf(false) }
+    // The page opens with the card's own few facts, and the title's full details (and ratings) come a moment
+    // later. The title, its facts, description and buttons wait for them, at most [DETAIL_TEXT_WAIT_MS], and then
+    // fade in once, so no line is swapped for another or pushed aside after it is seen.
+    var waited by remember(meta.id) { mutableStateOf(false) }
+    LaunchedEffect(meta.id) { delay(DETAIL_TEXT_WAIT_MS); waited = true }
+    var settled by remember(meta.id) { mutableStateOf(false) }
+    if (!settled && (waited || (!AppGraph.detail.loading && (!rated || ratingsAsked) && (logoFailed || logoShown)))) settled = true
+    val textAlpha by animateFloatAsState(if (settled) 1f else 0f, androidx.compose.animation.core.tween(DETAIL_TEXT_FADE_MS), label = "detailText")
     Column(
-        Modifier.fillMaxWidth().heightIn(min = 470.dp).padding(start = 64.dp, top = 40.dp),
+        Modifier.fillMaxWidth().heightIn(min = 470.dp).padding(start = 64.dp, top = 40.dp).graphicsLayer { alpha = textAlpha },
         verticalArrangement = Arrangement.Bottom,
     ) {
-        var logoFailed by remember(meta.logo) { mutableStateOf(meta.logo == null) }
+        // Everything on the page keeps its place from the first frame: the title takes the logo's room whether the
+        // logo shows or its name stands in, the facts stay on one line, and the description keeps its three lines
+        // while it is on its way, so nothing that arrives late pushes the rest.
+        Box(Modifier.height(LOGO_HEIGHT), contentAlignment = Alignment.BottomStart) {
         if (!logoFailed) {
             AsyncImage(
                 model = meta.logo,
@@ -349,6 +369,7 @@ private fun DetailTop(
                 contentScale = ContentScale.Fit,
                 alignment = Alignment.BottomStart,
                 onError = { logoFailed = true },
+                onSuccess = { logoShown = true },
                 modifier = Modifier.size(width = 400.dp, height = 120.dp),
             )
         } else {
@@ -360,14 +381,8 @@ private fun DetailTop(
                 style = MoriviaText.Display.copy(color = Color.White, fontSize = 38.sp, lineHeight = 44.sp),
             )
         }
-        Spacer(Modifier.height(16.dp))
-        var found by remember(meta.id) { mutableStateOf<List<SiteRating>>(emptyList()) }
-        var ratingsAsked by remember(meta.id) { mutableStateOf(false) }
-        val rated = AppGraph.mdblist.showsRatings
-        LaunchedEffect(meta.id, rated) {
-            found = if (rated) AppGraph.mdblist.ratings(meta.id, meta.type == "movie") else emptyList()
-            ratingsAsked = true
         }
+        Spacer(Modifier.height(16.dp))
         // The sites switched off in Settings → Integrations → MDBList are left out.
         val ratings = AppGraph.mdblist.shown(found)
         val facts = buildList {
@@ -382,7 +397,12 @@ private fun DetailTop(
         }
         // A series' progress ("3 episodes left", "Next episode: 21 Jan") ends the line of facts instead of a line of its own.
         val progress = seriesProgress(meta)
-        BasicText(joinFacts(if (progress != null) facts + progress else facts), style = MoriviaText.Body.copy(color = Color.White.copy(alpha = 0.85f)))
+        BasicText(
+            joinFacts(if (progress != null) facts + progress else facts),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            style = MoriviaText.Body.copy(color = Color.White.copy(alpha = 0.85f)),
+        )
         // One gap between the lines of facts, ratings and description, so they stand evenly spaced.
         // While the ratings are on their way their line is kept, so nothing moves when they come.
         if (rated && (ratings.isNotEmpty() || !ratingsAsked)) {
@@ -392,13 +412,12 @@ private fun DetailTop(
                 style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary),
             )
         }
-        if (meta.description != null) {
-            Spacer(Modifier.height(INFO_GAP))
-            BasicText(
+        Spacer(Modifier.height(INFO_GAP))
+        Box(Modifier.width(560.dp).height(DESCRIPTION_HEIGHT), contentAlignment = Alignment.TopStart) {
+            if (meta.description != null) BasicText(
                 meta.description,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.width(560.dp),
                 style = MoriviaText.Content.copy(color = MoriviaColors.TextSecondary, lineHeight = 20.sp),
             )
         }
@@ -852,6 +871,14 @@ private fun statusLabel(raw: String?): String? {
 private const val SCROLLED_PAST_PX = 200
 /** The space between the facts line, the ratings and the description on a title's page. */
 private val INFO_GAP = 10.dp
+private val LOGO_HEIGHT = 120.dp
+
+/** The longest the title page's text waits for the full details before it shows anyway. */
+private const val DETAIL_TEXT_WAIT_MS = 1500L
+
+/** How long the title page's text takes to fade in once its details are there. */
+private const val DETAIL_TEXT_FADE_MS = 220
+private val DESCRIPTION_HEIGHT = 62.dp
 
 /**
  * A row of a title's page. A row that arrives after the page has opened (cast, more like this, another season's

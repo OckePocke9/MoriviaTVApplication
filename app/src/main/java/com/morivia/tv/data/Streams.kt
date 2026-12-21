@@ -152,6 +152,8 @@ class StreamModel(
     /** True when the list was opened by going on to the next episode from the player. */
     var fromUpNext = false
         private set
+    /** Opened by a watch party's Watch: the list is never shown, and leaving the player leaves this page too. */
+    var partyOnly = false
 
     /** Sources that autoplay has already tried for this request. */
     val tried = mutableSetOf<String>()
@@ -176,6 +178,7 @@ class StreamModel(
         val req = StreamRequest(meta, video)
         autoplayHandled = false
         fromUpNext = upNext
+        partyOnly = false
         tried.clear()
         request = req
         val asks = asks(req)

@@ -218,11 +218,15 @@ class AddonStore(private val context: Context) {
 
     /** Shows the profile's own add-ons. */
     fun loadFor(id: String) {
+        val same = id == profileId
+        val before = signature(addons)
         profileId = id
         prefs = prefs(id)
         addons = emptyList()
         load()
-        revision++
+        // The same list read again (the shared list on another profile, the same profile again): Home is not
+        // rebuilt for a list that did not change.
+        if (!same || signature(addons) != before) revision++
     }
 
     fun deleteFor(id: String) {
@@ -240,9 +244,21 @@ class AddonStore(private val context: Context) {
         }
     }
 
-    /** Installs the default add-ons the first time a profile is used. There are none: a profile starts empty. */
-    suspend fun ensureDefaults() {
+    /**
+     * Installs the default add-ons the first time a profile is used. There are none: a profile starts empty. Without an
+     * account ([guest]), as Nuvio TV: a profile whose list is empty gets Nuvio TV's two defaults once (see
+     * [GUEST_DEFAULTS]), in one change before Home is built; taken away, they stay away.
+     */
+    suspend fun ensureDefaults(guest: Boolean = false) {
         val profile = profileId ?: return
+        if (guest && GUEST_DEFAULTS.isNotEmpty() && addons.isEmpty() && !prefs.getBoolean(KEY_GUEST_DEFAULTS_DONE, false)) {
+            val got = GUEST_DEFAULTS.mapNotNull { url -> runCatching { fetch(url) }.getOrNull() }
+            if (profileId != profile) return
+            if (got.size == GUEST_DEFAULTS.size && addons.isEmpty()) {
+                prefs.edit { putStringSet(KEY_GUEST_DEFAULTS, got.map { it.manifestUrl }.toSet()).putBoolean(KEY_GUEST_DEFAULTS_DONE, true) }
+                save(got)
+            }
+        }
         if (prefs.getBoolean(KEY_DEFAULTS_DONE, false)) return
         val installed = DEFAULTS.mapNotNull { url -> runCatching { fetch(url) }.getOrNull() }
         // The viewer may have switched profile while the manifests loaded.
@@ -266,6 +282,8 @@ class AddonStore(private val context: Context) {
             if (addons[existing].manifestUrl != addon.manifestUrl) return addon
         }
         if (byUser) {
+            // Added by the viewer: no longer one of the guest's defaults.
+            forgetGuestDefault(addon.manifestUrl)
             remembered(addon.manifestUrl, false)
             if (existing >= 0 && addons[existing].manifestUrl != addon.manifestUrl) remembered(addons[existing].manifestUrl, true)
         }
@@ -278,8 +296,20 @@ class AddonStore(private val context: Context) {
 
     /** The viewer took the add-on away on this TV: the account takes it away too at the next sync. */
     fun removeByUser(addon: Addon) {
-        addons.filter { it.id == addon.id }.forEach { remembered(it.manifestUrl, true) }
+        // A guest default taken away is only gone from this TV: an account that has the same add-on keeps it.
+        addons.filter { it.id == addon.id }.forEach { if (!forgetGuestDefault(it.manifestUrl)) remembered(it.manifestUrl, true) }
         remove(addon)
+    }
+
+    /** The add-ons here that came as a guest's defaults (not added by the viewer). */
+    val guestDefaults: Set<String> get() = prefs.getStringSet(KEY_GUEST_DEFAULTS, emptySet()).orEmpty()
+
+    /** True when [url] was one of the guest's defaults; it no longer is. */
+    fun forgetGuestDefault(url: String): Boolean {
+        val now = guestDefaults
+        if (url !in now) return false
+        prefs.edit { putStringSet(KEY_GUEST_DEFAULTS, now - url) }
+        return true
     }
 
     /**
@@ -338,7 +368,6 @@ class AddonStore(private val context: Context) {
     suspend fun catalog(addon: Addon, catalog: AddonCatalog, given: Map<String, String> = emptyMap()): List<MetaPreview> {
         val extras = catalog.defaults + given
         if (addon.id == TmdbStore.SOURCE_ID) return tmdb?.titles(catalog.type, catalog.id, extras).orEmpty()
-        if (addon.id == DcTitles.SOURCE_ID) return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { DcTitles.titles(context, catalog.type) }
         if (addon.id.startsWith(MediaStore.SOURCE_PREFIX)) return media?.titles(addon, catalog, extras).orEmpty()
         val extraPath = if (extras.isEmpty()) "" else "/" + extras.entries.joinToString("&") { (k, v) -> "${enc(k)}=${enc(v)}" }
         val url = "${addon.baseUrl}/catalog/${enc(catalog.type)}/${enc(catalog.id)}$extraPath.json"
@@ -382,10 +411,26 @@ class AddonStore(private val context: Context) {
     /** Told after every change to the list, so the account can follow it. */
     var onChanged: (() -> Unit)? = null
 
+    /** Changes made inside [batch] count as one: Home is told once, at the end, and only if the list really changed. */
+    private val changes = ChangeBatch<List<Pair<String, String>>>()
+
+    private fun signature(list: List<Addon>) = list.map { it.manifestUrl to it.rawManifest }
+
+    /** Runs [block], whose changes to the list reach Home as one change (none if the list ends as it started). */
+    suspend fun <T> batch(block: suspend () -> T): T {
+        changes.open(signature(addons))
+        try {
+            return block()
+        } finally {
+            if (changes.close(signature(addons))) revision++
+        }
+    }
+
     private fun save(list: List<Addon>) {
         if (profileId == null) return
         addons = list
-        revision++
+        if (!changes.open) revision++
+
         onChanged?.invoke()
         val array = JSONArray()
         list.forEach { array.put(JSONObject().put("url", it.manifestUrl).put("manifest", it.rawManifest)) }
@@ -396,8 +441,14 @@ class AddonStore(private val context: Context) {
         private const val KEY_LIST = "list"
         private const val KEY_DEFAULTS_DONE = "defaults_done"
         private const val KEY_REMOVED = "removed_by_user"
+        private const val KEY_GUEST_DEFAULTS = "guest_defaults"
+        private const val KEY_GUEST_DEFAULTS_DONE = "guest_defaults_done"
         /** Add-ons every new profile would start with. Empty on purpose: the viewer chooses their own. */
         val DEFAULTS = emptyList<String>()
+        /** What Nuvio TV gives a profile without an account: Stremio's public Cinemeta and OpenSubtitles v3. */
+        // Oscar, build 376: "Inga färdiga addons api keys eller något åt något konto som helst". No profile, guest or
+        // account, ever gets an add-on by itself; a guest starts with none, as an account does.
+        val GUEST_DEFAULTS = emptyList<String>()
 
         /** Accepts stremio:// links, addresses without https:// and addresses without /manifest.json. */
         fun normalize(input: String): String {
@@ -445,3 +496,27 @@ private val HTML_NAMES = mapOf(
     "ndash" to "–", "mdash" to "—", "hellip" to "…",
     "lsquo" to "‘", "rsquo" to "’", "ldquo" to "“", "rdquo" to "”",
 )
+
+/**
+ * Several changes counted as one: [open] where they start (with what there was), [close] where they end (with what
+ * there is). Batches may nest; only the outermost close answers, true when what there is differs from the start.
+ */
+class ChangeBatch<S> {
+    private var depth = 0
+    private var start: S? = null
+
+    /** True while changes are being gathered. */
+    val open: Boolean get() = depth > 0
+
+    fun open(now: S) {
+        if (depth++ == 0) start = now
+    }
+
+    fun close(now: S): Boolean {
+        if (depth == 0) return false
+        if (--depth > 0) return false
+        val changed = start != now
+        start = null
+        return changed
+    }
+}

@@ -390,7 +390,8 @@ internal fun TrailersRow(trailers: List<String>, memory: FocusMemory) {
                     contentAlignment = Alignment.Center,
                 ) {
                     AsyncImage(
-                        model = "https://i.ytimg.com/vi/$id/mqdefault.jpg",
+                        // No YouTube thumbnail while trailers are paused (see YouTubeTrailers.TRAILERS_PAUSED).
+                        model = if (com.morivia.tv.data.YouTubeTrailers.TRAILERS_PAUSED) null else "https://i.ytimg.com/vi/$id/mqdefault.jpg",
                         contentDescription = null,
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize(),

@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Исчисти</string>
     <string name="search_voice">Гласовно пребарување</string>
     <string name="search_voice_prompt">Кажете наслов</string>
-    <string name="search_top">Најдобар резултат</string>
+    <string name="search_no_speech">Не е откриен говор. Обидете се повторно.</string>
+    <string name="search_top">Најдобри резултати</string>
     <string name="search_none">Ништо не е пронајдено за „%1$s“.</string>
     <string name="search_no_sources">Ниту еден од вашите додатоци не може да пребарува. Инсталирајте таков во Поставки → Содржина и откривање.</string>
     <string name="discover_type">Тип</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Отстрани го складиштето</string>
     <string name="who_menu_hint">Држете OK на профил за повеќе опции</string>
     <string name="who_add_pin">Додај PIN-код</string>
+    <string name="who_remove_pin">Отстрани го PIN-заклучувањето</string>
     <string name="who_move">Помести профил</string>
     <string name="who_move_hint">Лево и десно го поместуваат профилот. Притиснете OK кога ќе биде на место.</string>
     <string name="who_delete_title">Да се избрише %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">По %1$d минута</item>
         <item quantity="other">По %1$d минути</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d жанр</item>
+        <item quantity="other">%1$d жанрови</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d година</item>
+        <item quantity="other">%1$d години</item>
+    </plurals>
     <string name="update_check">Провери за ажурирања</string>
     <string name="update_checking">Се бара нова верзија…</string>
     <string name="update_current">Ја имате најновата верзија</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Напредно</string>
     <string name="experience_advanced_sub">Сите поставки</string>
     <string name="experience_pane_intro">Промената само крие или прикажува страници. Вашите поставки остануваат какви што се.</string>
-    <string name="setup_playback_title">Репродукција</string>
-    <string name="setup_playback_sub">Како треба да почнуваат насловите?</string>
-    <string name="setup_language_title">Јазици</string>
-    <string name="setup_language_sub">Вашите омилени преводи и звук</string>
-    <string name="setup_addon_title">Уште една работа</string>
-    <string name="setup_addon_sub">Инсталирајте еден додаток за да почнете со пренос.</string>
-    <string name="setup_addon_open">Отвори додатоци</string>
-    <string name="setup_addon_later">Подоцна</string>
-    <string name="setup_continue">Продолжи</string>
     <string name="phone_page_plugins">Складишта за приклучоци</string>
     <string name="more_audio_delay">Доцнење на звукот  %1$s с</string>
     <string name="more_audio_later">Звук подоцна</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Продолжи без сметка</string>
     <string name="signin_sign_up">Регистрирај се</string>
     <string name="settings_sign_out">Одјави се</string>
-    <string name="guest_sign_out_title">Да се одјавите? Сè што е зачувано на овој телевизор ќе се отстрани.</string>
-    <string name="guest_sign_in_title">Најава на сметка? Она што е зачувано на овој ТВ без сметка ќе биде отстрането.</string>
     <string name="settings_account">Сметка</string>
     <string name="settings_account_guest">Го користите Morivia без сметка. Сè се зачувува на овој уред и ништо не се синхронизира.</string>
     <string name="settings_account_signed_in">Најавени сте како %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Скенирајте го кодот за да создадете сметка на %1$s. Потоа одобрете го овој телевизор таму со кодот подолу.</string>
     <string name="account_qr_valid">Кодот важи %1$s</string>
     <string name="account_qr_expired">Кодот истече. Земете нов.</string>
+    <string name="account_signed_out_notice">Одјавени сте.</string>
     <string name="account_qr_approved">Одобрено. Се најавува…</string>
     <string name="account_qr_new">Нов код</string>
     <string name="account_use_email">Е-пошта и лозинка</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Создај сметка</string>
     <string name="account_check_email">Проверете ја е-поштата и потврдете ја адресата, а потоа најавете се.</string>
     <string name="account_bad_email">Внесете важечка адреса за е-пошта.</string>
-    <string name="account_password_short">На лозинката ѝ требаат најмалку 6 знаци.</string>
+    <string name="account_password_short">На лозинката ѝ требаат најмалку 8 знаци.</string>
     <string name="account_wrong">Погрешна е-пошта или лозинка.</string>
     <string name="account_signup_refused">Серверот не ја прифати таа сметка. Можеби веќе постои.</string>
     <string name="account_failed">Серверот за сметки не беше достапен. Обидете се повторно.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Се синхронизира…</string>
     <string name="sync_failed">Сметката не беше достапна. Обидете се повторно.</string>
     <string name="sync_last">Последна синхронизација %1$s</string>
+    <string name="sync_just_now">Штотуку синхронизирано</string>
     <string name="sync_what">Поставки, додатоци, приклучоци, колекции, библиотека, гледано и Продолжи со гледање од вашата сметка.</string>
     <string name="party_title">Забава за гледање</string>
     <string name="settings_watch_party">Забава за гледање</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Преводите од додатоци се наведуваат само на вашите јазици за превод</string>
     <string name="appearance_large_text">Голем текст</string>
     <string name="appearance_large_text_sub">Целиот текст една големина поголем, за читање од подалеку</string>
-    <string name="layout_new_episodes">Нови епизоди на Почетна</string>
-    <string name="layout_new_episodes_sub">Серии што ги следите со епизода што не сте ја виделе</string>
-    <string name="calendar_new_episodes">Нови епизоди</string>
     <string name="update_beta">Тест верзии</string>
     <string name="update_beta_sub">Нуди и тест верзии на Morivia пред да бидат завршени</string>
     <string name="detail_episodes_left">Преостанати епизоди: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube не дозволува овој трејлер да се пушти тука.</string>
     <string name="trailer_open_youtube">Отвори во YouTube</string>
     <string name="trailer_none">Овој наслов нема трејлер.</string>
+    <string name="trailers_paused">Трејлерите засега се паузирани.</string>
     <string name="more_dolby_file">Dolby Vision за оваа датотека</string>
     <string name="player_rated">Возрасна ознака %1$s</string>
     <string name="tab_live">ТВ во живо</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Испраќа Dolby Digital и Dolby Digital Plus, вклучително и Atmos, недекодирани до телевизор или ресивер што ги прифаќа. Инаку ги декодира апликацијата.</string>
     <string name="app_close_fully">Целосно затворање на апликацијата</string>
     <string name="app_close_fully_sub">Излезот го запира и Morivia во позадина</string>
+
+    <string name="app_remember_profile">Стартувај со последниот профил</string>
+
+    <string name="app_remember_profile_sub">Го отвора последно користениот профил наместо страницата со профили</string>
     <string name="playback_external_skips">Времиња за прескокнување кон други плеери</string>
     <string name="playback_external_skips_sub">Испраќај ги времињата на воведот, резимето и одјавната шпица кога видеото се отвора во друга апликација</string>
     <string name="advanced_check">Провери ги врските</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Не одговара</string>
     <string name="account_key_refused">Услугата го одби клучот зачуван на morivia.app</string>
     <string name="settings_search_history_clear">Исчисти историја на пребарување</string>
-    <string name="settings_search_history_clear_sub">Ги отстранува неодамнешните пребарувања на овој профил</string>
-    <string name="settings_search_history_ask">Да се исчистат неодамнешните пребарувања на овој профил?</string>
-    <string name="settings_search_history_cleared">Историјата на пребарување е исчистена</string>
     <string name="account_sign_out_title">Да се одјавите од оваа сметка на овој телевизор?</string>
 </resources>

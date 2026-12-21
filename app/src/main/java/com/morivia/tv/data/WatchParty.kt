@@ -76,7 +76,8 @@ class WatchParty(context: Context, private val account: AccountStore, private va
         private set
 
     /** The host's source is named to the others, so they can use the same one. */
-    var shareStream by mutableStateOf(prefs.getBoolean("share_stream", false))
+    // On unless the viewer turns it off: everyone in the party starts the very source the host plays.
+    var shareStream by mutableStateOf(prefs.getBoolean("share_stream", true))
         private set
     var members by mutableStateOf<List<PartyMember>>(emptyList())
         private set
@@ -156,14 +157,18 @@ class WatchParty(context: Context, private val account: AccountStore, private va
         }
     }
 
-    /** False when [typed] is not a party code. */
-    fun join(typed: String, name: String, color: String): Boolean {
+    /**
+     * False when [typed] is not a party code. With [invite] false (joined from Settings) the party title is not
+     * offered at once: the TV stays where it is, and "Watch" on the party page starts it.
+     */
+    fun join(typed: String, name: String, color: String, invite: Boolean = true): Boolean {
         val clean = typed.uppercase().filter { it in ALPHABET }
         if (clean.length != CODE_LENGTH) return false
         leave()
         starting = scope.launch {
             begin {
                 if (!adopt(withProfile("watch_party_join", identity(name, color).put("p_code", clean)))) return@begin
+                if (!invite) invitation = null
                 // A party holds at most six people: the seventh leaves again straight away.
                 if (members.size > MAX_MEMBERS) {
                     starting = null
@@ -338,7 +343,9 @@ class WatchParty(context: Context, private val account: AccountStore, private va
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
-                    connected = false
+                    // The server no longer knows the party (it ended or was removed): this TV leaves it too,
+                    // instead of showing it as connecting for ever.
+                    if (partyId == id && (e as? AccountException)?.code in GONE_CODES) refused("party_not_found") else connected = false
                 }
             }
         }
@@ -506,6 +513,8 @@ class WatchParty(context: Context, private val account: AccountStore, private va
     private fun isHash(text: String) = text.length == 40 && text.all { it in "0123456789abcdef" }
 
     companion object {
+        /** HTTP answers that mean the party is not there any more. */
+        private val GONE_CODES = setOf(400, 404, 410)
         const val CODE_LENGTH = 6
         private const val KEEP_MESSAGES = 50
         /** The most people in one party, this TV included. */
@@ -521,6 +530,14 @@ class WatchParty(context: Context, private val account: AccountStore, private va
 
         /** Names a source without its address, which may hold private keys. */
         fun hintFor(stream: Stream): String? =
-            stream.infoHash?.lowercase() ?: listOfNotNull(stream.name, stream.description).joinToString("|").take(200).ifBlank { null }
+            stream.infoHash?.lowercase()
+                // A debrid link names its torrent by hash: only the hash is taken, never the link, which holds a key.
+                ?: stream.url?.let { HASH_IN_LINK.find(it)?.value?.lowercase() }
+                // Otherwise the release's file name: the first line of the add-on's text. The lines after it carry
+                // seeders and such, which change from one minute to the next.
+                ?: stream.description.lineSequence().map { it.trim() }.firstOrNull { it.isNotEmpty() }?.take(200)
+                ?: stream.name.trim().take(200).ifBlank { null }
+
+        private val HASH_IN_LINK = Regex("(?<![0-9a-fA-F])[0-9a-fA-F]{40}(?![0-9a-fA-F])")
     }
 }

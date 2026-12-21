@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Wëczëszczë</string>
     <string name="search_voice">Szëkba głosã</string>
     <string name="search_voice_prompt">Rzeczë títel</string>
-    <string name="search_top">Nôlepszi wëniga</string>
+    <string name="search_no_speech">Nie wëkrëto mówë. Spróbùjë jesz rôz.</string>
+    <string name="search_top">Nôlepszé wënidżi</string>
     <string name="search_none">Nic nie nalazłé dlô „%1$s”.</string>
     <string name="search_no_sources">Żóden z twòjich dodôwków nie ùmie szëkac. Zainstalëjë taczi, co ùmie, w Nastôwë → Zamkłosc &amp; òdkrëwanié.</string>
     <string name="discover_type">Ôrt</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Rëmôj repòzytorium</string>
     <string name="who_menu_hint">Przëtrzëmôj OK na profilu, żebë miec wicy mòżlëwòtów</string>
     <string name="who_add_pin">Dodôj kòd PIN</string>
+    <string name="who_remove_pin">Rëmôj blokadã PIN-ã</string>
     <string name="who_move">Przeniesë profil</string>
     <string name="who_move_hint">Lewò ë prawò rëszają profil. Wcësni OK, czej je na swòjim placu.</string>
     <string name="who_delete_title">Rëmnąc %1$s?</string>
@@ -567,6 +569,18 @@
         <item quantity="many">Pò %1$d minùtach</item>
         <item quantity="other">Pò %1$d minùtach</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d zort</item>
+        <item quantity="few">%1$d zortë</item>
+        <item quantity="many">%1$d zortów</item>
+        <item quantity="other">%1$d zortów</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d rok</item>
+        <item quantity="few">%1$d lata</item>
+        <item quantity="many">%1$d lat</item>
+        <item quantity="other">%1$d lat</item>
+    </plurals>
     <string name="update_check">Sprôwdzë aktualizacje</string>
     <string name="update_checking">Szëkba nowi wersji…</string>
     <string name="update_current">Môsz nônowszą wersjã</string>
@@ -583,15 +597,6 @@
     <string name="experience_advanced">Zaawansowóné</string>
     <string name="experience_advanced_sub">Wszëtczé nastôwë</string>
     <string name="experience_pane_intro">Zmiana blós skriwô abò wëskrzëniwô starnë. Twòje nastôwë òstóną jak są.</string>
-    <string name="setup_playback_title">Òdtwôrzanié</string>
-    <string name="setup_playback_sub">Jak títle mają sã zaczinac?</string>
-    <string name="setup_language_title">Jãzëczi</string>
-    <string name="setup_language_sub">Twòje lubòwné pòdpisë ë zwãk</string>
-    <string name="setup_addon_title">Jesz jedna rzecz</string>
-    <string name="setup_addon_sub">Zainstalëjë jeden dodôwk, żebë zacząc strimòwac.</string>
-    <string name="setup_addon_open">Òtemkni dodôwczi</string>
-    <string name="setup_addon_later">Pózni</string>
-    <string name="setup_continue">Dali</string>
     <string name="phone_page_plugins">Repòzytoria wtëczków</string>
     <string name="more_audio_delay">Òpóźnienié zwãkù  %1$s s</string>
     <string name="more_audio_later">Zwãk pózni</string>
@@ -787,8 +792,6 @@
     <string name="signin_guest">Dali bez kònta</string>
     <string name="signin_sign_up">Zarejestrëjë sã</string>
     <string name="settings_sign_out">Wëlogùjë sã</string>
-    <string name="guest_sign_out_title">Wëlogòwac sã? Wszëtkò zapisóné na nym telewizorze bãdze rëmóné.</string>
-    <string name="guest_sign_in_title">Wlogòwac sã na kònto? To, co je zapisóné na nym telewizorze bez kònta, bãdze rëmóné.</string>
     <string name="settings_account">Kònto</string>
     <string name="settings_account_guest">Ùżiwôsz Morivii bez kònta. Wszëtkò je zapisóné na nym ùrządzenim ë nic sã nie synchronizëje.</string>
     <string name="settings_account_signed_in">Wlogòwóny jakno %1$s.</string>
@@ -799,6 +802,7 @@
     <string name="account_signup_qr_steps">Zeskanëjë kòd, żebë ùtwòrzëc kònto na %1$s. Pòtemù tam zatwierdzë nen telewizor kòdã niżi.</string>
     <string name="account_qr_valid">Kòd je wôżny jesz %1$s</string>
     <string name="account_qr_expired">Kòd stracył wôżnosc. Weznie nowi.</string>
+    <string name="account_signed_out_notice">Jes wëlogòwóny.</string>
     <string name="account_qr_approved">Zatwierdzoné. Logòwanié…</string>
     <string name="account_qr_new">Nowi kòd</string>
     <string name="account_use_email">E-mail ë parola</string>
@@ -810,7 +814,7 @@
     <string name="account_create">Ùtwòrzë kònto</string>
     <string name="account_check_email">Sprôwdzë e-mail ë pòcwierdzë adresã, pòtemù sã wlogùjë.</string>
     <string name="account_bad_email">Wpiszë wôżną adresã e-mail.</string>
-    <string name="account_password_short">Parola mùszi miec co nômni 6 znaków.</string>
+    <string name="account_password_short">Parola mùszi miec co nômni 8 znaków.</string>
     <string name="account_wrong">Lëchi e-mail abò parola.</string>
     <string name="account_signup_refused">Serwer nie przëjął negò kònta. Mòże ju je.</string>
     <string name="account_failed">Nie szło sã dołączëc do serwera kòntów. Spróbùjë jesz rôz.</string>
@@ -821,6 +825,7 @@
     <string name="sync_running">Synchronizacjô…</string>
     <string name="sync_failed">Nie szło sã dołączëc do kònta. Spróbùjë jesz rôz.</string>
     <string name="sync_last">Slédnô synchronizacjô %1$s</string>
+    <string name="sync_just_now">Leno co synchronizowóné</string>
     <string name="sync_what">Nastôwë, dodôwczi, wtëczczi, kòlekcje, biblioteka, òbzéróné ë Òbzérôj dali z twòjégò kònta.</string>
     <string name="party_title">Wespólné òbzéranié</string>
     <string name="settings_watch_party">Wespólné òbzéranié</string>
@@ -1005,9 +1010,6 @@
     <string name="playback_subtitles_preferred_sub">Pòdpisë z dodôwków są na lësce blós w twòjich jãzëkach pòdpisów</string>
     <string name="appearance_large_text">Wiôldżi tekst</string>
     <string name="appearance_large_text_sub">Wszëtczé tekstë ò jedną wiôlgòsc wikszé, do czëtaniô z dalszi</string>
-    <string name="layout_new_episodes">Nowé dzéle na Przódny starnie</string>
-    <string name="layout_new_episodes_sub">Serialë, jaczé szlachùjesz, z dzélã, jaczégò të nie widzôł</string>
-    <string name="calendar_new_episodes">Nowé dzéle</string>
     <string name="update_beta">Testowé wersje</string>
     <string name="update_beta_sub">Proponëjë téż testowé wersje Morivii, nim bãdą skùńczoné</string>
     <string name="detail_episodes_left">Òstałé dzéle: %1$d</string>
@@ -1015,6 +1017,7 @@
     <string name="trailer_failed">YouTube nie pòzwôlô tuwò òdtwòrzëc ti zajawczi.</string>
     <string name="trailer_open_youtube">Òtemkni w YouTube</string>
     <string name="trailer_none">Nen títel ni mô zajawczi.</string>
+    <string name="trailers_paused">Trailerë są terô wstrzimóné.</string>
     <string name="more_dolby_file">Dolby Vision dlô negò lopka</string>
     <string name="player_rated">Kategòrëjô %1$s</string>
     <string name="tab_live">Telewizjô na żëwò</string>
@@ -1154,6 +1157,10 @@
     <string name="playback_passthrough_sub">Sélô Dolby Digital ë Dolby Digital Plus, téż z Atmos, bez dekòdowaniô do telewizora abò resywera, co je przëjmùje. Jinaczi dekòdowóné w aplikacji.</string>
     <string name="app_close_fully">Całowno zamkni aplikacjã</string>
     <string name="app_close_fully_sub">Wińdzenié zatrzëmiwô téż Morivia w spòdlé</string>
+
+    <string name="app_remember_profile">Zrëszë z slédnym profilã</string>
+
+    <string name="app_remember_profile_sub">Òtmëkô slédno brëkòwóny profil place starnë profilów</string>
     <string name="playback_external_skips">Czasë przeskòków dlô jinszich òdtwôrzôczów</string>
     <string name="playback_external_skips_sub">Sélë czasë intro, skrócënkù ë napisów kùńcowëch, czej film òtmikô sã w jinszi aplikacji</string>
     <string name="advanced_check">Sprôwdzë pòłączenia</string>
@@ -1162,8 +1169,5 @@
     <string name="advanced_check_down">Nieprzistãpné</string>
     <string name="account_key_refused">Klucz zapisóny na morivia.app òstôł òdrzucony przez swòjã ùsłëgã</string>
     <string name="settings_search_history_clear">Wëczëszczë historijã szëkbë</string>
-    <string name="settings_search_history_clear_sub">Rëmô slédné szëkbë negò profilu</string>
-    <string name="settings_search_history_ask">Wëczëszczëc slédné szëkbë negò profilu?</string>
-    <string name="settings_search_history_cleared">Historijô szëkbë wëczëszczonô</string>
     <string name="account_sign_out_title">Wëlogòwac sã z negò kònta na nym telewizorze?</string>
 </resources>

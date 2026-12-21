@@ -114,7 +114,8 @@
     <string name="search_recent_clear">Մաքրել</string>
     <string name="search_voice">Ձայնային որոնում</string>
     <string name="search_voice_prompt">Ասեք վերնագիր</string>
-    <string name="search_top">Լավագույն արդյունք</string>
+    <string name="search_no_speech">Խոսք չի հայտնաբերվել։ Փորձեք կրկին։</string>
+    <string name="search_top">Լավագույն արդյունքներ</string>
     <string name="search_none">«%1$s»-ի համար ոչինչ չի գտնվել։</string>
     <string name="search_no_sources">Ձեր հավելումներից ոչ մեկը չի կարող որոնել։ Տեղադրեք այնպիսին, որը կարող է, Կարգավորումներ → Բովանդակություն և որոնում բաժնում։</string>
     <string name="discover_type">Տեսակ</string>
@@ -511,6 +512,7 @@
     <string name="plugins_remove">Հեռացնել պահոցը</string>
     <string name="who_menu_hint">Պահեք OK-ն պրոֆիլի վրա՝ լրացուցիչ ընտրանքների համար</string>
     <string name="who_add_pin">Ավելացնել PIN կոդ</string>
+    <string name="who_remove_pin">Հեռացնել PIN կողպեքը</string>
     <string name="who_move">Տեղափոխել պրոֆիլը</string>
     <string name="who_move_hint">Ձախ և աջ սլաքները տեղափոխում են պրոֆիլը։ Սեղմեք OK, երբ այն իր տեղում է։</string>
     <string name="who_delete_title">Ջնջե՞լ %1$s-ը</string>
@@ -570,6 +572,14 @@
         <item quantity="one">%1$d րոպե անց</item>
         <item quantity="other">%1$d րոպե անց</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d ժանր</item>
+        <item quantity="other">%1$d ժանր</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d տարի</item>
+        <item quantity="other">%1$d տարի</item>
+    </plurals>
     <string name="update_check">Ստուգել թարմացումները</string>
     <string name="update_checking">Նոր տարբերակի որոնում…</string>
     <string name="update_current">Դուք ունեք ամենանոր տարբերակը</string>
@@ -586,15 +596,6 @@
     <string name="experience_advanced">Ընդլայնված</string>
     <string name="experience_advanced_sub">Բոլոր կարգավորումները</string>
     <string name="experience_pane_intro">Փոխելը միայն թաքցնում կամ ցույց է տալիս էջերը։ Ձեր կարգավորումները մնում են անփոփոխ։</string>
-    <string name="setup_playback_title">Նվագարկում</string>
-    <string name="setup_playback_sub">Ինչպե՞ս պետք է սկսվեն վերնագրերը</string>
-    <string name="setup_language_title">Լեզուներ</string>
-    <string name="setup_language_sub">Ձեր նախընտրած ենթագրերը և աուդիոն</string>
-    <string name="setup_addon_title">Եվս մի բան</string>
-    <string name="setup_addon_sub">Տեղադրեք մեկ հավելում՝ դիտելը սկսելու համար։</string>
-    <string name="setup_addon_open">Բացել հավելումները</string>
-    <string name="setup_addon_later">Ավելի ուշ</string>
-    <string name="setup_continue">Շարունակել</string>
     <string name="phone_page_plugins">Փլագինների պահոցներ</string>
     <string name="more_audio_delay">Ձայնի ուշացում  %1$s վ</string>
     <string name="more_audio_later">Ձայնը ավելի ուշ</string>
@@ -790,8 +791,6 @@
     <string name="signin_guest">Շարունակել առանց հաշվի</string>
     <string name="signin_sign_up">Գրանցվել</string>
     <string name="settings_sign_out">Դուրս գալ</string>
-    <string name="guest_sign_out_title">Դուրս գա՞լ։ Այս հեռուստացույցում պահված ամեն ինչ կհեռացվի։</string>
-    <string name="guest_sign_in_title">Մուտք գործե՞լ հաշիվ։ Այս հեռուստացույցում առանց հաշվի պահվածը կհեռացվի։</string>
     <string name="settings_account">Հաշիվ</string>
     <string name="settings_account_guest">Դուք օգտագործում եք Morivia-ն առանց հաշվի։ Ամեն ինչ պահվում է այս սարքում, և ոչինչ չի համաժամեցվում։</string>
     <string name="settings_account_signed_in">Մուտք եք գործել որպես %1$s։</string>
@@ -802,6 +801,7 @@
     <string name="account_signup_qr_steps">Սկանավորեք կոդը՝ %1$s-ում ձեր հաշիվը ստեղծելու համար։ Ապա այնտեղ հաստատեք այս հեռուստացույցը ստորև նշված կոդով։</string>
     <string name="account_qr_valid">Կոդը վավեր է %1$s</string>
     <string name="account_qr_expired">Կոդի ժամկետը լրացել է։ Ստացեք նորը։</string>
+    <string name="account_signed_out_notice">Դուք դուրս եք եկել հաշվից։</string>
     <string name="account_qr_approved">Հաստատված է։ Մուտք…</string>
     <string name="account_qr_new">Նոր կոդ</string>
     <string name="account_use_email">Էլ. փոստ և գաղտնաբառ</string>
@@ -813,7 +813,7 @@
     <string name="account_create">Ստեղծել հաշիվ</string>
     <string name="account_check_email">Ստուգեք ձեր էլ. փոստը և հաստատեք հասցեն, ապա մուտք գործեք։</string>
     <string name="account_bad_email">Մուտքագրեք վավեր էլ. փոստի հասցե։</string>
-    <string name="account_password_short">Գաղտնաբառը պետք է ունենա առնվազն 6 նիշ։</string>
+    <string name="account_password_short">Գաղտնաբառը պետք է ունենա առնվազն 8 նիշ։</string>
     <string name="account_wrong">Սխալ էլ. փոստ կամ գաղտնաբառ։</string>
     <string name="account_signup_refused">Սերվերը չընդունեց այդ հաշիվը։ Գուցե այն արդեն գոյություն ունի։</string>
     <string name="account_failed">Չհաջողվեց կապվել հաշիվների սերվերի հետ։ Փորձեք կրկին։</string>
@@ -824,6 +824,7 @@
     <string name="sync_running">Համաժամեցում…</string>
     <string name="sync_failed">Հաշվին չհաջողվեց կապվել։ Փորձեք կրկին։</string>
     <string name="sync_last">Վերջին համաժամեցումը՝ %1$s</string>
+    <string name="sync_just_now">Հենց նոր համաժամեցվեց</string>
     <string name="sync_what">Կարգավորումներ, հավելումներ, փլագիններ, հավաքածուներ, գրադարան, դիտվածներ և «Շարունակել դիտումը» ձեր հաշվից։</string>
     <string name="party_title">Համատեղ դիտում</string>
     <string name="settings_watch_party">Համատեղ դիտում</string>
@@ -1008,9 +1009,6 @@
     <string name="playback_subtitles_preferred_sub">Հավելումների ենթագրերը ցուցադրվում են միայն ձեր ենթագրերի լեզուներով</string>
     <string name="appearance_large_text">Մեծ տեքստ</string>
     <string name="appearance_large_text_sub">Ամբողջ տեքստը մեկ չափով մեծ՝ ավելի հեռվից կարդալու համար</string>
-    <string name="layout_new_episodes">Նոր սերիաներ Գլխավորում</string>
-    <string name="layout_new_episodes_sub">Ձեր հետևած սերիալները, որոնցում կա չդիտված սերիա</string>
-    <string name="calendar_new_episodes">Նոր սերիաներ</string>
     <string name="update_beta">Փորձնական տարբերակներ</string>
     <string name="update_beta_sub">Առաջարկել նաև Morivia-ի փորձնական տարբերակներ՝ մինչև դրանց ավարտը</string>
     <string name="detail_episodes_left">Մնացած սերիաներ՝ %1$d</string>
@@ -1018,6 +1016,7 @@
     <string name="trailer_failed">YouTube-ը թույլ չի տալիս այս թրեյլերը նվագարկել այստեղ։</string>
     <string name="trailer_open_youtube">Բացել YouTube-ում</string>
     <string name="trailer_none">Այս վերնագիրը թրեյլեր չունի։</string>
+    <string name="trailers_paused">Թրեյլերները առայժմ դադարեցված են։</string>
     <string name="more_dolby_file">Dolby Vision այս ֆայլի համար</string>
     <string name="player_rated">Գնահատական՝ %1$s</string>
     <string name="tab_live">Ուղիղ եթեր</string>
@@ -1157,6 +1156,10 @@
     <string name="playback_passthrough_sub">Ուղարկում է Dolby Digital և Dolby Digital Plus, ներառյալ Atmos, չապակոդավորված այն հեռուստացույցին կամ ընդունիչին, որն ընդունում է դրանք։ Հակառակ դեպքում ապակոդավորվում է հավելվածում։</string>
     <string name="app_close_fully">Ամբողջությամբ փակել հավելվածը</string>
     <string name="app_close_fully_sub">Ելքը նաև կանգնեցնում է Morivia-ն ֆոնում</string>
+
+    <string name="app_remember_profile">Սկսել վերջին պրոֆիլով</string>
+
+    <string name="app_remember_profile_sub">Բացում է վերջին օգտագործված պրոֆիլը պրոֆիլների էջի փոխարեն</string>
     <string name="playback_external_skips">Բաց թողնելու ժամեր այլ նվագարկիչներին</string>
     <string name="playback_external_skips_sub">Ուղարկել ներածության, ամփոփման և տիտրերի ժամերը, երբ տեսանյութը բացվում է այլ հավելվածում</string>
     <string name="advanced_check">Ստուգել միացումները</string>
@@ -1165,8 +1168,5 @@
     <string name="advanced_check_down">Անհասանելի է</string>
     <string name="account_key_refused">morivia.app-ում պահված բանալին մերժվել է իր ծառայության կողմից</string>
     <string name="settings_search_history_clear">Մաքրել որոնման պատմությունը</string>
-    <string name="settings_search_history_clear_sub">Հեռացնում է այս պրոֆիլի վերջին որոնումները</string>
-    <string name="settings_search_history_ask">Մաքրե՞լ այս պրոֆիլի վերջին որոնումները</string>
-    <string name="settings_search_history_cleared">Որոնման պատմությունը մաքրված է</string>
     <string name="account_sign_out_title">Դուրս գա՞լ այս հաշվից այս հեռուստացույցում</string>
 </resources>

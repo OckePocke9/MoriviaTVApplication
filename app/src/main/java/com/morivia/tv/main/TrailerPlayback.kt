@@ -9,7 +9,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.BaseDataSource
 import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.DataSpec
-import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.hls.HlsMediaSource
@@ -27,11 +27,13 @@ import com.morivia.tv.data.TrailerSource
  */
 @OptIn(UnstableApi::class)
 internal fun trailerPlayer(context: Context, source: TrailerSource, maxHeight: Int): ExoPlayer {
-    val http = DefaultHttpDataSource.Factory()
-        .setUserAgent(TRAILER_AGENT)
-        .setConnectTimeoutMs(15_000)
-        .setReadTimeoutMs(15_000)
-        .setAllowCrossProtocolRedirects(true)
+    // Read over IPv4, through the client that found the files (their addresses are tied to it).
+    val http = OkHttpDataSource.Factory(
+        com.morivia.tv.data.YouTubeTrailers.files.newBuilder()
+            .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+            .readTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
+            .build(),
+    ).setUserAgent(TRAILER_AGENT)
     val chunked = DataSource.Factory { YouTubeChunks(http.createDataSource()) }
     val media: MediaSource = when (source) {
         is TrailerSource.Split -> MergingMediaSource(

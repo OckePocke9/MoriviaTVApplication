@@ -1,6 +1,7 @@
 package com.morivia.tv.design
 
 import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.launch
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.lerp
@@ -81,6 +82,24 @@ object SettingsFocus {
 
     /** The setting that should take focus again as soon as it is on screen. */
     var pending by mutableStateOf<String?>(null)
+
+    /**
+     * A direction pressed while the sign-in pages faded out on the way back here (Oscar, 377): it moves one step from
+     * the setting that takes focus back, once that has it. Held only until [moveBy] (uptime).
+     */
+    var moveAfter: androidx.compose.ui.focus.FocusDirection? = null
+    var moveBy = 0L
+
+    /** Until when (uptime) a setting coming back has not got focus yet: a direction pressed meanwhile waits in [moveAfter]. */
+    @Volatile var holdUntil = 0L
+    val holding: Boolean get() = android.os.SystemClock.uptimeMillis() < holdUntil
+
+    /** Holds the directions from now until the setting coming back has focus, for a moment at most. */
+    fun holdForReturn() {
+        holdUntil = android.os.SystemClock.uptimeMillis() + HOLD_MS
+    }
+
+    private const val HOLD_MS = 1_200L
 }
 
 /** Remembers this setting as the one in focus, and takes focus back when Settings asks for it ([SettingsFocus]). */
@@ -91,20 +110,41 @@ fun Modifier.settingsFocus(name: String): Modifier = composed {
     val key = "$section/$name"
     val requester = remember { FocusRequester() }
     val focused = remember { booleanArrayOf(false) }
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
     if (SettingsFocus.pending == key) {
         LaunchedEffect(Unit) {
             // Coming back from another screen, the page may still be fading in, or the screen that is going may
             // still clear focus: ask again each frame, for at most a second, until focus has stayed a few frames.
+            // Once the viewer presses a key with focus here, it is theirs: it is never taken back behind them (377).
             var kept = 0
+            var heldSince = 0L
+            SettingsFocus.holdForReturn()
+            try {
             repeat(60) {
                 androidx.compose.runtime.withFrameNanos { }
                 if (SettingsFocus.pending != key) return@LaunchedEffect
+                // Moved on from here by the viewer: focus is theirs, wherever it went.
+                if (heldSince != 0L && com.morivia.tv.AppGraph.lastMoveAt > heldSince) { SettingsFocus.pending = null; return@LaunchedEffect }
                 if (focused[0]) {
+                    if (heldSince == 0L) {
+                        heldSince = android.os.SystemClock.uptimeMillis()
+                        SettingsFocus.holdUntil = 0L
+                    }
+                    val move = SettingsFocus.moveAfter
+                    SettingsFocus.moveAfter = null
+                    if (move != null && android.os.SystemClock.uptimeMillis() <= SettingsFocus.moveBy) {
+                        SettingsFocus.pending = null
+                        focusManager.moveFocus(move)
+                        return@LaunchedEffect
+                    }
                     if (++kept >= 4) { SettingsFocus.pending = null; return@LaunchedEffect }
                 } else {
                     kept = 0
                     runCatching { requester.requestFocus() }
                 }
+            }
+            } finally {
+                SettingsFocus.holdUntil = 0L
             }
         }
     }
@@ -238,20 +278,45 @@ fun PinPad(
     /** False when the screen behind dims itself, so a dialog before the pad and the pad share one dim that never blinks. */
     scrim: Boolean = true,
 ) {
+    val padFocused = remember { booleanArrayOf(false) }
     var digits by remember(resetKey) { mutableStateOf("") }
+    // The last digit's dot is let grow in fully before the pad answers: the next step (confirm, or a wrong PIN) then
+    // clears every dot and changes the words together, instead of the last dot flicking in and out at once.
+    var answering by remember(resetKey) { mutableStateOf(false) }
     val first = remember { FocusRequester() }
     val surfaces = LocalMoriviaSurfaces.current
     // The pad opens softly, like the dialogs: the page dims while the card fades in and grows the last bit. Closing
-    // plays it backwards.
+    // plays it backwards. It is built and drawn unseen for a couple of frames first, so its first heavy frame is over
+    // before it starts to move.
     val opened = remember { androidx.compose.animation.core.Animatable(0f) }
-    LaunchedEffect(open) { opened.animateTo(if (open) 1f else 0f, railMotion()) }
+    var drawn by remember { mutableStateOf(false) }
+    LaunchedEffect(open) {
+        if (open && !drawn) {
+            repeat(PAD_DRAWN_FRAMES) { androidx.compose.runtime.withFrameNanos { } }
+            drawn = true
+        }
+        opened.animateTo(if (open) 1f else 0f, railMotion())
+        // Opened while a dialog's window still had focus: focus comes to the pad once it is in.
+        if (open && !padFocused[0]) runCatching { first.requestFocus() }
+    }
     BackHandler(enabled = open, onBack = onCancel)
     LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    val answer = androidx.compose.runtime.rememberUpdatedState(onComplete)
+    val stillOpen = androidx.compose.runtime.rememberUpdatedState(open)
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     fun press(d: Char) {
-        if (!open || digits.length >= length) return
+        if (!open || answering || digits.length >= length) return
         digits += d
-        if (digits.length == length) onComplete(digits)
+        if (digits.length == length) {
+            val typed = digits
+            answering = true
+            scope.launch {
+                if (!com.morivia.tv.AppGraph.settings.reduceMotion) kotlinx.coroutines.delay(RAIL_MS.toLong())
+                answering = false
+                if (stillOpen.value) answer.value(typed)
+            }
+        }
     }
 
     Box(
@@ -264,7 +329,7 @@ fun PinPad(
                 val n = NUMBER_KEYS.indexOf(e.key)
                 when {
                     n >= 0 -> { press('0' + n); true }
-                    e.key == Key.Backspace || e.key == Key.Delete -> { digits = digits.dropLast(1); true }
+                    e.key == Key.Backspace || e.key == Key.Delete -> { if (!answering) digits = digits.dropLast(1); true }
                     else -> false
                 }
             },
@@ -275,10 +340,12 @@ fun PinPad(
                 .width(420.dp)
                 .graphicsLayer {
                     val p = opened.value
-                    alpha = p
+                    // Unseen but drawn while it is first built (alpha 0 would not be drawn at all).
+                    alpha = if (open && !drawn) PAD_UNSEEN else p
                     scaleX = 0.94f + 0.06f * p
                     scaleY = 0.94f + 0.06f * p
                 }
+                .onFocusChanged { padFocused[0] = it.hasFocus }
                 // Focus stays inside the PIN pad until it closes.
                 .focusProperties { onExit = { if (open) cancelFocusChange() } }
                 .focusGroup()
@@ -288,35 +355,60 @@ fun PinPad(
                 .padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            // Choose, then confirm: the new words fade in over the old ones instead of jumping.
-            androidx.compose.animation.Crossfade(title, animationSpec = railMotion(), label = "pinTitle") { shown ->
-                BasicText(shown, style = MoriviaText.Heading.copy(color = Color.White, textAlign = TextAlign.Center))
-            }
+            // Choose, then confirm: the old words fade out and lift away, then the new ones settle in. The two are
+            // never half-seen on top of each other (that read as a blink), and the motion starts only once the new
+            // words are laid out, so their first frame is not part of it.
+            PinTitle(title)
             Spacer(Modifier.height(22.dp))
             // Six boxes (a party code) are a little narrower than a PIN's four, so they fit the card.
             val wide = length <= 4
             Row(horizontalArrangement = Arrangement.spacedBy(if (wide) 14.dp else 10.dp)) {
                 repeat(length) { i ->
                     val filled = i < digits.length
+                    // A digit's dot grows and fades in, and the box waiting for the next digit lights up, as softly
+                    // as focus moves; cleared for the next step (choose, then confirm) they fade away together.
+                    val fill by animateFloatAsState(if (filled) 1f else 0f, railMotion(), label = "pinDot")
+                    val next by animateFloatAsState(if (i == digits.length) 1f else 0f, railMotion(), label = "pinNext")
+                    // The last digit typed stays shown while its dot fades out.
+                    val keptDigit = remember { charArrayOf(' ') }
+                    if (filled) keptDigit[0] = digits[i]
                     Box(
                         Modifier
                             .size(width = if (wide) 52.dp else 44.dp, height = 60.dp)
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (surfaces.black) Color.Black else MoriviaColors.GlassRest)
-                            .border(2.dp, if (i == digits.length) Color.White else Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp)),
+                            .border(2.dp, Color.White.copy(alpha = 0.12f + 0.88f * next), RoundedCornerShape(12.dp)),
                         contentAlignment = Alignment.Center,
                     ) {
-                        if (filled && shown) BasicText(digits[i].toString(), style = MoriviaText.Heading.copy(color = Color.White))
-                        else if (filled) Box(Modifier.size(14.dp).clip(CircleShape).background(Color.White))
+                        if (fill > 0f) {
+                            if (shown) {
+                                BasicText(
+                                    keptDigit[0].toString(),
+                                    style = MoriviaText.Heading.copy(color = Color.White),
+                                    modifier = Modifier.graphicsLayer { alpha = fill },
+                                )
+                            } else {
+                                Box(
+                                    Modifier
+                                        .size(14.dp)
+                                        .graphicsLayer { alpha = fill; scaleX = 0.4f + 0.6f * fill; scaleY = 0.4f + 0.6f * fill }
+                                        .clip(CircleShape)
+                                        .background(Color.White),
+                                )
+                            }
+                        }
                     }
                 }
             }
             Spacer(Modifier.height(12.dp))
-            BasicText(
-                error ?: " ",
-                style = MoriviaText.Small.copy(color = Color(0xFFFF8A8A), textAlign = TextAlign.Center),
-                modifier = Modifier.fillMaxWidth(),
-            )
+            // A wrong PIN's message fades in and out instead of switching.
+            androidx.compose.animation.Crossfade(error ?: " ", animationSpec = railMotion(), label = "pinError") { message ->
+                BasicText(
+                    message,
+                    style = MoriviaText.Small.copy(color = Color(0xFFFF8A8A), textAlign = TextAlign.Center),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             Spacer(Modifier.height(12.dp))
             val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "cancel", "0", "back")
             keys.chunked(3).forEach { row ->
@@ -328,7 +420,7 @@ fun PinPad(
                             onClick = {
                                 if (open) when (key) {
                                     "cancel" -> onCancel()
-                                    "back" -> digits = digits.dropLast(1)
+                                    "back" -> if (!answering) digits = digits.dropLast(1)
                                     else -> press(key[0])
                                 }
                             },
@@ -341,16 +433,69 @@ fun PinPad(
     }
 }
 
+/** The pad's heading; a new one comes in with a soft fade-through (see [PinPad]). */
+@Composable
+private fun PinTitle(title: String) {
+    val style = MoriviaText.Heading.copy(color = Color.White, textAlign = TextAlign.Center)
+    var current by remember { mutableStateOf(title) }
+    var previous by remember { mutableStateOf<String?>(null) }
+    val progress = remember { androidx.compose.animation.core.Animatable(1f) }
+    LaunchedEffect(title) {
+        if (title == current) return@LaunchedEffect
+        previous = current
+        current = title
+        progress.snapTo(0f)
+        if (com.morivia.tv.AppGraph.settings.reduceMotion) {
+            progress.snapTo(1f)
+        } else {
+            androidx.compose.runtime.withFrameNanos { }
+            progress.animateTo(1f, tween(PIN_TITLE_MS, easing = androidx.compose.animation.core.LinearEasing))
+        }
+        previous = null
+    }
+    val lift = with(androidx.compose.ui.platform.LocalDensity.current) { 8.dp.toPx() }
+    Box(contentAlignment = Alignment.Center) {
+        previous?.let { old ->
+            BasicText(
+                old,
+                style = style,
+                modifier = Modifier.graphicsLayer {
+                    // Out over the first 40 %, eased.
+                    val t = (progress.value / 0.4f).coerceIn(0f, 1f)
+                    val e = androidx.compose.animation.core.FastOutSlowInEasing.transform(t)
+                    alpha = 1f - e
+                    translationY = -lift * e
+                },
+            )
+        }
+        BasicText(
+            current,
+            style = style,
+            modifier = Modifier.graphicsLayer {
+                // In over the last 65 %, eased, from a little below.
+                val t = ((progress.value - 0.35f) / 0.65f).coerceIn(0f, 1f)
+                val e = androidx.compose.animation.core.LinearOutSlowInEasing.transform(t)
+                alpha = if (previous == null) 1f else e
+                translationY = lift * (1f - e)
+            },
+        )
+    }
+}
+
+private const val PIN_TITLE_MS = 380
+
 @Composable
 private fun PadKey(key: String, modifier: Modifier, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val ink = if (focused) MoriviaColors.InkDark else Color.White
+    // Focus moves over the keys as softly as over every other button.
+    val light = focusLight(focused)
+    val ink = lerp(Color.White, MoriviaColors.InkDark, light)
     Box(
         modifier
             .size(width = 104.dp, height = 52.dp)
             .clip(RoundedCornerShape(50))
-            .background(if (focused) Color.White else MoriviaColors.GlassButton)
+            .drawBehind { drawRect(lerp(MoriviaColors.GlassButton, Color.White, light)) }
             .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
@@ -380,6 +525,18 @@ fun MoriviaDialog(
     dim: DialogDim = DialogDim.Window,
     /** Called as the card starts to fade out, whatever closes it, so the screen behind can fade its dim with it. */
     onClosing: (() -> Unit)? = null,
+    /**
+     * Runs once a close is asked for, while the card still stands still, before it starts to fade: what comes next
+     * can be built and drawn first, so the card's motion never shares frames with that work.
+     */
+    beforeClose: (suspend () -> Unit)? = null,
+    /**
+     * The new window is built and drawn unseen for a couple of frames before the card starts to open, so its first
+     * heavy frame is over before anything moves. Off by default, where the card starts opening at once.
+     */
+    drawnFirst: Boolean = false,
+    /** Called as the card starts to open (with [drawnFirst], once the window is drawn), so a page's own dim can start with it. */
+    onOpening: (() -> Unit)? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val theme = LocalMoriviaTheme.current
@@ -391,11 +548,15 @@ fun MoriviaDialog(
     val close: (() -> Unit) -> Unit = { then ->
         if (closing == null) {
             closing = then
-            onClosing?.invoke()
+            if (beforeClose == null) onClosing?.invoke()
         }
     }
     androidx.compose.runtime.LaunchedEffect(closing) {
         val then = closing ?: return@LaunchedEffect
+        if (beforeClose != null) {
+            beforeClose()
+            onClosing?.invoke()
+        }
         opened.animateTo(0f, railMotion())
         closing = null
         then()
@@ -444,7 +605,16 @@ fun MoriviaDialog(
             // The window fills the screen and the card sits in its middle. A window that wraps its card
             // grows after the first frame, and some TVs then leave the lower part of a long list unpainted.
             // The card opens softly: it fades in and grows the last bit into place.
+            // With [drawnFirst], the window is first built and drawn unseen, and the card opens once that is done.
+            var drawn by remember { mutableStateOf(!drawnFirst) }
             androidx.compose.runtime.LaunchedEffect(Unit) {
+                if (!drawn) {
+                    repeat(DIALOG_DRAWN_FRAMES) { androidx.compose.runtime.withFrameNanos { } }
+                    drawn = true
+                    // Closed (Back) before it was drawn: it does not open any more.
+                    if (closing != null) return@LaunchedEffect
+                }
+                onOpening?.invoke()
                 opened.animateTo(1f, railMotion())
             }
             Box(
@@ -460,7 +630,8 @@ fun MoriviaDialog(
                         .width(width)
                         .graphicsLayer {
                             val p = opened.value
-                            alpha = p
+                            // Unseen but drawn while the window is first built (alpha 0 would not be drawn at all).
+                            alpha = if (drawn) p else PAD_UNSEEN
                             scaleX = 0.94f + 0.06f * p
                             scaleY = 0.94f + 0.06f * p
                         }
@@ -506,9 +677,12 @@ private val ENTER_KEYS = setOf(Key.Enter, Key.DirectionCenter, Key.NumPadEnter)
  */
 fun Modifier.ignoreHeldEnter(enabled: Boolean): Modifier = if (!enabled) this else composed {
     val held = remember { booleanArrayOf(true) }
+    // A press is fresh only if it began after this opened: whatever a remote sends for a held key (repeats, a
+    // long-press event, a second down, the release), it carries the time the held press began, before this opened.
+    val openedAt = remember { android.os.SystemClock.uptimeMillis() }
     onPreviewKeyEvent { e ->
         if (!held[0] || e.key !in ENTER_KEYS) return@onPreviewKeyEvent false
-        if (e.type == KeyEventType.KeyDown && e.nativeKeyEvent.repeatCount == 0) {
+        if (isFreshPress(e.type == KeyEventType.KeyDown, e.nativeKeyEvent.repeatCount, e.nativeKeyEvent.downTime, openedAt)) {
             held[0] = false
             false
         } else {
@@ -680,3 +854,19 @@ fun Reveal(visible: Boolean, content: @Composable androidx.compose.foundation.la
         androidx.compose.foundation.layout.Column(content = content)
     }
 }
+
+/** Frames the PIN pad is drawn unseen before it starts to open. */
+private const val PAD_DRAWN_FRAMES = 2
+
+/** The PIN pad's strength while it is drawn unseen: too faint to see, but drawn. */
+private const val PAD_UNSEEN = 0.002f
+
+/** Frames a dialog's new window is drawn unseen before its card starts to open (see [MoriviaDialog]'s drawnFirst). */
+private const val DIALOG_DRAWN_FRAMES = 2
+
+/**
+ * Whether an OK key event starts a new press in a dialog opened by holding OK (see [ignoreHeldEnter]): a first key
+ * down whose press began after the dialog opened. The held key's own events, whatever form they take, began before.
+ */
+internal fun isFreshPress(down: Boolean, repeatCount: Int, downTime: Long, openedAt: Long): Boolean =
+    down && repeatCount == 0 && downTime >= openedAt

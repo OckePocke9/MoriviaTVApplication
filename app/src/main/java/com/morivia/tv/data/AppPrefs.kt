@@ -26,6 +26,9 @@ object AppPrefs {
     /** Whether leaving Morivia also ends its process, so nothing keeps running in the background. */
     var closeFully by mutableStateOf(false)
         private set
+    /** Whether each opening of the app goes straight to Home as the profile used last, instead of Who's watching. */
+    var rememberLastProfile by mutableStateOf(false)
+        private set
 
     fun init(context: Context) {
         val p = context.getSharedPreferences("morivia_app", Context.MODE_PRIVATE)
@@ -35,6 +38,12 @@ object AppPrefs {
         language = p.getString("app_language", "").orEmpty()
         betaUpdates = p.getBoolean("beta_updates", false)
         closeFully = p.getBoolean("close_fully", false)
+        rememberLastProfile = p.getBoolean("remember_last_profile", false)
+    }
+
+    fun changeRememberLastProfile(value: Boolean) {
+        rememberLastProfile = value
+        prefs?.edit { putBoolean("remember_last_profile", value) }
     }
 
     fun changeCloseFully(value: Boolean) {

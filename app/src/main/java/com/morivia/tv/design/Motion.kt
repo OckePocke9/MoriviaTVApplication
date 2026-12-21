@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.focusGroup
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
@@ -106,6 +107,14 @@ fun <T> PictureCrossfade(
     cut: (from: T, to: T) -> Boolean = { _, _ -> false },
     /** Waits, with the new picture built unseen under the old one, until the new one is worth showing (with [prepare]). */
     ready: suspend (from: T, to: T) -> Unit = { _, _ -> },
+    /** With [prepare]: waits until frames come on time again (see [settle]) instead of a fixed few frames. */
+    settleFirst: (from: T, to: T) -> Boolean = { _, _ -> false },
+    /** Another motion for some changes; null keeps the even [durationMs] fade. */
+    motion: (from: T, to: T) -> androidx.compose.animation.core.AnimationSpec<Float>? = { _, _ -> null },
+    /** Told when a picture is fully in and the one before it gone. */
+    onShown: (T) -> Unit = {},
+    /** Told when the fade itself starts: the new picture is built and drawn, and the motion begins. */
+    onFadeStart: (T) -> Unit = {},
     content: @Composable (T) -> Unit,
 ) {
     var shown by remember { mutableStateOf(target) }
@@ -117,6 +126,8 @@ fun <T> PictureCrossfade(
             leaving = emptyList()
             shown = target
             progress.snapTo(1f)
+            onFadeStart(target)
+            onShown(target)
             return@LaunchedEffect
         }
         val from = shown
@@ -124,11 +135,13 @@ fun <T> PictureCrossfade(
         shown = target
         progress.snapTo(0f)
         if (prepare) {
-            repeat(PREPARE_FRAMES) { androidx.compose.runtime.withFrameNanos { } }
+            if (settleFirst(from, target)) settle() else repeat(PREPARE_FRAMES) { androidx.compose.runtime.withFrameNanos { } }
             ready(from, target)
         }
-        progress.animateTo(1f, tween(durationMs))
+        onFadeStart(target)
+        progress.animateTo(1f, motion(from, target) ?: tween(durationMs))
         leaving = emptyList()
+        onShown(target)
     }
     Box(modifier) {
         // One keyed loop, so a picture keeps its state when it starts to leave.
@@ -138,7 +151,9 @@ fun <T> PictureCrossfade(
                 Box(Modifier.fillMaxSize().graphicsLayer {
                     val p = progress.value
                     // Alpha 0 is skipped when drawing, so the hidden picture costs nothing.
-                    alpha = if (fadingOut) (1f - 2f * p).coerceAtLeast(0f) else (2f * p - 1f).coerceAtLeast(if (prepare) UNSEEN else 0f)
+                    // Unseen but drawn only before the fade starts (its pictures reach the graphics chip then); once the
+                    // old picture is fading, the new one is left out until its half, so two screens are never drawn at once.
+                    alpha = if (fadingOut) (1f - 2f * p).coerceAtLeast(0f) else (2f * p - 1f).coerceAtLeast(if (prepare && p == 0f) UNSEEN else 0f)
                     compositingStrategy = CompositingStrategy.ModulateAlpha
                 }) { content(item) }
             }
@@ -151,18 +166,22 @@ private const val THROUGH_OUT_MS = 120
 private const val THROUGH_IN_MS = 140
 
 /** Waits for frames to come on time again (two in a row), after a few at least and at most [SETTLE_MAX_FRAMES]. */
-internal suspend fun settle() {
+internal suspend fun settle(calmFrames: Int = 2, maxFrames: Int = SETTLE_MAX_FRAMES) {
     var last = androidx.compose.runtime.withFrameNanos { it }
     var calm = 0
-    for (frame in 1..SETTLE_MAX_FRAMES) {
+    for (frame in 1..maxFrames) {
         val now = androidx.compose.runtime.withFrameNanos { it }
         calm = if (now - last < CALM_FRAME_NS) calm + 1 else 0
         last = now
-        if (frame >= PREPARE_FRAMES && calm >= 2) return
+        if (frame >= PREPARE_FRAMES && calm >= calmFrames) return
     }
 }
 
 private const val SETTLE_MAX_FRAMES = 16
+private const val CROSS_CALM_FRAMES = 4
+private const val CROSS_SETTLE_MAX_FRAMES = 40
+/** The longest a cross holds the still picture before it fades, so opening always answers at once. */
+private const val CROSS_WAIT_MAX_MS = 450L
 private const val CALM_FRAME_NS = 22_000_000L
 /** Too faint to see, but still drawn, so pictures are ready on the GPU before they fade in. */
 private const val UNSEEN = 0.002f
@@ -254,6 +273,13 @@ fun Modifier.pageFade(fade: Animatable<Float, *>): Modifier = graphicsLayer {
  */
 object ScreenLeave {
     internal var layer: androidx.compose.ui.graphics.layer.GraphicsLayer? = null
+    /** The page beside the side menu alone: a change of tab fades a picture of the page only, under the menu. */
+    internal var pageLayer: androidx.compose.ui.graphics.layer.GraphicsLayer? = null
+    /** True while the picture shown is of the page alone, drawn under the side menu rather than over everything. */
+    internal var inPage by mutableStateOf(false)
+    /** True while a tab's new page is built and drawn, unseen, under the still picture of the page left. */
+    var warming by mutableStateOf(false)
+        internal set
     internal var scope: kotlinx.coroutines.CoroutineScope? = null
     internal var shown by mutableStateOf<androidx.compose.ui.graphics.ImageBitmap?>(null)
     internal val alpha = Animatable(0f)
@@ -263,30 +289,59 @@ object ScreenLeave {
     val running: Boolean get() = busy
 
     /**
+     * True while a screen opened with [run]'s cross comes in: it is drawn whole at once under the picture, which then
+     * fades straight into it (Home into a title, a catalog's See all, and back), never through the page colour.
+     */
+    var crossing by mutableStateOf(false)
+        private set
+
+    /**
      * Runs [action], the change of screen, under a picture of the screen it leaves. With [through] the picture fades
      * away first and the new page (faded by [rememberPageFade]) comes in after it; otherwise the two cross.
      */
-    fun run(through: Boolean = false, action: () -> Unit) {
-        val picture = layer
+    fun run(through: Boolean = false, page: Boolean = false, cross: Boolean = false, onShown: (() -> Unit)? = null, action: () -> Unit) {
+        val picture = (if (page) pageLayer else null) ?: layer
+        val pageOnly = page && pageLayer != null
         val launcher = scope
         if (picture == null || launcher == null || busy || AppGraph.settings.reduceMotion) { action(); return }
         busy = true
+        crossing = cross
         launcher.launch {
             try {
                 val bitmap = runCatching { picture.toImageBitmap() }.getOrNull()
-                if (bitmap != null) { alpha.snapTo(1f); shown = bitmap }
+                if (bitmap != null) {
+                    alpha.snapTo(1f)
+                    inPage = pageOnly
+                    shown = bitmap
+                    // The picture is drawn once over the screen as it is (nothing changes) before the screen changes
+                    // under it, so the new page's first frame, half built, is never seen.
+                    if (pageOnly) androidx.compose.runtime.withFrameNanos { }
+                }
                 action()
-                if (bitmap != null && through) {
+                if (bitmap != null && through && pageOnly) {
+                    // A change of tab: the new page is drawn under the still picture (its pictures sent to the GPU,
+                    // its heavy first frames over) while only the menu moves; then the picture fades away.
+                    // Then the picture fades straight into the new page, never through black.
+                    warming = true
+                    try { settle() } finally { warming = false }
+                    onShown?.invoke()
+                    alpha.animateTo(0f, tween(PAGE_FADE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                } else if (bitmap != null && through) {
                     // A page opened for the first time is built in the next frame or two, its heaviest. The picture
                     // stays whole over them (a still screen shows no hitch), and only then fades.
                     repeat(2) { androidx.compose.runtime.withFrameNanos { } }
                     alpha.animateTo(0f, tween(THROUGH_OUT_MS, easing = androidx.compose.animation.core.FastOutLinearInEasing))
                 } else if (bitmap != null) {
-                    settle()
+                    // A cross waits until the new screen has truly calmed (its pictures in, its focus placed), so
+                    // the fade, once started, never stops halfway.
+                    if (cross) kotlinx.coroutines.withTimeoutOrNull(CROSS_WAIT_MAX_MS) { settle(CROSS_CALM_FRAMES, CROSS_SETTLE_MAX_FRAMES) } else settle()
                     alpha.animateTo(0f, tween(PAGE_FADE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
                 }
             } finally {
                 shown = null
+                inPage = false
+                warming = false
+                crossing = false
                 busy = false
             }
         }
@@ -295,13 +350,17 @@ object ScreenLeave {
 
 /** Draws the picture of a screen being left, fading, above everything else. */
 @Composable
-fun ScreenLeaveOverlay() {
+fun ScreenLeaveOverlay(modifier: Modifier = Modifier, page: Boolean = false, backdrop: androidx.compose.ui.graphics.Color? = null) {
     val bitmap = ScreenLeave.shown ?: return
+    if (ScreenLeave.inPage != page) return
     androidx.compose.foundation.Image(
         bitmap = bitmap,
         contentDescription = null,
         contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-        modifier = Modifier.fillMaxSize().graphicsLayer { alpha = ScreenLeave.alpha.value },
+        // With [backdrop] the picture is whole (its page colour under it), so the new page never shows through it
+        // at once: the two pages truly cross.
+        modifier = modifier.fillMaxSize().graphicsLayer { alpha = ScreenLeave.alpha.value }
+            .then(if (backdrop != null) Modifier.drawBehind { drawRect(backdrop) } else Modifier),
     )
 }
 
@@ -329,6 +388,8 @@ fun CoverLayer(covered: Boolean, key: Any? = null, fadeIn: Boolean = true, hideA
     val wasHeld = remember(key) { booleanArrayOf(false) }
     LaunchedEffect(key) {
         if (!fadeIn) return@LaunchedEffect
+        // Opened under the picture of the screen left, it is there whole at once; the picture fades into it.
+        if (ScreenLeave.crossing) { fade.snapTo(1f); holding = false; return@LaunchedEffect }
         launch {
             repeat(2) { androidx.compose.runtime.withFrameNanos { } }
             if (!focused[0] && !covered) runCatching { holder.requestFocus() } else holding = false
@@ -394,6 +455,43 @@ fun CoverLayer(covered: Boolean, key: Any? = null, fadeIn: Boolean = true, hideA
                 )
             }
             androidx.compose.runtime.CompositionLocalProvider(LocalReturns provides shownReturns[0], LocalCovered provides covered) { content() }
+        }
+    }
+}
+
+/**
+ * The root fade between whole screens: which screen's fade last started, and how many have. A page can wait for its
+ * own fade to start, so its motion runs while it is seen, after its heavy first frames are over.
+ */
+object RootFade {
+    var screen by mutableStateOf<Any?>(null)
+        private set
+    var starts by androidx.compose.runtime.mutableIntStateOf(0)
+        private set
+
+    /** True from the moment a fade starts until its screen is fully in. */
+    var fading by mutableStateOf(false)
+        private set
+
+    /** The screen the last fade brought fully in; null until one has. */
+    var shown by mutableStateOf<Any?>(null)
+        private set
+
+    fun started(to: Any?) {
+        screen = to
+        starts++
+        fading = true
+    }
+
+    fun finished(to: Any?) {
+        shown = to
+        fading = false
+    }
+
+    /** Waits (at most [timeoutMs]) until a fade after the [after]th starts toward a screen that [matches]. */
+    suspend fun await(after: Int, timeoutMs: Long = 1500L, matches: (Any?) -> Boolean) {
+        kotlinx.coroutines.withTimeoutOrNull(timeoutMs) {
+            androidx.compose.runtime.snapshotFlow { starts to screen }.first { (n, s) -> n > after && matches(s) }
         }
     }
 }

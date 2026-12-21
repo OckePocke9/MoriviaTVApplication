@@ -9,6 +9,7 @@ import androidx.core.net.toUri
 import com.morivia.tv.design.shadePicture
 import com.morivia.tv.design.focusMotion
 import androidx.compose.animation.fadeIn
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -138,6 +139,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import java.text.DateFormat
 import java.util.Date
 
@@ -263,8 +265,12 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
     val frames = remember { if (request.meta != null && torrent == null) FrameReader.forUrl(url, request.stream.headers) else null }
     // Reads a film ahead onto the disk, when the profile keeps films there.
     val ahead = remember { arrayOfNulls<com.morivia.tv.data.ReadAhead>(1) }
+    // Until the film first plays, a server that does not answer is given up on quickly, so the other player
+    // (or the viewer) can try at once instead of waiting most of a minute.
+    val opened = remember { booleanArrayOf(false) }
     val player = remember {
         val http = DefaultHttpDataSource.Factory()
+            .setConnectTimeoutMs(OPEN_CONNECT_TIMEOUT_MS)
             .setUserAgent(com.morivia.tv.data.MoriviaHttp.USER_AGENT)
             .setAllowCrossProtocolRedirects(true)
             .setDefaultRequestProperties(request.stream.headers)
@@ -288,7 +294,11 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                 (
                     if (AppGraph.settings.assStyles) DefaultMediaSourceFactory(data, FfmpegSubtitleExtractorsFactory(DefaultExtractorsFactory())).withFfmpegSubtitles(data)
                     else DefaultMediaSourceFactory(data, DefaultExtractorsFactory())
-                ).let { factory -> request.stream.clearKey?.let { key -> factory.setDrmSessionManagerProvider { clearKeyManager(key, http) } } ?: factory },
+                ).let { factory -> request.stream.clearKey?.let { key -> factory.setDrmSessionManagerProvider { clearKeyManager(key, http) } } ?: factory }
+                    .setLoadErrorHandlingPolicy(object : androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy() {
+                        override fun getRetryDelayMsFor(info: androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy.LoadErrorInfo): Long =
+                            if (!opened[0] && info.errorCount > OPEN_RETRIES) C.TIME_UNSET else super.getRetryDelayMsFor(info)
+                    }),
             )
             .apply {
                 Buffering.loadControl(context, choices)?.let { setLoadControl(it) }
@@ -299,6 +309,8 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
             }
             .build()
             .apply {
+                // The TV keeps its own frame rate: the player asks for no change of its own either.
+                videoChangeFrameRateStrategy = C.VIDEO_CHANGE_FRAME_RATE_STRATEGY_OFF
                 val screen = resources.displayMetrics
                 setSubtitleViewportSize(screen.widthPixels, screen.heightPixels)
                 // "Into the video": libass draws at the video's own size, as if the words were part of the picture.
@@ -327,23 +339,70 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                 }
                 trackSelectionParameters = params.build()
                 setMediaItem(playingItem(url, request).build(), request.startMs)
+                // With the TV's mode to change, the sound waits until it has, so the change is never heard.
+                // The film loads and shows its first picture paused and silent behind the cover; it starts playing
+                // once, when the cover goes.
+                volume = 0f
                 prepare()
-                playWhenReady = true
+                playWhenReady = false
             }
     }
 
+    val readyAt = remember { longArrayOf(-1L) }
     var playing by remember { mutableStateOf(false) }
     /** Whether the viewer wants it playing: true while it buffers after a jump, so the button shows Pause then. */
     var going by remember { mutableStateOf(true) }
     var buffering by remember { mutableStateOf(true) }
     var started by remember { mutableStateOf(false) }
+    // The loading screen stays until the film's first picture is really on the screen, never over a black one.
+    var pictured by remember { mutableStateOf(false) }
+    var firstFrame by remember { mutableStateOf(false) }
+    var coverDone by remember { mutableStateOf(false) }
+    val shownAt = remember { longArrayOf(0L) }
+    // An HDR film's first pictures come out in plain colours until the decoder has read its colour details; the
+    // loading screen stays over them until the colours are right, so they never change in view.
+    LaunchedEffect(firstFrame) {
+        if (!firstFrame) return@LaunchedEffect
+        val colour = player.videoFormat?.colorInfo
+        val hdr = colour != null && (colour.colorTransfer == C.COLOR_TRANSFER_ST2084 || colour.colorTransfer == C.COLOR_TRANSFER_HLG || colour.colorSpace == C.COLOR_SPACE_BT2020)
+        // Every film's first pictures can still change colour as the decoder settles; HDR ones take longer.
+        kotlinx.coroutines.delay(if (hdr) HDR_SETTLE_MS else SDR_SETTLE_MS)
+        // All the loading is done behind the cover: the film is playing with a little in hand before it is shown.
+        kotlinx.coroutines.withTimeoutOrNull(READY_WAIT_MS) {
+            while (player.totalBufferedDuration < READY_AHEAD_MS) kotlinx.coroutines.delay(50)
+        }
+        // The first moment of playing, while the picture and sound settle into step, still happens silently
+        // behind the cover, so the film is already running evenly when it is seen.
+        // The sound can take a few seconds to start on a TV or receiver that is handed it undecoded, and the
+        // picture waits for it, so the film is only shown once it has really been running for a moment.
+        val from = player.currentPosition
+        player.play()
+        kotlinx.coroutines.withTimeoutOrNull(RUN_IN_WAIT_MS) {
+            while (player.currentPosition - from < 40) kotlinx.coroutines.delay(20)
+            val moving = player.currentPosition
+            while (player.currentPosition - moving < RUN_IN_MS) kotlinx.coroutines.delay(20)
+        }
+        // The cover's own spinner goes first, so it is never seen over the film as the cover fades.
+        coverDone = true
+        kotlinx.coroutines.delay(COVER_SPINNER_OUT_MS.toLong())
+        shownAt[0] = android.os.SystemClock.uptimeMillis()
+        pictured = true
+        if (!(AppGraph.settings.matchFrameRate || AppGraph.settings.matchResolution)) {
+            val sound = androidx.compose.animation.core.Animatable(0f)
+            sound.animateTo(1f, tween(SOUND_IN_MS)) { player.volume = value }
+        }
+    }
     var failed by remember { mutableStateOf(false) }
     // "Report issue" is open, from the More panel or the error message.
     var reporting by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
     var position by remember { mutableLongStateOf(request.startMs) }
+    val seekTarget = remember { longArrayOf(-1L) }
+    val seekScope = androidx.compose.runtime.rememberCoroutineScope()
+    var seekJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     var duration by remember { mutableLongStateOf(0L) }
-    var controls by remember { mutableStateOf(true) }
+    // A film starts clean: the controls come up only when the viewer asks for them.
+    var controls by remember { mutableStateOf(false) }
     // The remote stays quiet over the picture and ticks again once the controls are up.
     androidx.compose.runtime.SideEffect { com.morivia.tv.design.NavigationSounds.playerControls = controls }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.morivia.tv.design.NavigationSounds.playerControls = false } }
@@ -387,6 +446,8 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                 going = playWhenReady
             }
 
+            override fun onRenderedFirstFrame() { firstFrame = true }
+
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 playing = isPlaying
                 player.report(if (isPlaying) "start" else "pause", request)
@@ -401,6 +462,8 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                     if (!started && video != null && title != null) AppGraph.settings.rememberStart(video, title, request.stream)
                     if (!started) player.startAtSameShare(request)
                     if (!started) ahead[0]?.from(player.share())
+                    if (!started) readyAt[0] = player.currentPosition
+                    opened[0] = true
                     started = true
                     SourceHealth.worked(request.stream.addon)
                 }
@@ -506,7 +569,7 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
     LaunchedEffect(player) {
         var ticks = 0
         while (true) {
-            position = player.currentPosition
+            position = seekTarget[0].takeIf { it >= 0 } ?: player.currentPosition
             if (torrent != null && !started) peers = torrent.status()
             duration = player.duration.takeIf { it > 0 } ?: 0L
             // Saved every few seconds, so a switched-off TV loses almost nothing.
@@ -585,12 +648,39 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
         touch++
     }
 
+    // Quick presses add up: the bar moves at once and the film jumps once, when the presses stop, instead of
+    // loading again at every step.
     fun seek(by: Long) {
         val end = if (duration > 0) duration else Long.MAX_VALUE
-        player.seekTo((player.currentPosition + by).coerceIn(0L, end))
-        position = player.currentPosition
-        announceToParty(request, player)
+        val from = seekTarget[0].takeIf { it >= 0 } ?: player.currentPosition
+        val target = (from + by).coerceIn(0L, end)
+        seekTarget[0] = target
+        position = target
         show()
+        seekJob?.cancel()
+        seekJob = seekScope.launch {
+            kotlinx.coroutines.delay(SEEK_SETTLE_MS)
+            player.seekTo(target)
+            seekTarget[0] = -1L
+            position = player.currentPosition
+            announceToParty(request, player)
+        }
+    }
+
+    // Leaving with the remote's Home key, without backing out of the film, pauses it where it is, so it waits
+    // there to be picked up again.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val watcher = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                if (player.playWhenReady) {
+                    player.pause()
+                    player.remember(request)
+                }
+            }
+        }
+        lifecycle.addObserver(watcher)
+        onDispose { lifecycle.removeObserver(watcher) }
     }
 
     fun togglePlay() {
@@ -820,10 +910,63 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
         player.setVideoFrameMetadataListener(meter)
         onDispose { player.clearVideoFrameMetadataListener(meter) }
     }
-    LaunchedEffect(started, tracks, meter.rate) {
-        val video = player.videoFormat
-        val rate = video?.frameRate?.takeIf { it > 0 } ?: meter.rate
-        if (started) matchDisplay(context, rate, video?.height?.coerceAtLeast(0) ?: 0)
+    // The mode changes once, while the source still loads, before the film is seen or heard; never during it.
+    // The screen first fades to black, so the TV's own moment of black while it changes mode falls inside ours
+    // and is not seen as a blink; then it fades back in.
+    var displayReady by remember { mutableStateOf(!(AppGraph.settings.matchFrameRate || AppGraph.settings.matchResolution)) }
+    val modeShade = remember { androidx.compose.animation.core.Animatable(0f) }
+    val modeChanged = remember { booleanArrayOf(false) }
+    val leaveScope = androidx.compose.runtime.rememberCoroutineScope()
+    var leaving by remember { mutableStateOf(false) }
+    // Leaving a film the TV changed mode for: the sound stops, the screen fades to black, the TV changes back while
+    // it is black, and only then does the source list fade in, so the TV's own black is never seen as a blink.
+    // Leaving any film: the sound fades out with the picture to black, then the page behind fades in.
+    fun leave() {
+        if (leaving) return
+        leaving = true
+        leaveScope.launch {
+            val from = player.volume
+            launch { androidx.compose.animation.core.Animatable(from).animateTo(0f, tween(MODE_SHADE_MS)) { player.volume = value } }
+            modeShade.animateTo(1f, tween(MODE_SHADE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            player.pause()
+            if (modeChanged[0]) restoreDisplay(context)
+            modeChanged[0] = false
+            com.morivia.tv.design.ScreenLeave.run(through = true) { AppGraph.playing = null }
+        }
+    }
+    // Once it may decide, it stays so: a change of tracks during the switch must not stop it halfway, in black.
+    var decide by remember { mutableStateOf(false) }
+    // Decided once the source is ready: changing mode while it still opens can leave the video stuck.
+    if (!decide && !displayReady && (started || failed)) decide = true
+    LaunchedEffect(decide) {
+        if (!decide) return@LaunchedEffect
+        try {
+        val video = player.videoFormat ?: tracks.groups.firstOrNull { it.type == C.TRACK_TYPE_VIDEO }?.getTrackFormat(0)
+        var rate = video?.frameRate?.takeIf { it > 0 } ?: 0f
+        // A file that does not state its frame rate plays silently for a moment, unseen, to measure it.
+        if (rate <= 0f && AppGraph.settings.matchFrameRate) {
+            kotlinx.coroutines.withTimeoutOrNull(RATE_MEASURE_MS) { androidx.compose.runtime.snapshotFlow { meter.rate }.first { it > 0f } }
+            rate = meter.rate
+        }
+        val height = video?.height?.coerceAtLeast(0) ?: 0
+        val changes = displayModeFor(context, rate, height) != null
+        if (changes) {
+            modeShade.animateTo(1f, tween(MODE_SHADE_MS))
+            modeChanged[0] = switchDisplayFor(context, rate, height)
+        }
+        // The loading screen comes back while the source goes on loading.
+        if (changes) launch { modeShade.animateTo(0f, tween(MODE_SHADE_MS * 2)) }
+        androidx.compose.runtime.snapshotFlow { started || failed }.first { it }
+        // What played unseen is played again, from where the film was to start.
+        val from = readyAt[0]
+        if (from >= 0 && player.currentPosition - from > 250) player.seekTo(from)
+        } finally {
+            // Whatever happens, the screen never stays black and the sound comes back.
+            displayReady = true
+            if (modeShade.value > 0f) leaveScope.launch { modeShade.animateTo(0f, tween(MODE_SHADE_MS * 2)) }
+        }
+        val fade = androidx.compose.animation.core.Animatable(0f)
+        fade.animateTo(1f, tween(SOUND_IN_MS)) { player.volume = value }
     }
     // A media session: Bluetooth remotes, headsets and the TV system reach the player through it.
     DisposableEffect(player) {
@@ -834,6 +977,8 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
     }
     DisposableEffect(player) {
         onDispose {
+            // The sound stops before the TV changes mode back, so the change is not heard as a crack.
+            player.volume = 0f
             night.release()
             boost.release()
             matchDisplay(context, 0f)
@@ -867,7 +1012,7 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
     // A while into a pause the picture dims and shows what is being watched.
     LaunchedEffect(playing, touch, panel, buffering) {
         pauseScreen = false
-        if (!playing && started && !ended && !failed && !buffering && panel == Panel.None && request.meta != null) {
+        if (!playing && started && pictured && !ended && !failed && !buffering && panel == Panel.None && request.meta != null) {
             delay(PAUSE_SCREEN_AFTER_MS)
             controls = false
             pauseScreen = true
@@ -914,7 +1059,7 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                 show()
             }
             controls && !failed && started -> controls = false
-            else -> AppGraph.playing = null
+            else -> leave()
         }
     }
     BackHandler { back() }
@@ -1020,15 +1165,42 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
         SimklRewatchAsk(request, started)
         if (statsShown && started && !pauseScreen) StatsOverlay(player, stats, Modifier.align(Alignment.TopStart).padding(top = 88.dp, start = 40.dp))
 
-        if (!started && !failed) {
-            StartingCover(request, torrent?.let { torrentLine(peers) })
-        } else if (buffering && !failed) {
-            MoriviaSpinner(Modifier.align(Alignment.Center), size = 44.dp)
+        // The cover fades away over the first picture of the video instead of being cut from it.
+        // A file with no picture, or a picture that never reports itself, does not keep the loading screen up.
+        LaunchedEffect(started) { if (started && !firstFrame) { kotlinx.coroutines.delay(FIRST_PICTURE_WAIT_MS); firstFrame = true } }
+        // The cover goes only when the film is shown, never in between: the list of tracks can be empty for a moment
+        // while they are chosen again, which used to lift the cover for a few frames. A file with no picture is
+        // shown by the wait above.
+        AnimatedVisibility(!(started && displayReady && pictured) && !failed, enter = androidx.compose.animation.EnterTransition.None, exit = fadeOut(tween(com.morivia.tv.design.PAGE_FADE_MS))) {
+            StartingCover(request, torrent?.let { torrentLine(peers) }, loading = !coverDone)
         }
+        // Once the film is seen, a short wait for data shows nothing: only a real stall brings up the spinner,
+        // and never in the first moments of the film.
+        var stalled by remember { mutableStateOf(false) }
+        val waiting = started && displayReady && pictured && buffering && !failed
+        LaunchedEffect(waiting) {
+            stalled = false
+            if (waiting) {
+                kotlinx.coroutines.delay(STALL_SHOW_MS)
+                // Nothing shows over the first seconds of the film.
+                val quiet = shownAt[0] + QUIET_START_MS - android.os.SystemClock.uptimeMillis()
+                if (quiet > 0) kotlinx.coroutines.delay(quiet)
+                stalled = true
+            }
+        }
+        AnimatedVisibility(waiting && stalled, Modifier.align(Alignment.Center), enter = fadeIn(tween(PAGE_FADE_SHORT_MS)), exit = fadeOut(tween(PAGE_FADE_SHORT_MS))) {
+            MoriviaSpinner(size = 44.dp)
+        }
+        if (modeShade.value > 0f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = modeShade.value }.background(Color.Black))
 
         // While a source is still starting only its cover is shown.
         val glare = AppGraph.settings.dimControlsOnHdr && hdrPicture
-        AnimatedVisibility((controls && started) || failed, enter = fadeIn(com.morivia.tv.design.railMotion()), exit = fadeOut(com.morivia.tv.design.railMotion())) {
+        // The controls rise a little as they fade in and sink as they fade out.
+        AnimatedVisibility(
+            (controls && started) || failed,
+            enter = fadeIn(com.morivia.tv.design.railMotion()) + androidx.compose.animation.slideInVertically(tween(CONTROLS_MOVE_MS)) { it / 40 },
+            exit = fadeOut(com.morivia.tv.design.railMotion()) + androidx.compose.animation.slideOutVertically(tween(CONTROLS_MOVE_MS)) { it / 40 },
+        ) {
             Box(Modifier.fillMaxSize().alpha(if (glare) HDR_CONTROLS else 1f)) {
                 Box(
                     Modifier.fillMaxSize().shadePicture(
@@ -1080,9 +1252,15 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                         }
                     }
                 } else {
-                    if (!playing && started && !buffering) {
+                    // The pause mark comes and goes softly instead of popping in and out.
+                    AnimatedVisibility(
+                        !playing && started && pictured && !buffering,
+                        Modifier.align(Alignment.Center),
+                        enter = fadeIn(tween(PAUSE_MARK_MS)) + androidx.compose.animation.scaleIn(tween(PAUSE_MARK_MS), initialScale = 0.85f),
+                        exit = fadeOut(tween(PAUSE_MARK_MS)) + androidx.compose.animation.scaleOut(tween(PAUSE_MARK_MS), targetScale = 0.85f),
+                    ) {
                         Box(
-                            Modifier.align(Alignment.Center).size(84.dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.4f)),
+                            Modifier.size(84.dp).clip(RoundedCornerShape(50)).background(Color.Black.copy(alpha = 0.4f)),
                             contentAlignment = Alignment.Center,
                         ) {
                             Image(MoriviaIcons.Pause, contentDescription = null, modifier = Modifier.size(36.dp), colorFilter = ColorFilter.tint(Color.White))
@@ -1212,7 +1390,17 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
         sync?.state?.let { SyncChip(it, Modifier.align(Alignment.TopCenter)) }
 
         if (reporting) ReportIssueDialog(request, position, mpv = false, error = errorText) { reporting = false }
-        when (panel) {
+        // Panels slide in from the side and fade, and leave the same way, instead of appearing at once.
+        androidx.compose.animation.AnimatedContent(
+            panel,
+            Modifier.fillMaxSize(),
+            transitionSpec = {
+                (fadeIn(tween(PANEL_MOVE_MS)) + androidx.compose.animation.slideInHorizontally(tween(PANEL_MOVE_MS)) { it / 12 }) togetherWith
+                    (fadeOut(tween(PANEL_MOVE_MS)) + androidx.compose.animation.slideOutHorizontally(tween(PANEL_MOVE_MS)) { it / 12 })
+            },
+            label = "playerPanel",
+        ) { shownPanel ->
+        when (shownPanel) {
             Panel.None -> Unit
             Panel.Party -> PartyPanel(request, player, onClose = { closePanel() })
             Panel.Subtitles -> SubtitlePanel(
@@ -1380,6 +1568,7 @@ private fun PlayerContent(request: PlayRequest, url: String, torrent: TorrentPla
                 }, onDismiss = { closePanel() })
             }
         }
+        }
     }
 
     val heard = lineHeardAt
@@ -1444,9 +1633,33 @@ internal fun Player.subtitlesOff() {
         .build()
 }
 
+private const val RATE_MEASURE_MS = 3_000L
+private const val SOUND_IN_MS = 400
+private const val MODE_SHADE_MS = 300
+private const val STALL_SHOW_MS = 1_500L
+private const val FIRST_PICTURE_WAIT_MS = 3_000L
+private const val HDR_SETTLE_MS = 1_000L
+private const val SDR_SETTLE_MS = 500L
+private const val READY_WAIT_MS = 4_000L
+private const val READY_AHEAD_MS = 1_500L
+private const val COVER_SPINNER_OUT_MS = 200
+private const val COVER_TEXT_FADE_MS = 250
+private const val PAUSE_MARK_MS = 220
+private const val PANEL_MOVE_MS = 220
+private const val CONTROLS_MOVE_MS = 260
+private const val RUN_IN_MS = 400L
+private const val SEEK_SETTLE_MS = 450L
+private const val RUN_IN_WAIT_MS = 6_000L
+private const val COVER_SPIN_MS = 1000L
+private const val QUIET_START_MS = 8_000L
+private const val PAGE_FADE_SHORT_MS = 250
+private const val OPEN_CONNECT_TIMEOUT_MS = 5_000
+private const val OPEN_RETRIES = 1
+
 /** The backdrop, name and a spinner while a source starts. */
 @Composable
-internal fun StartingCover(request: PlayRequest, status: String? = null) {
+internal fun StartingCover(request: PlayRequest, status: String? = null, loading: Boolean = true) {
+    val spin by androidx.compose.animation.core.animateFloatAsState(if (loading) 1f else 0f, tween(COVER_SPINNER_OUT_MS), label = "coverSpinner")
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         val art = request.meta?.background ?: request.meta?.poster
         if (art != null) {
@@ -1454,7 +1667,7 @@ internal fun StartingCover(request: PlayRequest, status: String? = null) {
         }
         Box(Modifier.fillMaxSize().shadePicture(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.85f)), across = false))
         Column(Modifier.align(Alignment.BottomStart).padding(start = 56.dp, bottom = 56.dp)) {
-            MoriviaSpinner(size = 36.dp)
+            Box(Modifier.graphicsLayer { alpha = spin }) { CoverSpinner(36.dp) }
             Spacer(Modifier.height(18.dp))
             BasicText(request.title, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MoriviaText.Display.copy(color = Color.White))
             request.subtitle?.takeIf { it.isNotBlank() }?.let {
@@ -1467,11 +1680,35 @@ internal fun StartingCover(request: PlayRequest, status: String? = null) {
                 overflow = TextOverflow.Ellipsis,
                 style = MoriviaText.Small.copy(color = MoriviaColors.TextTertiary),
             )
-            if (status != null) {
-                Spacer(Modifier.height(4.dp))
-                BasicText(status, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MoriviaText.Small.copy(color = Color.White))
+            // The status line keeps its place whether or not it has words, so nothing moves as the steps change;
+            // the words fade from one step to the next.
+            Spacer(Modifier.height(4.dp))
+            androidx.compose.animation.Crossfade(status ?: "", animationSpec = tween(COVER_TEXT_FADE_MS), label = "coverStatus") { line ->
+                BasicText(line.ifEmpty { " " }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MoriviaText.Small.copy(color = Color.White))
             }
         }
+    }
+}
+
+/**
+ * The loading screen's spinner turns by the clock, so when one step's loading screen gives way to the next the
+ * spinner carries on where it was instead of jumping back to the start.
+ */
+@Composable
+private fun CoverSpinner(size: androidx.compose.ui.unit.Dp) {
+    var now by remember { mutableStateOf(android.os.SystemClock.uptimeMillis()) }
+    LaunchedEffect(Unit) { while (true) androidx.compose.runtime.withFrameMillis { now = android.os.SystemClock.uptimeMillis() } }
+    androidx.compose.foundation.Canvas(Modifier.size(size)) {
+        val angle = (now % COVER_SPIN_MS) * 360f / COVER_SPIN_MS
+        val stroke = 3.dp.toPx()
+        drawCircle(Color.White.copy(alpha = 0.22f), style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+        drawArc(
+            color = Color.White,
+            startAngle = angle - 90f,
+            sweepAngle = 90f,
+            useCenter = false,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round),
+        )
     }
 }
 

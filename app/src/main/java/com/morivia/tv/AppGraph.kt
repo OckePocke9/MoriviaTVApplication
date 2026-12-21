@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.core.content.edit
 import com.morivia.tv.data.Addon
 import com.morivia.tv.data.AddonCatalog
+import com.morivia.tv.R
 import com.morivia.tv.data.AddonStore
 import com.morivia.tv.data.rowTitles
 import com.morivia.tv.data.DebridStore
@@ -108,6 +109,7 @@ object AppGraph {
     lateinit var experience: com.morivia.tv.data.ExperienceStore
         private set
     lateinit var sync: com.morivia.tv.data.AccountSync
+    lateinit var devices: com.morivia.tv.data.DeviceRegistration
     /** The first profile's settings, plugins and collections on the account, and the connected TVs. */
     lateinit var shared: com.morivia.tv.data.SharedSync
         private set
@@ -403,7 +405,6 @@ object AppGraph {
     lateinit var debrid: DebridStore
         private set
     lateinit var history: HistoryStore
-    lateinit var calendar: com.morivia.tv.data.EpisodeCalendar
     lateinit var live: com.morivia.tv.data.LiveTvStore
         private set
     lateinit var addons: AddonStore
@@ -444,8 +445,7 @@ object AppGraph {
 
     /** Every catalog a collection can use: the add-ons' and, with a TMDB key, TMDB's lists. */
     fun collectionCatalogs(): List<Pair<Addon, AddonCatalog>> =
-        homeCatalogs() + (if (tmdb.connected) tmdb.source.catalogs.map { tmdb.source to it } else emptyList()) +
-            com.morivia.tv.data.DcTitles.source(appContext).let { dc -> dc.catalogs.map { dc to it } }
+        homeCatalogs() + (if (tmdb.connected) tmdb.source.catalogs.map { tmdb.source to it } else emptyList())
 
     /** The source list for the title or episode about to play. */
     val streams = StreamModel(scope, { addons }, { media }) { plugins }.also { model ->
@@ -505,6 +505,7 @@ object AppGraph {
 
     /** Plays the first of [ids]; the rest wait in case it cannot play. [auto]: started by itself, without controls. */
     fun playTrailers(ids: List<String>, auto: Boolean = false) {
+        if (com.morivia.tv.data.YouTubeTrailers.TRAILERS_PAUSED && !BuildConfig.OFFLINE_TRAILER_TEST) { if (!auto) showNotice(R.string.trailers_paused); return }
         val list = ids.distinct()
         if (list.isEmpty()) return
         trailerOthers = list.drop(1)
@@ -549,10 +550,40 @@ object AppGraph {
         headers = emptyMap(), bingeGroup = null, clearKey = channel.clearKey,
     )
 
+    // The trailer ids of titles whose menu was opened, read ahead so Trailer starts at once.
+    private val trailerIds = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
+
+    private suspend fun trailerIdsOf(item: MetaPreview): List<String> =
+        trailerIds[item.type + "/" + item.id] ?: runCatching { addons.meta(item.type, item.id) }.getOrNull()?.trailers.orEmpty()
+            .also { if (it.isNotEmpty()) trailerIds[item.type + "/" + item.id] = it }
+
+    /** Reads a title's trailer and its video files ahead, while its menu is open, so choosing Trailer starts it at once. */
+    fun prepareTrailerOf(item: MetaPreview) {
+        if (com.morivia.tv.data.YouTubeTrailers.TRAILERS_PAUSED) return
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val first = trailerIdsOf(item).firstOrNull() ?: return@launch
+            runCatching { com.morivia.tv.data.YouTubeTrailers.resolve(first, com.morivia.tv.data.YouTubeTrailers.maxHeight(settings.trailer4k)) }
+        }
+    }
+
+    /**
+     * A title the viewer rests on (a card, the hero): its page, ratings and logo are read ahead, so the page opens
+     * with everything in place at once (see DetailModel.readAhead).
+     */
+    fun readTitleAhead(item: MetaPreview) {
+        detail.readAhead(item) { meta ->
+            if (mdblist.showsRatings) runCatching { mdblist.ratings(meta.id, meta.type == "movie") }
+            meta.logo?.let { logo ->
+                coil3.SingletonImageLoader.get(appContext).enqueue(coil3.request.ImageRequest.Builder(appContext).data(logo).build())
+            }
+        }
+    }
+
     /** Plays the first trailer of a title known only from its card, reading its page first. */
     fun playTrailerOf(item: MetaPreview, auto: Boolean = false) {
+        if (com.morivia.tv.data.YouTubeTrailers.TRAILERS_PAUSED && !BuildConfig.OFFLINE_TRAILER_TEST) { if (!auto) showNotice(R.string.trailers_paused); return }
         scope.launch {
-            val ids = runCatching { addons.meta(item.type, item.id) }.getOrNull()?.trailers.orEmpty()
+            val ids = trailerIdsOf(item)
             if (ids.isNotEmpty()) playTrailers(ids, auto) else if (!auto) showNotice(R.string.trailer_none)
         }
     }
@@ -589,9 +620,13 @@ object AppGraph {
         session = SessionStore(appContext).also { it.load() }
         account = AccountStore(appContext).also { it.load() }
         // The session ended on the server or was cleared: back to the sign-in menu.
-        if (session.mode == SessionMode.ACCOUNT && !account.signedIn) session.set(SessionMode.SIGNED_OUT)
+        if (session.mode == SessionMode.ACCOUNT && !account.signedIn) {
+            session.set(SessionMode.SIGNED_OUT)
+            // Not chosen by the viewer: the start menu says so, as Nuvio TV does.
+            signedOutNotice = true
+        }
         // An account deleted elsewhere still has a working access token for a while: back to the sign-in menu at once.
-        if (session.mode == SessionMode.ACCOUNT) scope.launch { if (account.sessionAlive() == false) signOut(toSignIn = true) }
+        if (session.mode == SessionMode.ACCOUNT) scope.launch { checkAccountAtStart() }
         // An account has its own profiles; without one the TV shows those made without an account.
         profiles = ProfileStore(appContext).also { it.use(if (session.mode == SessionMode.ACCOUNT) account.userId else null) }
         catalogs = CatalogSource(appContext)
@@ -608,7 +643,6 @@ object AppGraph {
         history.fromFurthest = { settings.nextFromFurthest }
         history.showUnaired = { settings.showUnaired }
         history.progressSince = { sources.progressSince() }
-        calendar = com.morivia.tv.data.EpisodeCalendar(addons, history)
         live = com.morivia.tv.data.LiveTvStore(settings)
         collections = CollectionStore(appContext)
         simkl = SimklStore(appContext, scope)
@@ -623,6 +657,24 @@ object AppGraph {
             if (screen == Screen.Main) loadHome()
         }
         history.sync = sync
+        // The account's list of TVs (shown on morivia.app): sent at every sign-in and at a start already signed in.
+        devices = com.morivia.tv.data.DeviceRegistration(appContext, account) { sync.deviceId }
+        scope.launch {
+            androidx.compose.runtime.snapshotFlow { account.userId }.collect { id ->
+                if (id != null) {
+                    dropAheadTvLogin()
+                    launch(kotlinx.coroutines.Dispatchers.IO) { devices.signedIn() }
+                } else {
+                    devices.signedOut()
+                    // The server ended the session while the app was open (the account deleted, or this TV removed
+                    // from it on morivia.app): the account is left as by Sign out, and the start menu says so.
+                    launch {
+                        delay(UNEXPECTED_SIGN_OUT_SETTLE_MS)
+                        if (account.userId == null && session.mode == SessionMode.ACCOUNT && !signingOut) leaveAccountUnexpected()
+                    }
+                }
+            }
+        }
         sync.removeProfile = { id ->
             // Removed on the account while it was in use here: back to Who's watching.
             val inUse = profiles.activeId == id
@@ -632,6 +684,7 @@ object AppGraph {
         experience = com.morivia.tv.data.ExperienceStore(appContext)
         shared = com.morivia.tv.data.SharedSync(appContext, account, profiles, scope)
         shared.applied = { kind -> sharedArrived(kind) }
+        shared.numberOf = { sync.numberOf(it) }
         keys = com.morivia.tv.data.KeySync(appContext, account, profiles)
         keys.slots = ::keySlots
         keys.takeOwnLogin = { changeOwnLogin(it, true) }
@@ -647,6 +700,7 @@ object AppGraph {
                 }
         }
         // A failure here (an older account database without these tables) never marks the account sync as failed.
+        sync.isPlaying = { playing != null }
         sync.alsoPull = {
             try {
                 shared.sync()
@@ -717,7 +771,7 @@ object AppGraph {
         }
         if (session.mode == SessionMode.ACCOUNT) kotlinx.coroutines.withTimeoutOrNull(PROFILES_WAIT_MS) { sync.fetchProfiles() }
         // Home is only built when a profile opens by itself; otherwise the viewer picks one first.
-        if (profiles.profiles.size == 1 && !profiles.profiles.first().locked) {
+        if (startPageNow() == com.morivia.tv.data.StartPage.HOME) {
             if (profiles.activeId == null) enterProfile(profiles.profiles.first(), navigate = false) else loadHome()
             prepareProfile()
         }
@@ -734,11 +788,20 @@ object AppGraph {
     private suspend fun prepareProfile() {
         kotlinx.coroutines.withTimeoutOrNull(HOME_WAIT_MS) {
             if (session.mode == SessionMode.ACCOUNT) {
-                // The account's add-ons and library decide what Home shows, so they come first.
-                kotlinx.coroutines.withTimeoutOrNull(SYNC_START_MS) { androidx.compose.runtime.snapshotFlow { sync.syncing }.first { it } }
-                kotlinx.coroutines.withTimeoutOrNull(SYNC_WAIT_MS) { androidx.compose.runtime.snapshotFlow { sync.syncing }.first { !it } }
+                // The account is asked at once. As Nuvio TV, Home does not wait for it when this TV already has the
+                // account's add-on list: Home is built from that, and rebuilt once only if the fetch changes the list.
+                // Only the first entry on this TV waits a moment for the list, so Home does not first open empty.
+                val wait = com.morivia.tv.data.AddonWait.forEntry(signedIn = true, listHere = sync.addonListHere)
+                val round = sync.addonRounds
+                if ((sync.pull() || sync.addonsPending) && wait > 0) {
+                    kotlinx.coroutines.withTimeoutOrNull(wait) {
+                        androidx.compose.runtime.snapshotFlow { sync.addonRounds }.first { it > round }
+                    }
+                }
             }
-            loadHome()
+            // Built anew when the add-ons changed meanwhile, never from the list as it was before they came.
+            loadHome(force = homeRevision != addons.revision && home !is HomeState.Ready)
+
             homeJob?.join()
             androidx.compose.runtime.snapshotFlow { home }.first { it !is HomeState.Loading }
             kotlinx.coroutines.coroutineScope {
@@ -767,19 +830,57 @@ object AppGraph {
             .map { (url, size) ->
                 async {
                     runCatching {
-                        loader.execute(coil3.request.ImageRequest.Builder(appContext).data(url).size(size.first, size.second).build())
+                        val result = loader.execute(coil3.request.ImageRequest.Builder(appContext).data(url).size(size.first, size.second).build())
+                        // Handed to the graphics chip now, while the loading screen shows: sent on Home's first
+                        // frame instead, the big picture and the posters held that frame up for a long moment.
+                        ((result as? coil3.request.SuccessResult)?.image as? coil3.BitmapImage)?.bitmap?.prepareToDraw()
                     }
                 }
             }.awaitAll()
     }
 
-    fun screenAfterLoading(): Screen = when {
-        session.mode == SessionMode.SIGNED_OUT -> Screen.SignInMenu
-        profiles.profiles.size == 1 && !profiles.profiles.first().locked -> {
+    fun screenAfterLoading(): Screen {
+        // Signed out after the menu was left once: the TV is used without an account, as a guest is.
+        if (session.mode == SessionMode.SIGNED_OUT && session.seenStart) useWithoutAccount()
+        return startScreen()
+    }
+
+    private fun startScreen(): Screen = when (startPageNow()) {
+        com.morivia.tv.data.StartPage.MENU -> Screen.SignInMenu
+        com.morivia.tv.data.StartPage.HOME -> {
             if (profiles.activeId == null) enterProfile(profiles.profiles.first(), navigate = false)
             Screen.Main
         }
-        else -> Screen.WhoIsWatching
+        com.morivia.tv.data.StartPage.WHO_IS_WATCHING -> Screen.WhoIsWatching
+    }
+
+    private fun startPageNow() = com.morivia.tv.data.startPage(
+        session.mode, session.seenStart, profiles.profiles.size, profiles.profiles.firstOrNull()?.locked == true,
+        com.morivia.tv.data.AppPrefs.rememberLastProfile, profiles.active?.locked,
+    )
+
+    /** True when the app tile, back from the TV's home screen, may carry on in Home as the profile used last. */
+    val staysOnReturn: Boolean
+        get() = com.morivia.tv.data.AppPrefs.rememberLastProfile && profiles.active?.locked == false
+
+    /**
+     * The app was left (Exit or Back) and opened again while it still ran in the background: it lands where a
+     * cold start would, Who's watching or Home as the profile used last, and not on the page it was left on.
+     * Called before the first frame, so the page it was left on never shows.
+     */
+    fun reopened() {
+        if (playing != null || (screen != Screen.Main && screen != Screen.WhoIsWatching)) return
+        // A fresh opening starts on Home, not on the tab or page the app was left on.
+        if (screen == Screen.Main) {
+            mainTab = "HOME"
+            settingsSection = ""
+            trail.clear()
+        }
+        when (startPageNow()) {
+            com.morivia.tv.data.StartPage.WHO_IS_WATCHING -> if (screen == Screen.Main) screen = Screen.WhoIsWatching
+            com.morivia.tv.data.StartPage.HOME -> if (screen == Screen.WhoIsWatching) profiles.active?.let { enterProfile(it) }
+            com.morivia.tv.data.StartPage.MENU -> Unit
+        }
     }
 
     /** Fetches the wall's pictures at the size they are shown in, so they are there when it is drawn. */
@@ -814,61 +915,110 @@ object AppGraph {
     private const val SIGN_OUT_FADE_MS = 1_200L
     /** The longest a sign-out waits for the wall's pictures before the start menu fades in. */
     private const val SIGN_OUT_WALL_MS = 450L
+    /** A theme picked in Settings goes to the account this long after the last pick. */
+    private const val THEME_SEND_AFTER_MS = 1_500L
     private const val SYNC_START_MS = 400L
-    private const val SYNC_WAIT_MS = 8_000L
     private const val PICTURES_WAIT_MS = 6_000L
     private const val HOME_ROWS_READY = 4
     private const val HOME_CARDS_READY = 9
     /** The loading screen between the profile picker and Home never just flashes by. */
     private const val PROFILE_LOADING_MIN_MS = 700L
+    /** The longest a profile waits for the picture of the sign-in pages before its things are read anyway. */
+    private const val COVER_WAIT_MS = 300L
     private const val KEY_PUSH_AFTER_MS = 2_000L
 
     // ---- A sign-in code made ahead ----
 
-    private var tvLoginAhead: kotlinx.coroutines.Deferred<com.morivia.tv.data.TvLogin?>? = null
-    private var tvLoginAheadAt = 0L
+    /** The code made ahead (it stays until the next one has come), the request making one, and codes made while idle. */
+    @Volatile private var tvLoginAhead: com.morivia.tv.data.TvLogin? = null
+    private var tvLoginAheadJob: Job? = null
+    private var tvLoginAheadMade = 0
 
-    /** Makes a sign-in code in the background, unless a young one is already there or on its way. */
-    fun prefetchTvLogin() {
+    /**
+     * Keeps a sign-in code ready while the start menu is up (`TvCodeAhead`): a new one a little before the one held
+     * could no longer be shown for five minutes, which is then dropped; seven in a row at most while nobody presses
+     * anything. [active]: the viewer did something on the menu (opened it, moved on it, opened a page), which starts
+     * that count again.
+     */
+    fun prefetchTvLogin(active: Boolean = false) {
         if (!account.server.configured || account.signedIn) return
-        val ahead = tvLoginAhead
-        val young = System.currentTimeMillis() - tvLoginAheadAt < TV_LOGIN_AHEAD_MS
-        if (ahead != null && young && (!ahead.isCompleted || ahead.peek() != null)) return
-        tvLoginAheadAt = System.currentTimeMillis()
-        tvLoginAhead = scope.async {
-            runCatching { account.startTvLogin() }.onFailure { e ->
+        if (active) tvLoginAheadMade = 0
+        if (tvLoginAheadJob?.isActive == true) return
+        val now = System.currentTimeMillis()
+        val held = tvLoginAhead
+        if (!com.morivia.tv.data.TvCodeAhead.wantsNew(held?.expiresAtMs, now, tvLoginAheadMade)) {
+            // The idle count is used up and the code held can no longer be shown: it goes; the page makes its own.
+            if (held != null && !com.morivia.tv.data.TvCodeAhead.usable(held.expiresAtMs, now)) {
+                tvLoginAhead = null
+                dropTvLogin(held)
+            }
+            return
+        }
+        tvLoginAheadMade++
+        tvLoginAheadJob = scope.launch {
+            val made = runCatching { account.startTvLogin() }.onFailure { e ->
                 if (e is kotlinx.coroutines.CancellationException) throw e
-            }.getOrNull()
+            }.getOrNull() ?: return@launch
+            if (account.signedIn) {
+                dropTvLogin(made)
+                return@launch
+            }
+            // The code it replaces stays usable until this one is here; then it goes from the server.
+            val old = tvLoginAhead
+            tvLoginAhead = made
+            if (old != null) dropTvLogin(old)
         }
     }
 
     /**
-     * The code made ahead, if it is ready and young enough: its five minutes start now (the server keeps a code for
-     * ten). The next one is made at once for the time after. Null when there is none yet; the page then asks itself.
+     * The code made ahead, if the server still gives it five minutes and the margin; on screen it counts down from a
+     * full five minutes. The next one is made at once for the time after. Null when there is none; the page then asks
+     * itself.
      */
     fun takeTvLogin(): com.morivia.tv.data.TvLogin? {
-        val ahead = tvLoginAhead
-        val young = System.currentTimeMillis() - tvLoginAheadAt < TV_LOGIN_AHEAD_MS
-        val ready = ahead?.takeIf { it.isCompleted }?.peek()?.takeIf { young }
-        if (ready != null || (ahead != null && ahead.isCompleted)) tvLoginAhead = null
-        prefetchTvLogin()
-        return ready?.copy(expiresAtMs = System.currentTimeMillis() + com.morivia.tv.data.AccountStore.CODE_VALID_MS)
+        val now = System.currentTimeMillis()
+        val held = tvLoginAhead
+        tvLoginAhead = null
+        val ready = held?.takeIf { com.morivia.tv.data.TvCodeAhead.usable(it.expiresAtMs, now) }
+        if (held != null && ready == null) dropTvLogin(held)
+        prefetchTvLogin(active = true)
+        return ready?.copy(expiresAtMs = com.morivia.tv.data.TvCodeAhead.shownUntil(ready.expiresAtMs, now))
     }
 
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    private fun <T> kotlinx.coroutines.Deferred<T?>.peek(): T? = runCatching { getCompleted() }.getOrNull()
+    /** A code the TV no longer shows goes from the server, so it can no longer be approved. Never waited for. */
+    fun dropTvLogin(login: com.morivia.tv.data.TvLogin) {
+        scope.launch(Dispatchers.IO) { runCatching { account.dropTvLogin(login) } }
+    }
 
-    /** A code made ahead is used only this young, so its five minutes on screen end well inside the server's ten. */
-    private const val TV_LOGIN_AHEAD_MS = 4 * 60_000L
+    /** Signed in by any route: the code kept ready is not needed any more. */
+    private fun dropAheadTvLogin() {
+        tvLoginAheadJob?.cancel()
+        tvLoginAhead?.let(::dropTvLogin)
+        tvLoginAhead = null
+    }
 
     fun continueAsGuest() {
         finishSignOut()
         signInFocus = 1
+        session.markSeen()
         session.set(SessionMode.GUEST)
-        // Never an account's profiles. A guest makes a profile first, as a new account does: the
-        // picker opens with Add Profile. Signing out removes it again with everything it kept.
+        // Never an account's profiles. Without one the TV gets one profile of its own and goes straight in;
+        // with several, or a PIN, the picker asks first.
         profiles.use(null)
-        screen = Screen.WhoIsWatching
+        enterWithoutAccount()
+    }
+
+    /** Gives the TV used without an account its one profile when it has none yet. */
+    private fun ensureGuestProfile() {
+        if (profiles.profiles.isNotEmpty()) return
+        profiles.create(com.morivia.tv.data.GUEST_PROFILE_NAME, MoriviaTheme.ORIGINAL)
+    }
+
+    /** Into the app without an account: one open profile goes straight to Home through Loading, else Who's watching. */
+    private fun enterWithoutAccount() {
+        ensureGuestProfile()
+        val only = profiles.profiles.singleOrNull()?.takeIf { !it.locked }
+        if (only != null) enterProfile(only) else screen = Screen.WhoIsWatching
     }
 
     /** Called once the account server has given this TV a session. */
@@ -878,16 +1028,135 @@ object AppGraph {
         keys.newSession()
         shared.newSession()
         signInFocus = 0
+        signInFromApp = false
+        session.markSeen()
+        // What was used without an account goes along to the account's first profile once that is fetched.
+        sync.guestCarry = if (session.mode == SessionMode.GUEST && profiles.activeId != null) {
+            com.morivia.tv.data.GuestCarry.Snapshot(history.library, history.positions().toList(), history.moriviaWatched())
+        } else {
+            null
+        }
         session.set(SessionMode.ACCOUNT)
         profiles.use(account.userId)
-        // Who's watching opens with the account's profiles already on it.
+        // Who's watching opens with the account's profiles already on it. The account's Essential / Advanced choice is
+        // asked for alongside, so the first-time choice shows after Loading only when the account has none.
         scope.launch {
+            val choice = launch {
+                runCatching { shared.takeExperienceAtSignIn() }
+                experience.reload()
+            }
             sync.fetchProfiles()
+            kotlinx.coroutines.withTimeoutOrNull(EXPERIENCE_AT_SIGN_IN_MS) { choice.join() }
+            // Signing in always leads to the account's profiles (Oscar), in the theme and icon of its first profile;
+            // a new account without one shows Add profile there.
+            val first = profiles.profiles.firstOrNull()?.theme ?: MoriviaTheme.ORIGINAL
+            profiles.rememberTheme(first)
+            showLauncherIcon(first)
             screen = Screen.WhoIsWatching
         }
     }
 
-    /** Signs this TV out of the account, or as a guest goes back to where one can sign in. Nothing kept on the TV is removed. */
+    /** The launcher icon follows [theme] when icons follow the theme, else it stays Original. */
+    private fun showLauncherIcon(theme: MoriviaTheme) {
+        val wanted = if (settings.iconFollowsTheme) theme else MoriviaTheme.ORIGINAL
+        scope.launch(launcherThread) { applyLauncherIcon(wanted) }
+    }
+
+    /** True while the sign-in pages were opened from Settings without an account: Back goes back there. */
+    var signInFromApp = false
+
+    /** Without an account, Settings > Account opens the code page; nothing saved on this TV is removed first. */
+    fun signInFromSettings() {
+        signInFromApp = true
+        screen = Screen.SignInQr
+    }
+
+    /** Leaves the sign-in pages opened from Settings, back where they were opened. */
+    fun backFromSignIn() {
+        // A direction pressed while the sign-in pages fade out waits for the setting that opened them (377).
+        if (com.morivia.tv.design.SettingsFocus.returnTo != null) com.morivia.tv.design.SettingsFocus.holdForReturn()
+        signInFromApp = false
+        screen = Screen.Main
+    }
+
+    /** Signed out after the menu was left once: from here the TV is used without an account. */
+    private fun useWithoutAccount() {
+        session.set(SessionMode.GUEST)
+        profiles.use(null)
+        ensureGuestProfile()
+    }
+
+    /**
+     * Signs this TV out of the account and stays in the app without one. What the account kept on this TV goes from it:
+     * its profiles with their PINs, add-ons, library, progress, settings and the tracking and other sign-ins kept per
+     * profile, and what was used here without an account. Nothing on the account itself is removed.
+     */
+    fun signOutHere() {
+        if (signingOut || session.mode != SessionMode.ACCOUNT) return
+        signingOut = true
+        leavingAccount = true
+        signInFocus = 0
+        party.leave()
+        homeJob?.cancel()
+        // Signed out is Original (Oscar), but the switch is never seen: the page being left keeps its theme until a
+        // picture of it covers the screen (see [startMenuShown]); only under that picture does the app turn Original.
+        // The account's things go from the TV once the menu has faded in.
+        showLauncherIcon(MoriviaTheme.ORIGINAL)
+        scope.launch {
+            val wall = async { kotlinx.coroutines.withTimeoutOrNull(WALL_WAIT_MS) { loadWallPictures() } }
+            kotlinx.coroutines.withTimeoutOrNull(SIGN_OUT_WALL_MS) { wall.await() }
+            screen = Screen.SignInMenu
+            kotlinx.coroutines.delay(SIGN_OUT_FADE_MS)
+            finishSignOut()
+        }
+    }
+
+    /**
+     * At every start with an account, as Nuvio TV: the server is asked in the background whether the account still
+     * exists. Only a clear "gone" leaves it, by the same soft way as Sign out, and never while the loading screen shows
+     * or a video plays: then once that is over. No answer (no network, a timeout, a server error) keeps the account.
+     */
+    private suspend fun checkAccountAtStart() {
+        if (account.sessionAlive() != false) return
+        leaveAccountUnexpected()
+    }
+
+    /** The account is gone without the viewer choosing it: after loading and never during a video, left as by Sign out. */
+    private suspend fun leaveAccountUnexpected() {
+        androidx.compose.runtime.snapshotFlow { screen !is Screen.Loading && playing == null }.first { it }
+        if (session.mode != SessionMode.ACCOUNT || signingOut) return
+        signedOutNotice = true
+        signOutHere()
+    }
+
+    /** "You were signed out" waits on the start menu: set when the account went without the viewer choosing it. */
+    var signedOutNotice by mutableStateOf(false)
+    private const val UNEXPECTED_SIGN_OUT_SETTLE_MS = 500L
+
+    /** What the account kept on this TV goes: its profiles, their PINs, data and sign-ins. Nothing on the account goes. */
+    private fun leaveAccountHere() {
+        loadedProfile = null
+        val ids = profiles.profiles.map { it.id } + profiles.guestIds()
+        account.signOut()
+        sync.forgetAccount()
+        profiles.clearAll()
+        profiles.use(null)
+        profiles.clearGuests()
+        profiles.use(null)
+        session.set(SessionMode.SIGNED_OUT)
+        session.forgetSeen()
+        settings.plainText()
+        keys.newSession()
+        shared.newSession()
+        mainTab = "HOME"
+        settingsSection = ""
+        home = HomeState.Loading
+        ids.forEach { forgetProfileData(it) }
+        profiles.rememberTheme(MoriviaTheme.ORIGINAL)
+        signOutLoading = false
+    }
+
+    /** As a guest goes back to where one can sign in. Nothing kept on the TV is removed. */
     fun signOut(toSignIn: Boolean = false) {
         if (signingOut) return
         signingOut = true
@@ -908,15 +1177,40 @@ object AppGraph {
     }
 
     private var signingOut = false
+    /** The sign-out under way leaves an account (not a guest going back to the menu). */
+    private var leavingAccount = false
+
+    /**
+     * The start menu has just taken the screen, still under the picture of the page left. Leaving an account, its text
+     * is normal size in Morivia's font from now: changed here, unseen, it never changes or moves once the menu shows.
+     */
+    fun startMenuShown() {
+        if (signingOut && leavingAccount) {
+            settings.plainText()
+            // Under the same picture the app turns Original, so the start menu is Original before it shows.
+            signOutLoading = true
+            profiles.rememberTheme(MoriviaTheme.ORIGINAL)
+        }
+    }
+    /** True from Sign out of an account until its things are gone from the TV: the app shows Original meanwhile. */
+    var signOutLoading by mutableStateOf(false)
+        private set
 
     /** Also called before anyone comes in again, should that happen while the page is still fading. */
     private fun finishSignOut() {
         if (!signingOut) return
         signingOut = false
-        clearSignedIn()
+        if (leavingAccount) {
+            leavingAccount = false
+            leaveAccountHere()
+        } else {
+            clearSignedIn()
+        }
     }
 
     private fun clearSignedIn() {
+        loadedProfile = null
+
         party.leave()
         mainTab = "HOME"
         settingsSection = ""
@@ -959,23 +1253,53 @@ object AppGraph {
             settingsSection = ""
         }
         profiles.select(profile)
-        loadProfileData(profile.id)
+        // The same profile again, its things already here: nothing is read again (reading and parsing every store
+        // held the screen's thread for a tenth of a second on the Streamer as the way into Home started). The
+        // account is still asked for news, once the way in is over, as on every entry.
+        val reload = other || loadedProfile != profile.id
+        fun load() {
+            if (reload) loadProfileData(profile.id) else scope.launch { afterEntry(); sync.pull() }
+            refreshLauncherIcon()
+            loadHome()
+        }
         trail.clear()
-        refreshLauncherIcon()
-        loadHome()
-        if (!navigate) return
         // The same profile again with Home already built opens at once.
-        if (!other && home is HomeState.Ready) {
+        if (!navigate || (!other && home is HomeState.Ready)) {
+            load()
+            if (!navigate) return
+            // Its first pictures are read and handed to the graphics chip while Home is built unseen.
+            scope.launch { runCatching { loadHomePictures() } }
             screen = Screen.Main
             return
         }
-        // Another profile: the loading screen stays until its Home is ready to use.
+        // Another profile: the loading screen stays until its Home is ready to use. It comes first, and the profile's
+        // things are read once the screen left stands still: under its picture when leaving the sign-in pages (whose
+        // wall glides), else while the loading screen is still built unseen. Read at the press, they held the gliding
+        // wall for a tenth of a second on the Streamer before anything else moved.
+        val fromSignIn = screen.signIn
         screen = Screen.Loading
         scope.launch {
             val started = System.currentTimeMillis()
+            awaitStillScreen(fromSignIn)
+            if (profiles.activeId != profile.id) return@launch
+            load()
             prepareProfile()
             kotlinx.coroutines.delay((PROFILE_LOADING_MIN_MS - (System.currentTimeMillis() - started)).coerceAtLeast(0))
+            // Home is built (heavy first frames) only once the loading line has finished its sweep and stands empty.
+            if (screen == Screen.Loading && profiles.activeId == profile.id) com.morivia.tv.design.LoadingSweep.awaitEnd()
             if (screen == Screen.Loading && profiles.activeId == profile.id) screen = Screen.Main
+        }
+    }
+
+    /** True while a picture of the screen left covers the screen, leaving the sign-in pages (set by the root). */
+    var coverUp by androidx.compose.runtime.mutableStateOf(false)
+
+    /** Waits a frame, and when leaving the sign-in pages until their picture covers the screen (at most a moment). */
+    private suspend fun awaitStillScreen(fromSignIn: Boolean) {
+        // The app's own scope has no frame clock: the frame is waited for on the screen's.
+        kotlinx.coroutines.withContext(androidx.compose.ui.platform.AndroidUiDispatcher.Main) { androidx.compose.runtime.withFrameNanos { } }
+        if (fromSignIn) kotlinx.coroutines.withTimeoutOrNull(COVER_WAIT_MS) {
+            androidx.compose.runtime.snapshotFlow { coverUp }.first { it }
         }
     }
 
@@ -1087,7 +1411,11 @@ object AppGraph {
     }
 
     /** Loads every store with one profile's data and starts its background syncs. */
+    /** The profile whose things (settings, add-ons, history...) are read into the app now. */
+    private var loadedProfile: String? = null
+
     private fun loadProfileData(id: String) {
+        loadedProfile = id
         // Every profile uses the first profile's settings, add-ons and services, so a change in any
         // profile is a change for all. History, library, scores and the tracking accounts (Trakt, Simkl,
         // MDBList) stay personal, and each integration can be given a login of the profile's own.
@@ -1098,10 +1426,9 @@ object AppGraph {
         history.loadFor(id)
         // One viewer's search is not left on the screen for the next.
         search.reset()
-        calendar.clear()
         live.loadFor(id)
         collections.loadFor(shared)
-        com.morivia.tv.data.DcTitles.addOnce(appContext, collections, shared)
+        com.morivia.tv.data.DcTitles.removeFrom(collections)
         simkl.loadFor(id)
         trakt.loadFor(id)
         mdblist.loadFor(id, keyFrom = loginsOf(id, com.morivia.tv.data.SharedLogin.MDBLIST_KEY))
@@ -1110,14 +1437,51 @@ object AppGraph {
         media.loadFor(shared)
         plugins.loadFor(shared)
         this.shared.watch()
-        scope.launch { plugins.refresh() }
+        // The services' and the account's news (watched marks, progress, plugins) change what Home shows. Chosen on
+        // Who's watching with Home already built, the app goes straight into Home: they are then asked for once that
+        // fade has ended, so the rows they change are not rebuilt inside it. Otherwise (the loading screen) at once.
+        scope.launch {
+            afterEntry()
+            plugins.refresh()
+        }
         // Every connected service brings its watched marks; only the Watch Progress source brings positions.
-        scope.launch { syncTrakt() }
-        scope.launch { syncSimkl() }
-        scope.launch { syncMdblist() }
-        sync.pull()
+        scope.launch { afterEntry(); syncTrakt() }
+        scope.launch { afterEntry(); syncSimkl() }
+        scope.launch { afterEntry(); syncMdblist() }
+        scope.launch { afterEntry(); sync.pull() }
         refreshHourly()
     }
+
+    /**
+     * Returns at once, unless the app is on its way straight into Main (a profile chosen with its Home already
+     * built): then once Main has fully faded in, or after a while at most.
+     */
+    private suspend fun afterEntry() {
+        // Lets the caller finish first: the screen it goes to is set after this is started.
+        kotlinx.coroutines.yield()
+        kotlinx.coroutines.withTimeoutOrNull(ENTRY_WAIT_MS) {
+            androidx.compose.runtime.snapshotFlow {
+                val fade = com.morivia.tv.design.RootFade
+                screen != Screen.Main || (!fade.fading && (fade.shown == Screen.Main || fade.shown == null))
+            }.first { it }
+        }
+        // Then until the remote has rested a moment (at most a while): the services' news rebuilds rows, and
+        // arriving while the first swipes run right after the app starts, it made them catch.
+        val until = android.os.SystemClock.uptimeMillis() + ENTRY_QUIET_MAX_MS
+        while (android.os.SystemClock.uptimeMillis() < until &&
+            android.os.SystemClock.uptimeMillis() - lastKeyAt < ENTRY_QUIET_MS) {
+            kotlinx.coroutines.delay(ENTRY_QUIET_STEP_MS)
+        }
+    }
+
+    /** When the remote was last pressed; background news waits for a rest after it (see [afterEntry]). */
+    @Volatile var lastKeyAt = 0L
+
+    /** When a direction key last went down (uptime): a focus asked for again never moves behind it (377). */
+    @Volatile var lastMoveAt = 0L
+    private const val ENTRY_QUIET_MS = 1500L
+    private const val ENTRY_QUIET_MAX_MS = 20_000L
+    private const val ENTRY_QUIET_STEP_MS = 250L
 
     private var hourlyJob: kotlinx.coroutines.Job? = null
 
@@ -1136,7 +1500,8 @@ object AppGraph {
                 syncTrakt()
                 syncSimkl()
                 syncMdblist()
-                sync.pull()
+                // Without the live channel the account has its own fifteen-minute look ([com.morivia.tv.data.SyncPacing]).
+                if (com.morivia.tv.data.AccountSync.LIVE_SYNC) sync.pull()
             }
         }
     }
@@ -1191,7 +1556,15 @@ object AppGraph {
         val profile = profiles.active ?: return
         profiles.update(profile.copy(theme = theme))
         refreshLauncherIcon()
+        // The account follows at once, as after the profile editor's Save: once the viewer has stopped on a theme,
+        // so stepping through several sends only the last one.
+        themeSend?.cancel()
+        themeSend = scope.launch {
+            kotlinx.coroutines.delay(THEME_SEND_AFTER_MS)
+            sync.profilesChanged()
+        }
     }
+    private var themeSend: kotlinx.coroutines.Job? = null
 
     /** Set when Back is held anywhere outside the player: "Exit Morivia?" shows. */
     var askExit by mutableStateOf(false)
@@ -1350,8 +1723,14 @@ object AppGraph {
     /** The home-screen icon and tile use the active profile's theme, or Original when that is turned off. */
     fun refreshLauncherIcon() {
         val theme = profiles.active?.theme ?: MoriviaTheme.ORIGINAL
-        applyLauncherIcon(if (settings.iconFollowsTheme) theme else MoriviaTheme.ORIGINAL)
+        val wanted = if (settings.iconFollowsTheme) theme else MoriviaTheme.ORIGINAL
+        // About forty calls to the system, each a round trip: off the screen's thread, one change at a time in order,
+        // so choosing a profile never holds up a frame.
+        scope.launch(launcherThread) { applyLauncherIcon(wanted) }
     }
+
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val launcherThread = Dispatchers.IO.limitedParallelism(1)
 
     /** Builds Home from every installed add-on's catalogs, in add-on order. Does nothing if Home is current. */
     fun loadHome(force: Boolean = false) {
@@ -1361,7 +1740,7 @@ object AppGraph {
         homeRetryJob?.cancel()
         if (home !is HomeState.Ready) home = HomeState.Loading
         homeJob = scope.launch {
-            addons.ensureDefaults()
+            addons.ensureDefaults(guest = session.mode != SessionMode.ACCOUNT)
             val revision = addons.revision
             val arrangement = arrangementNow()
             val all = homeCatalogs()
@@ -1466,6 +1845,10 @@ object AppGraph {
 
     private const val HERO_SIZE = 10
     private const val HOURLY_MS = 3_600_000L
+    /** At most this long, things that change Home wait for the fade into Home to end (see afterEntry). */
+    private const val ENTRY_WAIT_MS = 4_000L
+    /** How long Who's watching waits for the account's Essential / Advanced choice beyond its profiles at sign-in. */
+    private const val EXPERIENCE_AT_SIGN_IN_MS = 2_000L
 
     /** The launcher icon and banner follow the active profile's theme, without restarting the app. */
     private fun applyLauncherIcon(theme: MoriviaTheme) {

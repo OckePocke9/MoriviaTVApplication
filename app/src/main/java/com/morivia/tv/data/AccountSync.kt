@@ -1,6 +1,8 @@
 package com.morivia.tv.data
 
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+
 import androidx.core.content.edit
 
 import android.content.Context
@@ -45,6 +47,20 @@ class AccountSync(
 
     /** Runs at every fetch, after the profile's own data: shared settings and connected TVs ([SharedSync]). */
     var alsoPull: suspend () -> Unit = {}
+
+    /** Whether a film or episode is playing; set by the app. Nothing is fetched on its own meanwhile. */
+    var isPlaying: () -> Boolean = { false }
+
+    private val pacing = SyncPacing()
+
+    /** What was used here without an account, waiting for the account's first profile to be fetched ([GuestCarry]). */
+    var guestCarry: GuestCarry.Snapshot? = null
+
+    /** The uptime clock, with what plays now told to [pacing]. */
+    private fun upNow(): Long {
+        pacing.playing = isPlaying()
+        return android.os.SystemClock.elapsedRealtime()
+    }
 
     /** This TV's id on the account. */
     val deviceId: String get() = clientId
@@ -133,19 +149,54 @@ class AccountSync(
         lastSynced = 0
     }
 
+    /** Signed out here: what this TV remembered of the account goes, so a later sign-in starts afresh. */
+    fun forgetAccount() {
+        val client = clientId
+        prefs.edit { clear().putString("client", client) }
+        positions.clear()
+        lastSynced = 0
+    }
+
     // ---- Fetching ----
 
     /** Fetches the account's copy. Without [force], not more often than every few minutes. */
-    fun pull(force: Boolean = false) {
-        if (!active) return
-        val profile = profiles.activeId ?: return
+    fun pull(force: Boolean = false): Boolean {
+        if (!active) return false
+        val profile = profiles.activeId ?: return false
         showProfile()
-        if (!force && System.currentTimeMillis() - lastSynced < PULL_EVERY_MS) return
+        if (!force && System.currentTimeMillis() - lastSynced < PULL_EVERY_MS) return false
+        if (!LIVE_SYNC && !(if (force) pacing.forced(profile, upNow()) else pacing.entry(profile, upNow()))) return false
+        addonsPending = true
+        pullEverything(profile)
+        return true
+    }
+
+    /** True once this TV has had the account's add-on list (the first profile's, shared by all) at least once. */
+    val addonListHere: Boolean
+        get() = (profiles.primaryId ?: profiles.activeId)?.let { prefs.getBoolean("addons_joined_$it", false) } == true
+
+    /** True from a fetch's start until its add-on step is over. */
+    var addonsPending = false
+        private set
+
+    /**
+     * Counts the fetches whose add-on step is over (done, failed or skipped). The loading screen waits for the next
+     * one before Home is built, so Home never opens on this TV's list while the account's is still to come.
+     */
+    var addonRounds by mutableIntStateOf(0)
+        private set
+
+    private fun pullEverything(profile: String) {
         scope.launch {
             lock.withLock {
-                if (profiles.activeId != profile) return@withLock
+                if (profiles.activeId != profile) {
+                    addonsPending = false
+                    addonRounds++
+                    return@withLock
+                }
                 syncing = true
                 failed = false
+                var addonsOver = false
                 try {
                     followAccount()
                     pullProfiles()
@@ -153,9 +204,13 @@ class AccountSync(
                     if (n != null) {
                         // Add-ons are shared by every profile here, so they follow the primary profile's on the account.
                         numberOf(profiles.primaryId)?.let { first -> syncAddons(first, profiles.primaryId ?: profile) }
+                        addonsOver = true
+                        addonsPending = false
+                        addonRounds++
                         syncLibrary(n, profile)
                         libraryAt = System.currentTimeMillis()
                         pullHistory(n, profile)
+                        if (profile == profiles.primaryId) carryGuest()
                         changed()
                     }
                     alsoPull()
@@ -169,24 +224,51 @@ class AccountSync(
                     failed = true
                     android.util.Log.w("MoriviaSync", "Account sync failed: ${e.message}")
                 } finally {
+                    if (!addonsOver) { addonsPending = false; addonRounds++ }
+
                     syncing = false
                 }
             }
         }
     }
 
+    /**
+     * Once the account's first profile has its library, progress and watched marks here, what was saved without an
+     * account and the account lacks is added here and sent up; the account wins every overlap ([GuestCarry]).
+     */
+    private fun carryGuest() {
+        val guest = guestCarry ?: return
+        guestCarry = null
+        if (!GuestCarry.ON || guest.isEmpty) return
+        val plan = GuestCarry.plan(
+            guest,
+            accountLibrary = history.library.map { "${it.title.type}:${it.title.id}" }.toSet(),
+            accountProgress = history.positions().associate { it.videoId to it.updatedAt },
+            accountWatched = history.moriviaWatched(),
+        )
+        history.adoptGuest(plan)
+        if (plan.library.isNotEmpty()) libraryOnly()
+        plan.progress.forEach { progress(it) }
+        // Watched marks go up per title, with its kind and name where the guest had them.
+        val titles = (guest.library.map { it.title } + guest.progress.map { it.title }).associateBy { it.id }
+        plan.watched.map { GuestCarry.parts(it) }.groupBy { it.first }.forEach { (id, videos) ->
+            val title = titles[id]
+            val type = title?.type ?: if (videos.any { it.second != null }) "series" else "movie"
+            sendWatched(id, type, title?.name.orEmpty(), videos.map { it.second to it.third })
+        }
+        android.util.Log.i("MoriviaSync", "Brought from use without an account: ${plan.library.size} titles, ${plan.progress.size} positions, ${plan.watched.size} watched")
+    }
+
     /** Fetches the account's profiles on their own, so Who's watching has them straight after sign-in. */
     suspend fun fetchProfiles() {
         if (!active) return
         lock.withLock {
-            try {
+            // As Nuvio TV's start-up fetch: three tries, a few seconds apart, before it counts as failed.
+            val fetched = tryTimes(PROFILE_TRIES, PROFILE_RETRY_MS) {
                 followAccount()
                 pullProfiles()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                failed = true
             }
+            if (!fetched) failed = true
         }
     }
 
@@ -399,13 +481,23 @@ class AccountSync(
         fun here() = addons.addons.map { it.manifestUrl }
         // An account with nothing where this TV knew several: its list was started over, so this TV fills it again.
         if (remote.isEmpty() && known.size >= 2) known.clear()
+        var firstJoin = false
         if (!prefs.getBoolean("addons_joined_$profile", false)) {
+            firstJoin = true
             // Add-ons another account left on this TV stay on the TV only.
             if (!prefs.getBoolean("carry", true)) skip += here().filter { it !in remote }
             prefs.edit { putBoolean("addons_joined_$profile", true).putStringSet("addons_skip_$profile", skip) }
         }
         applying = true
-        try {
+        // Every change below reaches Home as one, and none at all when the list ends as it was.
+        try { addons.batch {
+            if (firstJoin) {
+                // A guest's two defaults go up only to an account with no add-ons of its own (as a new Nuvio account
+                // ends up with them); an account that has add-ons keeps its own list. From now on they are the account's.
+                val drop = guestDefaultsToDrop(remote.keys, addons.guestDefaults)
+                addons.addons.filter { it.manifestUrl in drop }.forEach { addons.remove(it) }
+                addons.guestDefaults.forEach { addons.forgetGuestDefault(it) }
+            }
             val removed = addons.removedByUser
             val plan = planAddons(remote.keys, on, known, here(), removed)
             android.util.Log.i(
@@ -422,7 +514,7 @@ class AccountSync(
                     .onFailure { e -> android.util.Log.w("MoriviaSync", "Add-on from the account not installed (${runCatching { java.net.URI(url).host }.getOrNull()}): ${e.javaClass.simpleName}") }
                 if (url in here()) known += url
             }
-            if (profiles.activeId != inUse) return
+            if (profiles.activeId != inUse) return@batch
             // Taken away here by the viewer, and only that: goes from the account. The row is named by its id
             // where the account gives one, so the address (which can hold a key) stays out of the request line.
             for (url in plan.deleteRemote) {
@@ -458,7 +550,7 @@ class AccountSync(
             val now = here().filter { it !in skip }
             known += now
             prefs.edit { putStringSet("addons_$profile", known).putString("addons_order_$profile", now.joinToString("\n")) }
-        } finally {
+        } } finally {
             applying = false
         }
     }
@@ -613,8 +705,45 @@ class AccountSync(
     /** A title was saved or taken out here: sent straight away. */
     fun pushLibrary() = libraryOnly()
 
+    /**
+     * What is watched and the library, on their own: on another page, back in front and every fifteen minutes
+     * ([SyncPacing]). One at a time; a look asked for while one runs is not repeated.
+     */
+    private fun watchState() {
+        if (!active || watching?.isActive == true) return
+        val profile = profiles.activeId ?: return
+        watching = scope.launch {
+            lock.withLock {
+                val n = number() ?: return@withLock
+                if (profiles.activeId != profile) return@withLock
+                try {
+                    followAccount()
+                    syncLibrary(n, profile)
+                    libraryAt = System.currentTimeMillis()
+                    pullHistory(n, profile)
+                    changed()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    android.util.Log.w("MoriviaSync", "Watch state fetch failed: ${e.message}")
+                }
+            }
+        }
+    }
+
+    private var watching: Job? = null
+
     /** The viewer moved to another page or came back to the app: a quick look, at most every two minutes. */
     fun nudgeLibrary() {
+        if (!LIVE_SYNC) {
+            val profile = profiles.activeId ?: return
+            if (!active || nudge?.isActive == true || !pacing.activity(profile, upNow())) return
+            nudge = scope.launch {
+                delay(SyncPacing.ACTIVITY_DELAY_MS)
+                watchState()
+            }
+            return
+        }
         if (!active || nudge?.isActive == true) return
         if (System.currentTimeMillis() - libraryAt < NUDGE_EVERY_MS) return
         nudge = scope.launch {
@@ -631,8 +760,31 @@ class AccountSync(
     fun foreground(open: Boolean) {
         ticking?.cancel()
         ticking = null
+        pacing.inFront = open
         if (!open) {
             live.stop()
+            return
+        }
+        if (!LIVE_SYNC) {
+            // As Nuvio TV: no open channel; fetched when coming to the front and every fifteen minutes.
+            live.stop()
+            val profile = profiles.activeId
+            if (active && profile != null && pacing.panel(profile, upNow())) {
+                nudge?.cancel()
+                nudge = scope.launch {
+                    delay(SyncPacing.ACTIVITY_DELAY_MS)
+                    if (profiles.activeId == profile) pullEverything(profile)
+                }
+            } else {
+                nudgeLibrary()
+            }
+            ticking = scope.launch {
+                while (true) {
+                    delay(SyncPacing.PERIODIC_MS)
+                    val now = profiles.activeId ?: continue
+                    if (active && pacing.periodic(now, upNow())) watchState()
+                }
+            }
             return
         }
         live.start()
@@ -794,6 +946,21 @@ class AccountSync(
         forget(keys)
     }
 
+    /** Watched marks sent up without touching any position (the account's own positions win). */
+    private fun sendWatched(titleId: String, type: String, name: String, videos: List<Pair<Int?, Int?>>) {
+        if (!active || videos.isEmpty()) return
+        val n = number() ?: return
+        val now = System.currentTimeMillis()
+        val rows = JSONArray()
+        videos.forEach { (season, episode) ->
+            rows.put(
+                JSONObject().put("content_id", titleId).put("season", season ?: JSONObject.NULL).put("episode", episode ?: JSONObject.NULL)
+                    .put("content_type", type).put("title", name).put("watched_at", now),
+            )
+        }
+        scope.launch { send("sync_push_watched_items", n, "p_items", rows) }
+    }
+
     /** Removes positions from the account, so no TV offers to resume them. */
     fun forget(keys: List<String>) {
         if (!active || keys.isEmpty()) return
@@ -853,6 +1020,15 @@ class AccountSync(
         fun progressKey(titleId: String, season: Int?, episode: Int?): String =
             if (season != null && episode != null) "${titleId}_s${season}e$episode" else titleId
 
+        /**
+         * Whether the account server's live channel tells this TV at once when the account changes elsewhere. Off: the
+         * account is fetched at times, as Nuvio TV does ([SyncPacing]), so a change made elsewhere shows here within
+         * about fifteen minutes, or when the app comes back to the front or is opened again.
+         */
+        const val LIVE_SYNC = false
+        /** Tries at fetching the account's profiles, and the time between them (Nuvio TV: three, three seconds). */
+        const val PROFILE_TRIES = 3
+        const val PROFILE_RETRY_MS = 3_000L
         private const val PULL_EVERY_MS = 5 * 60_000L
         private const val NUDGE_EVERY_MS = 2 * 60_000L
         private const val NUDGE_AFTER_MS = 2_500L
@@ -875,6 +1051,14 @@ internal data class AddonPlan(val removeHere: List<String>, val installHere: Lis
  * [remote] is every add-on on the account, [on] those switched on, [known] what this TV has seen on the account,
  * [here] what this TV has now and [removedByUser] what the viewer took away on this TV.
  */
+/**
+ * Which default add-ons given to a guest by an earlier test build ([defaultsHere]) leave this TV when it first joins an
+ * account whose list is [remote]: every one the account does not have itself. Nothing goes up to an account because it
+ * was a default.
+ */
+internal fun guestDefaultsToDrop(remote: Collection<String>, defaultsHere: Collection<String>): List<String> =
+    defaultsHere.filter { it !in remote }
+
 internal fun planAddons(
     remote: Collection<String>,
     on: Collection<String>,

@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Hreinsa</string>
     <string name="search_voice">Raddleit</string>
     <string name="search_voice_prompt">Segðu titil</string>
-    <string name="search_top">Besta niðurstaða</string>
+    <string name="search_no_speech">Ekkert tal greindist. Reyndu aftur.</string>
+    <string name="search_top">Bestu niðurstöður</string>
     <string name="search_none">Ekkert fannst fyrir „%1$s“.</string>
     <string name="search_no_sources">Engin af viðbótunum þínum getur leitað. Settu upp eina sem getur það í Stillingar → Efni og uppgötvun.</string>
     <string name="discover_type">Tegund</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Fjarlægja geymsluna</string>
     <string name="who_menu_hint">Haltu OK á prófíl fyrir fleiri valkosti</string>
     <string name="who_add_pin">Bæta við PIN-númeri</string>
+    <string name="who_remove_pin">Fjarlægja PIN-lás</string>
     <string name="who_move">Færa prófíl</string>
     <string name="who_move_hint">Vinstri og hægri færa prófílinn. Ýttu á OK þegar hann er á sínum stað.</string>
     <string name="who_delete_title">Eyða %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Eftir %1$d mínútu</item>
         <item quantity="other">Eftir %1$d mínútur</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d flokkur</item>
+        <item quantity="other">%1$d flokkar</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d ár</item>
+        <item quantity="other">%1$d ár</item>
+    </plurals>
     <string name="update_check">Leita að uppfærslum</string>
     <string name="update_checking">Leitar að nýrri útgáfu…</string>
     <string name="update_current">Þú ert með nýjustu útgáfuna</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Ítarlegt</string>
     <string name="experience_advanced_sub">Allar stillingar</string>
     <string name="experience_pane_intro">Að skipta felur aðeins eða sýnir síður. Stillingarnar þínar haldast eins og þær eru.</string>
-    <string name="setup_playback_title">Spilun</string>
-    <string name="setup_playback_sub">Hvernig eiga titlar að byrja?</string>
-    <string name="setup_language_title">Tungumál</string>
-    <string name="setup_language_sub">Uppáhaldstextar og hljóð</string>
-    <string name="setup_addon_title">Eitt enn</string>
-    <string name="setup_addon_sub">Settu upp eina viðbót til að byrja að streyma.</string>
-    <string name="setup_addon_open">Opna viðbætur</string>
-    <string name="setup_addon_later">Seinna</string>
-    <string name="setup_continue">Halda áfram</string>
     <string name="phone_page_plugins">Geymslur viðbótakerfa</string>
     <string name="more_audio_delay">Seinkun hljóðs  %1$s s</string>
     <string name="more_audio_later">Hljóð seinna</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Halda áfram án reiknings</string>
     <string name="signin_sign_up">Nýskrá</string>
     <string name="settings_sign_out">Skrá út</string>
-    <string name="guest_sign_out_title">Skrá út? Allt sem er vistað á þessu sjónvarpi er fjarlægt.</string>
-    <string name="guest_sign_in_title">Skrá inn á aðgang? Það sem er vistað á þessu sjónvarpi án aðgangs verður fjarlægt.</string>
     <string name="settings_account">Reikningur</string>
     <string name="settings_account_guest">Þú notar Morivia án reiknings. Allt er vistað á þessu tæki og ekkert samstillist.</string>
     <string name="settings_account_signed_in">Innskráður sem %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Skannaðu kóðann til að búa til reikninginn þinn á %1$s. Samþykktu svo þetta sjónvarp þar með kóðanum hér að neðan.</string>
     <string name="account_qr_valid">Kóðinn gildir í %1$s</string>
     <string name="account_qr_expired">Kóðinn er útrunninn. Fáðu nýjan.</string>
+    <string name="account_signed_out_notice">Þú varst skráð(ur) út.</string>
     <string name="account_qr_approved">Samþykkt. Skráir inn…</string>
     <string name="account_qr_new">Nýr kóði</string>
     <string name="account_use_email">Netfang og lykilorð</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Búa til reikning</string>
     <string name="account_check_email">Athugaðu tölvupóstinn þinn og staðfestu netfangið, skráðu þig svo inn.</string>
     <string name="account_bad_email">Sláðu inn gilt netfang.</string>
-    <string name="account_password_short">Lykilorðið þarf að minnsta kosti 6 stafi.</string>
+    <string name="account_password_short">Lykilorðið þarf að minnsta kosti 8 stafi.</string>
     <string name="account_wrong">Rangt netfang eða lykilorð.</string>
     <string name="account_signup_refused">Þjónninn tók ekki við þessum reikningi. Kannski er hann þegar til.</string>
     <string name="account_failed">Ekki náðist í reikningsþjóninn. Reyndu aftur.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Samstillir…</string>
     <string name="sync_failed">Ekki náðist í reikninginn. Reyndu aftur.</string>
     <string name="sync_last">Síðast samstillt %1$s</string>
+    <string name="sync_just_now">Samstillt rétt í þessu</string>
     <string name="sync_what">Stillingar, viðbætur, viðbótakerfi, söfn, safn, áhorf og Halda áfram að horfa af reikningnum þínum.</string>
     <string name="party_title">Áhorfspartí</string>
     <string name="settings_watch_party">Áhorfspartí</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Textar viðbóta eru aðeins sýndir á þínum textatungumálum</string>
     <string name="appearance_large_text">Stór texti</string>
     <string name="appearance_large_text_sub">Allur texti einni stærð stærri, til að lesa úr meiri fjarlægð</string>
-    <string name="layout_new_episodes">Nýir þættir á Heim</string>
-    <string name="layout_new_episodes_sub">Þáttaraðir sem þú fylgist með og hafa þátt sem þú hefur ekki séð</string>
-    <string name="calendar_new_episodes">Nýir þættir</string>
     <string name="update_beta">Prófunarútgáfur</string>
     <string name="update_beta_sub">Bjóða einnig prófunarútgáfur af Morivia áður en þær eru tilbúnar</string>
     <string name="detail_episodes_left">Þættir eftir: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube leyfir ekki að þessi stikla sé spiluð hér.</string>
     <string name="trailer_open_youtube">Opna í YouTube</string>
     <string name="trailer_none">Þessi titill hefur enga stiklu.</string>
+    <string name="trailers_paused">Stiklur eru í hléi í bili.</string>
     <string name="more_dolby_file">Dolby Vision fyrir þessa skrá</string>
     <string name="player_rated">Aldurstakmark %1$s</string>
     <string name="tab_live">Sjónvarp í beinni</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Sendir Dolby Digital og Dolby Digital Plus, Atmos líka, óafkóðað í sjónvarp eða magnara sem tekur við því. Afkóðað í forritinu ef ekki.</string>
     <string name="app_close_fully">Loka forritinu alveg</string>
     <string name="app_close_fully_sub">Útgangur stöðvar líka Morivia í bakgrunni</string>
+
+    <string name="app_remember_profile">Byrja með síðasta prófíl</string>
+
+    <string name="app_remember_profile_sub">Opnar síðast notaða prófílinn í stað prófílsíðunnar</string>
     <string name="playback_external_skips">Stökktímar til annarra spilara</string>
     <string name="playback_external_skips_sub">Senda tíma kynningar, upprifjunar og kreditlista þegar myndband opnast í öðru forriti</string>
     <string name="advanced_check">Athuga tengingar</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Svarar ekki</string>
     <string name="account_key_refused">Þjónustan hafnaði lykli sem var vistaður á morivia.app</string>
     <string name="settings_search_history_clear">Hreinsa leitarferil</string>
-    <string name="settings_search_history_clear_sub">Fjarlægir nýlegar leitir þessa prófíls</string>
-    <string name="settings_search_history_ask">Hreinsa nýlegar leitir þessa prófíls?</string>
-    <string name="settings_search_history_cleared">Leitarferill hreinsaður</string>
     <string name="account_sign_out_title">Skrá út af reikningnum í þessu sjónvarpi?</string>
 </resources>

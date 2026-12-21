@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Llimpiar</string>
     <string name="search_voice">Busca per voz</string>
     <string name="search_voice_prompt">Di un títulu</string>
-    <string name="search_top">Resultáu principal</string>
+    <string name="search_no_speech">Nun se detectó la voz. Volvi tentalo.</string>
+    <string name="search_top">Resultaos principales</string>
     <string name="search_none">Nun s’atopó nada pa «%1$s».</string>
     <string name="search_no_sources">Nengún de los tos add-ons pue buscar. Instala ún que pueda n’Axustes → Conteníu y descubrimientu.</string>
     <string name="discover_type">Tipu</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Quitar el repositoriu</string>
     <string name="who_menu_hint">Caltén primíu OK nun perfil pa más opciones</string>
     <string name="who_add_pin">Amestar un códigu PIN</string>
+    <string name="who_remove_pin">Quitar el bloquéu con PIN</string>
     <string name="who_move">Mover el perfil</string>
     <string name="who_move_hint">Esquierda y derecha muevan el perfil. Primi OK cuando tea nel so sitiu.</string>
     <string name="who_delete_title">¿Desaniciar %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Dempués de %1$d minutu</item>
         <item quantity="other">Dempués de %1$d minutos</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d xéneru</item>
+        <item quantity="other">%1$d xéneros</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d añu</item>
+        <item quantity="other">%1$d años</item>
+    </plurals>
     <string name="update_check">Buscar anovamientos</string>
     <string name="update_checking">Buscando una versión nueva…</string>
     <string name="update_current">Tienes la versión más nueva</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Avanzada</string>
     <string name="experience_advanced_sub">Tolos axustes</string>
     <string name="experience_pane_intro">Camudar namás anubre o amuesa páxines. Los tos axustes queden como tán.</string>
-    <string name="setup_playback_title">Reproducción</string>
-    <string name="setup_playback_sub">¿Cómo tendríen d’entamar los títulos?</string>
-    <string name="setup_language_title">Llingües</string>
-    <string name="setup_language_sub">Los sotítulos y l’audiu que prefieres</string>
-    <string name="setup_addon_title">Una cosa más</string>
-    <string name="setup_addon_sub">Instala un add-on pa entamar a ver.</string>
-    <string name="setup_addon_open">Abrir los add-ons</string>
-    <string name="setup_addon_later">Más sero</string>
-    <string name="setup_continue">Siguir</string>
     <string name="phone_page_plugins">Repositorios de plugins</string>
     <string name="more_audio_delay">Retrasu del soníu  %1$s s</string>
     <string name="more_audio_later">Soníu más sero</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Siguir ensin cuenta</string>
     <string name="signin_sign_up">Rexistrase</string>
     <string name="settings_sign_out">Zarrar sesión</string>
-    <string name="guest_sign_out_title">¿Zarrar sesión? Quítase too lo guardao nesta TV.</string>
-    <string name="guest_sign_in_title">¿Aniciar sesión nuna cuenta? Quítase lo guardao nesta TV ensin cuenta.</string>
     <string name="settings_account">Cuenta</string>
     <string name="settings_account_guest">Tas usando Morivia ensin cuenta. Too se guarda nesti preséu y nada se sincroniza.</string>
     <string name="settings_account_signed_in">Aniciesti sesión como %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Escania’l códigu pa crear la to cuenta en %1$s. Depués aprueba esta TV ellí col códigu d’embaxo.</string>
     <string name="account_qr_valid">El códigu ye válidu durante %1$s</string>
     <string name="account_qr_expired">El códigu caducó. Consigui ún nuevu.</string>
+    <string name="account_signed_out_notice">Zarróse la to sesión.</string>
     <string name="account_qr_approved">Aprobáu. Aniciando sesión…</string>
     <string name="account_qr_new">Códigu nuevu</string>
     <string name="account_use_email">Corréu y contraseña</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Crear una cuenta</string>
     <string name="account_check_email">Revisa’l corréu y confirma la direición, depués anicia sesión.</string>
     <string name="account_bad_email">Introduz una direición de corréu válida.</string>
-    <string name="account_password_short">La contraseña precisa polo menos 6 caráuteres.</string>
+    <string name="account_password_short">La contraseña precisa polo menos 8 caráuteres.</string>
     <string name="account_wrong">Corréu o contraseña incorreutos.</string>
     <string name="account_signup_refused">El sirvidor nun aceptó esa cuenta. Quiciabes yá esista.</string>
     <string name="account_failed">Nun se pudo aportar al sirvidor de cuentes. Volvi tentalo.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Sincronizando…</string>
     <string name="sync_failed">Nun se pudo aportar a la cuenta. Volvi tentalo.</string>
     <string name="sync_last">Última sincronización: %1$s</string>
+    <string name="sync_just_now">Sincronizáu agora mesmo</string>
     <string name="sync_what">Axustes, add-ons, plugins, coleiciones, biblioteca, vistos y Siguir viendo de la to cuenta.</string>
     <string name="party_title">Sesión compartida</string>
     <string name="settings_watch_party">Sesión compartida</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Los sotítulos de los add-ons llístense namás nes tos llingües de sotítulos</string>
     <string name="appearance_large_text">Testu grande</string>
     <string name="appearance_large_text_sub">Tol testu un tamañu más grande, pa lleer dende más lloñe</string>
-    <string name="layout_new_episodes">Episodios nuevos nel Aniciu</string>
-    <string name="layout_new_episodes_sub">Series que sigues con un episodiu que nun visti</string>
-    <string name="calendar_new_episodes">Episodios nuevos</string>
     <string name="update_beta">Versiones de prueba</string>
     <string name="update_beta_sub">Ufrir tamién versiones de prueba de Morivia enantes de que tean acabaes</string>
     <string name="detail_episodes_left">Episodios que queden: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube nun permite reproducir esti tráiler equí.</string>
     <string name="trailer_open_youtube">Abrir en YouTube</string>
     <string name="trailer_none">Esti títulu nun tien tráiler.</string>
+    <string name="trailers_paused">Los tráilers tán en posa de momentu.</string>
     <string name="more_dolby_file">Dolby Vision pa esti ficheru</string>
     <string name="player_rated">Clasificación %1$s</string>
     <string name="tab_live">TV en direuto</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Unvia Dolby Digital y Dolby Digital Plus, Atmos incluyíu, ensin descodificar a una TV o receptor que los acepte. Descodificao na aplicación cuando non.</string>
     <string name="app_close_fully">Zarrar l’aplicación dafechu</string>
     <string name="app_close_fully_sub">Al colar tamién se para Morivia en segundu planu</string>
+
+    <string name="app_remember_profile">Aniciar col últimu perfil</string>
+
+    <string name="app_remember_profile_sub">Abre l’últimu perfil usáu en cuenta de la páxina de perfiles</string>
     <string name="playback_external_skips">Tiempos de saltu pa otros reproductores</string>
     <string name="playback_external_skips_sub">Unviar los tiempos d’entrada, resume y créditos cuando un videu s’abre n’otra aplicación</string>
     <string name="advanced_check">Comprobar les conexones</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Nun respuende</string>
     <string name="account_key_refused">El so serviciu refugó una clave guardada en morivia.app</string>
     <string name="settings_search_history_clear">Llimpiar l’historial de busques</string>
-    <string name="settings_search_history_clear_sub">Quita les busques recientes d’esti perfil</string>
-    <string name="settings_search_history_ask">¿Llimpiar les busques recientes d’esti perfil?</string>
-    <string name="settings_search_history_cleared">Llimpióse l’historial de busques</string>
     <string name="account_sign_out_title">¿Zarrar sesión nesta cuenta nesta TV?</string>
 </resources>

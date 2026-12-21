@@ -399,6 +399,19 @@ class TmdbStore(private val context: Context) {
         }
     }
 
+    /**
+     * Every person whose name matches the search word, best known first, from TMDB's own people search (the mixed
+     * search above gives only the few people among its first twenty results). One without a photo is kept: the card
+     * then shows the name.
+     */
+    suspend fun searchPeople(query: String): List<MetaPreview> = (1..PEOPLE_PAGES).flatMap { page ->
+        val o = get("search/person", mapOf("query" to query, "include_adult" to "false", "page" to page.toString())) ?: return@flatMap emptyList()
+        o.optJSONArray("results").objectList().mapNotNull { r ->
+            val name = r.text("name") ?: return@mapNotNull null
+            MetaPreview(id = "tmdbperson:${r.optInt("id")}", type = PERSON, name = name, poster = image(r.text("profile_path"), "w342"))
+        }
+    }
+
     // Lists for Discover, Collections and company pages ---------------------------------------
 
     /** TMDB's lists shown as if they were an add-on's catalogs. */
@@ -509,6 +522,8 @@ class TmdbStore(private val context: Context) {
         const val KEY_PAGE = "themoviedb.org/settings/api"
         private const val API = "https://api.themoviedb.org/3"
         private const val PAGE = 20
+        /** Pages of TMDB's people search read for a search: forty people at most. */
+        private const val PEOPLE_PAGES = 2
 
         /** Streaming services by their TMDB provider number; names are the services' own. */
         private val SERVICES = listOf(

@@ -124,6 +124,9 @@ private fun JSONObject.optText(key: String): String? =
 private fun JSONObject.optIntOrNull(key: String): Int? = if (has(key) && !isNull(key)) optInt(key) else null
 
 /** The open detail page: the title, its details once loaded, and a small cache for going back and forth. */
+/** How long the remote rests on a title before its page is read ahead. */
+private const val READ_AHEAD_REST_MS = 450L
+
 class DetailModel(
     private val scope: kotlinx.coroutines.CoroutineScope,
     private val store: () -> AddonStore,
@@ -159,6 +162,8 @@ class DetailModel(
         meta = known?.meta ?: MetaDetail.from(title)
         extras = known?.extras
         if (known != null) {
+            // A page read ahead for a TMDB or Simkl card goes by the IMDb id it found, as a page read here does.
+            if (known.meta.id != title.id) item = title.copy(id = known.meta.id)
             loading = false
             return
         }
@@ -183,7 +188,12 @@ class DetailModel(
             } catch (e: Exception) {
                 null
             }
-            if (full != null) meta = full
+            // The picture and the logo the page opened with stay: a fuller answer fills in the facts without the
+            // page changing its look after it has appeared.
+            val shownPicture = meta?.background
+            val shownLogo = meta?.logo
+            fun keepLook(next: MetaDetail) = next.copy(background = shownPicture ?: next.background, logo = shownLogo ?: next.logo)
+            if (full != null) meta = keepLook(full)
             val added = try {
                 tmdb().enrich(full ?: MetaDetail.from(wanted))
             } catch (e: kotlinx.coroutines.CancellationException) {
@@ -192,12 +202,47 @@ class DetailModel(
                 null
             }
             if (added != null) {
-                meta = added.first
+                meta = keepLook(added.first)
                 extras = added.second
             }
             val shown = meta
             if (shown != null && (full != null || added != null)) cache[key(wanted)] = Page(shown, extras, revision)
             loading = false
+        }
+    }
+
+    private var aheadJob: kotlinx.coroutines.Job? = null
+
+    /**
+     * Reads the full details of a title the viewer rests on (a card, the hero) ahead of time, so its page opens with
+     * everything in place. It waits for the remote to rest a moment, is dropped when focus moves on, and does its work
+     * off the main thread: the rows never wait for it. Nothing here asks YouTube for anything.
+     */
+    fun readAhead(title: MetaPreview, then: suspend (MetaDetail) -> Unit = {}) {
+        aheadJob?.cancel()
+        if (title.type == TmdbStore.PERSON) return
+        val known = cache[key(title)]?.takeIf { it.revision == tmdb().revision }
+        if (known != null) return
+        aheadJob = scope.launch {
+            kotlinx.coroutines.delay(READ_AHEAD_REST_MS)
+            val revision = tmdb().revision
+            val page = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                var wanted = title
+                if (wanted.id.startsWith("tmdb:") || wanted.id.startsWith("simkl:")) {
+                    val imdb = runCatching { if (wanted.id.startsWith("tmdb:")) tmdb().imdbId(wanted.type, wanted.id) else simkl().imdbId(wanted.type, wanted.id) }.getOrNull()
+                    if (imdb != null) wanted = wanted.copy(id = imdb)
+                }
+                val full = try { store().meta(wanted.type, wanted.id) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+                val added = try { tmdb().enrich(full ?: MetaDetail.from(wanted)) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
+                if (full == null && added == null) return@withContext null
+                // The page keeps the picture and logo it opens with (the card's), as it does when it reads them itself.
+                val shown = MetaDetail.from(title)
+                fun keepLook(next: MetaDetail) = next.copy(background = shown.background ?: next.background, logo = shown.logo ?: next.logo)
+                Page(keepLook(added?.first ?: full!!), added?.second, revision)
+            } ?: return@launch
+            // The page opened meanwhile reads for itself; a fuller answer it has is not replaced.
+            if (item?.let { key(it) } != key(title) && cache[key(title)] == null) cache[key(title)] = page
+            then(page.meta)
         }
     }
 

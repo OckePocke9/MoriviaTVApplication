@@ -108,7 +108,8 @@
     <string name="search_recent_clear">Εκκαθάριση</string>
     <string name="search_voice">Φωνητική αναζήτηση</string>
     <string name="search_voice_prompt">Πείτε έναν τίτλο</string>
-    <string name="search_top">Κορυφαίο αποτέλεσμα</string>
+    <string name="search_no_speech">Δεν εντοπίστηκε ομιλία. Δοκιμάστε ξανά.</string>
+    <string name="search_top">Κορυφαία αποτελέσματα</string>
     <string name="search_none">Δεν βρέθηκε τίποτα για «%1$s».</string>
     <string name="search_no_sources">Κανένα πρόσθετο δεν κάνει αναζήτηση. Εγκαταστήστε ένα από Ρυθμίσεις → Περιεχόμενο και ανακάλυψη.</string>
     <string name="discover_type">Τύπος</string>
@@ -469,6 +470,7 @@
     <string name="plugins_remove">Αφαίρεση αποθετηρίου</string>
     <string name="who_menu_hint">Κρατήστε πατημένο το OK σε ένα προφίλ για περισσότερες επιλογές</string>
     <string name="who_add_pin">Προσθήκη κωδικού PIN</string>
+    <string name="who_remove_pin">Αφαίρεση κλειδώματος με PIN</string>
     <string name="who_move">Μετακίνηση προφίλ</string>
     <string name="who_move_hint">Το αριστερά και το δεξιά μετακινούν το προφίλ. Πατήστε OK όταν είναι στη θέση του.</string>
     <string name="who_delete_title">Διαγραφή του %1$s;</string>
@@ -540,15 +542,6 @@
     <string name="experience_advanced">Προχωρημένη</string>
     <string name="experience_advanced_sub">Όλες οι ρυθμίσεις</string>
     <string name="experience_pane_intro">Η αλλαγή μόνο εμφανίζει ή κρύβει σελίδες. Οι ρυθμίσεις μένουν.</string>
-    <string name="setup_playback_title">Αναπαραγωγή</string>
-    <string name="setup_playback_sub">Πώς να ξεκινούν οι τίτλοι;</string>
-    <string name="setup_language_title">Γλώσσες</string>
-    <string name="setup_language_sub">Προτιμώμενοι υπότιτλοι και ήχος</string>
-    <string name="setup_addon_title">Κάτι ακόμη</string>
-    <string name="setup_addon_sub">Εγκαταστήστε ένα πρόσθετο για να ξεκινήσετε.</string>
-    <string name="setup_addon_open">Άνοιγμα προσθέτων</string>
-    <string name="setup_addon_later">Αργότερα</string>
-    <string name="setup_continue">Συνέχεια</string>
     <string name="phone_page_plugins">Αποθετήρια plugins</string>
     <string name="more_audio_delay">Καθυστέρηση ήχου  %1$s δ</string>
     <string name="more_audio_later">Ήχος αργότερα</string>
@@ -567,6 +560,14 @@
     <plurals name="layout_showcase_after">
         <item quantity="one">Μετά από %1$d λεπτό</item>
         <item quantity="other">Μετά από %1$d λεπτά</item>
+    </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d είδος</item>
+        <item quantity="other">%1$d είδη</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d έτος</item>
+        <item quantity="other">%1$d έτη</item>
     </plurals>
     <string name="app_language">Γλώσσα εφαρμογής</string>
     <string name="app_language_device">Γλώσσα συσκευής</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Συνέχεια χωρίς λογαριασμό</string>
     <string name="signin_sign_up">Εγγραφή</string>
     <string name="settings_sign_out">Αποσύνδεση</string>
-    <string name="guest_sign_out_title">Αποσύνδεση; Ό,τι έχει αποθηκευτεί σε αυτή την τηλεόραση διαγράφεται.</string>
-    <string name="guest_sign_in_title">Σύνδεση σε λογαριασμό; Ό,τι έχει αποθηκευτεί σε αυτή την τηλεόραση χωρίς λογαριασμό θα αφαιρεθεί.</string>
     <string name="settings_account">Λογαριασμός</string>
     <string name="settings_account_guest">Χρησιμοποιείτε το Morivia χωρίς λογαριασμό. Όλα αποθηκεύονται στη συσκευή και τίποτα δεν συγχρονίζεται.</string>
     <string name="settings_account_signed_in">Συνδεθήκατε ως %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Σαρώστε τον κωδικό για να φτιάξετε λογαριασμό στο %1$s. Έπειτα εγκρίνετε εκεί την τηλεόραση με τον κωδικό παρακάτω.</string>
     <string name="account_qr_valid">Ο κωδικός ισχύει για %1$s</string>
     <string name="account_qr_expired">Ο κωδικός έληξε. Πάρτε νέο.</string>
+    <string name="account_signed_out_notice">Αποσυνδεθήκατε.</string>
     <string name="account_qr_approved">Εγκρίθηκε. Σύνδεση…</string>
     <string name="account_qr_new">Νέος κωδικός</string>
     <string name="account_use_email">Email και κωδικός</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Δημιουργία λογαριασμού</string>
     <string name="account_check_email">Δείτε το email σας, επιβεβαιώστε τη διεύθυνση και συνδεθείτε.</string>
     <string name="account_bad_email">Δώστε έγκυρη διεύθυνση email.</string>
-    <string name="account_password_short">Ο κωδικός θέλει τουλάχιστον 6 χαρακτήρες.</string>
+    <string name="account_password_short">Ο κωδικός θέλει τουλάχιστον 8 χαρακτήρες.</string>
     <string name="account_wrong">Λάθος email ή κωδικός.</string>
     <string name="account_signup_refused">Ο διακομιστής δεν δέχτηκε τον λογαριασμό. Ίσως υπάρχει ήδη.</string>
     <string name="account_failed">Ο διακομιστής λογαριασμών δεν απαντά. Δοκιμάστε ξανά.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Συγχρονισμός…</string>
     <string name="sync_failed">Δεν ήταν δυνατή η σύνδεση με τον λογαριασμό. Δοκιμάστε ξανά.</string>
     <string name="sync_last">Τελευταίος συγχρονισμός %1$s</string>
+    <string name="sync_just_now">Συγχρονίστηκε μόλις τώρα</string>
     <string name="sync_what">Ρυθμίσεις, πρόσθετα, plugins, συλλογές, βιβλιοθήκη, προβληθέντα και Συνέχεια παρακολούθησης από τον λογαριασμό σας.</string>
     <string name="party_title">Παρακολούθηση μαζί</string>
     <string name="settings_watch_party">Παρακολούθηση μαζί</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Οι υπότιτλοι πρόσθετων εμφανίζονται μόνο στις γλώσσες υποτίτλων σας</string>
     <string name="appearance_large_text">Μεγάλο κείμενο</string>
     <string name="appearance_large_text_sub">Όλο το κείμενο ένα μέγεθος μεγαλύτερο, για ανάγνωση από μακριά</string>
-    <string name="layout_new_episodes">Νέα επεισόδια στην Αρχική</string>
-    <string name="layout_new_episodes_sub">Σειρές που ακολουθείτε με επεισόδιο που δεν έχετε δει</string>
-    <string name="calendar_new_episodes">Νέα επεισόδια</string>
     <string name="update_beta">Δοκιμαστικές εκδόσεις</string>
     <string name="update_beta_sub">Προσφορά και δοκιμαστικών εκδόσεων του Morivia πριν ολοκληρωθούν</string>
     <string name="detail_episodes_left">Επεισόδια που απομένουν: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">Το YouTube δεν επιτρέπει την αναπαραγωγή αυτού του τρέιλερ εδώ.</string>
     <string name="trailer_open_youtube">Άνοιγμα στο YouTube</string>
     <string name="trailer_none">Αυτός ο τίτλος δεν έχει τρέιλερ.</string>
+    <string name="trailers_paused">Τα τρέιλερ είναι σε παύση προς το παρόν.</string>
     <string name="more_dolby_file">Dolby Vision για αυτό το αρχείο</string>
     <string name="player_rated">Κατάταξη %1$s</string>
     <string name="tab_live">Ζωντανή TV</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Στέλνει Dolby Digital και Dolby Digital Plus, μαζί και Atmos, χωρίς αποκωδικοποίηση σε τηλεόραση ή δέκτη που τα δέχεται. Αλλιώς τα αποκωδικοποιεί η εφαρμογή.</string>
     <string name="app_close_fully">Πλήρες κλείσιμο εφαρμογής</string>
     <string name="app_close_fully_sub">Η έξοδος σταματά και το Morivia στο παρασκήνιο</string>
+
+    <string name="app_remember_profile">Έναρξη με το τελευταίο προφίλ</string>
+
+    <string name="app_remember_profile_sub">Ανοίγει το τελευταίο προφίλ αντί για τη σελίδα προφίλ</string>
     <string name="playback_external_skips">Χρόνοι παράλειψης σε άλλα προγράμματα αναπαραγωγής</string>
     <string name="playback_external_skips_sub">Αποστολή χρόνων εισαγωγής, ανακεφαλαίωσης και τίτλων τέλους όταν ένα βίντεο ανοίγει σε άλλη εφαρμογή</string>
     <string name="advanced_check">Έλεγχος συνδέσεων</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Δεν απαντά</string>
     <string name="account_key_refused">Ένα κλειδί που αποθηκεύτηκε στο morivia.app απορρίφθηκε από την υπηρεσία</string>
     <string name="settings_search_history_clear">Διαγραφή ιστορικού αναζήτησης</string>
-    <string name="settings_search_history_clear_sub">Αφαιρεί τις πρόσφατες αναζητήσεις αυτού του προφίλ</string>
-    <string name="settings_search_history_ask">Διαγραφή των πρόσφατων αναζητήσεων αυτού του προφίλ;</string>
-    <string name="settings_search_history_cleared">Το ιστορικό αναζήτησης διαγράφηκε</string>
     <string name="account_sign_out_title">Αποσύνδεση από αυτόν τον λογαριασμό σε αυτή την τηλεόραση;</string>
 </resources>

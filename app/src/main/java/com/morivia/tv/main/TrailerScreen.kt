@@ -79,10 +79,26 @@ fun TrailerScreen(id: String) {
     var shownId by remember { mutableStateOf<String?>(null) }
     var dropped by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var failed by remember { mutableStateOf(false) }
-    LaunchedEffect(id, maxHeight) {
+    // Videos whose files YouTube refused while playing; the next of the title's videos is tried instead, and once all
+    // have been tried, the whole round again with a fresh visitor, before anything is given up.
+    var refused by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var round by remember { mutableIntStateOf(0) }
+    LaunchedEffect(id, maxHeight, refused, round) {
         dropped?.let { (gone, height) -> YouTubeTrailers.forget(gone, height) }
-        val picked = YouTubeTrailers.firstPlayable(listOfNotNull(shownId) + id + AppGraph.trailerOthers, maxHeight)
-        if (picked == null) failed = true else { shownId = picked.first; found = picked.second }
+        val all = listOf(id) + AppGraph.trailerOthers
+        val ids = (listOfNotNull(shownId) + all).distinct().filterNot { it in refused }
+        val picked = if (ids.isEmpty()) null else YouTubeTrailers.firstPlayable(ids, maxHeight, asked = !AppGraph.trailerAuto)
+        when {
+            picked != null -> { shownId = picked.first; found = picked.second }
+            round < TRAILER_ROUNDS && !AppGraph.trailerAuto -> {
+                all.forEach { YouTubeTrailers.forget(it, maxHeight) }
+                YouTubeTrailers.freshVisitor()
+                shownId = null
+                refused = emptySet()
+                round++
+            }
+            else -> failed = true
+        }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     // A trailer that started by itself and cannot play just closes, as at its end.
@@ -112,12 +128,22 @@ fun TrailerScreen(id: String) {
                 override fun onRenderedFirstFrame() { started = true }
                 override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_ENDED) AppGraph.trailer = null }
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    (error.cause as? androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException)?.let { bad ->
+                        val uri = bad.dataSpec.uri
+                        android.util.Log.i("MoriviaTrailer", "refused ${bad.responseCode}: c=${uri.getQueryParameter("c")} range=${uri.getQueryParameter("range")} pos=${bad.dataSpec.position} len=${bad.dataSpec.length} host=${uri.host?.substringBefore(".")?.takeLast(6)} headers=${bad.dataSpec.httpRequestHeaders.keys}")
+                    }
                     val lower = YouTubeTrailers.maxHeight(false)
                     val shown = shownId
                     if (maxHeight > lower && shown != null) {
                         dropped = shown to maxHeight
                         found = null
                         maxHeight = lower
+                    } else if (shown != null) {
+                        // These files were refused: the next video, or the next round, is tried.
+                        dropped = shown to maxHeight
+                        found = null
+                        shownId = null
+                        refused = refused + shown
                     } else {
                         failed = true
                     }
@@ -235,6 +261,7 @@ private fun trailerClock(ms: Long): String {
 }
 
 private const val CONTROLS_MS = 3_000L
+private const val TRAILER_ROUNDS = 2
 private const val TICK_MS = 500L
 
 /**

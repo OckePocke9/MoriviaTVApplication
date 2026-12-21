@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Clirio</string>
     <string name="search_voice">Chwilio â llais</string>
     <string name="search_voice_prompt">Dywedwch deitl</string>
-    <string name="search_top">Prif ganlyniad</string>
+    <string name="search_no_speech">Dim llais wedi\'i glywed. Rhowch gynnig arall arni.</string>
+    <string name="search_top">Prif ganlyniadau</string>
     <string name="search_none">Dim byd wedi’i ganfod ar gyfer “%1$s”.</string>
     <string name="search_no_sources">Does yr un o’ch ychwanegion yn gallu chwilio. Gosodwch un sy’n gallu yn Gosodiadau → Cynnwys a darganfod.</string>
     <string name="discover_type">Math</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Tynnu’r ystorfa</string>
     <string name="who_menu_hint">Daliwch OK ar broffil am fwy o ddewisiadau</string>
     <string name="who_add_pin">Ychwanegu cod PIN</string>
+    <string name="who_remove_pin">Tynnu’r clo PIN</string>
     <string name="who_move">Symud proffil</string>
     <string name="who_move_hint">Mae chwith a de yn symud y proffil. Pwyswch OK pan fydd yn ei le.</string>
     <string name="who_delete_title">Dileu %1$s?</string>
@@ -569,6 +571,22 @@
         <item quantity="many">Ar ôl %1$d munud</item>
         <item quantity="other">Ar ôl %1$d munud</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="zero">%1$d o genres</item>
+        <item quantity="one">%1$d genre</item>
+        <item quantity="two">%1$d o genres</item>
+        <item quantity="few">%1$d o genres</item>
+        <item quantity="many">%1$d o genres</item>
+        <item quantity="other">%1$d o genres</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="zero">%1$d o flynyddoedd</item>
+        <item quantity="one">%1$d flwyddyn</item>
+        <item quantity="two">%1$d o flynyddoedd</item>
+        <item quantity="few">%1$d o flynyddoedd</item>
+        <item quantity="many">%1$d o flynyddoedd</item>
+        <item quantity="other">%1$d o flynyddoedd</item>
+    </plurals>
     <string name="update_check">Gwirio am ddiweddariadau</string>
     <string name="update_checking">Yn chwilio am fersiwn newydd…</string>
     <string name="update_current">Mae gennych chi’r fersiwn diweddaraf</string>
@@ -585,15 +603,6 @@
     <string name="experience_advanced">Uwch</string>
     <string name="experience_advanced_sub">Pob gosodiad</string>
     <string name="experience_pane_intro">Dim ond cuddio neu ddangos tudalennau mae newid. Mae eich gosodiadau’n aros fel y maen nhw.</string>
-    <string name="setup_playback_title">Chwarae</string>
-    <string name="setup_playback_sub">Sut dylai teitlau ddechrau?</string>
-    <string name="setup_language_title">Ieithoedd</string>
-    <string name="setup_language_sub">Eich hoff isdeitlau a sain</string>
-    <string name="setup_addon_title">Un peth arall</string>
-    <string name="setup_addon_sub">Gosodwch un ychwanegyn i ddechrau ffrydio.</string>
-    <string name="setup_addon_open">Agor ychwanegion</string>
-    <string name="setup_addon_later">Nes ymlaen</string>
-    <string name="setup_continue">Parhau</string>
     <string name="phone_page_plugins">Ystorfeydd ategion</string>
     <string name="more_audio_delay">Oedi sain  %1$s e</string>
     <string name="more_audio_later">Sain yn hwyrach</string>
@@ -789,8 +798,6 @@
     <string name="signin_guest">Parhau heb gyfrif</string>
     <string name="signin_sign_up">Cofrestru</string>
     <string name="settings_sign_out">Allgofnodi</string>
-    <string name="guest_sign_out_title">Allgofnodi? Caiff popeth sydd wedi’i gadw ar y teledu hwn ei dynnu.</string>
-    <string name="guest_sign_in_title">Mewngofnodi i gyfrif? Bydd yr hyn sydd wedi’i gadw ar y teledu hwn heb gyfrif yn cael ei dynnu.</string>
     <string name="settings_account">Cyfrif</string>
     <string name="settings_account_guest">Rydych chi’n defnyddio Morivia heb gyfrif. Caiff popeth ei gadw ar y ddyfais hon ac nid oes dim yn cysoni.</string>
     <string name="settings_account_signed_in">Wedi mewngofnodi fel %1$s.</string>
@@ -801,6 +808,7 @@
     <string name="account_signup_qr_steps">Sganiwch y cod i greu eich cyfrif ar %1$s. Yna cymeradwywch y teledu hwn yno gyda’r cod isod.</string>
     <string name="account_qr_valid">Mae’r cod yn ddilys am %1$s</string>
     <string name="account_qr_expired">Mae’r cod wedi dod i ben. Cewch un newydd.</string>
+    <string name="account_signed_out_notice">Cawsoch eich allgofnodi.</string>
     <string name="account_qr_approved">Wedi’i gymeradwyo. Yn mewngofnodi…</string>
     <string name="account_qr_new">Cod newydd</string>
     <string name="account_use_email">E-bost a chyfrinair</string>
@@ -812,7 +820,7 @@
     <string name="account_create">Creu cyfrif</string>
     <string name="account_check_email">Gwiriwch eich e-bost a chadarnhewch y cyfeiriad, yna mewngofnodwch.</string>
     <string name="account_bad_email">Rhowch gyfeiriad e-bost dilys.</string>
-    <string name="account_password_short">Mae angen o leiaf 6 nod ar y cyfrinair.</string>
+    <string name="account_password_short">Mae angen o leiaf 8 nod ar y cyfrinair.</string>
     <string name="account_wrong">E-bost neu gyfrinair anghywir.</string>
     <string name="account_signup_refused">Ni dderbyniodd y gweinydd y cyfrif hwnnw. Efallai ei fod yn bodoli eisoes.</string>
     <string name="account_failed">Methu cyrraedd gweinydd y cyfrifon. Ceisiwch eto.</string>
@@ -823,6 +831,7 @@
     <string name="sync_running">Yn cysoni…</string>
     <string name="sync_failed">Methu cyrraedd y cyfrif. Ceisiwch eto.</string>
     <string name="sync_last">Cysonwyd ddiwethaf %1$s</string>
+    <string name="sync_just_now">Newydd gysoni</string>
     <string name="sync_what">Gosodiadau, ychwanegion, ategion, casgliadau, llyfrgell, wedi’u gwylio a Parhau i wylio o’ch cyfrif.</string>
     <string name="party_title">Parti gwylio</string>
     <string name="settings_watch_party">Parti gwylio</string>
@@ -1007,9 +1016,6 @@
     <string name="playback_subtitles_preferred_sub">Caiff isdeitlau ychwanegion eu rhestru yn eich ieithoedd isdeitlau yn unig</string>
     <string name="appearance_large_text">Testun mawr</string>
     <string name="appearance_large_text_sub">Pob testun un maint yn fwy, ar gyfer darllen o bellter</string>
-    <string name="layout_new_episodes">Penodau newydd ar yr Hafan</string>
-    <string name="layout_new_episodes_sub">Cyfresi rydych chi’n eu dilyn gyda phennod nad ydych chi wedi’i gweld</string>
-    <string name="calendar_new_episodes">Penodau newydd</string>
     <string name="update_beta">Fersiynau prawf</string>
     <string name="update_beta_sub">Cynnig fersiynau prawf o Morivia hefyd cyn eu bod wedi’u gorffen</string>
     <string name="detail_episodes_left">Penodau ar ôl: %1$d</string>
@@ -1017,6 +1023,7 @@
     <string name="trailer_failed">Dydy YouTube ddim yn caniatáu i’r rhaghysbyseb hon chwarae yma.</string>
     <string name="trailer_open_youtube">Agor yn YouTube</string>
     <string name="trailer_none">Does gan y teitl hwn ddim rhaghysbyseb.</string>
+    <string name="trailers_paused">Mae trelars wedi\'u seibio am y tro.</string>
     <string name="more_dolby_file">Dolby Vision ar gyfer y ffeil hon</string>
     <string name="player_rated">Sgôr %1$s</string>
     <string name="tab_live">Teledu byw</string>
@@ -1156,6 +1163,10 @@
     <string name="playback_passthrough_sub">Yn anfon Dolby Digital a Dolby Digital Plus, gan gynnwys Atmos, heb ei ddadgodio i deledu neu dderbynnydd sy’n ei dderbyn. Fel arall mae’r ap yn ei ddadgodio.</string>
     <string name="app_close_fully">Cau’r ap yn llwyr</string>
     <string name="app_close_fully_sub">Mae gadael hefyd yn atal Morivia yn y cefndir</string>
+
+    <string name="app_remember_profile">Dechrau gyda’r proffil olaf</string>
+
+    <string name="app_remember_profile_sub">Yn agor y proffil a ddefnyddiwyd olaf yn lle’r dudalen proffiliau</string>
     <string name="playback_external_skips">Amseroedd neidio i chwaraewyr eraill</string>
     <string name="playback_external_skips_sub">Anfon amseroedd y cyflwyniad, yr ailadrodd a’r credydau pan fydd fideo’n agor mewn ap arall</string>
     <string name="advanced_check">Gwirio cysylltiadau</string>
@@ -1164,8 +1175,5 @@
     <string name="advanced_check_down">Dim ateb</string>
     <string name="account_key_refused">Gwrthododd y gwasanaeth allwedd a gadwyd ar morivia.app</string>
     <string name="settings_search_history_clear">Clirio hanes chwilio</string>
-    <string name="settings_search_history_clear_sub">Yn tynnu chwiliadau diweddar y proffil hwn</string>
-    <string name="settings_search_history_ask">Clirio chwiliadau diweddar y proffil hwn?</string>
-    <string name="settings_search_history_cleared">Hanes chwilio wedi’i glirio</string>
     <string name="account_sign_out_title">Allgofnodi o’r cyfrif hwn ar y teledu hwn?</string>
 </resources>

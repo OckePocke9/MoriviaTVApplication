@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Garbitu</string>
     <string name="search_voice">Ahots bidezko bilaketa</string>
     <string name="search_voice_prompt">Esan titulu bat</string>
-    <string name="search_top">Emaitzarik onena</string>
+    <string name="search_no_speech">Ez da ahotsik hauteman. Saiatu berriro.</string>
+    <string name="search_top">Emaitzarik onenak</string>
     <string name="search_none">Ez da ezer aurkitu «%1$s» bilaketarako.</string>
     <string name="search_no_sources">Zure gehigarrietako batek ere ezin du bilatu. Instalatu horretarako gai den bat hemen: Ezarpenak → Edukia eta aurkikuntza.</string>
     <string name="discover_type">Mota</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Kendu biltegia</string>
     <string name="who_menu_hint">Eutsi OK profil batean aukera gehiagorako</string>
     <string name="who_add_pin">Gehitu PINa</string>
+    <string name="who_remove_pin">Kendu PIN blokeoa</string>
     <string name="who_move">Mugitu profila</string>
     <string name="who_move_hint">Ezkerrak eta eskuinak profila mugitzen dute. Sakatu OK bere lekuan dagoenean.</string>
     <string name="who_delete_title">%1$s ezabatu?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">%1$d minuturen ondoren</item>
         <item quantity="other">%1$d minuturen ondoren</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d genero</item>
+        <item quantity="other">%1$d genero</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d urte</item>
+        <item quantity="other">%1$d urte</item>
+    </plurals>
     <string name="update_check">Bilatu eguneratzeak</string>
     <string name="update_checking">Bertsio berria bilatzen…</string>
     <string name="update_current">Azken bertsioa duzu</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Aurreratua</string>
     <string name="experience_advanced_sub">Ezarpen guztiak</string>
     <string name="experience_pane_intro">Aldatzeak orriak ezkutatu edo erakutsi baino ez ditu egiten. Zure ezarpenak dauden bezala geratzen dira.</string>
-    <string name="setup_playback_title">Erreprodukzioa</string>
-    <string name="setup_playback_sub">Nola hasi behar dute tituluek?</string>
-    <string name="setup_language_title">Hizkuntzak</string>
-    <string name="setup_language_sub">Nahiago dituzun azpitituluak eta audioa</string>
-    <string name="setup_addon_title">Gauza bat gehiago</string>
-    <string name="setup_addon_sub">Instalatu gehigarri bat erreproduzitzen hasteko.</string>
-    <string name="setup_addon_open">Ireki gehigarriak</string>
-    <string name="setup_addon_later">Geroago</string>
-    <string name="setup_continue">Jarraitu</string>
     <string name="phone_page_plugins">Plugin-biltegiak</string>
     <string name="more_audio_delay">Audioaren atzerapena  %1$s s</string>
     <string name="more_audio_later">Audioa geroago</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Jarraitu konturik gabe</string>
     <string name="signin_sign_up">Erregistratu</string>
     <string name="settings_sign_out">Amaitu saioa</string>
-    <string name="guest_sign_out_title">Saioa amaitu? Telebista honetan gordetako guztia kenduko da.</string>
-    <string name="guest_sign_in_title">Kontu batean saioa hasi? Telebista honetan konturik gabe gordetakoa kenduko da.</string>
     <string name="settings_account">Kontua</string>
     <string name="settings_account_guest">Morivia konturik gabe erabiltzen ari zara. Dena gailu honetan gordetzen da eta ez da ezer sinkronizatzen.</string>
     <string name="settings_account_signed_in">Saioa hasita %1$s gisa.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Eskaneatu kodea %1$s helbidean kontu bat sortzeko. Gero onartu telebista hau han beheko kodearekin.</string>
     <string name="account_qr_valid">Kodea baliozkoa da %1$s</string>
     <string name="account_qr_expired">Kodea iraungi da. Lortu berri bat.</string>
+    <string name="account_signed_out_notice">Saioa itxi zaizu.</string>
     <string name="account_qr_approved">Onartuta. Saioa hasten…</string>
     <string name="account_qr_new">Kode berria</string>
     <string name="account_use_email">Posta eta pasahitza</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Sortu kontua</string>
     <string name="account_check_email">Begiratu zure posta eta berretsi helbidea, gero hasi saioa.</string>
     <string name="account_bad_email">Idatzi baliozko posta-helbide bat.</string>
-    <string name="account_password_short">Pasahitzak gutxienez 6 karaktere behar ditu.</string>
+    <string name="account_password_short">Pasahitzak gutxienez 8 karaktere behar ditu.</string>
     <string name="account_wrong">Posta edo pasahitz okerra.</string>
     <string name="account_signup_refused">Zerbitzariak ez du kontu hori onartu. Agian badago jada.</string>
     <string name="account_failed">Ezin izan da kontu-zerbitzarira iritsi. Saiatu berriro.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Sinkronizatzen…</string>
     <string name="sync_failed">Ezin izan da kontura iritsi. Saiatu berriro.</string>
     <string name="sync_last">Azken sinkronizazioa: %1$s</string>
+    <string name="sync_just_now">Oraintxe sinkronizatua</string>
     <string name="sync_what">Ezarpenak, gehigarriak, pluginak, bildumak, liburutegia, ikusitakoak eta Jarraitu ikusten zure kontutik.</string>
     <string name="party_title">Ikuste-festa</string>
     <string name="settings_watch_party">Ikuste-festa</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Gehigarrien azpitituluak zure azpititulu-hizkuntzetan soilik zerrendatzen dira</string>
     <string name="appearance_large_text">Testu handia</string>
     <string name="appearance_large_text_sub">Testu guztia tamaina bat handiagoa, urrunagotik irakurtzeko</string>
-    <string name="layout_new_episodes">Atal berriak Hasieran</string>
-    <string name="layout_new_episodes_sub">Jarraitzen dituzun telesailak, ikusi ez duzun atal batekin</string>
-    <string name="calendar_new_episodes">Atal berriak</string>
     <string name="update_beta">Proba-bertsioak</string>
     <string name="update_beta_sub">Eskaini Moriviaren proba-bertsioak ere amaitu aurretik</string>
     <string name="detail_episodes_left">Geratzen diren atalak: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube-k ez du iragarki hau hemen erreproduzitzen uzten.</string>
     <string name="trailer_open_youtube">Ireki YouTube-n</string>
     <string name="trailer_none">Titulu honek ez du iragarkirik.</string>
+    <string name="trailers_paused">Trailerrak pausatuta daude oraingoz.</string>
     <string name="more_dolby_file">Dolby Vision fitxategi honetarako</string>
     <string name="player_rated">Adin-sailkapena %1$s</string>
     <string name="tab_live">Zuzeneko TB</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Dolby Digital eta Dolby Digital Plus, Atmos barne, deskodetu gabe bidaltzen ditu onartzen dituen telebista edo hargailu batera. Bestela, aplikazioak deskodetzen ditu.</string>
     <string name="app_close_fully">Itxi aplikazioa guztiz</string>
     <string name="app_close_fully_sub">Irtetean Morivia ere gelditzen da atzeko planoan</string>
+
+    <string name="app_remember_profile">Hasi azken profilarekin</string>
+
+    <string name="app_remember_profile_sub">Azken erabilitako profila irekitzen du profilen orriaren ordez</string>
     <string name="playback_external_skips">Saltatzeko denborak beste erreproduzitzaileei</string>
     <string name="playback_external_skips_sub">Bidali sarreraren, laburpenaren eta kredituen denborak bideoa beste aplikazio batean irekitzean</string>
     <string name="advanced_check">Egiaztatu konexioak</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Ez du erantzuten</string>
     <string name="account_key_refused">Zerbitzuak morivia.app-en gordetako gako bat baztertu du</string>
     <string name="settings_search_history_clear">Garbitu bilaketa-historia</string>
-    <string name="settings_search_history_clear_sub">Profil honen azken bilaketak kentzen ditu</string>
-    <string name="settings_search_history_ask">Profil honen azken bilaketak garbitu?</string>
-    <string name="settings_search_history_cleared">Bilaketa-historia garbitu da</string>
     <string name="account_sign_out_title">Kontu honetako saioa itxi telebista honetan?</string>
 </resources>

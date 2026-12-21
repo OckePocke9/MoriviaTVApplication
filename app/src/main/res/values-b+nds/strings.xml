@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Leddig maken</string>
     <string name="search_voice">Mit de Stimm söken</string>
     <string name="search_voice_prompt">Segg en Titel</string>
-    <string name="search_top">Bestet Resultaat</string>
+    <string name="search_no_speech">Keen Spraak opfaat. Versöök dat noch mal.</string>
+    <string name="search_top">Beste Resultaten</string>
     <string name="search_none">Nix funnen för „%1$s“.</string>
     <string name="search_no_sources">Keen vun dien Add-ons kann söken. Installeer een, de dat kann, in Instellen → Inhollen &amp; Entdecken.</string>
     <string name="discover_type">Oort</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Repository wegdoon</string>
     <string name="who_menu_hint">Hool OK op en Profil fast för mehr Mööglichkeiten</string>
     <string name="who_add_pin">PIN-Code tofögen</string>
+    <string name="who_remove_pin">PIN-Sparr wegdoon</string>
     <string name="who_move">Profil verschuven</string>
     <string name="who_move_hint">Links un rechts verschuuvt dat Profil. Drück OK, wenn dat op sien Platz is.</string>
     <string name="who_delete_title">%1$s wegdoon?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Na %1$d Minuut</item>
         <item quantity="other">Na %1$d Minuten</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d Genre</item>
+        <item quantity="other">%1$d Genres</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d Johr</item>
+        <item quantity="other">%1$d Johr</item>
+    </plurals>
     <string name="update_check">Na Updates kieken</string>
     <string name="update_checking">Söök na en nee Version…</string>
     <string name="update_current">Du hest de nieste Version</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Wiedergahn</string>
     <string name="experience_advanced_sub">All Instellen</string>
     <string name="experience_pane_intro">Wesseln versteekt oder wiest bloots Sieden. Dien Instellen blievt, as se sünd.</string>
-    <string name="setup_playback_title">Afspelen</string>
-    <string name="setup_playback_sub">Wo schöölt Titels anfangen?</string>
-    <string name="setup_language_title">Spraken</string>
-    <string name="setup_language_sub">Dien leevsten Ünnertitels un Toon</string>
-    <string name="setup_addon_title">Noch een Saak</string>
-    <string name="setup_addon_sub">Installeer een Add-on, üm mit’n Streamen antofangen.</string>
-    <string name="setup_addon_open">Add-ons opmaken</string>
-    <string name="setup_addon_later">Later</string>
-    <string name="setup_continue">Wieder</string>
     <string name="phone_page_plugins">Plugin-Repositorys</string>
     <string name="more_audio_delay">Toon-Verschuven  %1$s s</string>
     <string name="more_audio_later">Toon later</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Wiedermaken ahn Konto</string>
     <string name="signin_sign_up">Registreren</string>
     <string name="settings_sign_out">Afmellen</string>
-    <string name="guest_sign_out_title">Afmellen? All dat, wat op dissen TV spiekert is, warrt wegdaan.</string>
-    <string name="guest_sign_in_title">Bi en Konto anmellen? Wat op dissen TV ahn Konto spiekert is, warrt wegdaan.</string>
     <string name="settings_account">Konto</string>
     <string name="settings_account_guest">Du bruukst Morivia ahn Konto. All dat warrt op dit Reedschap spiekert un nix warrt synchroniseert.</string>
     <string name="settings_account_signed_in">Anmellt as %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Scann den Code, üm dien Konto op %1$s antoleggen. Laat denn dissen TV dor mit den Code ünnen to.</string>
     <string name="account_qr_valid">De Code gellt för %1$s</string>
     <string name="account_qr_expired">De Code is aflopen. Haal di en neen.</string>
+    <string name="account_signed_out_notice">Du büst afmellt worrn.</string>
     <string name="account_qr_approved">Tolaten. Warrt anmellt…</string>
     <string name="account_qr_new">Nee Code</string>
     <string name="account_use_email">E-Mail un Passwoort</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Konto anleggen</string>
     <string name="account_check_email">Kiek in dien E-Mails un bestätig de Adress, denn mell di an.</string>
     <string name="account_bad_email">Giff en gellen E-Mail-Adress in.</string>
-    <string name="account_password_short">Dat Passwoort bruukt tominnst 6 Teken.</string>
+    <string name="account_password_short">Dat Passwoort bruukt tominnst 8 Teken.</string>
     <string name="account_wrong">Verkehrte E-Mail oder verkehrt Passwoort.</string>
     <string name="account_signup_refused">De Server hett dat Konto nich annahmen. Villicht gifft dat dat al.</string>
     <string name="account_failed">De Konto-Server weer nich to kriegen. Versöök dat nochmal.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Warrt synchroniseert…</string>
     <string name="sync_failed">Dat Konto weer nich to kriegen. Versöök dat nochmal.</string>
     <string name="sync_last">Tolest synchroniseert %1$s</string>
+    <string name="sync_just_now">Jüst synchroniseert</string>
     <string name="sync_what">Instellen, Add-ons, Plugins, Sammlungen, Bibliothek, Kiekt un Wiederkieken ut dien Konto.</string>
     <string name="party_title">Kiek-Party</string>
     <string name="settings_watch_party">Kiek-Party</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Add-on-Ünnertitels warrt bloots in dien Ünnertitel-Spraken oplist</string>
     <string name="appearance_large_text">Groot Text</string>
     <string name="appearance_large_text_sub">All Text en Grött grötter, to’n Lesen vun wieder weg</string>
-    <string name="layout_new_episodes">Nee Folgen op Start</string>
-    <string name="layout_new_episodes_sub">Serien, de du folgst, mit en Folg, de du noch nich sehn hest</string>
-    <string name="calendar_new_episodes">Nee Folgen</string>
     <string name="update_beta">Testversionen</string>
     <string name="update_beta_sub">Ok Testversionen vun Morivia anbeden, ehr se fardig sünd</string>
     <string name="detail_episodes_left">Folgen över: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube lett dissen Trailer hier nich afspelen.</string>
     <string name="trailer_open_youtube">In YouTube opmaken</string>
     <string name="trailer_none">Disse Titel hett keen Trailer.</string>
+    <string name="trailers_paused">Trailers sünd för nu anhollen.</string>
     <string name="more_dolby_file">Dolby Vision för disse Datei</string>
     <string name="player_rated">Bewert %1$s</string>
     <string name="tab_live">Live-TV</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Schickt Dolby Digital un Dolby Digital Plus, ok Atmos, undecodeert an en TV oder Receiver, de dat annimmt. Anners decodeert de App dat.</string>
     <string name="app_close_fully">App ganz tomaken</string>
     <string name="app_close_fully_sub">Verlaten stoppt Morivia ok in’n Achtergrund</string>
+
+    <string name="app_remember_profile">Mit dat leste Profil starten</string>
+
+    <string name="app_remember_profile_sub">Maakt dat toletzt bruukte Profil op statt de Profilsiet</string>
     <string name="playback_external_skips">Överspring-Tieden an annere Afspelers</string>
     <string name="playback_external_skips_sub">Intro-, Rückblick- un Afspann-Tieden sennen, wenn en Video in en anner App opgeiht</string>
     <string name="advanced_check">Verbinnen pröven</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Nich to kriegen</string>
     <string name="account_key_refused">En Slötel, de op morivia.app spiekert is, is vun sien Deenst afwiest worrn</string>
     <string name="settings_search_history_clear">Söökverloop leddig maken</string>
-    <string name="settings_search_history_clear_sub">Nimmt de lesten Söken vun dit Profil weg</string>
-    <string name="settings_search_history_ask">Lest Söken vun dit Profil leddig maken?</string>
-    <string name="settings_search_history_cleared">Söökverloop leddig maakt</string>
     <string name="account_sign_out_title">Op dissen TV vun dit Konto afmellen?</string>
 </resources>

@@ -110,7 +110,8 @@
     <string name="search_recent_clear">გასუფთავება</string>
     <string name="search_voice">ხმოვანი ძიება</string>
     <string name="search_voice_prompt">თქვით სათაური</string>
-    <string name="search_top">საუკეთესო შედეგი</string>
+    <string name="search_no_speech">მეტყველება ვერ ამოიცნო. სცადეთ ხელახლა.</string>
+    <string name="search_top">საუკეთესო შედეგები</string>
     <string name="search_none">„%1$s“ ვერ მოიძებნა.</string>
     <string name="search_no_sources">თქვენს დამატებებს ძიება არ შეუძლიათ. დააინსტალირეთ ასეთი: პარამეტრები → კონტენტი და აღმოჩენა.</string>
     <string name="discover_type">ტიპი</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">რეპოზიტორიის წაშლა</string>
     <string name="who_menu_hint">მეტი ვარიანტისთვის პროფილზე დააჭირეთ და გეჭიროთ OK</string>
     <string name="who_add_pin">PIN კოდის დამატება</string>
+    <string name="who_remove_pin">PIN დაბლოკვის მოხსნა</string>
     <string name="who_move">პროფილის გადატანა</string>
     <string name="who_move_hint">მარცხნივ და მარჯვნივ პროფილს გადაადგილებს. დააჭირეთ OK, როცა ადგილზე იქნება.</string>
     <string name="who_delete_title">წაიშალოს %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">%1$d წუთის შემდეგ</item>
         <item quantity="other">%1$d წუთის შემდეგ</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d ჟანრი</item>
+        <item quantity="other">%1$d ჟანრი</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d წელი</item>
+        <item quantity="other">%1$d წელი</item>
+    </plurals>
     <string name="update_check">განახლებების შემოწმება</string>
     <string name="update_checking">ახალი ვერსიის ძიება…</string>
     <string name="update_current">თქვენ უახლესი ვერსია გაქვთ</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">გაფართოებული</string>
     <string name="experience_advanced_sub">ყველა პარამეტრი</string>
     <string name="experience_pane_intro">გადართვა მხოლოდ მალავს ან აჩენს გვერდებს. თქვენი პარამეტრები უცვლელი რჩება.</string>
-    <string name="setup_playback_title">დაკვრა</string>
-    <string name="setup_playback_sub">როგორ უნდა ჩაირთოს სათაურები?</string>
-    <string name="setup_language_title">ენები</string>
-    <string name="setup_language_sub">თქვენთვის სასურველი სუბტიტრები და აუდიო</string>
-    <string name="setup_addon_title">კიდევ ერთი რამ</string>
-    <string name="setup_addon_sub">ყურების დასაწყებად დააინსტალირეთ ერთი დამატება.</string>
-    <string name="setup_addon_open">დამატებების გახსნა</string>
-    <string name="setup_addon_later">მოგვიანებით</string>
-    <string name="setup_continue">გაგრძელება</string>
     <string name="phone_page_plugins">პლაგინების რეპოზიტორიები</string>
     <string name="more_audio_delay">ხმის დაყოვნება  %1$s წმ</string>
     <string name="more_audio_later">ხმა გვიან</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">ანგარიშის გარეშე გაგრძელება</string>
     <string name="signin_sign_up">რეგისტრაცია</string>
     <string name="settings_sign_out">გასვლა</string>
-    <string name="guest_sign_out_title">გახვალთ? ამ ტელევიზორზე შენახული ყველაფერი წაიშლება.</string>
-    <string name="guest_sign_in_title">შეხვალთ ანგარიშში? რაც ამ ტელევიზორზე ანგარიშის გარეშეა შენახული, წაიშლება.</string>
     <string name="settings_account">ანგარიში</string>
     <string name="settings_account_guest">Morivia-ს ანგარიშის გარეშე იყენებთ. ყველაფერი ამ მოწყობილობაზე ინახება და არაფერი სინქრონიზდება.</string>
     <string name="settings_account_signed_in">შესული ხართ როგორც %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">დაასკანერეთ კოდი, რომ შექმნათ ანგარიში %1$s-ზე. შემდეგ იქ დაადასტურეთ ეს ტელევიზორი ქვემოთ მოცემული კოდით.</string>
     <string name="account_qr_valid">კოდი მოქმედებს %1$s</string>
     <string name="account_qr_expired">კოდს ვადა გაუვიდა. მიიღეთ ახალი.</string>
+    <string name="account_signed_out_notice">ანგარიშიდან გამოხვედით.</string>
     <string name="account_qr_approved">დადასტურდა. შესვლა…</string>
     <string name="account_qr_new">ახალი კოდი</string>
     <string name="account_use_email">ელფოსტა და პაროლი</string>
@@ -808,7 +808,7 @@
     <string name="account_create">ანგარიშის შექმნა</string>
     <string name="account_check_email">შეამოწმეთ ელფოსტა და დაადასტურეთ მისამართი, შემდეგ შედით.</string>
     <string name="account_bad_email">შეიყვანეთ სწორი ელფოსტის მისამართი.</string>
-    <string name="account_password_short">პაროლს სჭირდება მინიმუმ 6 სიმბოლო.</string>
+    <string name="account_password_short">პაროლს სჭირდება მინიმუმ 8 სიმბოლო.</string>
     <string name="account_wrong">არასწორი ელფოსტა ან პაროლი.</string>
     <string name="account_signup_refused">სერვერმა ეს ანგარიში არ მიიღო. შესაძლოა უკვე არსებობს.</string>
     <string name="account_failed">ანგარიშების სერვერთან დაკავშირება ვერ მოხერხდა. სცადეთ ხელახლა.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">სინქრონიზდება…</string>
     <string name="sync_failed">ანგარიში მიუწვდომელია. სცადეთ ხელახლა.</string>
     <string name="sync_last">ბოლო სინქრონიზაცია: %1$s</string>
+    <string name="sync_just_now">ახლახან სინქრონიზდა</string>
     <string name="sync_what">პარამეტრები, დამატებები, პლაგინები, კოლექციები, ბიბლიოთეკა, ნანახი და ყურების გაგრძელება თქვენი ანგარიშიდან.</string>
     <string name="party_title">ერთობლივი ყურება</string>
     <string name="settings_watch_party">ერთობლივი ყურება</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">დამატებების სუბტიტრები ჩანს მხოლოდ თქვენი სუბტიტრების ენებზე</string>
     <string name="appearance_large_text">დიდი ტექსტი</string>
     <string name="appearance_large_text_sub">მთელი ტექსტი ერთი ზომით დიდი, შორიდან წასაკითხად</string>
-    <string name="layout_new_episodes">ახალი ეპიზოდები მთავარზე</string>
-    <string name="layout_new_episodes_sub">სერიალები, რომლებსაც მიჰყვებით და რომლებშიც უნახავი ეპიზოდია</string>
-    <string name="calendar_new_episodes">ახალი ეპიზოდები</string>
     <string name="update_beta">სატესტო ვერსიები</string>
     <string name="update_beta_sub">Morivia-ს სატესტო ვერსიების შეთავაზებაც, სანამ დასრულდება</string>
     <string name="detail_episodes_left">დარჩენილი ეპიზოდები: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube აქ ამ თრეილერის დაკვრის უფლებას არ იძლევა.</string>
     <string name="trailer_open_youtube">YouTube-ში გახსნა</string>
     <string name="trailer_none">ამ სათაურს თრეილერი არ აქვს.</string>
+    <string name="trailers_paused">ტრეილერები დროებით შეჩერებულია.</string>
     <string name="more_dolby_file">Dolby Vision ამ ფაილისთვის</string>
     <string name="player_rated">რეიტინგი %1$s</string>
     <string name="tab_live">ლაივ ტელევიზია</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Dolby Digital-სა და Dolby Digital Plus-ს, Atmos-ის ჩათვლით, დეკოდირების გარეშე უგზავნის ტელევიზორს ან რესივერს, რომელიც მათ იღებს. თუ არ იღებს, აპში დეკოდირდება.</string>
     <string name="app_close_fully">აპის სრულად დახურვა</string>
     <string name="app_close_fully_sub">გასვლა Morivia-ს ფონზეც აჩერებს</string>
+
+    <string name="app_remember_profile">დაწყება ბოლო პროფილით</string>
+
+    <string name="app_remember_profile_sub">ხსნის ბოლოს გამოყენებულ პროფილს პროფილების გვერდის ნაცვლად</string>
     <string name="playback_external_skips">გამოტოვების დროები სხვა პლეერებისთვის</string>
     <string name="playback_external_skips_sub">ინტროს, შეჯამებისა და ტიტრების დროების გაგზავნა, როცა ვიდეო სხვა აპში იხსნება</string>
     <string name="advanced_check">კავშირების შემოწმება</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">მიუწვდომელია</string>
     <string name="account_key_refused">morivia.app-ზე შენახული გასაღები მისმა სერვისმა უარყო</string>
     <string name="settings_search_history_clear">ძიების ისტორიის გასუფთავება</string>
-    <string name="settings_search_history_clear_sub">შლის ამ პროფილის ბოლო ძიებებს</string>
-    <string name="settings_search_history_ask">გასუფთავდეს ამ პროფილის ბოლო ძიებები?</string>
-    <string name="settings_search_history_cleared">ძიების ისტორია გასუფთავდა</string>
     <string name="account_sign_out_title">გახვალთ ამ ანგარიშიდან ამ ტელევიზორზე?</string>
 </resources>

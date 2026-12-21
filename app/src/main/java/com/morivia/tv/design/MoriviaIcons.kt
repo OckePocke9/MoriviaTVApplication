@@ -172,6 +172,11 @@ object MoriviaIcons {
         moveTo(4f, 12f); horizontalLineTo(20f)
     }
 
+    val Close = icon("close") {
+        moveTo(6f, 6f); lineTo(18f, 18f)
+        moveTo(18f, 6f); lineTo(6f, 18f)
+    }
+
     val More = icon("more") {
         circle(5f, 12f, 1.2f)
         circle(12f, 12f, 1.2f)

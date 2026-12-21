@@ -114,7 +114,8 @@
     <string name="search_recent_clear">Чистарту</string>
     <string name="search_voice">Тавыш белән эзләү</string>
     <string name="search_voice_prompt">Исемен әйтегез</string>
-    <string name="search_top">Иң яхшы нәтиҗә</string>
+    <string name="search_no_speech">Сөйләм табылмады. Кабат тырышып карагыз.</string>
+    <string name="search_top">Иң яхшы нәтиҗәләр</string>
     <string name="search_none">«%1$s» буенча бернәрсә дә табылмады.</string>
     <string name="search_no_sources">Сезнең бер өстәмә дә эзли алмый. Эзли алганын Көйләүләр → Эчтәлек һәм эзләү бүлегендә урнаштырыгыз.</string>
     <string name="discover_type">Төр</string>
@@ -511,6 +512,7 @@
     <string name="plugins_remove">Репозиторийны бетерү</string>
     <string name="who_menu_hint">Күбрәк мөмкинлекләр өчен профильдә OK төймәсен тотып торыгыз</string>
     <string name="who_add_pin">PIN код өстәү</string>
+    <string name="who_remove_pin">PIN йозакны бетерү</string>
     <string name="who_move">Профильне күчерү</string>
     <string name="who_move_hint">Сулга һәм уңга профильне күчерә. Урынына куйгач OK басыгыз.</string>
     <string name="who_delete_title">%1$s бетерелсенме?</string>
@@ -570,6 +572,14 @@
         <item quantity="one">%1$d минуттан соң</item>
         <item quantity="other">%1$d минуттан соң</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d жанр</item>
+        <item quantity="other">%1$d жанр</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d ел</item>
+        <item quantity="other">%1$d ел</item>
+    </plurals>
     <string name="update_check">Яңартуларны тикшерү</string>
     <string name="update_checking">Яңа юрама эзләнә…</string>
     <string name="update_current">Сездә иң яңа юрама</string>
@@ -586,15 +596,6 @@
     <string name="experience_advanced">Киңәйтелгән</string>
     <string name="experience_advanced_sub">Барлык көйләүләр</string>
     <string name="experience_pane_intro">Алыштыру битләрне яшерә яки күрсәтә генә. Көйләүләрегез үзгәрми.</string>
-    <string name="setup_playback_title">Уйнату</string>
-    <string name="setup_playback_sub">Әсәрләр ничек башлансын?</string>
-    <string name="setup_language_title">Телләр</string>
-    <string name="setup_language_sub">Сез өстен күргән субтитрлар һәм аудио</string>
-    <string name="setup_addon_title">Тагын бер нәрсә</string>
-    <string name="setup_addon_sub">Карый башлау өчен бер өстәмә урнаштырыгыз.</string>
-    <string name="setup_addon_open">Өстәмәләрне ачу</string>
-    <string name="setup_addon_later">Соңрак</string>
-    <string name="setup_continue">Дәвам итү</string>
     <string name="phone_page_plugins">Плагин репозиторийлары</string>
     <string name="more_audio_delay">Тавыш тоткарлыгы  %1$s с</string>
     <string name="more_audio_later">Тавыш соңрак</string>
@@ -790,8 +791,6 @@
     <string name="signin_guest">Хисапсыз дәвам итү</string>
     <string name="signin_sign_up">Теркәлү</string>
     <string name="settings_sign_out">Чыгу</string>
-    <string name="guest_sign_out_title">Чыгаргамы? Бу телевизорда сакланган бөтен нәрсә бетерелә.</string>
-    <string name="guest_sign_in_title">Хисапка керергәме? Бу телевизорда хисапсыз сакланганнар бетерелә.</string>
     <string name="settings_account">Хисап</string>
     <string name="settings_account_guest">Сез Morivia-ны хисапсыз кулланасыз. Бөтен нәрсә бу җайланмада саклана һәм бернәрсә дә синхронланмый.</string>
     <string name="settings_account_signed_in">%1$s буларак кердегез.</string>
@@ -802,6 +801,7 @@
     <string name="account_signup_qr_steps">%1$s сайтында хисап булдыру өчен кодны сканерлагыз. Аннары анда түбәндәге код белән бу телевизорны раслагыз.</string>
     <string name="account_qr_valid">Код %1$s гамәлдә</string>
     <string name="account_qr_expired">Кодның вакыты чыкты. Яңасын алыгыз.</string>
+    <string name="account_signed_out_notice">Сез аккаунттан чыгардыгыз.</string>
     <string name="account_qr_approved">Расланды. Керелә…</string>
     <string name="account_qr_new">Яңа код</string>
     <string name="account_use_email">Email һәм серсүз</string>
@@ -813,7 +813,7 @@
     <string name="account_create">Хисап булдыру</string>
     <string name="account_check_email">Почтагызны тикшерегез һәм адресны раслагыз, аннары керегез.</string>
     <string name="account_bad_email">Дөрес email адресы кертегез.</string>
-    <string name="account_password_short">Серсүздә ким дигәндә 6 символ булырга тиеш.</string>
+    <string name="account_password_short">Серсүздә ким дигәндә 8 символ булырга тиеш.</string>
     <string name="account_wrong">Email яки серсүз дөрес түгел.</string>
     <string name="account_signup_refused">Сервер бу хисапны кабул итмәде. Бәлки ул инде бардыр.</string>
     <string name="account_failed">Хисап серверына тоташып булмады. Тагын тырышып карагыз.</string>
@@ -824,6 +824,7 @@
     <string name="sync_running">Синхронлана…</string>
     <string name="sync_failed">Хисапка тоташып булмады. Тагын тырышып карагыз.</string>
     <string name="sync_last">Соңгы синхронлау: %1$s</string>
+    <string name="sync_just_now">Яңа гына синхронланды</string>
     <string name="sync_what">Хисабыгыздан көйләүләр, өстәмәләр, плагиннар, коллекцияләр, китапханә, каралганнар һәм «Карауны дәвам итү».</string>
     <string name="party_title">Бергә карау</string>
     <string name="settings_watch_party">Бергә карау</string>
@@ -1008,9 +1009,6 @@
     <string name="playback_subtitles_preferred_sub">Өстәмә субтитрлары сезнең субтитр телләрегездә генә күрсәтелә</string>
     <string name="appearance_large_text">Эре текст</string>
     <string name="appearance_large_text_sub">Ерактан уку өчен бөтен текст бер зурлыкка зуррак</string>
-    <string name="layout_new_episodes">Баш биттә яңа эпизодлар</string>
-    <string name="layout_new_episodes_sub">Сез күзәткән һәм карамаган эпизоды булган сериаллар</string>
-    <string name="calendar_new_episodes">Яңа эпизодлар</string>
     <string name="update_beta">Сынау юрамалары</string>
     <string name="update_beta_sub">Morivia-ның әзер булмаган сынау юрамаларын да тәкъдим итү</string>
     <string name="detail_episodes_left">Калган эпизодлар: %1$d</string>
@@ -1018,6 +1016,7 @@
     <string name="trailer_failed">YouTube бу трейлерны монда уйнатырга рөхсәт итми.</string>
     <string name="trailer_open_youtube">YouTube-та ачу</string>
     <string name="trailer_none">Бу әсәрнең трейлеры юк.</string>
+    <string name="trailers_paused">Трейлерлар әлегә туктатылган.</string>
     <string name="more_dolby_file">Бу файл өчен Dolby Vision</string>
     <string name="player_rated">Яшь чикләве: %1$s</string>
     <string name="tab_live">Туры эфир</string>
@@ -1157,6 +1156,10 @@
     <string name="playback_passthrough_sub">Dolby Digital һәм Dolby Digital Plus, Atmos белән бергә, аларны кабул итүче телевизорга яки ресиверга декодламыйча җибәрә. Кабул итмәсә, кушымтада декодлана.</string>
     <string name="app_close_fully">Кушымтаны тулысынча ябу</string>
     <string name="app_close_fully_sub">Чыгу Morivia-ны фонда да туктата</string>
+
+    <string name="app_remember_profile">Соңгы профиль белән башлау</string>
+
+    <string name="app_remember_profile_sub">Профильләр бите урынына соңгы кулланылган профильне ача</string>
     <string name="playback_external_skips">Калдыру вакытлары башка плеерларга</string>
     <string name="playback_external_skips_sub">Видео башка кушымтада ачылганда кереш, кыскача эчтәлек һәм титрлар вакытын җибәрү</string>
     <string name="advanced_check">Тоташуларны тикшерү</string>
@@ -1165,8 +1168,5 @@
     <string name="advanced_check_down">Тоташып булмый</string>
     <string name="account_key_refused">morivia.app сайтында сакланган ачкычны аның хезмәте кире какты</string>
     <string name="settings_search_history_clear">Эзләү тарихын чистарту</string>
-    <string name="settings_search_history_clear_sub">Бу профильнең соңгы эзләүләрен бетерә</string>
-    <string name="settings_search_history_ask">Бу профильнең соңгы эзләүләрен чистартыргамы?</string>
-    <string name="settings_search_history_cleared">Эзләү тарихы чистартылды</string>
     <string name="account_sign_out_title">Бу телевизорда бу хисаптан чыгаргамы?</string>
 </resources>

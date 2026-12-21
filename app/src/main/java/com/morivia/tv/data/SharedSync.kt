@@ -20,8 +20,11 @@ import org.json.JSONObject
  * choice, 2026-12-09), and the Essential/Advanced choice. The newest change
  * wins, kind by kind. Also keeps this TV on the account's list of connected TVs.
  *
- * Kept out: the keys of integrations (each profile can have its own login), sound delays per output
- * (they belong to this TV's speakers) and caches of the last links and release groups.
+ * Since 369 the settings row also carries the poster address, sound delays, the release group per series (the
+ * newest [BINGE_MAX]) and each profile's recent searches (the newest [SEARCH_MAX]): the first profile's at the top
+ * of the row, the others' under [PROFILE_SECTIONS] by the account's profile number, so they all come back after
+ * signing out. Kept out: the keys of integrations (they go with [KeySync]) and the last links, which can hold
+ * links with a debrid service's token: they never leave this TV.
  */
 class SharedSync(
     private val context: Context,
@@ -31,6 +34,9 @@ class SharedSync(
 ) {
     /** Called on the main thread after the account's copy of a kind was put on this TV. */
     var applied: (Kind) -> Unit = {}
+
+    /** The account's number (1–6) for a profile on this TV, or null when it has none yet. */
+    var numberOf: (String) -> Int? = { null }
 
     enum class Kind(val key: String) { SETTINGS("settings"), PLUGINS("plugins"), COLLECTIONS("collections"), EXPERIENCE("experience"), MEDIA("media_servers") }
 
@@ -43,6 +49,13 @@ class SharedSync(
     // Kept as a field: SharedPreferences holds its listeners weakly.
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { prefs, key ->
         if (applying) return@OnSharedPreferenceChangeListener
+        // A profile's recent searches travel in the settings row.
+        if (searches.any { it === prefs }) {
+            if (key != null && key != SEARCH_RECENT) return@OnSharedPreferenceChangeListener
+            state.edit { putLong(changedKey(Kind.SETTINGS), System.currentTimeMillis()) }
+            schedulePush()
+            return@OnSharedPreferenceChangeListener
+        }
         val kind = watched.entries.firstOrNull { it.value === prefs }?.key ?: return@OnSharedPreferenceChangeListener
         if (key != null && !shared(kind, key)) return@OnSharedPreferenceChangeListener
         state.edit { putLong(changedKey(kind), System.currentTimeMillis()) }
@@ -72,14 +85,21 @@ class SharedSync(
     /** Follows the first profile's files; called whenever profiles are loaded or changed. */
     fun watch() {
         watched.values.forEach { it.unregisterOnSharedPreferenceChangeListener(listener) }
+        searches.forEach { it.unregisterOnSharedPreferenceChangeListener(listener) }
         watched = Kind.entries.mapNotNull { kind ->
             fileOf(kind)?.let { kind to context.getSharedPreferences(it, Context.MODE_PRIVATE) }
         }.toMap()
+        searches = profiles.profiles.map { searchFile(it.id) }
         watched.values.forEach { it.registerOnSharedPreferenceChangeListener(listener) }
+        searches.forEach { it.registerOnSharedPreferenceChangeListener(listener) }
     }
 
-    private fun shared(kind: Kind, key: String): Boolean =
-        kind != Kind.SETTINGS || (key !in PRIVATE_KEYS && PRIVATE_PREFIXES.none { key.startsWith(it) })
+    /** Each profile's recent searches on this TV, followed so a new search goes to the account. */
+    private var searches: List<SharedPreferences> = emptyList()
+
+    private fun searchFile(profileId: String) = context.getSharedPreferences("morivia_search_$profileId", Context.MODE_PRIVATE)
+
+    private fun shared(kind: Kind, key: String): Boolean = kind != Kind.SETTINGS || sharedSetting(key)
 
     private fun changedKey(kind: Kind) = "data_changed_${kind.key}"
     private fun seenKey(kind: Kind) = "data_seen_${kind.key}"
@@ -134,53 +154,220 @@ class SharedSync(
         }
     }
 
+    /**
+     * At every sign-in, before Who's watching (Oscar, build 376: Sign in and Sign up also ask Essential or Advanced):
+     * the account's own choice comes to this TV; an account without one leaves this TV with none, so the choice is
+     * asked after the profile is entered and then goes up to the account. No answer keeps this TV's choice as it is.
+     */
+    suspend fun takeExperienceAtSignIn() {
+        val user = account.userId ?: return
+        lock.withLock {
+            val rows = JSONArray(account.userGet("/rest/v1/account_data?user_id=eq.$user&kind=eq.${Kind.EXPERIENCE.key}&select=data,updated_at"))
+            val theirs = rows.optJSONObject(0)
+            val prefs = context.getSharedPreferences("morivia_experience", Context.MODE_PRIVATE)
+            applying = true
+            try {
+                if (theirs != null) decode(Kind.EXPERIENCE, prefs, theirs.optJSONObject("data") ?: JSONObject())
+                else prefs.edit(commit = true) { clear() }
+            } finally {
+                applying = false
+            }
+            if (theirs != null) {
+                val at = theirs.optLong("updated_at")
+                state.edit { putLong(seenKey(Kind.EXPERIENCE), at).putLong(changedKey(Kind.EXPERIENCE), at) }
+            }
+        }
+    }
+
     // ---- Files to and from JSON ----
 
     private fun encode(kind: Kind, prefs: SharedPreferences): JSONObject {
-        val out = JSONObject()
-        for ((key, value) in prefs.all.toSortedMap()) {
-            if (!shared(kind, key) || value == null) continue
-            val typed = when (value) {
-                is Boolean -> JSONObject().put("t", "b").put("v", value)
-                is Int -> JSONObject().put("t", "i").put("v", value)
-                is Long -> JSONObject().put("t", "l").put("v", value)
-                is Float -> JSONObject().put("t", "f").put("v", value.toDouble())
-                is String -> JSONObject().put("t", "s").put("v", value)
-                is Set<*> -> JSONObject().put("t", "ss").put("v", JSONArray(value.filterIsInstance<String>().sorted()))
-                else -> continue
-            }
-            out.put(key, typed)
+        if (kind != Kind.SETTINGS) return encodeValues(prefs.all) { true }
+        // Each profile's recent searches by its place on the account: the first profile is 1.
+        val searches = HashMap<Int, String>()
+        for (profile in profiles.profiles) {
+            val n = placeOf(profile.id) ?: continue
+            searches[n] = searchFile(profile.id).getString(SEARCH_RECENT, null).orEmpty()
         }
-        return out
+        return settingsRow(prefs.all, searches)
     }
 
+    /** 1 for the first profile, the account's number (2–6) for another, null while it has none. */
+    private fun placeOf(profileId: String): Int? =
+        if (profileId == profiles.primaryId) 1 else numberOf(profileId)?.takeIf { it in 2..6 }
+
     private fun decode(kind: Kind, prefs: SharedPreferences, data: JSONObject) {
+        if (kind == Kind.SETTINGS) searchesIn(data)?.let(::takeSearches)
+        // A row written before 369 never had the poster address, sound delays and release groups: those stay here.
+        val older = kind == Kind.SETTINGS && !data.has(FORMAT_KEY)
         prefs.edit(commit = true) {
             // What is not shared stays as it is on this TV.
-            prefs.all.keys.filter { shared(kind, it) }.forEach { remove(it) }
-            for (key in data.keys()) {
-                if (!shared(kind, key)) continue
-                val o = data.optJSONObject(key) ?: continue
-                when (o.optString("t")) {
-                    "b" -> putBoolean(key, o.optBoolean("v"))
-                    "i" -> putInt(key, o.optInt("v"))
-                    "l" -> putLong(key, o.optLong("v"))
-                    "f" -> putFloat(key, o.optDouble("v").toFloat())
-                    "s" -> putString(key, o.optString("v"))
-                    "ss" -> {
-                        val array = o.optJSONArray("v") ?: JSONArray()
-                        putStringSet(key, (0 until array.length()).map { array.optString(it) }.toSet())
-                    }
+            prefs.all.keys.filter { shared(kind, it) && !(older && sharedSince369(it)) }.forEach { remove(it) }
+            for ((key, value) in decodeValues(data) { shared(kind, it) }) {
+                @Suppress("UNCHECKED_CAST")
+                when (value) {
+                    is Boolean -> putBoolean(key, value)
+                    is Int -> putInt(key, value)
+                    is Long -> putLong(key, value)
+                    is Float -> putFloat(key, value)
+                    is String -> putString(key, value)
+                    is Set<*> -> putStringSet(key, value as Set<String>)
                 }
             }
         }
     }
 
-    private companion object {
-        const val PUSH_AFTER_MS = 2_000L
-        val PRIVATE_KEYS = setOf("anime_skip_id", "introdb_key", "last_links", "poster_pattern")
-        val PRIVATE_PREFIXES = listOf("binge_", "audio_delay_")
+    /** The account's recent searches go to each profile here, by its place on the account. */
+    private fun takeSearches(searches: Map<Int, String>) {
+        for (profile in profiles.profiles) {
+            val n = placeOf(profile.id) ?: continue
+            val kept = searches[n].orEmpty()
+            searchFile(profile.id).edit(commit = true) {
+                if (kept.isEmpty()) remove(SEARCH_RECENT) else putString(SEARCH_RECENT, kept)
+            }
+        }
     }
+
+    companion object {
+        private const val PUSH_AFTER_MS = 2_000L
+    }
+}
+
+/** Where Search keeps a profile's recent searches in its own file (the same name as in [SearchModel]). */
+internal const val SEARCH_RECENT = "recent"
+
+/** A profile's recent searches in the settings row: the first profile's at the top, under this key. */
+internal const val SEARCH_KEY = "search_history"
+
+/** The other profiles' own parts of the settings row, by the account's profile number ("2" to "6"). */
+internal const val PROFILE_SECTIONS = "@p"
+
+/** The release group remembered per series: only this many of the newest go to the account. */
+internal const val BINGE_MAX = 200
+
+/** The order of the series with a remembered release group, newest last, as titles on lines. */
+internal const val BINGE_ORDER = "recent_binge"
+
+/** Recent searches kept on the account per profile. */
+internal const val SEARCH_MAX = 20
+
+/**
+ * Settings that never leave this TV. The integrations' keys go with [KeySync]; the last links can hold a debrid
+ * service's link with its token in it.
+ */
+internal val PRIVATE_SETTINGS = setOf("anime_skip_id", "introdb_key", "last_links")
+
+/** Marks a settings row written since 369, which carries [sharedSince369] and the recent searches. */
+internal const val FORMAT_KEY = "@f"
+internal const val SETTINGS_FORMAT = 2
+
+/** Whether a setting of the first profile goes to the account. */
+internal fun sharedSetting(key: String): Boolean =
+    key !in PRIVATE_SETTINGS && key != SEARCH_KEY && key != PROFILE_SECTIONS && key != FORMAT_KEY
+
+/** The settings that stayed on the TV before 369. */
+internal fun sharedSince369(key: String): Boolean =
+    key == "poster_pattern" || key == BINGE_ORDER || key.startsWith("binge_") || key.startsWith("audio_delay_")
+
+/** A settings file as the account keeps it: the private ones left out and only the newest [BINGE_MAX] release groups. */
+internal fun encodeSettings(values: Map<String, Any?>): JSONObject {
+    val order = (values[BINGE_ORDER] as? String).orEmpty().split('\n').filter { it.isNotEmpty() }
+    val binge = cappedBinge(values.keys.filter { it.startsWith("binge_") }, order)
+    return encodeValues(values) { key -> sharedSetting(key) && (!key.startsWith("binge_") || key in binge) }
+}
+
+/** The release groups that go to the account: the newest by [BINGE_ORDER] first, then the rest, [BINGE_MAX] in all. */
+internal fun cappedBinge(keys: Collection<String>, order: List<String>, max: Int = BINGE_MAX): Set<String> {
+    val present = keys.toSet()
+    val newest = order.asReversed().map { "binge_$it" }.filter { it in present }.distinct()
+    val rest = present.filter { it !in newest }.sorted()
+    return (newest + rest).take(max).toSet()
+}
+
+/**
+ * The first profile's settings row as the account keeps it, with each profile's recent searches by place (1 the
+ * first profile, at the top; 2–6 in [PROFILE_SECTIONS]) and [FORMAT_KEY].
+ */
+internal fun settingsRow(values: Map<String, Any?>, searches: Map<Int, String>): JSONObject {
+    val out = encodeSettings(values)
+    val sections = JSONObject()
+    for ((n, recent) in searches.toSortedMap()) {
+        val kept = cappedSearches(recent)
+        if (kept.isEmpty()) continue
+        val typed = JSONObject().put("t", "s").put("v", kept)
+        when (n) {
+            1 -> out.put(SEARCH_KEY, typed)
+            in 2..6 -> sections.put(n.toString(), JSONObject().put(SEARCH_KEY, typed))
+        }
+    }
+    if (sections.length() > 0) out.put(PROFILE_SECTIONS, sections)
+    if (out.length() > 0) out.put(FORMAT_KEY, SETTINGS_FORMAT)
+    return out
+}
+
+/**
+ * Each place's recent searches in a settings row (missing places have none), or null for a row written before 369:
+ * then the searches on the TV stay as they are.
+ */
+internal fun searchesIn(data: JSONObject): Map<Int, String>? {
+    if (!data.has(FORMAT_KEY)) return null
+    val sections = data.optJSONObject(PROFILE_SECTIONS) ?: JSONObject()
+    return (1..6).associateWith { n ->
+        val typed = if (n == 1) data.optJSONObject(SEARCH_KEY) else sections.optJSONObject(n.toString())?.optJSONObject(SEARCH_KEY)
+        cappedSearches(typed?.optString("v").orEmpty())
+    }.filterValues { it.isNotEmpty() }
+}
+
+/** The saved values in typed JSON, back as values; only the keys [keep] allows, never the row's own parts. */
+internal fun decodeValues(data: JSONObject, keep: (String) -> Boolean): Map<String, Any> {
+    val out = HashMap<String, Any>()
+    for (key in data.keys()) {
+        if (!keep(key) || key == SEARCH_KEY || key == PROFILE_SECTIONS || key == FORMAT_KEY) continue
+        val o = data.optJSONObject(key) ?: continue
+        out[key] = when (o.optString("t")) {
+            "b" -> o.optBoolean("v")
+            "i" -> o.optInt("v")
+            "l" -> o.optLong("v")
+            "f" -> o.optDouble("v").toFloat()
+            "s" -> o.optString("v")
+            "ss" -> {
+                val array = o.optJSONArray("v") ?: JSONArray()
+                (0 until array.length()).map { array.optString(it) }.toSet()
+            }
+            else -> continue
+        }
+    }
+    return out
+}
+
+/** The newest [SEARCH_MAX] recent searches (newest first), as they are kept: one per line. */
+internal fun cappedSearches(recent: String): String =
+    recent.split('\n').filter { it.isNotBlank() }.take(SEARCH_MAX).joinToString("\n")
+
+/** Saved values as typed JSON, the account's form; only the keys [keep] allows. */
+internal fun encodeValues(values: Map<String, Any?>, keep: (String) -> Boolean): JSONObject {
+    val out = JSONObject()
+    for ((key, value) in values.toSortedMap()) {
+        if (!keep(key) || value == null) continue
+        val typed = when (value) {
+            is Boolean -> JSONObject().put("t", "b").put("v", value)
+            is Int -> JSONObject().put("t", "i").put("v", value)
+            is Long -> JSONObject().put("t", "l").put("v", value)
+            is Float -> JSONObject().put("t", "f").put("v", value.toDouble())
+            is String -> JSONObject().put("t", "s").put("v", value)
+            is Set<*> -> JSONObject().put("t", "ss").put("v", JSONArray(value.filterIsInstance<String>().sorted()))
+            else -> continue
+        }
+        out.put(key, typed)
+    }
+    return out
+}
+
+/** The order of remembered release groups after one more series: newest last, at most [max]; and the ones dropped. */
+internal fun bingeOrderAfter(order: List<String>, titleId: String, max: Int = BINGE_MAX): Pair<List<String>, List<String>> {
+    val next = order.filter { it != titleId } + titleId
+    val dropped = next.dropLast(max)
+    return next.takeLast(max) to dropped
 }
 
 internal enum class SharedStep { Nothing, Take, Send }

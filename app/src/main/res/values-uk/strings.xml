@@ -108,7 +108,8 @@
     <string name="search_recent_clear">Очистити</string>
     <string name="search_voice">Голосовий пошук</string>
     <string name="search_voice_prompt">Назвіть назву</string>
-    <string name="search_top">Найкращий результат</string>
+    <string name="search_no_speech">Мовлення не розпізнано. Спробуйте ще раз.</string>
+    <string name="search_top">Найкращі результати</string>
     <string name="search_none">За запитом «%1$s» нічого не знайдено.</string>
     <string name="search_no_sources">Жодне доповнення не вміє шукати. Встановіть таке в Налаштування → Вміст і пошук.</string>
     <string name="discover_type">Тип</string>
@@ -469,6 +470,7 @@
     <string name="plugins_remove">Видалити репозиторій</string>
     <string name="who_menu_hint">Утримуйте OK на профілі, щоб відкрити інші дії</string>
     <string name="who_add_pin">Додати PIN-код</string>
+    <string name="who_remove_pin">Зняти захист PIN-кодом</string>
     <string name="who_move">Перемістити профіль</string>
     <string name="who_move_hint">Ліворуч і праворуч переміщують профіль. Натисніть OK, коли він стане на місце.</string>
     <string name="who_delete_title">Видалити %1$s?</string>
@@ -540,15 +542,6 @@
     <string name="experience_advanced">Розширений</string>
     <string name="experience_advanced_sub">Усі налаштування</string>
     <string name="experience_pane_intro">Зміна лише показує чи приховує сторінки. Налаштування залишаються.</string>
-    <string name="setup_playback_title">Відтворення</string>
-    <string name="setup_playback_sub">Як запускати відео?</string>
-    <string name="setup_language_title">Мови</string>
-    <string name="setup_language_sub">Бажані субтитри та звук</string>
-    <string name="setup_addon_title">І ще одне</string>
-    <string name="setup_addon_sub">Встановіть доповнення, щоб почати дивитися.</string>
-    <string name="setup_addon_open">Відкрити доповнення</string>
-    <string name="setup_addon_later">Пізніше</string>
-    <string name="setup_continue">Продовжити</string>
     <string name="phone_page_plugins">Репозиторії плагінів</string>
     <string name="more_audio_delay">Затримка звуку  %1$s с</string>
     <string name="more_audio_later">Звук пізніше</string>
@@ -569,6 +562,18 @@
         <item quantity="few">Через %1$d хвилини</item>
         <item quantity="many">Через %1$d хвилин</item>
         <item quantity="other">Через %1$d хвилини</item>
+    </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d жанр</item>
+        <item quantity="few">%1$d жанри</item>
+        <item quantity="many">%1$d жанрів</item>
+        <item quantity="other">%1$d жанру</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d рік</item>
+        <item quantity="few">%1$d роки</item>
+        <item quantity="many">%1$d років</item>
+        <item quantity="other">%1$d року</item>
     </plurals>
     <string name="app_language">Мова застосунку</string>
     <string name="app_language_device">Мова пристрою</string>
@@ -787,8 +792,6 @@
     <string name="signin_guest">Продовжити без облікового запису</string>
     <string name="signin_sign_up">Зареєструватися</string>
     <string name="settings_sign_out">Вийти</string>
-    <string name="guest_sign_out_title">Вийти? Усе збережене на цьому телевізорі буде видалено.</string>
-    <string name="guest_sign_in_title">Увійти в обліковий запис? Усе, що збережено на цьому телевізорі без облікового запису, буде видалено.</string>
     <string name="settings_account">Обліковий запис</string>
     <string name="settings_account_guest">Ви користуєтесь Morivia без облікового запису. Усе зберігається на цьому пристрої й не синхронізується.</string>
     <string name="settings_account_signed_in">Ви увійшли як %1$s.</string>
@@ -799,6 +802,7 @@
     <string name="account_signup_qr_steps">Скануйте код, щоб створити обліковий запис на %1$s. Потім підтвердьте там цей телевізор кодом нижче.</string>
     <string name="account_qr_valid">Код дійсний %1$s</string>
     <string name="account_qr_expired">Код прострочено. Отримайте новий.</string>
+    <string name="account_signed_out_notice">Ви вийшли з облікового запису.</string>
     <string name="account_qr_approved">Підтверджено. Вхід…</string>
     <string name="account_qr_new">Новий код</string>
     <string name="account_use_email">Пошта та пароль</string>
@@ -810,7 +814,7 @@
     <string name="account_create">Створити обліковий запис</string>
     <string name="account_check_email">Перевірте пошту, підтвердьте адресу та увійдіть.</string>
     <string name="account_bad_email">Введіть правильну адресу пошти.</string>
-    <string name="account_password_short">Пароль має містити щонайменше 6 символів.</string>
+    <string name="account_password_short">Пароль має містити щонайменше 8 символів.</string>
     <string name="account_wrong">Неправильна пошта або пароль.</string>
     <string name="account_signup_refused">Сервер не прийняв обліковий запис. Можливо, він уже існує.</string>
     <string name="account_failed">Сервер облікових записів недоступний. Спробуйте ще раз.</string>
@@ -821,6 +825,7 @@
     <string name="sync_running">Синхронізація…</string>
     <string name="sync_failed">Не вдалося зв\’язатися з обліковим записом. Спробуйте ще раз.</string>
     <string name="sync_last">Остання синхронізація %1$s</string>
+    <string name="sync_just_now">Щойно синхронізовано</string>
     <string name="sync_what">Налаштування, доповнення, плагіни, колекції, бібліотека, переглянуте й «Продовжити перегляд» з вашого облікового запису.</string>
     <string name="party_title">Спільний перегляд</string>
     <string name="settings_watch_party">Спільний перегляд</string>
@@ -1005,9 +1010,6 @@
     <string name="playback_subtitles_preferred_sub">Субтитри з доповнень показуються лише вашими мовами субтитрів</string>
     <string name="appearance_large_text">Великий текст</string>
     <string name="appearance_large_text_sub">Увесь текст на розмір більший, щоб читати здалеку</string>
-    <string name="layout_new_episodes">Нові серії на Головній</string>
-    <string name="layout_new_episodes_sub">Серіали, за якими ви стежите, з непереглянутою серією</string>
-    <string name="calendar_new_episodes">Нові серії</string>
     <string name="update_beta">Тестові версії</string>
     <string name="update_beta_sub">Пропонувати й тестові версії Morivia до їх готовності</string>
     <string name="detail_episodes_left">Залишилось серій: %1$d</string>
@@ -1015,6 +1017,7 @@
     <string name="trailer_failed">YouTube не дозволяє відтворити цей трейлер тут.</string>
     <string name="trailer_open_youtube">Відкрити в YouTube</string>
     <string name="trailer_none">У цієї назви немає трейлера.</string>
+    <string name="trailers_paused">Трейлери поки призупинено.</string>
     <string name="more_dolby_file">Dolby Vision для цього файлу</string>
     <string name="player_rated">Рейтинг %1$s</string>
     <string name="tab_live">ТБ наживо</string>
@@ -1154,6 +1157,10 @@
     <string name="playback_passthrough_sub">Передає Dolby Digital і Dolby Digital Plus, зокрема Atmos, без декодування на телевізор або ресивер, що їх приймає. Інакше їх декодує застосунок.</string>
     <string name="app_close_fully">Повністю закривати застосунок</string>
     <string name="app_close_fully_sub">Вихід зупиняє і Morivia у фоні</string>
+
+    <string name="app_remember_profile">Запускати з останнім профілем</string>
+
+    <string name="app_remember_profile_sub">Відкриває останній профіль замість сторінки профілів</string>
     <string name="playback_external_skips">Час пропуску для інших плеєрів</string>
     <string name="playback_external_skips_sub">Передавати час заставки, короткого змісту й титрів, коли відео відкривається в іншому застосунку</string>
     <string name="advanced_check">Перевірити з’єднання</string>
@@ -1162,8 +1169,5 @@
     <string name="advanced_check_down">Не відповідає</string>
     <string name="account_key_refused">Сервіс відхилив ключ, збережений на morivia.app</string>
     <string name="settings_search_history_clear">Очистити історію пошуку</string>
-    <string name="settings_search_history_clear_sub">Видаляє нещодавні пошуки цього профілю</string>
-    <string name="settings_search_history_ask">Очистити нещодавні пошуки цього профілю?</string>
-    <string name="settings_search_history_cleared">Історію пошуку очищено</string>
     <string name="account_sign_out_title">Вийти з цього облікового запису на цьому телевізорі?</string>
 </resources>

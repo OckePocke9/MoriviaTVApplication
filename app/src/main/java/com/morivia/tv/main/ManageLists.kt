@@ -95,7 +95,7 @@ internal fun ManageListsDialog(service: TrackSource, onChanged: () -> Unit, onDi
     val shownWord = stringResource(R.string.lists_shown)
     val hiddenWord = stringResource(R.string.lists_hidden)
     val first = remember { FocusRequester() }
-    MoriviaDialog(onDismiss = onDismiss, width = 560.dp) {
+    MoriviaDialog(onDismiss = onDismiss, width = 560.dp, dim = com.morivia.tv.design.DialogDim.Soft) {
         BasicText(stringResource(R.string.lists_manage), style = MoriviaText.Title.copy(color = Color.White))
         Spacer(Modifier.height(18.dp))
         val found = lists

@@ -88,6 +88,14 @@ fun ChoiceDialog(
     dim: DialogDim = DialogDim.Window,
     /** Called as the card starts to fade out, with the choice picked, or null when it was closed with Back. */
     onClosing: ((picked: String?) -> Unit)? = null,
+    /** Runs before the card starts to fade, with the choice picked (see [MoriviaDialog]'s beforeClose). */
+    beforeClose: (suspend (picked: String?) -> Unit)? = null,
+    /** The window is drawn unseen first, then the card opens (see [MoriviaDialog]'s drawnFirst). */
+    drawnFirst: Boolean = false,
+    /** Called as the card starts to open, so a page's own dim can start with it. */
+    onOpening: (() -> Unit)? = null,
+    /** Choices that act in place: picking one leaves the dialog open, so its new name shows at once. */
+    stays: Set<String> = emptySet(),
 ) {
     val start = choices.indexOfFirst { it.key == selected }.coerceAtLeast(0)
     val list = rememberLazyListState(initialFirstVisibleItemIndex = (start - 2).coerceAtLeast(0))
@@ -100,6 +108,9 @@ fun ChoiceDialog(
         ignoreHeldKey = ignoreHeldKey,
         dim = dim,
         onClosing = onClosing?.let { closing -> { closing(picking[0]) } },
+        beforeClose = if (beforeClose == null) null else ({ beforeClose(picking[0]) }),
+        drawnFirst = drawnFirst,
+        onOpening = onOpening,
     ) {
         LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
         val close = LocalDialogClose.current
@@ -116,7 +127,7 @@ fun ChoiceDialog(
                     isDefault = default?.let { choice.key == it },
                     chosen = mark && choice.key == selected,
                     modifier = if (index == start) Modifier.focusRequester(requester) else Modifier,
-                    onClick = { picking[0] = choice.key; close { onPick(choice.key) } },
+                    onClick = { if (choice.key in stays) onPick(choice.key) else { picking[0] = choice.key; close { onPick(choice.key) } } },
                 )
             }
         }

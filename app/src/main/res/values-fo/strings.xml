@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Strika</string>
     <string name="search_voice">Røddleiting</string>
     <string name="search_voice_prompt">Sig eitt heiti</string>
-    <string name="search_top">Besta úrslit</string>
+    <string name="search_no_speech">Einki tos funnið. Royn aftur.</string>
+    <string name="search_top">Bestu úrslit</string>
     <string name="search_none">Einki funnið fyri „%1$s“.</string>
     <string name="search_no_sources">Einki av tínum ískoytum kann leita. Innset eitt, ið kann, í Stillingar → Innihald og uppdaging.</string>
     <string name="discover_type">Slag</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Tak goymsluna burtur</string>
     <string name="who_menu_hint">Halt OK á einum vanga fyri fleiri valmøguleikar</string>
     <string name="who_add_pin">Legg PIN-kotu afturat</string>
+    <string name="who_remove_pin">Tak PIN-lásið burtur</string>
     <string name="who_move">Flyt vanga</string>
     <string name="who_move_hint">Vinstru og høgru flyta vangan. Trýst OK, tá ið hann er á sínum stað.</string>
     <string name="who_delete_title">Strika %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Eftir %1$d minutt</item>
         <item quantity="other">Eftir %1$d minuttir</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d bólkur</item>
+        <item quantity="other">%1$d bólkar</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d ár</item>
+        <item quantity="other">%1$d ár</item>
+    </plurals>
     <string name="update_check">Leita eftir dagføringum</string>
     <string name="update_checking">Leitar eftir nýggjari útgávu…</string>
     <string name="update_current">Tú hevur nýggjastu útgávuna</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Víðkað</string>
     <string name="experience_advanced_sub">Allar stillingar</string>
     <string name="experience_pane_intro">At skifta fjalir ella vísir bert síður. Tínar stillingar verða sum tær eru.</string>
-    <string name="setup_playback_title">Avspæling</string>
-    <string name="setup_playback_sub">Hvussu skulu heiti byrja?</string>
-    <string name="setup_language_title">Mál</string>
-    <string name="setup_language_sub">Undirtekstir og ljóð, tú ynskir</string>
-    <string name="setup_addon_title">Ein lutur afturat</string>
-    <string name="setup_addon_sub">Innset eitt ískoyti fyri at byrja at streyma.</string>
-    <string name="setup_addon_open">Opna ískoyti</string>
-    <string name="setup_addon_later">Seinni</string>
-    <string name="setup_continue">Halt fram</string>
     <string name="phone_page_plugins">Viðbótagoymslur</string>
     <string name="more_audio_delay">Ljóðseinking  %1$s s</string>
     <string name="more_audio_later">Ljóð seinni</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Halt fram uttan kontu</string>
     <string name="signin_sign_up">Skráset teg</string>
     <string name="settings_sign_out">Rita út</string>
-    <string name="guest_sign_out_title">Rita út? Alt, ið er goymt á hesum sjónvarpi, verður tikið burtur.</string>
-    <string name="guest_sign_in_title">Rita inn á eina kontu? Tað, sum er goymt á hesum sjónvarpinum uttan kontu, verður strikað.</string>
     <string name="settings_account">Konta</string>
     <string name="settings_account_guest">Tú brúkar Morivia uttan kontu. Alt verður goymt á hesi eind, og einki verður samstillt.</string>
     <string name="settings_account_signed_in">Innritaður sum %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Skanna kotuna fyri at stovna kontu tína á %1$s. Góðkenn síðan hetta sjónvarpið har við kotuni niðanfyri.</string>
     <string name="account_qr_valid">Kotan er galdandi í %1$s</string>
     <string name="account_qr_expired">Kotan er gingin út. Fá eina nýggja.</string>
+    <string name="account_signed_out_notice">Tú vart ritaður út.</string>
     <string name="account_qr_approved">Góðkent. Ritar inn…</string>
     <string name="account_qr_new">Nýggj kota</string>
     <string name="account_use_email">Teldupostur og loyniorð</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Stovna kontu</string>
     <string name="account_check_email">Kanna teldupost tín og vátta bústaðin, og rita so inn.</string>
     <string name="account_bad_email">Skriva ein gildan teldupostbústað.</string>
-    <string name="account_password_short">Loyniorðið krevur í minsta lagi 6 tekn.</string>
+    <string name="account_password_short">Loyniorðið krevur í minsta lagi 8 tekn.</string>
     <string name="account_wrong">Skeivur teldupostur ella loyniorð.</string>
     <string name="account_signup_refused">Ambætarin tók ikki ímóti hesi kontu. Kanska er hon longu til.</string>
     <string name="account_failed">Kundi ikki røkka kontuambætaranum. Royn aftur.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Samstillir…</string>
     <string name="sync_failed">Kontan kundi ikki røkkast. Royn aftur.</string>
     <string name="sync_last">Seinast samstillt %1$s</string>
+    <string name="sync_just_now">Júst samstillt</string>
     <string name="sync_what">Stillingar, ískoyti, viðbøtur, søvn, savn, sæð og Hygg víðari frá kontu tíni.</string>
     <string name="party_title">Hyggiveitsla</string>
     <string name="settings_watch_party">Hyggiveitsla</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Undirtekstir frá ískoytum verða bert listaðir á tínum undirtekstamálum</string>
     <string name="appearance_large_text">Stórur tekstur</string>
     <string name="appearance_large_text_sub">Allur tekstur eina stødd størri, til at lesa frá longri frástøðu</string>
-    <string name="layout_new_episodes">Nýggir partar á Heim</string>
-    <string name="layout_new_episodes_sub">Røðir, tú fylgir, við einum parti, tú ikki hevur sæð</string>
-    <string name="calendar_new_episodes">Nýggir partar</string>
     <string name="update_beta">Royndarútgávur</string>
     <string name="update_beta_sub">Bjóða eisini royndarútgávur av Morivia, áðrenn tær eru lidnar</string>
     <string name="detail_episodes_left">Partar eftir: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube loyvir ikki hesum lýsingarfilmi at spælast her.</string>
     <string name="trailer_open_youtube">Opna í YouTube</string>
     <string name="trailer_none">Hetta heitið hevur ongan lýsingarfilm.</string>
+    <string name="trailers_paused">Trailarar eru steðgaðir í løtuni.</string>
     <string name="more_dolby_file">Dolby Vision fyri hesa fílu</string>
     <string name="player_rated">Aldursmark %1$s</string>
     <string name="tab_live">Beinleiðis sjónvarp</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Sendir Dolby Digital og Dolby Digital Plus, eisini Atmos, óavkoðað til eitt sjónvarp ella ein móttakara, sum tekur ímóti tí. Verður avkoðað í appini, um ikki.</string>
     <string name="app_close_fully">Lat appina heilt aftur</string>
     <string name="app_close_fully_sub">At fara út steðgar eisini Morivia í bakgrundini</string>
+
+    <string name="app_remember_profile">Byrja við seinasta vanga</string>
+
+    <string name="app_remember_profile_sub">Letur seinast brúkta vangan upp í staðin fyri vangasíðuna</string>
     <string name="playback_external_skips">Leyptíðir til aðrar avspælarar</string>
     <string name="playback_external_skips_sub">Send tíðir fyri inngang, samandrátt og eftirtekstir, tá ið ein video verður latin upp í aðrari app</string>
     <string name="advanced_check">Kanna sambond</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Svarar ikki</string>
     <string name="account_key_refused">Ein lykil goymdur á morivia.app varð avvístur av tænastuni</string>
     <string name="settings_search_history_clear">Strika leitisøgu</string>
-    <string name="settings_search_history_clear_sub">Strikar seinastu leitingarnar hjá hesum vanganum</string>
-    <string name="settings_search_history_ask">Strika seinastu leitingarnar hjá hesum vanganum?</string>
-    <string name="settings_search_history_cleared">Leitisøgan er strikað</string>
     <string name="account_sign_out_title">Rita út av kontuni á hesum sjónvarpinum?</string>
 </resources>

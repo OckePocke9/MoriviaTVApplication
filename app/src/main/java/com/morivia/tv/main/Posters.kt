@@ -1,5 +1,6 @@
 package com.morivia.tv.main
 
+import kotlinx.coroutines.launch
 import com.morivia.tv.design.focusMotion
 import com.morivia.tv.design.focusZoom
 import androidx.compose.animation.core.animateFloatAsState
@@ -81,6 +82,19 @@ val RowCardHeight: Dp
 /** Posters per row in a grid; landscape cards are wider, so fewer of them fit. */
 val PosterColumns: Int get() = if (AppGraph.settings.landscapeCards) 4 else 6
 
+/**
+ * A title opened from Home, Movies or Series (a card, its menu's Go to details). Home goes away first, under a still
+ * picture of itself, and the title page comes in after it, whole: the two pages are never seen through each other.
+ * Anywhere else it opens as before.
+ */
+fun openFromBrowse(item: MetaPreview) {
+    val browsing = AppGraph.mainTab in BROWSE_TABS && AppGraph.detail.item == null && AppGraph.trail.entity == null &&
+        AppGraph.streams.request == null && AppGraph.playing == null && item.type != TmdbStore.PERSON
+    if (browsing) com.morivia.tv.design.ScreenLeave.run(through = true) { openTitle(item) } else openTitle(item)
+}
+
+private val BROWSE_TABS = setOf(MainTab.HOME.name, MainTab.MOVIES.name, MainTab.SERIES.name)
+
 /** Opens a title's page. */
 fun openTitle(item: MetaPreview) {
     if (item.type == TmdbStore.PERSON) {
@@ -104,6 +118,8 @@ fun PosterCard(
     height: Dp? = null,
     onFocused: () -> Unit = {},
     beforeOpen: () -> Unit = {},
+    /** A wide card whatever the setting (Search's Top results); everywhere else the setting decides, as always. */
+    landscape: Boolean = false,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -116,11 +132,16 @@ fun PosterCard(
     val glowColor = LocalMoriviaTheme.current.accent
     val shape = RoundedCornerShape(12.dp)
     // Landscape cards use the wide artwork; a title without it has its poster cropped, so rows stay even.
-    val wide = AppGraph.settings.landscapeCards &&
+    val wide = (landscape || AppGraph.settings.landscapeCards) &&
         (item.background != null || (item.type != TmdbStore.PERSON && posterRatio(item.posterShape) < 1f))
     val ratio = if (wide) 16f / 9f else posterRatio(item.posterShape)
     val art = if (wide) item.background ?: item.poster else AppGraph.settings.posterFor(item.id) ?: item.poster
     var shown by remember(art) { mutableStateOf(false) }
+    // A card built again as its row comes back into view gets its picture from memory a frame or two later; the name
+    // and faint edge that stand in for a missing picture wait a moment, so such a card never flashes on the way.
+    var waited by remember(art) { mutableStateOf(art == null) }
+    if (!waited) androidx.compose.runtime.LaunchedEffect(art) { kotlinx.coroutines.delay(STAND_IN_WAIT_MS); waited = true }
+    val standIn = !shown && waited
     var menu by remember { mutableStateOf(false) }
     val sized = when {
         width != null -> modifier.width(width).aspectRatio(ratio)
@@ -131,7 +152,7 @@ fun PosterCard(
         sized
             // Focus sits outside the zoom, so the page scrolls to the card's resting size: the rows do not move
             // up and down with the zoom as focus passes along them.
-            .onFocusChanged { if (it.isFocused) onFocused() }
+            .onFocusChanged { if (it.isFocused) { onFocused(); AppGraph.readTitleAhead(item) } }
             // A long press opens the title menu.
             .combinedClickable(
                 interactionSource = interaction,
@@ -139,7 +160,7 @@ fun PosterCard(
                 onLongClick = { if (item.type != TmdbStore.PERSON) menu = true },
             ) {
                 beforeOpen()
-                openTitle(item)
+                openFromBrowse(item)
             }
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .drawBehind {
@@ -158,11 +179,11 @@ fun PosterCard(
             .clip(shape)
             .background(if (focused) MoriviaColors.GlassFocus else LocalMoriviaSurfaces.current.cardRest)
             // Without artwork a faint edge keeps the card visible, also with black cards.
-            .border(2.dp, if (focused) Color.White else if (!shown) Color.White.copy(alpha = 0.10f) else Color.Transparent, shape),
+            .border(2.dp, if (focused) Color.White else if (standIn) Color.White.copy(alpha = 0.10f) else Color.Transparent, shape),
         contentAlignment = Alignment.Center,
     ) {
         // The name stands in until the artwork is there, so a card is never blank or named twice.
-        if (!shown) {
+        if (standIn) {
             BasicText(
                 item.name,
                 maxLines = 3,
@@ -205,7 +226,10 @@ fun PosterCard(
             }
         }
     }
-    if (menu) TitleMenu(item) { menu = false }
+    var saving by remember { mutableStateOf(false) }
+    if (menu) TitleMenu(item, onSave = { saving = true }) { menu = false }
+    // With tracking services connected, the title is kept on the lists chosen there, as on its page.
+    if (saving) SaveDialog(item) { saving = false }
 }
 
 /** The mark on a card whose title is in the library: the Library icon on a dark round. */
@@ -300,29 +324,97 @@ fun typeLabel(type: String, plural: Boolean = true): String = when (type) {
 
 /** Long press on a poster: open it, watch its trailer, keep it in the library, or mark a film watched. */
 @Composable
-private fun TitleMenu(item: MetaPreview, onDismiss: () -> Unit) {
+private fun TitleMenu(item: MetaPreview, onSave: () -> Unit, onDismiss: () -> Unit) {
     val history = AppGraph.history
-    val saved = history.inLibrary(item.id)
-    val seen = history.isWatched(item.id)
+    // The library the Library page shows: the Library source when connected, else the first connected service,
+    // else Morivia's own.
+    val services = AppGraph.trackSources
+    val service = when (AppGraph.sources.library) {
+        com.morivia.tv.data.TrackingSources.TRAKT -> AppGraph.trakt
+        com.morivia.tv.data.TrackingSources.SIMKL -> AppGraph.simkl
+        com.morivia.tv.data.TrackingSources.MDBLIST -> AppGraph.mdblist
+        else -> null
+    }?.takeIf { it in services } ?: services.firstOrNull()
+    var savedThere by androidx.compose.runtime.remember(item.id) { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
+    androidx.compose.runtime.LaunchedEffect(item.id, service) {
+        if (service != null) savedThere = runCatching {
+            service.items(if (service === AppGraph.simkl) "plantowatch" else com.morivia.tv.data.WATCHLIST).any { it.id == item.id }
+        }.getOrNull()
+    }
+    // What the menu shows changes the moment a line is pressed; the service is told in the background and the line
+    // turns back, with a short message, only if it refuses.
+    var savedNow by androidx.compose.runtime.remember(item.id) { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
+    var seenNow by androidx.compose.runtime.remember(item.id) { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
+    val saved = savedNow ?: if (service == null) history.inLibrary(item.id) else savedThere ?: history.inLibrary(item.id)
+    val seen = seenNow ?: if (item.type == "series") history.isFinished(item.id, "series") else history.isWatched(item.id)
+    androidx.compose.runtime.LaunchedEffect(item.id) { AppGraph.prepareTrailerOf(item) }
     val choices = buildList {
         add(Choice("details", stringResource(R.string.continue_details)))
         add(Choice("trailer", stringResource(R.string.detail_trailer)))
         add(Choice("library", stringResource(if (saved) R.string.library_remove else R.string.library_add)))
-        if (item.type == "movie") add(Choice("watched", stringResource(if (seen) R.string.watched_unmark else R.string.watched_mark)))
+        if (item.type == "movie" || item.type == "series") add(Choice("watched", stringResource(if (seen) R.string.watched_unmark else R.string.watched_mark)))
     }
     ChoiceDialog(
         item.name,
         choices,
         "",
+        // Opened by holding OK: letting go of it picks nothing, so the menu stays up until a choice is pressed.
+        ignoreHeldKey = true,
+        mark = false,
+        // The menu window is drawn once unseen before the card opens, so its first heavy frame never shares the fade.
+        drawnFirst = true,
+        // Library and watched act in place: the menu stays up and the line turns into its opposite at once.
+        // While trailers are paused, Trailer only shows its notice, so the menu stays up as well.
+        stays = if (com.morivia.tv.data.YouTubeTrailers.TRAILERS_PAUSED && !com.morivia.tv.BuildConfig.OFFLINE_TRAILER_TEST) setOf("library", "watched", "trailer") else setOf("library", "watched"),
         onPick = { picked ->
-            onDismiss()
+            if (picked == "details" || (picked == "trailer" && !(com.morivia.tv.data.YouTubeTrailers.TRAILERS_PAUSED && !com.morivia.tv.BuildConfig.OFFLINE_TRAILER_TEST))) onDismiss()
             when (picked) {
-                "details" -> openTitle(item)
+                "details" -> openFromBrowse(item)
                 "trailer" -> AppGraph.playTrailerOf(item)
-                "library" -> history.toggleLibrary(item)
-                "watched" -> history.setWatchedTitle(item, !seen)
+                // Straight into the library the profile uses (Settings → Tracking → Library source, as the Library
+                // page shows it), with no question in between.
+                "library" -> {
+                    val inside = saved
+                    if (service == null) {
+                        savedNow = !inside
+                        history.toggleLibrary(item)
+                    } else if (inside && service === AppGraph.simkl) {
+                        // Simkl keeps one status per title; taking it off would erase its history, so it is only added.
+                        AppGraph.showNotice(R.string.simkl_one_status)
+                    } else {
+                        savedNow = !inside
+                        AppGraph.scope.launch {
+                            val done = runCatching { service.watchlist(item, !inside) }.isSuccess
+                            if (done) savedThere = !inside else { savedNow = inside; AppGraph.showNotice(R.string.tracking_sync_failed) }
+                        }
+                    }
+                }
+                "watched" -> if (item.type == "series") {
+                    seenNow = !seen
+                    // A series is marked episode by episode, every one out so far, as on its page. The app's own
+                    // scope, so the work goes on whatever happens to the menu.
+                    val mark = !seen
+                    AppGraph.scope.launch {
+                        val meta = runCatching { AppGraph.detail.full(item) }.getOrNull() ?: return@launch
+                        val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+                        val aired = meta.videos.filter { (it.season ?: 1) > 0 && (it.released?.take(10)?.let { day -> day <= today } ?: true) }
+                        history.setWatched(meta, aired.ifEmpty { listOf(null) }, mark)
+                    }
+                } else {
+                    // Shown at once; then, as on the title page, told to the tracking services in use too.
+                    val mark = !seen
+                    seenNow = mark
+                    history.setWatchedTitle(item, mark)
+                    AppGraph.scope.launch {
+                        val meta = runCatching { AppGraph.detail.full(item) }.getOrNull() ?: return@launch
+                        history.setWatched(meta, listOf(null), mark)
+                    }
+                }
             }
         },
         onDismiss = onDismiss,
     )
 }
+
+/** How long a card waits for its picture before its name stands in for it. */
+private const val STAND_IN_WAIT_MS = 300L

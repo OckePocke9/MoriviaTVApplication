@@ -115,6 +115,7 @@
     <string name="search_recent_clear">Sihko</string>
     <string name="search_voice">Jiedna-åtsåm</string>
     <string name="search_voice_prompt">Gåhtsoda nama</string>
+    <string name="search_no_speech">Ij gullam majdik. Gæhttjala ådåsis.</string>
     <string name="search_top">Buoremus boados</string>
     <string name="search_none">Ij mige gávnnum “%1$s” várás.</string>
     <string name="search_no_sources">Ni akta du lasádusájs ij máhte åtsåt. Installeri dakkár mij máhttá, Ásadusá → Sisadis &amp; gávnnam.</string>
@@ -512,6 +513,7 @@
     <string name="plugins_remove">Sihko vuorkkáv</string>
     <string name="who_menu_hint">Ane OK profijla nanna ienep válljemij diehti</string>
     <string name="who_add_pin">Lasse PIN-kåvdåv</string>
+    <string name="who_remove_pin">Sihko PIN-lássa</string>
     <string name="who_move">Sirde profijlav</string>
     <string name="who_move_hint">Gurut ja åbllo sirdeji profijlav. Dedda OK gå dat la sajestis.</string>
     <string name="who_delete_title">Sihkkot %1$s?</string>
@@ -572,6 +574,16 @@
         <item quantity="two">%1$d minuhta maŋŋela</item>
         <item quantity="other">%1$d minuhta maŋŋela</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d sjáŋŋer</item>
+        <item quantity="two">%1$d sjáŋŋera</item>
+        <item quantity="other">%1$d sjáŋŋera</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d jahke</item>
+        <item quantity="two">%1$d jage</item>
+        <item quantity="other">%1$d jage</item>
+    </plurals>
     <string name="update_check">Åtså ådåstusájt</string>
     <string name="update_checking">Åtså ådå versjåvnåv…</string>
     <string name="update_current">Dujna la ådåsamos versjåvnnå</string>
@@ -588,15 +600,6 @@
     <string name="experience_advanced">Åvdedum</string>
     <string name="experience_advanced_sub">Gájkka ásadusá</string>
     <string name="experience_pane_intro">Lonodibme dåssju tjiehká jali vuoset siejdojt. Du ásadusá báhtsi nåv gåk li.</string>
-    <string name="setup_playback_title">Tjuojaheapmi</string>
-    <string name="setup_playback_sub">Gåktu namá galggi álgget?</string>
-    <string name="setup_language_title">Giela</string>
-    <string name="setup_language_sub">Tevsta ja jiedna majt sidá</string>
-    <string name="setup_addon_title">Akta ássje vilá</string>
-    <string name="setup_addon_sub">Installeri akta lasádusáv vaj álgá strømmit.</string>
-    <string name="setup_addon_open">Rahpa lasádusájt</string>
-    <string name="setup_addon_later">Maŋŋela</string>
-    <string name="setup_continue">Joarkke</string>
     <string name="phone_page_plugins">Plugin-vuorká</string>
     <string name="more_audio_delay">Jiena maŋedibme  %1$s s</string>
     <string name="more_audio_later">Jiedna maŋŋelit</string>
@@ -792,8 +795,6 @@
     <string name="signin_guest">Joarkke kontoahtá</string>
     <string name="signin_sign_up">Registrera</string>
     <string name="settings_sign_out">Tjáleda ålgus</string>
-    <string name="guest_sign_out_title">Tjáledit ålgus? Gájkka mij la vurkkidum dán TV:aj sihkuj.</string>
-    <string name="guest_sign_in_title">Tjáledit sisi kontuj? Mij la vurkkidum dán TV:aj kontoahtá sihkuj.</string>
     <string name="settings_account">Konto</string>
     <string name="settings_account_guest">Dån ane Moriviav kontoahtá. Gájkka vurkkiduvvá dán dievddusij ja ij mige synkronisieriduvá.</string>
     <string name="settings_account_signed_in">Sisitjáledum %1$s.</string>
@@ -804,6 +805,7 @@
     <string name="account_signup_qr_steps">Skánne kåvdåv vaj dagá kontov %1$s:in. Dassta dåhkkida dáv TV:av danna vuollelis kåvdåjn.</string>
     <string name="account_qr_valid">Kåvdå doajmmá %1$s</string>
     <string name="account_qr_expired">Kåvdå la nåhkåm. Viedtja ådåv.</string>
+    <string name="account_signed_out_notice">Dån lij ålggologguduvvam.</string>
     <string name="account_qr_approved">Dåhkkidum. Tjáled sisi…</string>
     <string name="account_qr_new">Ådå kåvdå</string>
     <string name="account_use_email">E-påssta ja bessambágo</string>
@@ -815,7 +817,7 @@
     <string name="account_create">Dagá kontov</string>
     <string name="account_check_email">Dárkkesta e-påsstat ja duodasta adressav, dassta tjáleda sisi.</string>
     <string name="account_bad_email">Tjálli dåhkkidahtti e-påsstaadressav.</string>
-    <string name="account_password_short">Bessambágon galggi liehket binnemusát 6 mærka.</string>
+    <string name="account_password_short">Bessambágon galggi liehket binnemusát 8 mærka.</string>
     <string name="account_wrong">Boasstu e-påssta jali bessambágo.</string>
     <string name="account_signup_refused">Serverga ij dåhkkidam dav kontov. Vuojttá juo gávnnu.</string>
     <string name="account_failed">Kontoservergaj ij máhttám jåksåt. Gæhttjala ådåsit.</string>
@@ -826,6 +828,7 @@
     <string name="sync_running">Synkronisieri…</string>
     <string name="sync_failed">Kontuj ij máhttám jåksåt. Gæhttjala ådåsit.</string>
     <string name="sync_last">Maŋemusát synkronisieridum %1$s</string>
+    <string name="sync_just_now">Dál synkronisieridum</string>
     <string name="sync_what">Ásadusá, lasádusá, plugina, tjoahkkálvisá, girjjevuorkká, gæhttjadum ja Joarkke gæhttjamav du kontos.</string>
     <string name="party_title">Gæhttjamjuhllo</string>
     <string name="settings_watch_party">Gæhttjamjuhllo</string>
@@ -1010,9 +1013,6 @@
     <string name="playback_subtitles_preferred_sub">Lasádusáj tevsta listiduvvi dåssju du tevstagielaj</string>
     <string name="appearance_large_text">Stuorra tevsta</string>
     <string name="appearance_large_text_sub">Gájkka tevsta akta stuorrudahka stuorrep, låhkåt guhkebuj</string>
-    <string name="layout_new_episodes">Ådå oase Ruoktan</string>
-    <string name="layout_new_episodes_sub">Seriija majt tjuovo ja majn la oasse majt e la gæhttjam</string>
-    <string name="calendar_new_episodes">Ådå oase</string>
     <string name="update_beta">Iskamversjåvnå</string>
     <string name="update_beta_sub">Fállo aj Morivia iskamversjåvnåjt åvddål gå li gárvvisa</string>
     <string name="detail_episodes_left">Oase báhtsám: %1$d</string>
@@ -1020,6 +1020,7 @@
     <string name="trailer_failed">YouTube ij loabe dáv trailerav tjuojahit dáppe.</string>
     <string name="trailer_open_youtube">Rahpa YouTube:an</string>
     <string name="trailer_none">Dán namán ij la trailer.</string>
+    <string name="trailers_paused">Trailera li dálla bisseduvvam.</string>
     <string name="more_dolby_file">Dolby Vision dán fijllaj</string>
     <string name="player_rated">Ahkeráddje %1$s</string>
     <string name="tab_live">Njuolgga-TV</string>
@@ -1159,6 +1160,10 @@
     <string name="playback_passthrough_sub">Sádde Dolby Digital ja Dolby Digital Plus, aj Atmos, dekoderahtá TV:aj jali vuosstájvállijij mij dajt dåhkkit. Dekoderiduvvi prográmman gå ij dåhkki.</string>
     <string name="app_close_fully">Gidda prográmmav ålles</string>
     <string name="app_close_fully_sub">Vuolgem hiejttá aj Moriviav duogásjin</string>
+
+    <string name="app_remember_profile">Álgga maŋemus profijlajn</string>
+
+    <string name="app_remember_profile_sub">Rabás maŋemusát adnum profijla profijllasiddo sadjáj</string>
     <string name="playback_external_skips">Njuikkimájge ietjá tjuojahiddjijda</string>
     <string name="playback_external_skips_sub">Sádde álggo, tjoahkkájgæsos ja loahppatevsta ájggijt gå video rahpasa ietjá prográmman</string>
     <string name="advanced_check">Dárkkesta aktavuodajt</string>
@@ -1167,8 +1172,5 @@
     <string name="advanced_check_down">Ij jåksåduvá</string>
     <string name="account_key_refused">Bálvalus hilgoj tjoavdagav mij lij vurkkidum morivia.app:ij</string>
     <string name="settings_search_history_clear">Sihko åtsåmhiståvråv</string>
-    <string name="settings_search_history_clear_sub">Sihko dán profijla maŋemus åtsåmijt</string>
-    <string name="settings_search_history_ask">Sihkkot dán profijla maŋemus åtsåmijt?</string>
-    <string name="settings_search_history_cleared">Åtsåmhiståvrrå sihkkum</string>
     <string name="account_sign_out_title">Tjáledit ålgus dát kontos dán TV:an?</string>
 </resources>

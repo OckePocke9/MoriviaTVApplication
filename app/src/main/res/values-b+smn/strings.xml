@@ -114,7 +114,8 @@
     <string name="search_recent_clear">Sikke</string>
     <string name="search_voice">Jienâuuccâm</string>
     <string name="search_voice_prompt">Eeđâ ohjelm noom</string>
-    <string name="search_top">Pyeremus puátus</string>
+    <string name="search_no_speech">Ij kuullum maiden. Iskâd uđđâsist.</string>
+    <string name="search_top">Pyeremus puátusah</string>
     <string name="search_none">Ij mihheen kavnum: “%1$s”.</string>
     <string name="search_no_sources">Ij ohtâgin tuu lasseuásist máttá uusâđ. Asâttâ taggaar Heivâttâsâin → Siskáldâs já kavnâm.</string>
     <string name="discover_type">Šlaajâ</string>
@@ -512,6 +513,7 @@
     <string name="plugins_remove">Väldi ereb vuorkkâ</string>
     <string name="who_menu_hint">Tooli OK profiil alne eenâb valjiivuođâi várás</string>
     <string name="who_add_pin">Lasseet PIN-koodi</string>
+    <string name="who_remove_pin">Väldi PIN-lohkâ ereb</string>
     <string name="who_move">Sirde profiil</string>
     <string name="who_move_hint">Kuro já olgeš sirdeh profiil. Teeđi OK, ko tot lii sajestis.</string>
     <string name="who_delete_title">Sikkuđ %1$s?</string>
@@ -572,6 +574,16 @@
         <item quantity="two">%1$d minuttâ maŋa</item>
         <item quantity="other">%1$d minuttâ maŋa</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d šaaŋŋer</item>
+        <item quantity="two">%1$d šaaŋŋer</item>
+        <item quantity="other">%1$d šaaŋŋer</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d ihe</item>
+        <item quantity="two">%1$d ihheed</item>
+        <item quantity="other">%1$d ihheed</item>
+    </plurals>
     <string name="update_check">Uusâ uđâsmittemijd</string>
     <string name="update_checking">Uuccâm uđđâ versio…</string>
     <string name="update_current">Tust lii uđđâmus versio</string>
@@ -588,15 +600,6 @@
     <string name="experience_advanced">Ovdánum</string>
     <string name="experience_advanced_sub">Puoh heivâttâsah</string>
     <string name="experience_pane_intro">Lonottem tuše čiegâd tâi čáittá siijđoid. Tuu heivâttâsah pásih nuuvt go láá.</string>
-    <string name="setup_playback_title">Čuojâttem</string>
-    <string name="setup_playback_sub">Maht ohjelmeh koolgeh aalgâđ?</string>
-    <string name="setup_language_title">Kielah</string>
-    <string name="setup_language_sub">Tuu pyeremuš tekstah já jienâ</string>
-    <string name="setup_addon_title">Vala ohtâ ášši</string>
-    <string name="setup_addon_sub">Asâttâ ohtâ lasseuási keččâm aalgâttem várás.</string>
-    <string name="setup_addon_open">Rapâst lasseuásijd</string>
-    <string name="setup_addon_later">Maŋeláá</string>
-    <string name="setup_continue">Jotkâ</string>
     <string name="phone_page_plugins">Plugin-vuorkkah</string>
     <string name="more_audio_delay">Jiena maŋedem  %1$s s</string>
     <string name="more_audio_later">Jienâ maŋeláá</string>
@@ -792,8 +795,6 @@
     <string name="signin_guest">Jotkâ kontu haaldâšemettáá</string>
     <string name="signin_sign_up">Registerist</string>
     <string name="settings_sign_out">Čáládâ olgos</string>
-    <string name="guest_sign_out_title">Čáládâđ olgos? Puoh mii lii vuorkkum tán TV:n sikkoo.</string>
-    <string name="guest_sign_in_title">Čáládâđ siisâ kontun? Tot mii lii vuorkkum tán TV:n kontu haaldâšemettáá sikkoo.</string>
     <string name="settings_account">Kontu</string>
     <string name="settings_account_guest">Kevttih Moriviaid kontu haaldâšemettáá. Puoh vuorkkoo tán piergâsân já mihheen ij synkronistuu.</string>
     <string name="settings_account_signed_in">Siisâčáláám nuuvt go %1$s.</string>
@@ -804,6 +805,7 @@
     <string name="account_signup_qr_steps">Skannii koodi tuu kontu rahtâm várás %1$s. Tuhhiit maŋa tän TV tobbeen vyelni kodáin.</string>
     <string name="account_qr_valid">Koodi lii vuoigâdlâš %1$s</string>
     <string name="account_qr_expired">Koodi lii nuuhâm. Finnii uđđâ.</string>
+    <string name="account_signed_out_notice">Tun lah olgoskirjejum.</string>
     <string name="account_qr_approved">Tuhhiittum. Čáládâmin siisâ…</string>
     <string name="account_qr_new">Uđđâ koodi</string>
     <string name="account_use_email">E-poostâ já peittisääni</string>
@@ -815,7 +817,7 @@
     <string name="account_create">Rahtâ kontu</string>
     <string name="account_check_email">Tärhist tuu e-poostâ já tuhhiit čujottâs, já čáládâ maŋa siisâ.</string>
     <string name="account_bad_email">Čääli vuoigâdlâš e-poostâčujottâs.</string>
-    <string name="account_password_short">Peittisäänist kalga leđe uccemustáá 6 merkkâ.</string>
+    <string name="account_password_short">Peittisäänist kalga leđe uccemustáá 8 merkkâ.</string>
     <string name="account_wrong">Puásttu e-poostâ tâi peittisääni.</string>
     <string name="account_signup_refused">Serveer ij tuhhiittâm tom kontu. Tot lii tuáivuttávt jo.</string>
     <string name="account_failed">Kontuserveerân ij lamaš máhđulâš ohtâtiđ. Keččal uđđâsist.</string>
@@ -826,6 +828,7 @@
     <string name="sync_running">Synkronistmin…</string>
     <string name="sync_failed">Kontun ij lamaš máhđulâš ohtâtiđ. Keččal uđđâsist.</string>
     <string name="sync_last">Majemuš synkronistem %1$s</string>
+    <string name="sync_just_now">Taan synkronistem</string>
     <string name="sync_what">Heivâttâsah, lasseuásih, plugineh, čuákkimeh, kirjerááju, keččâm já Jotkâ keččâm tuu kontust.</string>
     <string name="party_title">Ovtâskeččâm</string>
     <string name="settings_watch_party">Ovtâskeččâm</string>
@@ -1010,9 +1013,6 @@
     <string name="playback_subtitles_preferred_sub">Lasseuásij tekstah listijuvvojeh tuše tuu tekstâkielâin</string>
     <string name="appearance_large_text">Stuorrâ tekstâ</string>
     <string name="appearance_large_text_sub">Puoh tekstâ ohtâ sturrodâh stuárráb, kukkeláá lohâm várás</string>
-    <string name="layout_new_episodes">Uđđâ uásih Päikkist</string>
-    <string name="layout_new_episodes_sub">Ráiđuh, maid čuávuh já main lii uási, maid jieh lah keččâm</string>
-    <string name="calendar_new_episodes">Uđđâ uásih</string>
     <string name="update_beta">Iskâmversioh</string>
     <string name="update_beta_sub">Fáállá meid Morivia iskâmversioid ovdil go toh láá kárvásin</string>
     <string name="detail_episodes_left">Pácceeh uásih: %1$d</string>
@@ -1020,6 +1020,7 @@
     <string name="trailer_failed">YouTube ij lovât tán trailer čuojâttem tääbbin.</string>
     <string name="trailer_open_youtube">Rapâst YouTubest</string>
     <string name="trailer_none">Tán ohjelmist ij lah trailer.</string>
+    <string name="trailers_paused">Trailerijn láá tááláá pisottum.</string>
     <string name="more_dolby_file">Dolby Vision tán fiilân</string>
     <string name="player_rated">Ahehaldâttâs %1$s</string>
     <string name="tab_live">Njuolgâ-TV</string>
@@ -1159,6 +1160,10 @@
     <string name="playback_passthrough_sub">Vuolgât Dolby Digital já Dolby Digital Plus, Atmos meid, dekoodimettáá TV:n tâi vuástáváldán, mii tuhhiit taid. Muđuid toh dekoodijuvvojeh aapist.</string>
     <string name="app_close_fully">Kiddii aap ollásávt</string>
     <string name="app_close_fully_sub">Vuolgâm orostât meid Moriviaid tuáván</string>
+
+    <string name="app_remember_profile">Älgiđ majemuš profiilijn</string>
+
+    <string name="app_remember_profile_sub">Lepe majemustáá kevttum profiil profiilsijđo sajan</string>
     <string name="playback_external_skips">Njuškimäigih eres čuojâtteijeid</string>
     <string name="playback_external_skips_sub">Vuolgât aalgâ-, čuákkáástâs- já loppâtekstâäigijd, ko video rahtoo eres aapist</string>
     <string name="advanced_check">Tärhist ohtâvuođâid</string>
@@ -1167,8 +1172,5 @@
     <string name="advanced_check_down">Ij olášittâmnáál</string>
     <string name="account_key_refused">Palvâlus hilgui morivia.app-siijđon vuorkkum čoovdâ</string>
     <string name="settings_search_history_clear">Sikke uuccâmhistoor</string>
-    <string name="settings_search_history_clear_sub">Väldá ereb tán profiil majemuš uuccâmijd</string>
-    <string name="settings_search_history_ask">Sikkuđ tán profiil majemuš uuccâmijd?</string>
-    <string name="settings_search_history_cleared">Uuccâmhistoor sikkum</string>
     <string name="account_sign_out_title">Čáládâđ olgos tast kontust tán TV:st?</string>
 </resources>

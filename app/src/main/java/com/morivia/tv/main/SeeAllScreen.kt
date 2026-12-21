@@ -1,6 +1,12 @@
 package com.morivia.tv.main
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +36,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.morivia.tv.AppGraph
@@ -42,13 +49,22 @@ import com.morivia.tv.design.MoriviaText
 @Composable
 fun SeeAllScreen(row: HomeRow) {
     val graph = AppGraph
-    BackHandler { graph.seeAll = row.parent }
-    // A collection opens in the view chosen for it.
-    if (row.collectionId != null) {
-        CollectionScreen(row)
-        return
+    BackHandler { com.morivia.tv.design.ScreenLeave.run(cross = true) { graph.seeAll = row.parent } }
+    // Built and drawn unseen for its first heavy frames, then faded in, so opening never catches.
+    val shown = remember(row.key) { Animatable(if (graph.settings.reduceMotion || com.morivia.tv.design.ScreenLeave.crossing) 1f else 0f) }
+    LaunchedEffect(row.key) {
+        if (shown.value >= 1f) return@LaunchedEffect
+        repeat(SETTLE_FRAMES) { withFrameNanos { } }
+        shown.animateTo(1f, tween(OPEN_FADE_MS, easing = FastOutSlowInEasing))
     }
+    Box(Modifier.fillMaxSize().graphicsLayer { alpha = shown.value }) {
+        // A collection opens in the view chosen for it.
+        if (row.collectionId != null) CollectionScreen(row) else CatalogPage(row)
+    }
+}
 
+@Composable
+private fun CatalogPage(row: HomeRow) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 48.dp, top = 36.dp, end = 48.dp), verticalAlignment = Alignment.Bottom) {
             BasicText(row.name, style = MoriviaText.Display.copy(color = Color.White))
@@ -83,7 +99,7 @@ internal fun CatalogGrid(row: HomeRow, fixed: Boolean = false, takeFocus: Boolea
     // Ask for the next page when the last visible title is near the end of what we have.
     LaunchedEffect(row.key) {
         snapshotFlow { grid.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last ->
-            if (!ended && !loading && last >= items.size - PosterColumns * 2) {
+            if (!ended && !loading && last >= items.size - PosterColumns * PRELOAD_LINES) {
                 loading = true
                 val more = runCatching {
                     graph.addons.catalog(row.addon, row.catalog, row.extras + ("skip" to items.size.toString()))
@@ -96,24 +112,46 @@ internal fun CatalogGrid(row: HomeRow, fixed: Boolean = false, takeFocus: Boolea
         }
     }
 
+    // A held key moves at the same even pace as on Home: one line, or one card, per step.
+    val lastStep = remember { longArrayOf(0L, 0L) }
+    val requesters = remember(row.key) { HashMap<String, FocusRequester>() }
     LazyVerticalGrid(
         columns = GridCells.Fixed(PosterColumns),
         state = grid,
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize()
+            // Back from the side menu, focus comes back to the very card it left, never the one nearest the menu.
+            .focusProperties {
+                onEnter = {
+                    if (requestedFocusDirection == androidx.compose.ui.focus.FocusDirection.Right) {
+                        val back = requesters[focusKey]
+                        if (back != null && runCatching { back.requestFocus() }.getOrDefault(false)) cancelFocusChange()
+                    }
+                }
+            }
+            .onPreviewKeyEvent { e ->
+            val k = e.nativeKeyEvent
+            if (k.action != android.view.KeyEvent.ACTION_DOWN || k.repeatCount == 0) return@onPreviewKeyEvent false
+            val (slot, gap) = when (k.keyCode) {
+                android.view.KeyEvent.KEYCODE_DPAD_UP, android.view.KeyEvent.KEYCODE_DPAD_DOWN -> 0 to ROW_STEP_MS
+                android.view.KeyEvent.KEYCODE_DPAD_LEFT, android.view.KeyEvent.KEYCODE_DPAD_RIGHT -> 1 to CARD_STEP_MS
+                else -> return@onPreviewKeyEvent false
+            }
+            if (k.eventTime - lastStep[slot] < gap) true else { lastStep[slot] = k.eventTime; false }
+        },
         contentPadding = PaddingValues(start = 48.dp, end = 48.dp, top = 12.dp, bottom = 48.dp),
         horizontalArrangement = Arrangement.spacedBy(18.dp),
         verticalArrangement = Arrangement.spacedBy(22.dp),
     ) {
         itemsIndexed(items, key = { _, item -> item.id }) { index, item ->
             val requester = if (index == 0) first else remember { FocusRequester() }
+            requesters[item.id] = requester
             if (item.id == restoreKey) LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
             PosterCard(item, modifier = Modifier.focusRequester(requester), onFocused = { focusKey = item.id; restoreKey = FOCUS_RESTORED })
-        }
-        if (loading) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { MoriviaSpinner(size = 26.dp) }
-            }
         }
     }
 }
 
+private const val SETTLE_FRAMES = 3
+/** More titles are asked for this many lines before the end, so they are there long before the focus reaches them. */
+private const val PRELOAD_LINES = 6
+private const val OPEN_FADE_MS = 260

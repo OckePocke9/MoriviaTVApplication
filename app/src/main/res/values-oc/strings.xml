@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Escafar</string>
     <string name="search_voice">Recèrca vocala</string>
     <string name="search_voice_prompt">Digatz un títol</string>
-    <string name="search_top">Melhor resultat</string>
+    <string name="search_no_speech">Cap de votz pas detectada. Ensajatz tornarmai.</string>
+    <string name="search_top">Melhors resultats</string>
     <string name="search_none">Pas res trobat per «%1$s».</string>
     <string name="search_no_sources">Cap de vòstras extensions pòt pas cercar. Installatz-ne una que pòt dins Paramètres → Contengut &amp; descobèrta.</string>
     <string name="discover_type">Tipe</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Levar lo depaus</string>
     <string name="who_menu_hint">Tenètz OK quichat sus un perfil per mai d’opcions</string>
     <string name="who_add_pin">Apondre un còdi PIN</string>
+    <string name="who_remove_pin">Levar lo verrolhatge per PIN</string>
     <string name="who_move">Desplaçar lo perfil</string>
     <string name="who_move_hint">Esquèrra e drecha desplaçan lo perfil. Quichatz OK quand es a sa plaça.</string>
     <string name="who_delete_title">Suprimir %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Aprèp %1$d minuta</item>
         <item quantity="other">Aprèp %1$d minutas</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d genre</item>
+        <item quantity="other">%1$d genres</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d annada</item>
+        <item quantity="other">%1$d annadas</item>
+    </plurals>
     <string name="update_check">Verificar las mesas a jorn</string>
     <string name="update_checking">Recèrca d’una version novèla…</string>
     <string name="update_current">Avètz la version mai recenta</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Avançat</string>
     <string name="experience_advanced_sub">Totes los paramètres</string>
     <string name="experience_pane_intro">Cambiar fa pas qu’amagar o mostrar de paginas. Vòstres paramètres demòran coma son.</string>
-    <string name="setup_playback_title">Lectura</string>
-    <string name="setup_playback_sub">Cossí los títols devon començar?</string>
-    <string name="setup_language_title">Lengas</string>
-    <string name="setup_language_sub">Vòstres sostítols e àudio preferits</string>
-    <string name="setup_addon_title">Una darrièra causa</string>
-    <string name="setup_addon_sub">Installatz una extension per començar lo streaming.</string>
-    <string name="setup_addon_open">Dobrir las extensions</string>
-    <string name="setup_addon_later">Pus tard</string>
-    <string name="setup_continue">Contunhar</string>
     <string name="phone_page_plugins">Depauses d’empeutons</string>
     <string name="more_audio_delay">Retard del son  %1$s s</string>
     <string name="more_audio_later">Son mai tard</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Contunhar sens compte</string>
     <string name="signin_sign_up">S’inscriure</string>
     <string name="settings_sign_out">Se desconnectar</string>
-    <string name="guest_sign_out_title">Se desconnectar? Tot çò enregistrat sus aquesta TV serà levat.</string>
-    <string name="guest_sign_in_title">Se connectar a un compte? Çò enregistrat sus aquesta TV sens compte serà levat.</string>
     <string name="settings_account">Compte</string>
     <string name="settings_account_guest">Utilizatz Morivia sens compte. Tot es enregistrat sus aqueste aparelh e pas res se sincroniza.</string>
     <string name="settings_account_signed_in">Connectat coma %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Escanejatz lo còdi per crear vòstre compte sus %1$s. Puèi aprovatz aquesta TV ailà amb lo còdi çaijós.</string>
     <string name="account_qr_valid">Lo còdi es valid pendent %1$s</string>
     <string name="account_qr_expired">Lo còdi a expirat. Obtenètz-ne un novèl.</string>
+    <string name="account_signed_out_notice">Sètz estat desconnectat.</string>
     <string name="account_qr_approved">Aprovat. Connexion…</string>
     <string name="account_qr_new">Còdi novèl</string>
     <string name="account_use_email">Corrièl e senhal</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Crear un compte</string>
     <string name="account_check_email">Verificatz vòstre corrièl e confirmatz l’adreça, puèi connectatz-vos.</string>
     <string name="account_bad_email">Picatz una adreça electronica valida.</string>
-    <string name="account_password_short">Lo senhal deu aver al mens 6 caractèrs.</string>
+    <string name="account_password_short">Lo senhal deu aver al mens 8 caractèrs.</string>
     <string name="account_wrong">Corrièl o senhal incorrècte.</string>
     <string name="account_signup_refused">Lo servidor a pas acceptat aqueste compte. Benlèu qu’existís ja.</string>
     <string name="account_failed">Impossible de jónher lo servidor de comptes. Tornatz ensajar.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Sincronizacion…</string>
     <string name="sync_failed">Lo compte es injonhible. Tornatz ensajar.</string>
     <string name="sync_last">Darrièra sincronizacion %1$s</string>
+    <string name="sync_just_now">Sincronizat ara meteis</string>
     <string name="sync_what">Paramètres, extensions, empeutons, colleccions, bibliotèca, vists e Contunhar l’agach dempuèi vòstre compte.</string>
     <string name="party_title">Sesilha de grop</string>
     <string name="settings_watch_party">Sesilha de grop</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Los sostítols de las extensions son listats sonque dins vòstras lengas de sostítols</string>
     <string name="appearance_large_text">Tèxte grand</string>
     <string name="appearance_large_text_sub">Tot lo tèxte una talha mai grand, per legir de mai luènh</string>
-    <string name="layout_new_episodes">Episòdis novèls sus l’Acuèlh</string>
-    <string name="layout_new_episodes_sub">Series que seguissètz amb un episòdi qu’avètz pas vist</string>
-    <string name="calendar_new_episodes">Episòdis novèls</string>
     <string name="update_beta">Versions de tèst</string>
     <string name="update_beta_sub">Prepausar tanben de versions de tèst de Morivia abans que sián acabadas</string>
     <string name="detail_episodes_left">Episòdis restants: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube permet pas de legir aquesta anóncia aicí.</string>
     <string name="trailer_open_youtube">Dobrir dins YouTube</string>
     <string name="trailer_none">Aqueste títol a pas d’anóncia.</string>
+    <string name="trailers_paused">Los trailers son en pausa per ara.</string>
     <string name="more_dolby_file">Dolby Vision per aqueste fichièr</string>
     <string name="player_rated">Notat %1$s</string>
     <string name="tab_live">TV en dirècte</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Manda lo Dolby Digital e lo Dolby Digital Plus, Atmos comprés, sens descodar a una TV o a un recebedor que los pren. Descodat dins l’aplicacion se que non.</string>
     <string name="app_close_fully">Tampar completament l’aplicacion</string>
     <string name="app_close_fully_sub">Quitar arrèsta tanben Morivia en rèireplan</string>
+
+    <string name="app_remember_profile">Aviar amb lo darrièr perfil</string>
+
+    <string name="app_remember_profile_sub">Dobrís lo darrièr perfil utilizat al luòc de la pagina dels perfils</string>
     <string name="playback_external_skips">Tempses de saut als autres lectors</string>
     <string name="playback_external_skips_sub">Mandar los tempses d’introduccion, de resumit e de generic quand una vidèo s’obrís dins una autra aplicacion</string>
     <string name="advanced_check">Verificar las connexions</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Injonhible</string>
     <string name="account_key_refused">Una clau enregistrada sus morivia.app es estada refusada per son servici</string>
     <string name="settings_search_history_clear">Escafar l’istoric de recèrca</string>
-    <string name="settings_search_history_clear_sub">Lèva las recèrcas recentas d’aqueste perfil</string>
-    <string name="settings_search_history_ask">Escafar las recèrcas recentas d’aqueste perfil?</string>
-    <string name="settings_search_history_cleared">Istoric de recèrca escafat</string>
     <string name="account_sign_out_title">Se desconnectar d’aqueste compte sus aquesta TV?</string>
 </resources>

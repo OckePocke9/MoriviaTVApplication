@@ -39,6 +39,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -57,6 +62,7 @@ import com.morivia.tv.AppGraph
 import com.morivia.tv.R
 import com.morivia.tv.Screen
 import com.morivia.tv.design.CapsuleButton
+import kotlinx.coroutines.flow.first
 import com.morivia.tv.design.MoriviaColors
 import com.morivia.tv.design.MoriviaWordmark
 
@@ -78,22 +84,34 @@ fun SignInPages() {
         onDispose { view.keepScreenOn = false }
     }
     // A code to sign in with is made while the menu is up, so the QR code is there the moment its page opens.
-    LaunchedEffect(Unit) { graph.prefetchTvLogin() }
+    // It is kept fresh while the menu is up (a few codes at most while nobody presses anything).
+    val onMenu = graph.screen == Screen.SignInMenu
+    LaunchedEffect(onMenu) {
+        graph.prefetchTvLogin(active = true)
+        while (onMenu) {
+            kotlinx.coroutines.delay(com.morivia.tv.data.TvCodeAhead.CHECK_EVERY_MS)
+            graph.prefetchTvLogin()
+        }
+    }
     Box(Modifier.fillMaxSize().background(MoriviaColors.Background)) {
         PosterWall(graph.wallPosters)
         // The two shades over the wall belong to no page: the menu's (dark under its words) and the dialogs' (dim all
         // over). Opening a dialog its shade comes first and the menu's goes under it; closing, the menu's comes back
         // first. The wall never shows brighter in between, and the shades are drawn as stretched pictures, which the
         // Streamer draws far faster than a shade worked out for every pixel.
+        // The two cross slowly and overlap, so the menu's dark side melts away under the dialog's dim (and back)
+        // instead of staying black and then going at once.
         val dialog = last[0] != Screen.SignInMenu
         val dim = androidx.compose.animation.core.animateFloatAsState(
             if (dialog) 1f else 0f,
-            if (dialog) tween(PAGE_IN_MS, easing = FastOutSlowInEasing) else tween(PAGE_IN_MS, delayMillis = PAGE_OUT_MS / 2, easing = FastOutSlowInEasing),
+            if (dialog) tween(SHADE_MS, easing = FastOutSlowInEasing)
+            else tween(SHADE_MS, delayMillis = SHADE_BACK_LAG_MS, easing = androidx.compose.animation.core.FastOutLinearInEasing),
             label = "dialog shade",
         )
         val menuShade = androidx.compose.animation.core.animateFloatAsState(
             if (dialog) 0f else 1f,
-            if (dialog) tween(PAGE_OUT_MS, delayMillis = PAGE_IN_MS, easing = FastOutSlowInEasing) else tween(PAGE_OUT_MS, easing = FastOutSlowInEasing),
+            if (dialog) tween(SHADE_OUT_MS, delayMillis = SHADE_LAG_MS, easing = FastOutSlowInEasing)
+            else tween(SHADE_MS, easing = FastOutSlowInEasing),
             label = "menu shade",
         )
         Box(
@@ -122,16 +140,84 @@ fun SignInPages() {
             transitionSpec = { (EnterTransition.None togetherWith ExitTransition.None).using(null) },
             label = "sign-in page",
         ) { page ->
-            when (page) {
-                Screen.SignInQr -> SignInQrScreen(signUp = false)
-                Screen.SignUpQr -> SignInQrScreen(signUp = true)
-                is Screen.SignInEmail -> EmailSignInScreen(page.signUp)
-                else -> SignInMenuScreen()
+            // A page on its way out takes no presses (Oscar, 377): an Up or Down pressed while it fades is kept for the
+            // start menu coming in, which moves one step from the button the viewer came by. Back is never held here.
+            // The same while all the sign-in pages fade out (Back to Settings): the press goes to the setting there.
+            val leaving = transition.targetState != androidx.compose.animation.EnterExitState.Visible
+            Box(
+                Modifier.fillMaxSize().onPreviewKeyEvent { event ->
+                    val gone = !graph.screen.signIn
+                    if (!(leaving || gone) || !event.key.isMenuKey()) return@onPreviewKeyEvent false
+                    if (event.type == KeyEventType.KeyDown) {
+                        if (gone) {
+                            com.morivia.tv.design.SettingsFocus.moveAfter = event.key.direction()
+                            com.morivia.tv.design.SettingsFocus.moveBy = android.os.SystemClock.uptimeMillis() + MOVE_KEPT_MS
+                        } else {
+                            when (event.key) {
+                                Key.DirectionUp -> menuStepWaiting.intValue -= 1
+                                Key.DirectionDown -> menuStepWaiting.intValue += 1
+                            }
+                        }
+                    }
+                    true
+                },
+            ) {
+                when (page) {
+                    Screen.SignInQr -> SignInQrScreen(signUp = false)
+                    Screen.SignUpQr -> SignInQrScreen(signUp = true)
+                    is Screen.SignInEmail -> EmailSignInScreen(page.signUp)
+                    else -> SignInMenuScreen()
+                }
             }
         }
+        SignedOutNotice(Modifier.align(Alignment.BottomCenter))
     }
 }
 
+/**
+ * "You were signed out", as Nuvio TV says it, when the account went without the viewer choosing it (deleted, or this
+ * TV removed on morivia.app): once the start menu has faded in and settled, a glass pill fades in at the bottom for a
+ * few seconds and fades out. It lies over the page and takes no room, so nothing on the menu moves.
+ */
+@Composable
+private fun SignedOutNotice(modifier: Modifier) {
+    val graph = AppGraph
+    var show by remember { mutableStateOf(false) }
+    LaunchedEffect(graph.signedOutNotice) {
+        if (!graph.signedOutNotice) return@LaunchedEffect
+        androidx.compose.runtime.snapshotFlow { graph.screen }.first { it == Screen.SignInMenu }
+        kotlinx.coroutines.delay(NOTICE_AFTER_MS)
+        show = true
+        kotlinx.coroutines.delay(NOTICE_SHOWN_MS)
+        show = false
+        graph.signedOutNotice = false
+    }
+    val shown = androidx.compose.animation.core.animateFloatAsState(
+        if (show) 1f else 0f,
+        tween(if (show) PAGE_IN_MS else PAGE_OUT_MS + 120, easing = FastOutSlowInEasing),
+        label = "signed out notice",
+    )
+    if (!show && shown.value == 0f) return
+    Box(
+        modifier
+            .padding(bottom = 36.dp)
+            .graphicsLayer { alpha = shown.value }
+            .background(com.morivia.tv.design.MoriviaColors.Dialog.copy(alpha = 0.96f), RoundedCornerShape(50))
+            .padding(horizontal = 26.dp, vertical = 14.dp),
+    ) {
+        BasicText(stringResource(R.string.account_signed_out_notice), style = MoriviaText.Body.copy(color = Color.White))
+    }
+}
+
+/** After the start menu has come in (and the account's things have gone from the TV), then shown this long. */
+private const val NOTICE_AFTER_MS = 1_500L
+private const val NOTICE_SHOWN_MS = 3_200L
+
+/** The shades over the wall as a dialog opens or closes: slower than the pages, so the wall's light changes softly. */
+private const val SHADE_MS = 620
+private const val SHADE_OUT_MS = 760
+private const val SHADE_LAG_MS = 120
+private const val SHADE_BACK_LAG_MS = 60
 internal const val PAGE_IN_MS = 380
 internal const val PAGE_OUT_MS = 240
 /** The page coming in starts after a few frames, once it has been built, so building it is never part of the fade. */
@@ -159,6 +245,23 @@ internal fun AnimatedVisibilityScope.pageFade(): Modifier {
 /** After this the page that was left has faded out and been taken away. */
 private const val SETTLE_MS = 460L
 
+/** Up (-1) and Down (+1) pressed on a page while it faded out, for the start menu coming in. */
+private val menuStepWaiting = androidx.compose.runtime.mutableIntStateOf(0)
+
+/** How long a direction pressed while the sign-in pages fade out waits for the page coming in. */
+private const val MOVE_KEPT_MS = 1_500L
+
+private fun Key.direction(): androidx.compose.ui.focus.FocusDirection? = when (this) {
+    Key.DirectionUp -> androidx.compose.ui.focus.FocusDirection.Up
+    Key.DirectionDown -> androidx.compose.ui.focus.FocusDirection.Down
+    Key.DirectionLeft -> androidx.compose.ui.focus.FocusDirection.Left
+    Key.DirectionRight -> androidx.compose.ui.focus.FocusDirection.Right
+    else -> null
+}
+
+private fun Key.isMenuKey() = this == Key.DirectionUp || this == Key.DirectionDown || this == Key.DirectionLeft ||
+    this == Key.DirectionRight || this == Key.DirectionCenter || this == Key.Enter || this == Key.NumPadEnter
+
 /** Start menu: Sign In, Continue without account, Sign Up, beside a slowly gliding wall of posters. */
 @Composable
 internal fun AnimatedVisibilityScope.SignInMenuScreen() {
@@ -171,23 +274,52 @@ internal fun AnimatedVisibilityScope.SignInMenuScreen() {
     // Focus lands on the way the viewer came in or left by: Continue without account after a guest
     // signs out. It is asked for again once the page left behind is gone and when a dialog has closed,
     // because focus otherwise falls on the first button then.
-    val want = remember { graph.signInFocus.coerceIn(0, 2) }
+    // Oscar, 377: once the viewer has pressed a key here, focus is theirs; it is never asked for again behind them.
+    // Coming back before it had gone (Back pressed while it still faded out) is a new entry too.
+    val shown = transition.targetState == androidx.compose.animation.EnterExitState.Visible
+    var want by remember { androidx.compose.runtime.mutableIntStateOf(graph.signInFocus.coerceIn(0, 2)) }
     var settled by remember { mutableStateOf(false) }
+    var focused by remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+    var moved by remember { mutableStateOf(false) }
     val windowFocused = LocalWindowInfo.current.isWindowFocused
-    LaunchedEffect(windowFocused) {
-        runCatching { requesters[if (settled) graph.signInFocus.coerceIn(0, 2) else want].requestFocus() }
-        if (!settled) {
-            kotlinx.coroutines.delay(SETTLE_MS)
-            runCatching { requesters[want].requestFocus() }
-            graph.signInFocus = want
-            settled = true
+    LaunchedEffect(windowFocused, shown) {
+        if (!shown) {
+            settled = false
+            moved = false
+            return@LaunchedEffect
         }
+        if (settled) {
+            runCatching { requesters[graph.signInFocus.coerceIn(0, 2)].requestFocus() }
+            return@LaunchedEffect
+        }
+        menuStepWaiting.intValue = 0
+        want = graph.signInFocus.coerceIn(0, 2)
+        // From the first frame the buttons can take focus, the one the viewer came by has it; an Up or Down pressed
+        // while the page left faded then moves one step from there.
+        val started = System.currentTimeMillis()
+        while (!moved && System.currentTimeMillis() - started < SETTLE_MS) {
+            val step = menuStepWaiting.intValue
+            val target = (want + step).coerceIn(0, 2)
+            if (focused != target) runCatching { requesters[target].requestFocus() }
+            if (focused == target && step != 0) moved = true
+            withFrameNanos { }
+        }
+        // Only when nothing here has focus and the viewer has not moved (the page left took it with it).
+        if (!moved && focused < 0) runCatching { requesters[(want + menuStepWaiting.intValue).coerceIn(0, 2)].requestFocus() }
+        menuStepWaiting.intValue = 0
+        graph.signInFocus = focused.takeIf { it >= 0 } ?: want
+        settled = true
     }
 
     // The shade under the words (solid on the left, open over the posters on the right) is drawn by [SignInPages].
     Box(Modifier.fillMaxSize().then(pageFade())) {
         Column(
-            Modifier.align(Alignment.CenterStart).padding(start = 64.dp).width(450.dp).animateEnterExit(
+            Modifier.align(Alignment.CenterStart).padding(start = 64.dp).width(450.dp)
+                .onPreviewKeyEvent { event ->
+                    if (event.type == KeyEventType.KeyDown && event.key.isMenuKey()) moved = true
+                    false
+                }
+                .animateEnterExit(
                 enter = slideInHorizontally(tween(PAGE_IN_MS, delayMillis = PAGE_IN_DELAY_MS, easing = FastOutSlowInEasing)) { -it / 12 },
                 exit = slideOutHorizontally(tween(PAGE_OUT_MS, easing = FastOutSlowInEasing)) { -it / 16 },
             ),
@@ -218,7 +350,14 @@ internal fun AnimatedVisibilityScope.SignInMenuScreen() {
                     modifier = Modifier
                         .width(320.dp)
                         .focusRequester(requesters[index])
-                        .onFocusChanged { if (it.isFocused && settled) graph.signInFocus = index },
+                        .onFocusChanged {
+                            if (it.isFocused) focused = index else if (focused == index) focused = -1
+                            if (it.isFocused && (settled || moved)) {
+                                graph.signInFocus = index
+                                // Someone is at the TV: the code made ahead is kept fresh again.
+                                graph.prefetchTvLogin(active = true)
+                            }
+                        },
                     onClick = {
                         when (index) {
                             0 -> graph.screen = Screen.SignInQr

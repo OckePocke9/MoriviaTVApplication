@@ -108,7 +108,8 @@
     <string name="search_recent_clear">Ryd</string>
     <string name="search_voice">Stemmesøgning</string>
     <string name="search_voice_prompt">Sig en titel</string>
-    <string name="search_top">Bedste resultat</string>
+    <string name="search_no_speech">Ingen tale registreret. Prøv igen.</string>
+    <string name="search_top">Bedste resultater</string>
     <string name="search_none">Intet fundet for ”%1$s”.</string>
     <string name="search_no_sources">Ingen af dine tilføjelser kan søge. Installer en i Indstillinger → Indhold og udforskning.</string>
     <string name="discover_type">Type</string>
@@ -469,6 +470,7 @@
     <string name="plugins_remove">Fjern arkivet</string>
     <string name="who_menu_hint">Hold OK nede på en profil for flere muligheder</string>
     <string name="who_add_pin">Tilføj pinkode</string>
+    <string name="who_remove_pin">Fjern pinkodelås</string>
     <string name="who_move">Flyt profil</string>
     <string name="who_move_hint">Venstre og højre flytter profilen. Tryk på OK, når den står rigtigt.</string>
     <string name="who_delete_title">Slet %1$s?</string>
@@ -540,15 +542,6 @@
     <string name="experience_advanced">Avanceret</string>
     <string name="experience_advanced_sub">Alle indstillinger</string>
     <string name="experience_pane_intro">Skiftet viser eller skjuler kun sider. Dine indstillinger bliver.</string>
-    <string name="setup_playback_title">Afspilning</string>
-    <string name="setup_playback_sub">Hvordan skal titler starte?</string>
-    <string name="setup_language_title">Sprog</string>
-    <string name="setup_language_sub">Dine foretrukne undertekster og lyd</string>
-    <string name="setup_addon_title">En ting til</string>
-    <string name="setup_addon_sub">Installer en tilføjelse for at begynde at streame.</string>
-    <string name="setup_addon_open">Åbn tilføjelser</string>
-    <string name="setup_addon_later">Senere</string>
-    <string name="setup_continue">Fortsæt</string>
     <string name="phone_page_plugins">Pluginarkiver</string>
     <string name="more_audio_delay">Lydforsinkelse  %1$s s</string>
     <string name="more_audio_later">Lyd senere</string>
@@ -567,6 +560,14 @@
     <plurals name="layout_showcase_after">
         <item quantity="one">Efter %1$d minut</item>
         <item quantity="other">Efter %1$d minutter</item>
+    </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d genre</item>
+        <item quantity="other">%1$d genrer</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d år</item>
+        <item quantity="other">%1$d år</item>
     </plurals>
     <string name="player_chapters">Kapitler</string>
     <string name="player_chapter_number">Kapitel %1$d</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Fortsæt uden konto</string>
     <string name="signin_sign_up">Opret konto</string>
     <string name="settings_sign_out">Log ud</string>
-    <string name="guest_sign_out_title">Log ud? Alt, der er gemt på dette tv, fjernes.</string>
-    <string name="guest_sign_in_title">Log ind på en konto? Det, der er gemt på dette tv uden konto, fjernes.</string>
     <string name="settings_account">Konto</string>
     <string name="settings_account_guest">Du bruger Morivia uden konto. Alt gemmes på denne enhed, og intet synkroniseres.</string>
     <string name="settings_account_signed_in">Logget ind som %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Scan koden for at oprette din konto på %1$s. Godkend derefter tv’et der med koden nedenfor.</string>
     <string name="account_qr_valid">Koden gælder i %1$s</string>
     <string name="account_qr_expired">Koden er udløbet. Hent en ny.</string>
+    <string name="account_signed_out_notice">Du blev logget ud.</string>
     <string name="account_qr_approved">Godkendt. Logger ind…</string>
     <string name="account_qr_new">Ny kode</string>
     <string name="account_use_email">E-mail og adgangskode</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Opret konto</string>
     <string name="account_check_email">Tjek din e-mail, bekræft adressen, og log derefter ind.</string>
     <string name="account_bad_email">Indtast en gyldig e-mailadresse.</string>
-    <string name="account_password_short">Adgangskoden skal have mindst 6 tegn.</string>
+    <string name="account_password_short">Adgangskoden skal have mindst 8 tegn.</string>
     <string name="account_wrong">Forkert e-mail eller adgangskode.</string>
     <string name="account_signup_refused">Serveren godtog ikke kontoen. Måske findes den allerede.</string>
     <string name="account_failed">Kontoserveren kunne ikke nås. Prøv igen.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Synkroniserer…</string>
     <string name="sync_failed">Kontoen kunne ikke nås. Prøv igen.</string>
     <string name="sync_last">Sidst synkroniseret %1$s</string>
+    <string name="sync_just_now">Synkroniseret lige nu</string>
     <string name="sync_what">Indstillinger, tilføjelser, plugins, samlinger, bibliotek, set og Fortsæt med at se fra din konto.</string>
     <string name="party_title">Se sammen</string>
     <string name="settings_watch_party">Se sammen</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Undertekster fra tilføjelser vises kun på dine undertekstsprog</string>
     <string name="appearance_large_text">Stor tekst</string>
     <string name="appearance_large_text_sub">Al tekst en størrelse større, så den kan læses længere væk fra</string>
-    <string name="layout_new_episodes">Nye afsnit på Hjem</string>
-    <string name="layout_new_episodes_sub">Serier du følger med et afsnit, du ikke har set</string>
-    <string name="calendar_new_episodes">Nye afsnit</string>
     <string name="update_beta">Testversioner</string>
     <string name="update_beta_sub">Tilbyd også testversioner af Morivia, før de er færdige</string>
     <string name="detail_episodes_left">Afsnit tilbage: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube tillader ikke, at traileren afspilles her.</string>
     <string name="trailer_open_youtube">Åbn i YouTube</string>
     <string name="trailer_none">Denne titel har ingen trailer.</string>
+    <string name="trailers_paused">Trailere er sat på pause indtil videre.</string>
     <string name="more_dolby_file">Dolby Vision for denne fil</string>
     <string name="player_rated">Aldersgrænse %1$s</string>
     <string name="tab_live">Live-tv</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Sender Dolby Digital og Dolby Digital Plus, også Atmos, uafkodet til et tv eller en receiver, der tager imod det. Afkodes i appen, når den ikke gør.</string>
     <string name="app_close_fully">Luk appen helt</string>
     <string name="app_close_fully_sub">Afslut stopper også Morivia i baggrunden</string>
+
+    <string name="app_remember_profile">Start med seneste profil</string>
+
+    <string name="app_remember_profile_sub">Åbner den senest brugte profil i stedet for profilsiden</string>
     <string name="playback_external_skips">Springtider til andre afspillere</string>
     <string name="playback_external_skips_sub">Send tider for intro, resumé og rulletekster, når en video åbnes i en anden app</string>
     <string name="advanced_check">Tjek forbindelser</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Svarer ikke</string>
     <string name="account_key_refused">En nøgle gemt på morivia.app blev afvist af tjenesten</string>
     <string name="settings_search_history_clear">Ryd søgehistorik</string>
-    <string name="settings_search_history_clear_sub">Fjerner profilens seneste søgninger</string>
-    <string name="settings_search_history_ask">Ryd profilens seneste søgninger?</string>
-    <string name="settings_search_history_cleared">Søgehistorikken er ryddet</string>
     <string name="account_sign_out_title">Log ud af kontoen på dette tv?</string>
 </resources>

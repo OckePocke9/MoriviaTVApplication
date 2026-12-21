@@ -81,6 +81,7 @@ import com.morivia.tv.design.PinPad
 import com.morivia.tv.design.DialogDim
 import com.morivia.tv.design.Lingering
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 
 /**
  * Who's watching: up to six profiles on glass cards and Add Profile after them, together in the
@@ -91,7 +92,15 @@ import androidx.compose.ui.draw.drawBehind
 fun WhoIsWatchingScreen() {
     val graph = AppGraph
     val store = graph.profiles
-    val profiles = store.profiles
+    // A deleted profile's card is taken out of the row here first, so the others glide together; the profile itself
+    // is deleted (store, account, its data) once they stand still. Moving a profile reorders the row here, step by
+    // step, and the new order is written once, when the move ends.
+    var hidden by remember { mutableStateOf(emptySet<String>()) }
+    var order by remember { mutableStateOf<List<String>?>(null) }
+    val profiles = store.profiles.filter { it.id !in hidden }.let { list ->
+        val o = order ?: return@let list
+        list.sortedBy { p -> o.indexOf(p.id).let { if (it < 0) Int.MAX_VALUE else it } }
+    }
     val activity = LocalActivity.current
     // Add Profile, and the screen with no profile yet, are in Morivia Original: no profile's colour stays behind.
     val homeTheme = MoriviaTheme.ORIGINAL
@@ -115,18 +124,29 @@ fun WhoIsWatchingScreen() {
     var newPinFor by remember { mutableStateOf<String?>(null) }
     var newPinStep by remember { mutableIntStateOf(1) }
     var firstPin by remember { mutableStateOf("") }
-    val overlay = pinTarget != null || menuFor != null || deleteFor != null || newPinFor != null
+    // Remove PIN lock: the profile whose PIN is asked for before its lock comes off, and the running check.
+    var unpinFor by remember { mutableStateOf<String?>(null) }
+    var unpinCheck by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    val overlay = pinTarget != null || menuFor != null || deleteFor != null || newPinFor != null || unpinFor != null
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     // A deleted profile's card fades out first; the others then glide together.
     var removingId by remember { mutableStateOf<String?>(null) }
     // The page dims behind the menu, the delete question and the PIN pad. The dim is the page's own, not the
     // dialogs', so it fades in with the first, stays while one leads to the next, and fades out with the last card.
     var undim by remember { mutableStateOf(false) }
-    LaunchedEffect(menuFor, deleteFor) { undim = false }
-    val dim by animateFloatAsState(
+    // The menu's and the delete question's windows are drawn unseen first; the dim holds still until the card starts
+    // to open, then moves with it, so it never moves across that window's first heavy frame.
+    var dialogOpening by remember { mutableStateOf(false) }
+    LaunchedEffect(menuFor, deleteFor) {
+        undim = false
+        if (menuFor == null && deleteFor == null) dialogOpening = false
+    }
+    val heldDim = remember { floatArrayOf(0f) }
+    // Read only where it is drawn: read here, every frame of the dim built the whole page anew, the cards too.
+    val dim = animateFloatAsState(
         when {
-            pinTarget != null || newPinFor != null -> com.morivia.tv.design.PIN_DIM
-            (menuFor != null || deleteFor != null) && !undim -> com.morivia.tv.design.DIALOG_DIM
+            pinTarget != null || newPinFor != null || unpinFor != null -> com.morivia.tv.design.PIN_DIM
+            (menuFor != null || deleteFor != null) && !undim -> if (dialogOpening) com.morivia.tv.design.DIALOG_DIM else heldDim[0]
             else -> 0f
         },
         com.morivia.tv.design.railMotion(),
@@ -144,13 +164,37 @@ fun WhoIsWatchingScreen() {
         graph.enterProfile(profile)
     }
 
-    LaunchedEffect(removingId) {
-        val id = removingId ?: return@LaunchedEffect
-        if (!graph.settings.reduceMotion) kotlinx.coroutines.delay(com.morivia.tv.design.RAIL_MS.toLong())
-        requesters.remove(id)
-        graph.deleteProfile(id)
-        removingId = null
+    // Its own key: removingId goes back to null halfway (the cards answer again during the glide), which must not
+    // restart this effect and cancel the delete.
+    var deleting by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(deleting) {
+        val id = deleting ?: return@LaunchedEffect
+        val still = !graph.settings.reduceMotion
+        // The card fades out, then leaves the row and the others glide together; only once they stand still is the
+        // profile deleted, so that work never falls inside the motion. Leaving the page halfway still finishes it.
+        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
+            if (still) kotlinx.coroutines.delay(com.morivia.tv.design.RAIL_MS.toLong())
+            hidden = hidden + id
+            removingId = null
+            if (still) kotlinx.coroutines.delay((MOVE_MS + SETTLE_MS).toLong())
+            requesters.remove(id)
+            graph.deleteProfile(id)
+            hidden = hidden - id
+            deleting = null
+        }
     }
+
+    // The order a move made is written once, when the move ends (and if the page goes while one is under way).
+    fun keepOrder() {
+        val o = order ?: return
+        order = null
+        o.filter { id -> store.profiles.any { it.id == id } }.forEachIndexed { i, id ->
+            val at = store.profiles.indexOfFirst { it.id == id }
+            if (at != i) store.move(id, i - at)
+        }
+    }
+    LaunchedEffect(movingId) { if (movingId == null) keepOrder() }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { keepOrder() } }
 
     BackHandler {
         // Opened from Settings with a profile still in use: Back goes back to Settings, where it was.
@@ -172,6 +216,11 @@ fun WhoIsWatchingScreen() {
     val gotFocus = remember { booleanArrayOf(false) }
     LaunchedEffect(profiles.size, overlay) {
         if (!overlay) {
+            // From Settings, focus stays where it is until the fade starts: Settings then stands still while this page
+            // is built unseen, instead of the setting's light fading out across those first heavy frames.
+            if (graph.whoFromSettings && com.morivia.tv.design.RootFade.screen != Screen.WhoIsWatching) {
+                com.morivia.tv.design.RootFade.await(com.morivia.tv.design.RootFade.starts) { it == Screen.WhoIsWatching }
+            }
             // Only while the page is the one shown: fading out under the next page, it leaves focus to that one.
             while (graph.screen == com.morivia.tv.Screen.WhoIsWatching) {
                 if (!gotFocus[0]) {
@@ -182,6 +231,14 @@ fun WhoIsWatchingScreen() {
                 kotlinx.coroutines.delay(FOCUS_RETRY_MS)
             }
         }
+    }
+
+    // The page is built in two frames: the title first, the cards a frame later. Built all at once (while still
+    // unseen under the screen before) it took one frame of almost a tenth of a second, a stop in the loading line.
+    var built by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        androidx.compose.runtime.withFrameNanos { }
+        built = true
     }
 
     // The page opens softly: its content rises a little into place while it fades in.
@@ -199,6 +256,9 @@ fun WhoIsWatchingScreen() {
             Modifier.fillMaxSize().graphicsLayer {
                 alpha = opened.value
                 translationY = (1f - opened.value) * rise
+                // Each piece drawn at the fade's strength: a whole-screen picture of the page first, made anew every
+                // frame of the fade, held the Streamer's graphics chip to about 36 frames a second.
+                compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
             },
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -237,7 +297,7 @@ fun WhoIsWatchingScreen() {
                                 Modifier
                                     .zIndex(if (movingId == profile.id) 1f else 0f)
                                     .graphicsLayer {
-                                        translationX = slide.value * if (rtl) -1 else 1
+                                        translationX = slide() * if (rtl) -1 else 1
                                         alpha = leaving
                                     },
                             ) {
@@ -256,7 +316,16 @@ fun WhoIsWatchingScreen() {
                                     }
                                 },
                                 onMenu = { if (profile.locked) pinTarget = profile to true else menuFor = profile.id },
-                                onMove = { forward -> store.move(profile.id, if (forward != rtl) 1 else -1) },
+                                onMove = { forward ->
+                                    // Only the row's order changes per step; it is written when the move ends.
+                                    val ids = (order ?: profiles.map { it.id }).toMutableList()
+                                    val from = ids.indexOf(profile.id)
+                                    val to = from + if (forward != rtl) 1 else -1
+                                    if (from >= 0 && to in ids.indices) {
+                                        ids.add(to, ids.removeAt(from))
+                                        order = ids
+                                    }
+                                },
                             )
                             }
                         }
@@ -267,10 +336,11 @@ fun WhoIsWatchingScreen() {
                     horizontalArrangement = Arrangement.spacedBy(CARD_GAP, Alignment.CenterHorizontally),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    if (!built) return@Row
                     cards()
                     if (canAdd) {
                         val slide = glideTo(firstPx + profiles.size * stepPx)
-                        Box(Modifier.graphicsLayer { translationX = slide.value * if (rtl) -1 else 1 }) {
+                        Box(Modifier.graphicsLayer { translationX = slide() * if (rtl) -1 else 1 }) {
                             AddProfileCard(
                                 enabled = !overlay && removingId == null,
                                 theme = homeTheme,
@@ -286,16 +356,19 @@ fun WhoIsWatchingScreen() {
             // The hint stands halfway between the cards and the bottom of the screen.
             Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                 if (profiles.isNotEmpty()) {
-                    BasicText(
-                        stringResource(if (movingId != null) R.string.who_move_hint else R.string.who_menu_hint),
-                        style = MoriviaText.Small.copy(color = MoriviaColors.TextTertiary, textAlign = TextAlign.Center),
-                    )
+                    // Into and out of moving a profile, the hint fades to the other one.
+                    androidx.compose.animation.Crossfade(movingId != null, animationSpec = com.morivia.tv.design.railMotion(), label = "whoHint") { moving ->
+                        BasicText(
+                            stringResource(if (moving) R.string.who_move_hint else R.string.who_menu_hint),
+                            style = MoriviaText.Small.copy(color = MoriviaColors.TextTertiary, textAlign = TextAlign.Center),
+                        )
+                    }
                 }
             }
         }
 
         // The page's own dim behind the dialogs and the PIN pad (see [dim]); free to draw while nothing is open.
-        Box(Modifier.fillMaxSize().drawBehind { if (dim > 0f) drawRect(Color.Black, alpha = dim) })
+        Box(Modifier.fillMaxSize().drawBehind { val d = dim.value; heldDim[0] = d; if (d > 0f) drawRect(Color.Black, alpha = d) })
 
         // The menu and the questions after it are opened by holding OK: the held key's repeats and its release pick
         // nothing in them. Their cards fade over the page's dim, which never blinks between one and the next.
@@ -304,6 +377,7 @@ fun WhoIsWatchingScreen() {
                 add(Choice(MENU_EDIT, stringResource(R.string.editor_edit_title)))
                 add(Choice(MENU_DELETE, stringResource(R.string.editor_delete)))
                 add(Choice(MENU_PIN, stringResource(if (profile.locked) R.string.editor_change_pin else R.string.who_add_pin)))
+                if (profile.locked) add(Choice(MENU_UNPIN, stringResource(R.string.who_remove_pin)))
                 if (profiles.size > 1) add(Choice(MENU_MOVE, stringResource(R.string.who_move)))
             }
             ChoiceDialog(
@@ -313,15 +387,42 @@ fun WhoIsWatchingScreen() {
                 mark = false,
                 ignoreHeldKey = true,
                 dim = DialogDim.Outside,
-                // Delete and a PIN come next over the same dim; anything else lets it fade with the card.
-                onClosing = { picked -> if (picked != MENU_DELETE && picked != MENU_PIN) undim = true },
+                drawnFirst = true,
+                onOpening = { dialogOpening = true },
+                // Delete and the PIN pads come next over the same dim; anything else lets it fade with the card.
+                onClosing = { picked ->
+                    if (picked != MENU_DELETE && picked != MENU_PIN && picked != MENU_UNPIN) undim = true
+                },
+                // Edit: the editor is built and drawn unseen while the card still stands still; the card then closes
+                // as the root fade starts, so the page fades out under the closing card and the editor fades in after
+                // it, and none of the editor's first heavy frames fall inside the motion.
+                beforeClose = { picked ->
+                    if (picked == MENU_EDIT) {
+                        val after = com.morivia.tv.design.RootFade.starts
+                        graph.screen = Screen.ProfileEditor(profile.id)
+                        com.morivia.tv.design.RootFade.await(after) { it is Screen.ProfileEditor }
+                    }
+                    // The PIN pads, the same way: the pad is built and drawn unseen while the card stands still,
+                    // then the card fades out as the pad fades in, as they do inside the editor.
+                    if (picked == MENU_PIN || picked == MENU_UNPIN) {
+                        pinError = null
+                        pinAttempt++
+                        if (picked == MENU_PIN) {
+                            firstPin = ""
+                            newPinStep = 1
+                            newPinFor = profile.id
+                        } else {
+                            unpinFor = profile.id
+                        }
+                        repeat(PAD_BUILT_FRAMES) { androidx.compose.runtime.withFrameNanos { } }
+                    }
+                },
                 onDismiss = { menuFor = null },
                 onPick = { picked ->
                     menuFor = null
                     when (picked) {
-                        MENU_EDIT -> graph.screen = Screen.ProfileEditor(profile.id)
+                        MENU_EDIT, MENU_PIN, MENU_UNPIN -> Unit
                         MENU_DELETE -> deleteFor = profile.id
-                        MENU_PIN -> { firstPin = ""; pinError = null; newPinStep = 1; pinAttempt++; newPinFor = profile.id }
                         MENU_MOVE -> movingId = profile.id
                     }
                 },
@@ -339,11 +440,13 @@ fun WhoIsWatchingScreen() {
                 mark = false,
                 ignoreHeldKey = true,
                 dim = DialogDim.Outside,
+                drawnFirst = true,
+                onOpening = { dialogOpening = true },
                 onClosing = { undim = true },
                 onDismiss = { deleteFor = null },
                 onPick = { picked ->
                     deleteFor = null
-                    if (picked == MENU_DELETE) removingId = profile.id
+                    if (picked == MENU_DELETE) { removingId = profile.id; deleting = profile.id }
                 },
             )
         }
@@ -364,11 +467,17 @@ fun WhoIsWatchingScreen() {
                         newPinStep = 2
                         pinAttempt++
                     } else if (pin == firstPin) {
-                        store.update(profile.withPin(pin))
-                        // On an account the lock is the account's, so the site and every TV ask for the same PIN.
-                        graph.sync.setPin(profile.id, pin)
                         newPinFor = null
                         pinError = null
+                        // Stored once the pad has faded out, so that work never falls inside its motion; on the app's
+                        // own scope, so leaving the page at once still keeps the PIN.
+                        graph.scope.launch {
+                            if (!graph.settings.reduceMotion) kotlinx.coroutines.delay((com.morivia.tv.design.RAIL_MS + SETTLE_MS).toLong())
+                            val now = find(profile.id) ?: return@launch
+                            store.update(now.withPin(pin))
+                            // On an account the lock is the account's, so the site and every TV ask for the same PIN.
+                            graph.sync.setPin(profile.id, pin)
+                        }
                     } else {
                         pinError = pinMismatch
                         newPinStep = 1
@@ -403,6 +512,44 @@ fun WhoIsWatchingScreen() {
                     }
                 },
                 onCancel = { pinTarget = null; pinError = null },
+            )
+        }
+
+        // Remove PIN lock asks for the PIN the profile has now, as turning the lock off in the editor does.
+        Lingering(find(unpinFor)) { profile, open ->
+            PinPad(
+                open = open,
+                ignoreHeldKey = true,
+                scrim = false,
+                title = stringResource(R.string.pin_enter_for, profile.name),
+                error = pinError,
+                resetKey = pinAttempt,
+                onComplete = { pin ->
+                    if (unpinCheck?.isActive == true) return@PinPad
+                    unpinCheck = pinScope.launch {
+                        // A lock from the account is checked there; offline, the last PIN that was right.
+                        val answer = if (profile.accountPin) graph.sync.checkPin(profile, pin) else null
+                        // Closed with Back while the account was asked: the answer changes nothing.
+                        if (unpinFor != profile.id) return@launch
+                        if (answer ?: profile.pinMatches(pin)) {
+                            unpinFor = null
+                            pinError = null
+                            // As the editor's Save does: the profile, the account's list and the account's lock; once
+                            // the pad has faded out, so that work never falls inside its motion.
+                            graph.scope.launch {
+                                if (!graph.settings.reduceMotion) kotlinx.coroutines.delay((com.morivia.tv.design.RAIL_MS + SETTLE_MS).toLong())
+                                val now = find(profile.id) ?: return@launch
+                                store.update(now.withPin(null))
+                                graph.sync.profilesChanged()
+                                graph.sync.setPin(profile.id, null)
+                            }
+                        } else {
+                            pinError = wrongPin
+                            pinAttempt++
+                        }
+                    }
+                },
+                onCancel = { unpinCheck?.cancel(); unpinFor = null; pinError = null },
             )
         }
     }
@@ -514,8 +661,10 @@ private fun CardFrame(
     picture: @Composable () -> Unit,
 ) {
     val scale by animateFloatAsState(focusZoom(focused, if (lifted) 1.13f else 1.07f), com.morivia.tv.design.railMotion(), label = "cardScale")
-    // Glass, ring, name and mark all light up together with the growth, instead of switching at once.
-    val light = com.morivia.tv.design.focusLight(focused)
+    // Glass, ring, name and mark all light up together with the growth, instead of switching at once. The light is
+    // read only where it is drawn, so the card is not built or its name laid out anew in every frame of it.
+    val light = animateFloatAsState(if (focused) 1f else 0f, com.morivia.tv.design.railMotion(), label = "focusLight")
+    val lift by animateFloatAsState(if (lifted) 1f else 0f, com.morivia.tv.design.railMotion(), label = "cardLift")
     val shape = RoundedCornerShape(20.dp)
     val tight = width < CARD_WIDTH
     Column(
@@ -523,8 +672,33 @@ private fun CardFrame(
             .graphicsLayer { scaleX = scale; scaleY = scale }
             .width(width)
             .clip(shape)
-            .background(androidx.compose.ui.graphics.lerp(MoriviaColors.GlassRest, MoriviaColors.GlassFocus, light))
-            .border(2.dp, if (lifted) theme.swatch else androidx.compose.ui.graphics.SolidColor(Color.White.copy(alpha = light)), shape)
+            .drawBehind { drawRect(androidx.compose.ui.graphics.lerp(MoriviaColors.GlassRest, MoriviaColors.GlassFocus, light.value)) }
+            // Picked up to be moved, the white ring gives way softly to one in the theme's colour, and back.
+            .drawWithContent {
+                drawContent()
+                val inset = 1.dp.toPx()
+                if (lift > 0f) {
+                    drawRoundRect(
+                        theme.swatch,
+                        topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                        size = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx() - inset),
+                        alpha = lift,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(inset * 2),
+                    )
+                }
+                val ring = light.value * (1f - lift)
+                if (ring > 0f) {
+                    drawRoundRect(
+                        Color.White,
+                        topLeft = androidx.compose.ui.geometry.Offset(inset, inset),
+                        size = androidx.compose.ui.geometry.Size(size.width - inset * 2, size.height - inset * 2),
+                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(20.dp.toPx() - inset),
+                        alpha = ring,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(inset * 2),
+                    )
+                }
+            }
             .padding(top = if (tight) 16.dp else 24.dp, bottom = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -536,16 +710,16 @@ private fun CardFrame(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(horizontal = if (tight) 6.dp else 10.dp),
             style = MoriviaText.RowTitle.copy(
-                color = androidx.compose.ui.graphics.lerp(MoriviaColors.TextSecondary, Color.White, light),
                 textAlign = TextAlign.Center,
             ).let { if (tight) it.copy(fontSize = 12.sp) else it },
+            color = { androidx.compose.ui.graphics.lerp(MoriviaColors.TextSecondary, Color.White, light.value) },
         )
         Spacer(Modifier.height(10.dp))
         Box(
             Modifier
                 .size(width = 26.dp, height = 4.dp)
                 .clip(CircleShape)
-                .background(theme.swatch, alpha = light),
+                .drawBehind { drawRect(theme.swatch, alpha = light.value) },
         )
     }
 }
@@ -576,26 +750,29 @@ fun ProfileAvatar(theme: MoriviaTheme, initial: String, size: Dp, avatar: String
  * profile moved, deleted or added) the card glides there from where it was instead of jumping.
  */
 @Composable
-private fun glideTo(target: Float): androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D> {
-    val slide = remember { androidx.compose.animation.core.Animatable(0f) }
-    val placed = remember { floatArrayOf(target) }
+private fun glideTo(target: Float): () -> Float {
+    // The card's place itself glides, and the card is drawn that far from where the row lays it out. In the very
+    // frame the row changes, the place is still the old one, so the card stays where it was instead of jumping
+    // for a frame before the glide starts.
+    val place = remember { androidx.compose.animation.core.Animatable(target) }
     LaunchedEffect(target) {
-        if (placed[0] != target) {
-            val from = placed[0] - target
-            placed[0] = target
-            slide.snapTo(slide.value + from)
-            slide.animateTo(
-                0f,
+        if (place.targetValue != target) {
+            place.animateTo(
+                target,
                 if (AppGraph.settings.reduceMotion) androidx.compose.animation.core.snap()
                 else androidx.compose.animation.core.tween(MOVE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing),
             )
         }
     }
-    return slide
+    return { place.value - target }
 }
 
 const val MAX_PROFILES = 6
 private const val MOVE_MS = 300
+/** A little after a glide ends, before heavy work runs, so its last frames are never held up. */
+private const val SETTLE_MS = 80
+/** Frames a PIN pad opened from the menu is built and drawn unseen before the menu card starts to close. */
+private const val PAD_BUILT_FRAMES = 3
 private const val FOCUS_RETRY_MS = 200L
 
 private val CARD_WIDTH = 132.dp
@@ -607,6 +784,7 @@ private const val MENU_EDIT = "edit"
 private const val MENU_DELETE = "delete"
 private const val MENU_PIN = "pin"
 private const val MENU_MOVE = "move"
+private const val MENU_UNPIN = "unpin"
 private const val MENU_CANCEL = "cancel"
 
 private const val OPEN_MS = 340

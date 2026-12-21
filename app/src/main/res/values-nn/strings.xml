@@ -110,6 +110,7 @@
     <string name="search_recent_clear">Tøm</string>
     <string name="search_voice">Talesøk</string>
     <string name="search_voice_prompt">Sei ein tittel</string>
+    <string name="search_no_speech">Inga tale oppdaga. Prøv igjen.</string>
     <string name="search_top">Beste treff</string>
     <string name="search_none">Fann ingenting for «%1$s».</string>
     <string name="search_no_sources">Ingen av tillegga dine kan søkje. Installer eitt som kan i Innstillingar → Innhald og utforsking.</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Fjern kjeldelageret</string>
     <string name="who_menu_hint">Hald inne OK på ein profil for fleire val</string>
     <string name="who_add_pin">Legg til PIN-kode</string>
+    <string name="who_remove_pin">Fjern PIN-lås</string>
     <string name="who_move">Flytt profil</string>
     <string name="who_move_hint">Venstre og høgre flyttar profilen. Trykk OK når han er på plass.</string>
     <string name="who_delete_title">Slette %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Etter %1$d minutt</item>
         <item quantity="other">Etter %1$d minutt</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d sjanger</item>
+        <item quantity="other">%1$d sjangrar</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d år</item>
+        <item quantity="other">%1$d år</item>
+    </plurals>
     <string name="update_check">Sjå etter oppdateringar</string>
     <string name="update_checking">Ser etter ein ny versjon…</string>
     <string name="update_current">Du har den nyaste versjonen</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Avansert</string>
     <string name="experience_advanced_sub">Alle innstillingar</string>
     <string name="experience_pane_intro">Å byte gøymer eller viser berre sider. Innstillingane dine vert som dei er.</string>
-    <string name="setup_playback_title">Avspeling</string>
-    <string name="setup_playback_sub">Korleis skal titlar starte?</string>
-    <string name="setup_language_title">Språk</string>
-    <string name="setup_language_sub">Undertekstane og lyden du føretrekkjer</string>
-    <string name="setup_addon_title">Ein ting til</string>
-    <string name="setup_addon_sub">Installer eitt tillegg for å byrje å strøyme.</string>
-    <string name="setup_addon_open">Opne tillegg</string>
-    <string name="setup_addon_later">Seinare</string>
-    <string name="setup_continue">Hald fram</string>
     <string name="phone_page_plugins">Kjeldelager for programtillegg</string>
     <string name="more_audio_delay">Lydforseinking  %1$s s</string>
     <string name="more_audio_later">Lyd seinare</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Hald fram utan konto</string>
     <string name="signin_sign_up">Registrer deg</string>
     <string name="settings_sign_out">Logg ut</string>
-    <string name="guest_sign_out_title">Logge ut? Alt som er lagra på denne TV-en vert fjerna.</string>
-    <string name="guest_sign_in_title">Logge inn på ein konto? Det som er lagra på denne TV-en utan konto, blir fjerna.</string>
     <string name="settings_account">Konto</string>
     <string name="settings_account_guest">Du brukar Morivia utan konto. Alt vert lagra på denne eininga og ingenting vert synkronisert.</string>
     <string name="settings_account_signed_in">Innlogga som %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Skann koden for å opprette kontoen din på %1$s. Godkjenn så denne TV-en der med koden nedanfor.</string>
     <string name="account_qr_valid">Koden er gyldig i %1$s</string>
     <string name="account_qr_expired">Koden har gått ut. Hent ein ny.</string>
+    <string name="account_signed_out_notice">Du vart logga ut.</string>
     <string name="account_qr_approved">Godkjent. Loggar inn…</string>
     <string name="account_qr_new">Ny kode</string>
     <string name="account_use_email">E-post og passord</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Opprett konto</string>
     <string name="account_check_email">Sjekk e-posten din og stadfest adressa, og logg så inn.</string>
     <string name="account_bad_email">Skriv inn ei gyldig e-postadresse.</string>
-    <string name="account_password_short">Passordet treng minst 6 teikn.</string>
+    <string name="account_password_short">Passordet treng minst 8 teikn.</string>
     <string name="account_wrong">Feil e-post eller passord.</string>
     <string name="account_signup_refused">Tenaren godtok ikkje den kontoen. Kanskje han finst allereie.</string>
     <string name="account_failed">Klarte ikkje å nå kontotenaren. Prøv igjen.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Synkroniserer…</string>
     <string name="sync_failed">Kontoen kunne ikkje nåast. Prøv igjen.</string>
     <string name="sync_last">Sist synkronisert %1$s</string>
+    <string name="sync_just_now">Synkronisert no nettopp</string>
     <string name="sync_what">Innstillingar, tillegg, programtillegg, samlingar, bibliotek, sett og Hald fram å sjå frå kontoen din.</string>
     <string name="party_title">Sjåfest</string>
     <string name="settings_watch_party">Sjåfest</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Undertekstar frå tillegg vert berre lista opp på undertekstspråka dine</string>
     <string name="appearance_large_text">Stor tekst</string>
     <string name="appearance_large_text_sub">All tekst ein storleik større, for å lese frå lengre avstand</string>
-    <string name="layout_new_episodes">Nye episodar på Heim</string>
-    <string name="layout_new_episodes_sub">Seriar du følgjer med ein episode du ikkje har sett</string>
-    <string name="calendar_new_episodes">Nye episodar</string>
     <string name="update_beta">Testversjonar</string>
     <string name="update_beta_sub">Tilby òg testversjonar av Morivia før dei er ferdige</string>
     <string name="detail_episodes_left">Episodar att: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube tillèt ikkje at denne traileren vert spela her.</string>
     <string name="trailer_open_youtube">Opne i YouTube</string>
     <string name="trailer_none">Denne tittelen har ingen trailer.</string>
+    <string name="trailers_paused">Trailerar er sette på pause inntil vidare.</string>
     <string name="more_dolby_file">Dolby Vision for denne fila</string>
     <string name="player_rated">Aldersgrense %1$s</string>
     <string name="tab_live">Direkte-TV</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Sender Dolby Digital og Dolby Digital Plus, også Atmos, udekoda til ein TV eller mottakar som tek imot det. Blir dekoda i appen når han ikkje gjer det.</string>
     <string name="app_close_fully">Lukk appen heilt</string>
     <string name="app_close_fully_sub">Avslutt stoppar òg Morivia i bakgrunnen</string>
+
+    <string name="app_remember_profile">Start med siste profil</string>
+
+    <string name="app_remember_profile_sub">Opnar profilen som vart brukt sist i staden for profilsida</string>
     <string name="playback_external_skips">Hoppetider til andre avspelarar</string>
     <string name="playback_external_skips_sub">Send tider for intro, oppsummering og rulletekstar når ein video blir opna i ein annan app</string>
     <string name="advanced_check">Sjekk tilkoplingar</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Svarar ikkje</string>
     <string name="account_key_refused">Ein nøkkel lagra på morivia.app vart avvist av tenesta</string>
     <string name="settings_search_history_clear">Tøm søkjehistorikk</string>
-    <string name="settings_search_history_clear_sub">Fjernar dei siste søka til profilen</string>
-    <string name="settings_search_history_ask">Tømme dei siste søka til profilen?</string>
-    <string name="settings_search_history_cleared">Søkjehistorikken er tømd</string>
     <string name="account_sign_out_title">Logge ut av kontoen på denne TV-en?</string>
 </resources>

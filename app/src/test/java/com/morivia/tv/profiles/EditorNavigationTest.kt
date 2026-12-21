@@ -6,8 +6,14 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class EditorNavigationTest {
+    // As in the editor: 13 pictures seven to a row, 20 colours ten to a row (Amber 0, Crimson 4, Plum 14).
+    private val pictures = 13
+    private val pictureColumns = 7
+    private val colours = 20
+    private val colourColumns = 10
+
     @Test
-    fun downGoesOneSectionAtATimeWithTheCopyRows() {
+    fun sectionsGoInOrderWithTheCopyRows() {
         val visited = generateSequence(Section.NAME) { EditorNavigation.below(it, canCopy = true) }.toList()
         assertEquals(
             listOf(
@@ -31,31 +37,55 @@ class EditorNavigationTest {
             val up = generateSequence(Section.BUTTONS) { EditorNavigation.above(it, canCopy) }.toList()
             assertEquals(down.reversed(), up)
         }
-    }
-
-    @Test
-    fun nothingAboveTheNameOrBelowTheButtons() {
         assertNull(EditorNavigation.above(Section.NAME, canCopy = true))
         assertNull(EditorNavigation.below(Section.BUTTONS, canCopy = true))
     }
 
     @Test
-    fun aGridIsEnteredWhereFocusLastWasElseOnTheChosenItem() {
-        // Focus moved from Amber to Crimson without choosing it: back in the grid, Crimson again.
-        assertEquals(7, EditorNavigation.entry(lastFocused = 7, selected = 3, count = 20))
-        // Not yet visited: the chosen one.
-        assertEquals(3, EditorNavigation.entry(lastFocused = -1, selected = 3, count = 20))
-        // Nothing chosen in it (the initial is the picture): the first.
-        assertEquals(0, EditorNavigation.entry(lastFocused = -1, selected = -1, count = 20))
-        assertEquals(0, EditorNavigation.entry(lastFocused = 25, selected = 30, count = 20))
+    fun downStepsThroughEveryRowKeepingTheColumn() {
+        // From Crimson, Down goes to the colour under it, Plum; from Plum, Down leaves the grid.
+        assertEquals(14, EditorNavigation.down(4, colours, colourColumns))
+        assertNull(EditorNavigation.down(14, colours, colourColumns))
+        // Up is the same in reverse.
+        assertEquals(4, EditorNavigation.up(14, colours, colourColumns))
+        assertNull(EditorNavigation.up(4, colours, colourColumns))
     }
 
     @Test
-    fun leftAndRightWalkInReadingOrderAndStopAtTheEnds() {
-        // From the end of the first row of ten to the start of the second, and back.
-        assertEquals(10, EditorNavigation.after(9, count = 20))
-        assertEquals(9, EditorNavigation.before(10))
-        assertNull(EditorNavigation.before(0))
-        assertNull(EditorNavigation.after(19, count = 20))
+    fun aShorterLastRowTakesItsLastItem() {
+        // The pictures' second row has six: from the seventh column, Down goes to the sixth.
+        assertEquals(12, EditorNavigation.down(6, pictures, pictureColumns))
+        assertEquals(3, EditorNavigation.up(10, pictures, pictureColumns))
+    }
+
+    @Test
+    fun aGridIsEnteredOnTheRowNextToWhereFocusCameFromInTheRememberedColumn() {
+        // Focus moved from Amber to Crimson, then Up out of the colours: back Down, Crimson again.
+        assertEquals(4, EditorNavigation.enterFromAbove(lastFocused = 4, selected = 0, count = colours, columns = colourColumns))
+        // Up from below lands on the last row, under the remembered colour: Plum.
+        assertEquals(14, EditorNavigation.enterFromBelow(lastFocused = 4, selected = 0, count = colours, columns = colourColumns))
+        // Not yet visited, from above: the first item, whatever is chosen (Amber, not Cocoa over Original).
+        assertEquals(0, EditorNavigation.enterFromAbove(lastFocused = -1, selected = 9, count = pictures, columns = pictureColumns))
+        assertEquals(0, EditorNavigation.enterFromAbove(lastFocused = -1, selected = 13, count = colours, columns = colourColumns))
+        // Last in focus on the second row (Plum): back Down from above, Plum itself.
+        assertEquals(14, EditorNavigation.enterFromAbove(lastFocused = 14, selected = 0, count = colours, columns = colourColumns))
+        // From below, not yet visited: the last row, in the chosen one's column; nothing chosen: the first column.
+        assertEquals(7, EditorNavigation.enterFromBelow(lastFocused = -1, selected = -1, count = pictures, columns = pictureColumns))
+    }
+
+    @Test
+    fun leftAndRightStayOnTheRow() {
+        assertNull(EditorNavigation.after(9, colours, colourColumns))
+        assertNull(EditorNavigation.before(10, colourColumns))
+        assertEquals(11, EditorNavigation.after(10, colours, colourColumns))
+        assertEquals(8, EditorNavigation.before(9, colourColumns))
+        assertNull(EditorNavigation.after(12, pictures, pictureColumns))
+    }
+
+    @Test
+    fun theRememberedItemIsTheLastFocusedElseTheChosenElseTheFirst() {
+        assertEquals(7, EditorNavigation.entry(lastFocused = 7, selected = 3, count = 20))
+        assertEquals(3, EditorNavigation.entry(lastFocused = -1, selected = 3, count = 20))
+        assertEquals(0, EditorNavigation.entry(lastFocused = -1, selected = -1, count = 20))
     }
 }

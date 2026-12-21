@@ -1,5 +1,6 @@
 package com.morivia.tv.data
 
+import android.util.Log
 import android.media.MediaCodecInfo
 import android.media.MediaCodecList
 import androidx.core.net.toUri
@@ -41,8 +42,44 @@ sealed class TrailerSource {
  * no more questions are sent for a while (one minute, doubling up to a quarter of an hour).
  */
 object YouTubeTrailers {
-    private val http: OkHttpClient by lazy {
+    /**
+     * Oscar paused all YouTube traffic on 2026-12-20: YouTube was bot-checking his home network. While true the app
+     * sends nothing to YouTube (no trailers, no prefetch, no thumbnails) and Trailer shows a short notice instead.
+     * Set it back to false at the trailer stage; every trailer path comes back as it was.
+     */
+    const val TRAILERS_PAUSED = true
+
+    /**
+     * Everything to and from YouTube goes over IPv4. On a home IPv6 connection YouTube often asks the viewer to sign in
+     * ("confirm you are not a bot") and gives no files; the same trailer over IPv4 plays. The files' addresses are tied
+     * to the address that asked for them, so the player reads them through this same client.
+     */
+    val client: OkHttpClient by lazy {
         MoriviaHttp.client.newBuilder()
+            .dns { host ->
+                val all = okhttp3.Dns.SYSTEM.lookup(host)
+                all.filterIsInstance<java.net.Inet4Address>().ifEmpty { all }
+            }
+            .build()
+    }
+
+    /**
+     * The client the player reads the files with. A file is asked for as the YouTube app that found it ("c" in its
+     * address): YouTube refuses one read by another app.
+     */
+    val files: OkHttpClient by lazy {
+        client.newBuilder()
+            .addInterceptor { chain ->
+                val request = chain.request()
+                val app = request.url.queryParameter("c")
+                val agent = CLIENTS.firstOrNull { it.name == app }?.agent
+                chain.proceed(if (agent == null) request else request.newBuilder().header("User-Agent", agent).build())
+            }
+            .build()
+    }
+
+    private val http: OkHttpClient by lazy {
+        client.newBuilder()
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(20, TimeUnit.SECONDS)
             .writeTimeout(20, TimeUnit.SECONDS)
@@ -61,6 +98,7 @@ object YouTubeTrailers {
 
     // Slowing down when YouTube asks to.
     private var blockedUntil = 0L
+    @Volatile private var lastGood: String? = null
     private var strikes = 0
 
     /** True while YouTube has asked Morivia to wait. */
@@ -71,7 +109,8 @@ object YouTubeTrailers {
     private val lock = Mutex()
 
     /** The video files of the YouTube video [id], or null when none can be played here. Asked once at a time per video. */
-    suspend fun resolve(id: String, maxHeight: Int): TrailerSource? {
+    suspend fun resolve(id: String, maxHeight: Int, asked: Boolean = false): TrailerSource? {
+        if (TRAILERS_PAUSED) return null
         val key = "$id|$maxHeight"
         val (mine, waiter) = lock.withLock {
             found[key]?.let { (source, until) -> if (System.currentTimeMillis() < until) return source else found.remove(key) }
@@ -79,7 +118,7 @@ object YouTubeTrailers {
             true to CompletableDeferred<TrailerSource?>().also { running[key] = it }
         }
         if (!mine) return waiter.await()
-        val result = runCatching { withContext(Dispatchers.IO) { extract(id, maxHeight) } }.getOrNull()
+        val result = runCatching { withContext(Dispatchers.IO) { extract(id, maxHeight, asked = asked) } }.getOrNull()
         lock.withLock {
             running.remove(key)
             if (result != null) found[key] = result to expiry(result)
@@ -88,54 +127,75 @@ object YouTubeTrailers {
         return result
     }
 
+    /** Starts over with a new key and visitor id from the watch page, as a new viewer would. */
+    suspend fun freshVisitor() {
+        configLock.withLock { configUntil = 0L; apiKey = null; visitor = null }
+        lastGood = null
+    }
+
     /** Drops the files found for [id] at [maxHeight] after YouTube stopped serving them, so they are not tried again. */
     suspend fun forget(id: String, maxHeight: Int) {
         lock.withLock { found.remove("$id|$maxHeight") }
     }
 
-    /** The first of [ids] that can play here, trying at most three. */
-    suspend fun firstPlayable(ids: List<String>, maxHeight: Int): Pair<String, TrailerSource>? {
-        for (id in ids.distinct().take(TRIED)) {
-            if (rateLimited) return null
-            resolve(id, maxHeight)?.let { return id to it }
+    /**
+     * The first of [ids] that can play here, trying at most three. A trailer the viewer [asked] for is fetched even while
+     * YouTube has asked to slow down (that wait is for trailers that start by themselves), and more of the title's
+     * videos are tried before giving up.
+     */
+    suspend fun firstPlayable(ids: List<String>, maxHeight: Int, asked: Boolean = false): Pair<String, TrailerSource>? {
+        for (id in ids.distinct().take(if (asked) TRIED_ASKED else TRIED)) {
+            if (rateLimited && !asked) { Log.i(TAG, "waiting, YouTube asked to slow down"); return null }
+            resolve(id, maxHeight, asked)?.let { return id to it }
         }
         return null
     }
 
-    private suspend fun extract(id: String, maxHeight: Int, retried: Boolean = false): TrailerSource? {
-        if (rateLimited) return null
+    private suspend fun extract(id: String, maxHeight: Int, retried: Boolean = false, asked: Boolean = false): TrailerSource? {
+        if (rateLimited && !asked) return null
         val (key, visitorId) = config() ?: return null
         val answers = ArrayList<Pair<Client, JSONObject>>()
         var stale = 0
-        for (client in CLIENTS) {
+        var bot = 0
+        // The app that answered last time is asked first, so a trailer starts without waiting on the ones turned away.
+        for (client in CLIENTS.sortedByDescending { it.name == lastGood }) {
             val answer = player(id, client, key, visitorId) ?: continue
             val playability = answer.optJSONObject("playabilityStatus")
             val status = playability?.optString("status").orEmpty()
+            Log.i(TAG, "${client.name}: $status")
             if (status == "LOGIN_REQUIRED") {
                 val reason = (playability?.optString("reason").orEmpty() + " " + playability?.optJSONObject("errorScreen")?.toString().orEmpty()).lowercase()
                 when {
-                    Regex("\\bbot\\b").containsMatchIn(reason) -> { slowDown(); return null }
+                    // One of YouTube's apps being asked to sign in does not stop the others from being asked.
+                    Regex("\\bbot\\b").containsMatchIn(reason) -> { bot++; stale++; continue }
                     "age" in reason -> continue
                     else -> { stale++; continue }
                 }
             }
             if (status != "OK") continue
             answers += client to answer
-            // Picture and sound found: the other apps need not be asked.
-            if (pick(answers, maxHeight, splitOnly = true) != null) break
+            // Picture and sound found, and YouTube really gives them out: the other apps need not be asked. Files an
+            // app was given but may not read are dropped, and the next app is asked.
+            val picked = pick(answers, maxHeight, splitOnly = true) ?: continue
+            if (readable(picked)) { lastGood = client.name; break }
+            Log.i(TAG, "${client.name}: files refused")
+            answers.removeAll { it.first === client }
         }
-        if (answers.isEmpty() && stale == CLIENTS.size && !retried) {
-            configLock.withLock { configUntil = 0L }
-            return extract(id, maxHeight, retried = true)
+        // Every app turned away: a fresh visitor id from the watch page is tried once before waiting.
+        // (Turned away by some and unplayable for the rest counts too: a fresh visitor often gets the files.)
+        if (answers.isEmpty() && stale > 0 && !retried) {
+            configLock.withLock { configUntil = 0L; apiKey = null; visitor = null }
+            return extract(id, maxHeight, retried = true, asked = asked)
         }
-        val source = pick(answers, maxHeight, splitOnly = false) ?: return null
+        if (answers.isEmpty() && bot > 0) { slowDown(); return null }
+        val source = pick(answers, maxHeight, splitOnly = false) ?: run { Log.i(TAG, "no playable files"); return null }
         strikes = 0
-        return reachable(source)
+        return reachable(source).also { if (it == null) Log.i(TAG, "files did not answer") }
     }
 
     // The watch page ------------------------------------------------------------------------------
 
-    private suspend fun config(): Pair<String, String?>? = configLock.withLock {
+    private suspend fun config(): Pair<String, String?>? = if (TRAILERS_PAUSED) null else configLock.withLock {
         val now = System.currentTimeMillis()
         apiKey?.let { if (now < configUntil) return@withLock it to visitor }
         val page = runCatching {
@@ -167,7 +227,11 @@ object YouTubeTrailers {
             .put("videoId", id)
             .put("contentCheckOk", true)
             .put("racyCheckOk", true)
-            .put("context", JSONObject().put("client", client.context(visitorId)))
+            .put(
+                "context",
+                JSONObject().put("client", client.context(visitorId))
+                    .apply { if (client.embedded) put("thirdParty", JSONObject().put("embedUrl", "https://www.youtube.com/")) },
+            )
             .put("playbackContext", JSONObject().put("contentPlaybackContext", JSONObject().put("html5Preference", "HTML5_PREF_WANTS")))
         val request = Request.Builder()
             .url("https://www.youtube.com/youtubei/v1/player?key=$key&prettyPrint=false")
@@ -219,7 +283,9 @@ object YouTubeTrailers {
 
     private fun pick(answers: List<Pair<Client, JSONObject>>, maxHeight: Int, splitOnly: Boolean): TrailerSource? {
         val adaptive = answers.flatMap { (client, answer) -> formats(client, answer.optJSONObject("streamingData")?.optJSONArray("adaptiveFormats")) }
-        val videos = adaptive.filter { it.video && !it.hdr && decodable(it) }.let { all ->
+        // A picture the TV's own video chip decodes plays smoothly; one only software can decode (often AV1 on a
+        // streamer) stutters, so those are taken only when nothing else is offered.
+        val videos = adaptive.filter { it.video && !it.hdr && decodable(it) }.let { all -> all.filter { decodable(it, hardware = true) }.ifEmpty { all } }.let { all ->
             val fitting = all.filter { it.height <= maxHeight && it.width <= maxHeight * 16 / 9 }
             fitting.ifEmpty { all }
         }
@@ -288,7 +354,7 @@ object YouTubeTrailers {
     }
 
     /** True when a decoder that is not for protected video can play this picture at its size and rate. Unknown kinds pass. */
-    private fun decodable(format: Format): Boolean {
+    private fun decodable(format: Format, hardware: Boolean = false): Boolean {
         if (!format.video) return true
         val type = when {
             format.codecs.startsWith("avc1") -> "video/avc"
@@ -297,7 +363,7 @@ object YouTubeTrailers {
             else -> return true
         }
         return decoders.any { info ->
-            !info.name.endsWith(".secure") && info.supportedTypes.any { it.equals(type, ignoreCase = true) } && runCatching {
+            !info.name.endsWith(".secure") && (!hardware || isHardware(info)) && info.supportedTypes.any { it.equals(type, ignoreCase = true) } && runCatching {
                 val caps = info.getCapabilitiesForType(type)
                 if (caps.isFeatureRequired(MediaCodecInfo.CodecCapabilities.FEATURE_SecurePlayback)) return@runCatching false
                 val video = caps.videoCapabilities ?: return@runCatching true
@@ -307,9 +373,29 @@ object YouTubeTrailers {
         }
     }
 
+    private fun isHardware(info: MediaCodecInfo): Boolean =
+        if (android.os.Build.VERSION.SDK_INT >= 29) info.isHardwareAccelerated && !info.isSoftwareOnly
+        else !info.name.startsWith("OMX.google.") && !info.name.startsWith("c2.android.")
+
     // Reaching the files ----------------------------------------------------------------------------
 
     /** The same source with each file on a server that answers; null when no server does. */
+    /** True when the first bytes of the picture can be read, as the player will read them. */
+    private fun readable(source: TrailerSource): Boolean = when (source) {
+        is TrailerSource.Split -> readable(source.video, "picture") && readable(source.audio, "sound")
+        is TrailerSource.Single -> readable(source.url, "file")
+        is TrailerSource.Hls -> true
+    }
+
+    private fun readable(url: String, what: String): Boolean {
+        // A piece further in too: YouTube can give the start of a file and refuse the rest.
+        val pieces = if (url.toUri().host.orEmpty().endsWith(".googlevideo.com")) listOf("$url&range=0-1023", "$url&range=1048576-1049599") else listOf(url)
+        return pieces.all { piece ->
+            val code = runCatching { probe.newCall(Request.Builder().url(piece).build()).execute().use { it.code } }.getOrDefault(-1)
+            (code == 200 || code == 206).also { if (!it) Log.i(TAG, "$what answered $code") }
+        }
+    }
+
     private suspend fun reachable(source: TrailerSource): TrailerSource? = when (source) {
         is TrailerSource.Split -> {
             val video = answering(source.video)
@@ -351,7 +437,7 @@ object YouTubeTrailers {
     }
 
     private val probe: OkHttpClient by lazy {
-        MoriviaHttp.client.newBuilder().callTimeout(PROBE_MS, TimeUnit.MILLISECONDS).build()
+        files.newBuilder().callTimeout(PROBE_MS, TimeUnit.MILLISECONDS).build()
     }
 
     /** When a found file stops working: the "expire" time in its address, or three hours. */
@@ -367,7 +453,15 @@ object YouTubeTrailers {
 
     // YouTube's apps --------------------------------------------------------------------------------
 
-    private class Client(val number: Int, val name: String, val version: String, val agent: String, val extra: Map<String, Any>) {
+    private class Client(
+        val number: Int,
+        val name: String,
+        val version: String,
+        val agent: String,
+        val extra: Map<String, Any>,
+        /** Asks as a player embedded in a page, which YouTube checks less. */
+        val embedded: Boolean = false,
+    ) {
         fun context(visitorId: String?): JSONObject = JSONObject()
             .put("clientName", name)
             .put("clientVersion", version)
@@ -379,6 +473,19 @@ object YouTubeTrailers {
     }
 
     private val CLIENTS = listOf(
+        // YouTube's app for VR headsets: usually given the files without the sign-in check the others meet.
+        Client(
+            28, "ANDROID_VR", "1.65.10",
+            "com.google.android.apps.youtube.vr.oculus/1.65.10 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+            mapOf("deviceMake" to "Oculus", "deviceModel" to "Quest 3", "osName" to "Android", "osVersion" to "12L", "androidSdkVersion" to 32),
+        ),
+        // The player TVs embed: checked less as well.
+        Client(
+            85, "TVHTML5_SIMPLY_EMBEDDED_PLAYER", "2.0",
+            "Mozilla/5.0 (PlayStation; PlayStation 4/12.00) AppleWebKit/605.1.15 (KHTML, like Gecko)",
+            emptyMap(),
+            embedded = true,
+        ),
         Client(
             101, "VISIONOS", "1.02",
             "Mozilla/5.0 (Macintosh; Intel Mac OS X 15_7_3) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.0 Safari/605.1.15",
@@ -396,10 +503,12 @@ object YouTubeTrailers {
         ),
     )
 
+    private const val TAG = "MoriviaTrailer"
     private const val PAGE_AGENT =
         "Mozilla/5.0 (Linux; Android 12; Android TV) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/133.0.0.0 Safari/537.36"
     private const val PUBLIC_KEY = "AIzaSyAO_FJ2SlqU8Q4STEHLGCilw_Y9_11qcW8"
     private const val TRIED = 3
+    private const val TRIED_ASKED = 6
     private const val CONFIG_MS = 3 * 60 * 60 * 1000L
     private const val FALLBACK_CONFIG_MS = 10 * 60 * 1000L
     private const val MIN_WAIT_MS = 60_000L

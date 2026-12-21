@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Klerhe</string>
     <string name="search_voice">Hwilas dre lev</string>
     <string name="search_voice_prompt">Lavar titel</string>
-    <string name="search_top">An gwella sewyans</string>
+    <string name="search_no_speech">Ny veu kevys kows. Assay arta.</string>
+    <string name="search_top">An gwella sewyansow</string>
     <string name="search_none">Travyth kevys rag “%1$s”.</string>
     <string name="search_no_sources">Nyns yw add-on vyth dhis abel dhe hwilas. Ynstall onan a yll yn Settyansow → Synsas ha diskudhans.</string>
     <string name="discover_type">Sort</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Dilea an withva</string>
     <string name="who_menu_hint">Synsy OK war profil rag moy dewisyow</string>
     <string name="who_add_pin">Keworra kod PIN</string>
+    <string name="who_remove_pin">Dilea an prenn PIN</string>
     <string name="who_move">Gwaya profil</string>
     <string name="who_move_hint">Kledh ha dyhow a way an profil. Gwask OK pan vo y’n le ewn.</string>
     <string name="who_delete_title">Dilea %1$s?</string>
@@ -569,6 +571,22 @@
         <item quantity="many">Wosa %1$d mynysen</item>
         <item quantity="other">Wosa %1$d mynysen</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="zero">%1$d eghen</item>
+        <item quantity="one">%1$d eghen</item>
+        <item quantity="two">%1$d eghen</item>
+        <item quantity="few">%1$d eghen</item>
+        <item quantity="many">%1$d eghen</item>
+        <item quantity="other">%1$d eghen</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="zero">%1$d bledhen</item>
+        <item quantity="one">%1$d bledhen</item>
+        <item quantity="two">%1$d bledhen</item>
+        <item quantity="few">%1$d bledhen</item>
+        <item quantity="many">%1$d bledhen</item>
+        <item quantity="other">%1$d bledhen</item>
+    </plurals>
     <string name="update_check">Hwilas nowedhyansow</string>
     <string name="update_checking">Ow hwilas versyon nowydh…</string>
     <string name="update_current">Yma genes an versyon nowyttha</string>
@@ -585,15 +603,6 @@
     <string name="experience_advanced">Avonsys</string>
     <string name="experience_advanced_sub">Pub settyans</string>
     <string name="experience_pane_intro">Chanjya a gudh po a dhiskwedh folennow hepken. Dha settyansow a dryg dell yns.</string>
-    <string name="setup_playback_title">Gwari</string>
-    <string name="setup_playback_sub">Fatell dhalleth titlys?</string>
-    <string name="setup_language_title">Yethow</string>
-    <string name="setup_language_sub">Dha isditlow ha son gwell</string>
-    <string name="setup_addon_title">Unn dra moy</string>
-    <string name="setup_addon_sub">Ynstall unn add-on rag dalleth stremya.</string>
-    <string name="setup_addon_open">Ygeri add-ons</string>
-    <string name="setup_addon_later">Diwettha</string>
-    <string name="setup_continue">Pesya</string>
     <string name="phone_page_plugins">Gwithvaow plugin</string>
     <string name="more_audio_delay">Strech son  %1$s s</string>
     <string name="more_audio_later">Son diwettha</string>
@@ -789,8 +798,6 @@
     <string name="signin_guest">Pesya heb akont</string>
     <string name="signin_sign_up">Omskrifa</string>
     <string name="settings_sign_out">Digelmi</string>
-    <string name="guest_sign_out_title">Digelmi? Pub tra gwithys war an bellwolok ma a vydh dileys.</string>
-    <string name="guest_sign_in_title">Omgelmi dhe akont? An pyth gwithys war an bellwolok ma heb akont a vydh dileys.</string>
     <string name="settings_account">Akont</string>
     <string name="settings_account_guest">Yth esos owth usya Morivia heb akont. Pub tra yw gwithys war an devis ma ha travyth ny vydh keshevelys.</string>
     <string name="settings_account_signed_in">Omgelmys avel %1$s.</string>
@@ -801,6 +808,7 @@
     <string name="account_signup_qr_steps">Skan an kod rag gwruthyl dha akont war %1$s. Ena aprov an bellwolok ma gans an kod a-woles.</string>
     <string name="account_qr_valid">An kod yw da rag %1$s</string>
     <string name="account_qr_expired">An kod re dhiwedhas. Kyrgh onan nowydh.</string>
+    <string name="account_signed_out_notice">Hwi a veu digelmys.</string>
     <string name="account_qr_approved">Aprovys. Owth omgelmi…</string>
     <string name="account_qr_new">Kod nowydh</string>
     <string name="account_use_email">Ebost ha ger-tremena</string>
@@ -812,7 +820,7 @@
     <string name="account_create">Gwruthyl akont</string>
     <string name="account_check_email">Mir orth dha ebost hag afydh an drigva, ena omgelm.</string>
     <string name="account_bad_email">Entra trigva ebost ewn.</string>
-    <string name="account_password_short">An ger-tremena a’n jeves edhom a 6 arwodh dhe’n lyha.</string>
+    <string name="account_password_short">An ger-tremena a’n jeves edhom a 8 arwodh dhe’n lyha.</string>
     <string name="account_wrong">Ebost po ger-tremena kamm.</string>
     <string name="account_signup_refused">An servyour ny dhegemmeras an akont na. Martesen yma seulabrys.</string>
     <string name="account_failed">Ny veu an servyour akontow drehedhys. Assay arta.</string>
@@ -823,6 +831,7 @@
     <string name="sync_running">Ow kesheveli…</string>
     <string name="sync_failed">Ny veu an akont drehedhys. Assay arta.</string>
     <string name="sync_last">Keshevelys diwettha %1$s</string>
+    <string name="sync_just_now">Keshevelys lemmyn</string>
     <string name="sync_what">Settyansow, add-ons, plugins, kuntellow, lyverva, mirys ha Pesya ow mires a’th akont.</string>
     <string name="party_title">Bagas mires</string>
     <string name="settings_watch_party">Bagas mires</string>
@@ -1007,9 +1016,6 @@
     <string name="playback_subtitles_preferred_sub">Isditlow add-on yw rolys y’th yethow isditlow hepken</string>
     <string name="appearance_large_text">Tekst bras</string>
     <string name="appearance_large_text_sub">Oll an tekst unn braster brassa, rag redya a-bell</string>
-    <string name="layout_new_episodes">Rannow nowydh war Tre</string>
-    <string name="layout_new_episodes_sub">Kevresow a holydh gans rann na welsys</string>
-    <string name="calendar_new_episodes">Rannow nowydh</string>
     <string name="update_beta">Versyons prov</string>
     <string name="update_beta_sub">Profya ynwedh versyons prov a Morivia kyns bos gorfennys</string>
     <string name="detail_episodes_left">Rannow gesys: %1$d</string>
@@ -1017,6 +1023,7 @@
     <string name="trailer_failed">YouTube ny as an trayler ma dhe wari omma.</string>
     <string name="trailer_open_youtube">Ygeri yn YouTube</string>
     <string name="trailer_none">Nyns eus trayler dhe’n titel ma.</string>
+    <string name="trailers_paused">Trailers yw powesys rag lemmyn.</string>
     <string name="more_dolby_file">Dolby Vision rag an restren ma</string>
     <string name="player_rated">Gradhys %1$s</string>
     <string name="tab_live">Pellwolok yn few</string>
@@ -1156,6 +1163,10 @@
     <string name="playback_passthrough_sub">A dhanvon Dolby Digital ha Dolby Digital Plus, Atmos ynna, heb digodya dhe bellwolok po degemmerell a’s degemmer. Digodys y’n app pan na wra.</string>
     <string name="app_close_fully">Degea an app yn tien</string>
     <string name="app_close_fully_sub">Gasa a hedh Morivia y’n kilva ynwedh</string>
+
+    <string name="app_remember_profile">Dalleth gans an profil diwettha</string>
+
+    <string name="app_remember_profile_sub">Ygor an profil diwettha yn le folen an profilys</string>
     <string name="playback_external_skips">Prysyow lamma dhe waryellow erel</string>
     <string name="playback_external_skips_sub">Danvon prysyow intro, berrhe ha credits pan ygor video yn app aral</string>
     <string name="advanced_check">Previ kevrennow</string>
@@ -1164,8 +1175,5 @@
     <string name="advanced_check_down">Ankavadow</string>
     <string name="account_key_refused">Alhwedh gwithys war morivia.app a veu skonys gans hy gonis</string>
     <string name="settings_search_history_clear">Klerhe istori hwilas</string>
-    <string name="settings_search_history_clear_sub">A dhilea hwiliow diwettha an profil ma</string>
-    <string name="settings_search_history_ask">Klerhe hwiliow diwettha an profil ma?</string>
-    <string name="settings_search_history_cleared">Istori hwilas klerhes</string>
     <string name="account_sign_out_title">Digelmi a’n akont ma war an bellwolok ma?</string>
 </resources>

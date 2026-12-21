@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Ħassar</string>
     <string name="search_voice">Tfittxija bil-vuċi</string>
     <string name="search_voice_prompt">Għid titlu</string>
-    <string name="search_top">L-aqwa riżultat</string>
+    <string name="search_no_speech">Ma nstema ebda diskors. Erġa\' pprova.</string>
+    <string name="search_top">L-aqwa riżultati</string>
     <string name="search_none">Ma nstab xejn għal “%1$s”.</string>
     <string name="search_no_sources">L-ebda add-on tiegħek ma jista’ jfittex. Installa wieħed li jista’ f’Settings → Kontenut u skoperta.</string>
     <string name="discover_type">Tip</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Neħħi r-repożitorju</string>
     <string name="who_menu_hint">Żomm OK fuq profil għal aktar għażliet</string>
     <string name="who_add_pin">Żid PIN</string>
+    <string name="who_remove_pin">Neħħi l-lokk bil-PIN</string>
     <string name="who_move">Ċaqlaq il-profil</string>
     <string name="who_move_hint">Xellug u lemin iċaqilqu l-profil. Agħfas OK meta jkun f’postu.</string>
     <string name="who_delete_title">Tħassar %1$s?</string>
@@ -567,6 +569,18 @@
         <item quantity="many">Wara %1$d minuta</item>
         <item quantity="other">Wara %1$d minuti</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d ġeneru</item>
+        <item quantity="few">%1$d ġeneri</item>
+        <item quantity="many">%1$d ġeneru</item>
+        <item quantity="other">%1$d ġeneru</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d sena</item>
+        <item quantity="few">%1$d snin</item>
+        <item quantity="many">%1$d sena</item>
+        <item quantity="other">%1$d sena</item>
+    </plurals>
     <string name="update_check">Iċċekkja għal aġġornamenti</string>
     <string name="update_checking">Qed ifittex verżjoni ġdida…</string>
     <string name="update_current">Għandek l-aħħar verżjoni</string>
@@ -583,15 +597,6 @@
     <string name="experience_advanced">Avvanzata</string>
     <string name="experience_advanced_sub">Is-settings kollha</string>
     <string name="experience_pane_intro">Il-bidla taħbi jew turi l-paġni biss. Is-settings tiegħek jibqgħu kif inhuma.</string>
-    <string name="setup_playback_title">Riproduzzjoni</string>
-    <string name="setup_playback_sub">Kif għandhom jibdew it-titli?</string>
-    <string name="setup_language_title">Lingwi</string>
-    <string name="setup_language_sub">Is-sottotitli u l-awdjo preferuti tiegħek</string>
-    <string name="setup_addon_title">Ħaġa oħra</string>
-    <string name="setup_addon_sub">Installa add-on wieħed biex tibda tara.</string>
-    <string name="setup_addon_open">Iftaħ l-add-ons</string>
-    <string name="setup_addon_later">Aktar tard</string>
-    <string name="setup_continue">Kompli</string>
     <string name="phone_page_plugins">Repożitorji tal-plugins</string>
     <string name="more_audio_delay">Dewmien tal-awdjo  %1$s s</string>
     <string name="more_audio_later">Awdjo aktar tard</string>
@@ -787,8 +792,6 @@
     <string name="signin_guest">Kompli mingħajr kont</string>
     <string name="signin_sign_up">Irreġistra</string>
     <string name="settings_sign_out">Oħroġ mill-kont</string>
-    <string name="guest_sign_out_title">Toħroġ mill-kont? Dak kollu ssejvjat fuq dan it-televixin jitneħħa.</string>
-    <string name="guest_sign_in_title">Tidħol f’kont? Dak li hu salvat fuq dan it-TV mingħajr kont jitneħħa.</string>
     <string name="settings_account">Kont</string>
     <string name="settings_account_guest">Qed tuża lil Morivia mingħajr kont. Kollox jiġi ssejvjat fuq dan l-apparat u xejn ma jiġi sinkronizzat.</string>
     <string name="settings_account_signed_in">Dħalt bħala %1$s.</string>
@@ -799,6 +802,7 @@
     <string name="account_signup_qr_steps">Skennja l-kodiċi biex toħloq kont fuq %1$s. Imbagħad approva dan it-televixin hemmhekk bil-kodiċi hawn taħt.</string>
     <string name="account_qr_valid">Il-kodiċi huwa validu %1$s</string>
     <string name="account_qr_expired">Il-kodiċi skada. Ikseb wieħed ġdid.</string>
+    <string name="account_signed_out_notice">Ġejt skonnettjat.</string>
     <string name="account_qr_approved">Approvat. Qed jidħol…</string>
     <string name="account_qr_new">Kodiċi ġdid</string>
     <string name="account_use_email">Email u password</string>
@@ -810,7 +814,7 @@
     <string name="account_create">Oħloq kont</string>
     <string name="account_check_email">Iċċekkja l-email tiegħek u kkonferma l-indirizz, imbagħad idħol.</string>
     <string name="account_bad_email">Daħħal indirizz tal-email validu.</string>
-    <string name="account_password_short">Il-password għandu jkollha mill-inqas 6 karattri.</string>
+    <string name="account_password_short">Il-password għandu jkollha mill-inqas 8 karattri.</string>
     <string name="account_wrong">Email jew password ħżiena.</string>
     <string name="account_signup_refused">Is-server ma aċċettax dak il-kont. Forsi diġà jeżisti.</string>
     <string name="account_failed">Is-server tal-kontijiet ma setax jintlaħaq. Erġa’ pprova.</string>
@@ -821,6 +825,7 @@
     <string name="sync_running">Qed jissinkronizza…</string>
     <string name="sync_failed">Il-kont ma setax jintlaħaq. Erġa’ pprova.</string>
     <string name="sync_last">L-aħħar sinkronizzazzjoni %1$s</string>
+    <string name="sync_just_now">Għadu kif ġie sinkronizzat</string>
     <string name="sync_what">Settings, add-ons, plugins, kollezzjonijiet, librerija, rajt u Kompli ara mill-kont tiegħek.</string>
     <string name="party_title">Festa tal-ħarsien</string>
     <string name="settings_watch_party">Festa tal-ħarsien</string>
@@ -1005,9 +1010,6 @@
     <string name="playback_subtitles_preferred_sub">Is-sottotitli tal-add-ons jiġu elenkati biss bil-lingwi tas-sottotitli tiegħek</string>
     <string name="appearance_large_text">Test kbir</string>
     <string name="appearance_large_text_sub">It-test kollu daqs wieħed akbar, biex taqra minn aktar ’il bogħod</string>
-    <string name="layout_new_episodes">Episodji ġodda fil-Paġna ewlenija</string>
-    <string name="layout_new_episodes_sub">Serje li ssegwi b’episodju li ma rajtx</string>
-    <string name="calendar_new_episodes">Episodji ġodda</string>
     <string name="update_beta">Verżjonijiet tat-test</string>
     <string name="update_beta_sub">Offri wkoll verżjonijiet tat-test ta’ Morivia qabel ma jkunu lesti</string>
     <string name="detail_episodes_left">Episodji li fadal: %1$d</string>
@@ -1015,6 +1017,7 @@
     <string name="trailer_failed">YouTube ma jħallix li dan it-trejler jitħaddem hawn.</string>
     <string name="trailer_open_youtube">Iftaħ f’YouTube</string>
     <string name="trailer_none">Dan it-titlu m’għandux trejler.</string>
+    <string name="trailers_paused">It-trailers huma pawżati għalissa.</string>
     <string name="more_dolby_file">Dolby Vision għal dan il-fajl</string>
     <string name="player_rated">Klassifikazzjoni tal-età %1$s</string>
     <string name="tab_live">TV live</string>
@@ -1154,6 +1157,10 @@
     <string name="playback_passthrough_sub">Jibgħat Dolby Digital u Dolby Digital Plus, inkluż Atmos, mingħajr dekodifikazzjoni lil TV jew riċevitur li jaċċettahom. Inkella l-app tiddekodifikahom.</string>
     <string name="app_close_fully">Agħlaq l-app għal kollox</string>
     <string name="app_close_fully_sub">Il-ħruġ iwaqqaf ukoll lil Morivia fl-isfond</string>
+
+    <string name="app_remember_profile">Ibda bl-aħħar profil</string>
+
+    <string name="app_remember_profile_sub">Jiftaħ l-aħħar profil użat minflok il-paġna tal-profili</string>
     <string name="playback_external_skips">Ħinijiet tal-qbiż għal plejers oħra</string>
     <string name="playback_external_skips_sub">Ibgħat il-ħinijiet tal-introduzzjoni, tar-rikapitolazzjoni u tal-krediti meta video jinfetaħ f’app oħra</string>
     <string name="advanced_check">Iċċekkja l-konnessjonijiet</string>
@@ -1162,8 +1169,5 @@
     <string name="advanced_check_down">Ma jwieġibx</string>
     <string name="account_key_refused">Is-servizz irrifjuta ċavetta salvata fuq morivia.app</string>
     <string name="settings_search_history_clear">Ħassar l-istorja tat-tfittxija</string>
-    <string name="settings_search_history_clear_sub">Ineħħi t-tfittxijiet riċenti ta’ dan il-profil</string>
-    <string name="settings_search_history_ask">Tħassar it-tfittxijiet riċenti ta’ dan il-profil?</string>
-    <string name="settings_search_history_cleared">L-istorja tat-tfittxija tħassret</string>
     <string name="account_sign_out_title">Toħroġ minn dan il-kont fuq dan it-televixin?</string>
 </resources>

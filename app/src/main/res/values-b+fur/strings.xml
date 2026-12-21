@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Nete</string>
     <string name="search_voice">Ricercje vocâl</string>
     <string name="search_voice_prompt">Dîs un titul</string>
-    <string name="search_top">Prin risultât</string>
+    <string name="search_no_speech">Nissune vôs rilevade. Torne a provâ.</string>
+    <string name="search_top">Prins risultâts</string>
     <string name="search_none">Nuie cjatât par “%1$s”.</string>
     <string name="search_no_sources">Nissune des tôs zontis e pues cirî. Instalint une che e pues tes Impostazions → Contignûts e scuvierte.</string>
     <string name="discover_type">Gjenar</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Gjave il dipuesit</string>
     <string name="who_menu_hint">Ten fracât OK suntun profîl par altris opzions</string>
     <string name="who_add_pin">Zonte codiç PIN</string>
+    <string name="who_remove_pin">Gjave il bloc cun PIN</string>
     <string name="who_move">Sposte profîl</string>
     <string name="who_move_hint">Çampe e diestre a spostin il profîl. Frache OK cuant che al è al so puest.</string>
     <string name="who_delete_title">Eliminâ %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Dopo %1$d minût</item>
         <item quantity="other">Dopo %1$d minûts</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d gjenar</item>
+        <item quantity="other">%1$d gjenars</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d an</item>
+        <item quantity="other">%1$d agns</item>
+    </plurals>
     <string name="update_check">Controle inzornaments</string>
     <string name="update_checking">Ricercje di une gnove version…</string>
     <string name="update_current">Tu âs la version plui gnove</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Avanzade</string>
     <string name="experience_advanced_sub">Dutis lis impostazions</string>
     <string name="experience_pane_intro">Cambiâ al plate o al mostre dome pagjinis. Lis tôs impostazions a restin come che a son.</string>
-    <string name="setup_playback_title">Riproduzion</string>
-    <string name="setup_playback_sub">Cemût varessino di partî i titui?</string>
-    <string name="setup_language_title">Lenghis</string>
-    <string name="setup_language_sub">I sottitui e l’audio che tu preferissis</string>
-    <string name="setup_addon_title">Une altre robe</string>
-    <string name="setup_addon_sub">Instale une zonte par scomençâ a cjalâ.</string>
-    <string name="setup_addon_open">Vierç zontis</string>
-    <string name="setup_addon_later">Plui indevant</string>
-    <string name="setup_continue">Continue</string>
     <string name="phone_page_plugins">Dipuesits di plugin</string>
     <string name="more_audio_delay">Ritart dal audio  %1$s s</string>
     <string name="more_audio_later">Audio dopo</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Continue cence cont</string>
     <string name="signin_sign_up">Regjistriti</string>
     <string name="settings_sign_out">Jes</string>
-    <string name="guest_sign_out_title">Jessî? Dut ce che al è salvât su cheste TV al ven gjavât.</string>
-    <string name="guest_sign_in_title">Jentrâ intun cont? Ce che al è salvât su cheste TV cence cont al ven gjavât.</string>
     <string name="settings_account">Cont</string>
     <string name="settings_account_guest">Tu stâs doprant Morivia cence un cont. Dut al ven salvât su chest dispositîf e nuie nol ven sincronizât.</string>
     <string name="settings_account_signed_in">Jentrât come %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Scansione il codiç par creâ il to cont su %1$s. Dopo aprove li cheste TV cul codiç ca sot.</string>
     <string name="account_qr_valid">Il codiç al vâl par %1$s</string>
     <string name="account_qr_expired">Il codiç al è scjadût. Cjolint un gnûf.</string>
+    <string name="account_signed_out_notice">Tu sês stât disconetût.</string>
     <string name="account_qr_approved">Aprovât. Acès in cors…</string>
     <string name="account_qr_new">Gnûf codiç</string>
     <string name="account_use_email">Email e password</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Cree un cont</string>
     <string name="account_check_email">Controle la tô email e conferme la direzion, dopo jentre.</string>
     <string name="account_bad_email">Inserìs une direzion email valide.</string>
-    <string name="account_password_short">La password e à bisugne di almancul 6 caratars.</string>
+    <string name="account_password_short">La password e à bisugne di almancul 8 caratars.</string>
     <string name="account_wrong">Email o password sbaliadis.</string>
     <string name="account_signup_refused">Il server nol à acetât chel cont. Forsit al esist za.</string>
     <string name="account_failed">Impussibil rivâ al server dai conts. Torne prove.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Sincronizazion…</string>
     <string name="sync_failed">Nol è stât pussibil rivâ al cont. Torne prove.</string>
     <string name="sync_last">Ultime sincronizazion %1$s</string>
+    <string name="sync_just_now">Sincronizât cumò</string>
     <string name="sync_what">Impostazions, zontis, plugin, colezions, biblioteche, viodûts e Continue a cjalâ dal to cont.</string>
     <string name="party_title">Cjalade in companie</string>
     <string name="settings_watch_party">Cjalade in companie</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">I sottitui des zontis a son listâts dome tes lenghis dai tiei sottitui</string>
     <string name="appearance_large_text">Test grant</string>
     <string name="appearance_large_text_sub">Dut il test une misure plui grant, par lei di plui lontan</string>
-    <string name="layout_new_episodes">Gnûfs episodis tal Inizi</string>
-    <string name="layout_new_episodes_sub">Seriis che tu seguissis cuntun episodi che no tu âs viodût</string>
-    <string name="calendar_new_episodes">Gnûfs episodis</string>
     <string name="update_beta">Versions di prove</string>
     <string name="update_beta_sub">Ufrìs ancje versions di prove di Morivia prime che a sedin finidis</string>
     <string name="detail_episodes_left">Episodis che a mancjin: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube nol permet di riprodusi achì chest trailer.</string>
     <string name="trailer_open_youtube">Vierç in YouTube</string>
     <string name="trailer_none">Chest titul nol à trailer.</string>
+    <string name="trailers_paused">I trailers a son in pause par cumò.</string>
     <string name="more_dolby_file">Dolby Vision par chest file</string>
     <string name="player_rated">Classificât %1$s</string>
     <string name="tab_live">TV in direte</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Al mande Dolby Digital e Dolby Digital Plus, Atmos includût, cence decodifiche a une TV o a un ricevidôr che ju acete. Se no, a vegnin decodificâts te aplicazion.</string>
     <string name="app_close_fully">Siere dal dut la aplicazion</string>
     <string name="app_close_fully_sub">Jes al ferme ancje Morivia in sotfont</string>
+
+    <string name="app_remember_profile">Invie cul ultin profîl</string>
+
+    <string name="app_remember_profile_sub">Al vierç l’ultin profîl doprât invezit de pagjine dai profîi</string>
     <string name="playback_external_skips">Timps di salt a altris riprodutôrs</string>
     <string name="playback_external_skips_sub">Mande i timps di introduzion, ricapitul e titui di code cuant che un video si vierç in une altre aplicazion</string>
     <string name="advanced_check">Controle lis conessions</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">No rivabil</string>
     <string name="account_key_refused">Une clâf salvade su morivia.app e je stade refudade dal so servizi</string>
     <string name="settings_search_history_clear">Nete la cronologjie des ricercjis</string>
-    <string name="settings_search_history_clear_sub">Al gjave lis ricercjis resintis di chest profîl</string>
-    <string name="settings_search_history_ask">Netâ lis ricercjis resintis di chest profîl?</string>
-    <string name="settings_search_history_cleared">Cronologjie des ricercjis netade</string>
     <string name="account_sign_out_title">Jessî di chest cont su cheste TV?</string>
 </resources>

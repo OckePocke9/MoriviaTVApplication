@@ -116,7 +116,8 @@
     <string name="search_recent_clear">Тасат</string>
     <string name="search_voice">Сасӑпа шырасси</string>
     <string name="search_voice_prompt">Ятне калӑр</string>
-    <string name="search_top">Чи лайӑх результат</string>
+    <string name="search_no_speech">Сасă тупăнмарĕ. Тепĕр хут хăтланса пăхăр.</string>
+    <string name="search_top">Чи лайӑх результатсем</string>
     <string name="search_none">«%1$s» тӑрӑх нимӗн те тупӑнмарӗ.</string>
     <string name="search_no_sources">Сирӗн пӗр хушма та шыраймасть. Ӗнерлевсем → Контент тата шырав пайӗнче шырама пултараканнине лартӑр.</string>
     <string name="discover_type">Тип</string>
@@ -514,6 +515,7 @@
     <string name="plugins_remove">Репозиторие кӑларса пӑрах</string>
     <string name="who_menu_hint">Ытти май валли профиль ҫинче OK тытса тӑрӑр</string>
     <string name="who_add_pin">PIN код хуш</string>
+    <string name="who_remove_pin">PIN ҫӑрачӗне кӑларса пӑрах</string>
     <string name="who_move">Профиле куҫар</string>
     <string name="who_move_hint">Сулахай тата сылтӑм профиле куҫараҫҫӗ. Вырӑнне ҫитсен OK пусӑр.</string>
     <string name="who_delete_title">%1$s хуратмалла-и?</string>
@@ -573,6 +575,14 @@
         <item quantity="one">%1$d минут иртсен</item>
         <item quantity="other">%1$d минут иртсен</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d жанр</item>
+        <item quantity="other">%1$d жанр</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d ҫул</item>
+        <item quantity="other">%1$d ҫул</item>
+    </plurals>
     <string name="update_check">Ҫӗнетӳсене тӗрӗсле</string>
     <string name="update_checking">Ҫӗнӗ версие шырать…</string>
     <string name="update_current">Сирӗн чи ҫӗнӗ верси</string>
@@ -589,15 +599,6 @@
     <string name="experience_advanced">Анлӑрах</string>
     <string name="experience_advanced_sub">Пур ӗнерлевсем те</string>
     <string name="experience_pane_intro">Улӑштарни страницӑсене пытарать е кӑтартать ҫеҫ. Ӗнерлевӗрсем мӗнле пулнӑ, ҫапла юлаҫҫӗ.</string>
-    <string name="setup_playback_title">Вылятни</string>
-    <string name="setup_playback_sub">Ятсем мӗнле пуҫланмалла?</string>
-    <string name="setup_language_title">Чӗлхесем</string>
-    <string name="setup_language_sub">Эсир кӑмӑллакан субтитрсем тата сасӑ</string>
-    <string name="setup_addon_title">Тата пӗр япала</string>
-    <string name="setup_addon_sub">Пӑхма пуҫлама пӗр хушма лартӑр.</string>
-    <string name="setup_addon_open">Хушмасене уҫ</string>
-    <string name="setup_addon_later">Кайран</string>
-    <string name="setup_continue">Малалла</string>
     <string name="phone_page_plugins">Плагин репозиторийӗсем</string>
     <string name="more_audio_delay">Сасӑ тытӑнкӑлӑхӗ  %1$s ҫ</string>
     <string name="more_audio_later">Сасӑ кайрах</string>
@@ -793,8 +794,6 @@
     <string name="signin_guest">Аккаунтсӑр малалла</string>
     <string name="signin_sign_up">Регистрациле</string>
     <string name="settings_sign_out">Тух</string>
-    <string name="guest_sign_out_title">Тухмалла-и? Ку телевизорта упранӑ мӗнпур япала хуратӑнать.</string>
-    <string name="guest_sign_in_title">Аккаунта кӗмелле-и? Ку телевизорта аккаунтсӑр упранни хуратӑнать.</string>
     <string name="settings_account">Аккаунт</string>
     <string name="settings_account_guest">Эсир Morivia-па аккаунтсӑр усӑ куратӑр. Пурте ку хатӗрте упранать, нимӗн те синхронланмасть.</string>
     <string name="settings_account_signed_in">%1$s пулса кӗнӗ.</string>
@@ -805,6 +804,7 @@
     <string name="account_signup_qr_steps">%1$s сайтра аккаунт тума кода сканерлӑр. Унтан унта ку телевизора аялти кодпа ҫирӗплетӗр.</string>
     <string name="account_qr_valid">Код %1$s хушши ӗҫлет</string>
     <string name="account_qr_expired">Кодӑн вӑхӑчӗ иртнӗ. Ҫӗннине илӗр.</string>
+    <string name="account_signed_out_notice">Эсир аккаунтран тухрӑр.</string>
     <string name="account_qr_approved">Ҫирӗплетнӗ. Кӗрет…</string>
     <string name="account_qr_new">Ҫӗнӗ код</string>
     <string name="account_use_email">Электрон почта тата пароль</string>
@@ -816,7 +816,7 @@
     <string name="account_create">Аккаунт ту</string>
     <string name="account_check_email">Электрон почтӑра тӗрӗслӗр те адреса ҫирӗплетӗр, унтан кӗрӗр.</string>
     <string name="account_bad_email">Тӗрӗс электрон почта адресне кӗртӗр.</string>
-    <string name="account_password_short">Парольте 6 символтан кая мар пулмалла.</string>
+    <string name="account_password_short">Парольте 8 символтан кая мар пулмалла.</string>
     <string name="account_wrong">Электрон почта е пароль тӗрӗс мар.</string>
     <string name="account_signup_refused">Сервер ку аккаунта йышӑнмарӗ. Тен, вӑл пур ӗнтӗ.</string>
     <string name="account_failed">Аккаунт серверне ҫитме май килмерӗ. Тепре хӑтланса пӑхӑр.</string>
@@ -827,6 +827,7 @@
     <string name="sync_running">Синхронлать…</string>
     <string name="sync_failed">Аккаунта ҫитме май килмерӗ. Тепре хӑтланса пӑхӑр.</string>
     <string name="sync_last">Юлашки синхронлав: %1$s</string>
+    <string name="sync_just_now">Халь кӑна синхронланӑ</string>
     <string name="sync_what">Аккаунтӑнти ӗнерлевсем, хушмасем, плагинсем, пуххисем, библиотека, пӑхнисем тата Пӑхма малалла.</string>
     <string name="party_title">Пӗрле пӑхни</string>
     <string name="settings_watch_party">Пӗрле пӑхни</string>
@@ -1011,9 +1012,6 @@
     <string name="playback_subtitles_preferred_sub">Хушма субтитрӗсене сирӗн субтитр чӗлхисемпе ҫеҫ кӑтартаҫҫӗ</string>
     <string name="appearance_large_text">Пысӑк текст</string>
     <string name="appearance_large_text_sub">Пӗтӗм текст пӗр виҫе пысӑкрах, инҫерехрен вулама</string>
-    <string name="layout_new_episodes">Тӗп страницӑра ҫӗнӗ серисем</string>
-    <string name="layout_new_episodes_sub">Эсир йӗрлекен тата пӑхман серийӗ пур сериалсем</string>
-    <string name="calendar_new_episodes">Ҫӗнӗ серисем</string>
     <string name="update_beta">Тест версийӗсем</string>
     <string name="update_beta_sub">Morivia-н вӗҫлемен тест версийӗсене те сӗн</string>
     <string name="detail_episodes_left">Юлнӑ серисем: %1$d</string>
@@ -1021,6 +1019,7 @@
     <string name="trailer_failed">YouTube ку трейлера кунта вылятма ирӗк памасть.</string>
     <string name="trailer_open_youtube">YouTube-ра уҫ</string>
     <string name="trailer_none">Ку ятӑн трейлерӗ ҫук.</string>
+    <string name="trailers_paused">Трейлерсем хальлĕхе чарăннă.</string>
     <string name="more_dolby_file">Ку файл валли Dolby Vision</string>
     <string name="player_rated">Хак: %1$s</string>
     <string name="tab_live">Тӳрӗ эфир</string>
@@ -1160,6 +1159,10 @@
     <string name="playback_passthrough_sub">Dolby Digital тата Dolby Digital Plus, Atmos та, вӗсене йышӑнакан телевизора е ресивера декодламасӑр ярать. Йышӑнмасан приложенире декодлать.</string>
     <string name="app_close_fully">Приложение туллин хуп</string>
     <string name="app_close_fully_sub">Тухни Morivia-на фонра та чарать</string>
+
+    <string name="app_remember_profile">Юлашки профильпе пуҫлас</string>
+
+    <string name="app_remember_profile_sub">Профильсен страници вырӑнне юлашки усӑ курнӑ профиле уҫать</string>
     <string name="playback_external_skips">Сиктермелли вӑхӑтсене ытти плейерсене</string>
     <string name="playback_external_skips_sub">Видео урӑх приложенире уҫӑлсан пуҫламӑш, кӗскен каласа пани тата титрсен вӑхӑтне яр</string>
     <string name="advanced_check">Ҫыхӑнусене тӗрӗсле</string>
@@ -1168,8 +1171,5 @@
     <string name="advanced_check_down">Ҫитме ҫук</string>
     <string name="account_key_refused">morivia.app сайтра упранӑ ҫӑраҫҫие унӑн сервисӗ йышӑнмарӗ</string>
     <string name="settings_search_history_clear">Шырав историне тасат</string>
-    <string name="settings_search_history_clear_sub">Ку профилӗн юлашки шыравӗсене хуратать</string>
-    <string name="settings_search_history_ask">Ку профилӗн юлашки шыравӗсене тасатмалла-и?</string>
-    <string name="settings_search_history_cleared">Шырав историне тасатнӑ</string>
     <string name="account_sign_out_title">Ку телевизорта ку аккаунтран тухмалла-и?</string>
 </resources>

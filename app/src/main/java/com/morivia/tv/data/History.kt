@@ -68,6 +68,10 @@ class HistoryStore(private val context: Context) {
      * other devices, without what was only copied from Trakt, Simkl, MDBList or a media server.
      */
     private var own by mutableStateOf<Set<String>>(emptySet())
+
+    /** How many titles have watch progress kept, and how many videos are marked watched in Morivia (what syncs). */
+    val progressCount: Int get() = progress.size
+    val watchedCount: Int get() = own.size
     private var ratings by mutableStateOf<Map<String, Int>>(emptyMap())
     /** Titles taken out of Continue Watching, with when: older progress from a service stays out. */
     private var dismissed = emptyMap<String, Long>()
@@ -188,6 +192,27 @@ class HistoryStore(private val context: Context) {
     fun pendingLibrary(): PendingLibrary {
         val byKey = library.associateBy { syncKey(it.title.type, it.title.id) }
         return PendingLibrary(profileId, pendingUpserts.mapNotNull { byKey[it] }, pendingDeletes.values.toList(), libraryRevision)
+    }
+
+    /** Titles, positions and watched marks brought from use without an account: kept here and waiting to be sent. */
+    fun adoptGuest(plan: GuestCarry.Plan) {
+        if (plan.library.isNotEmpty()) {
+            val keys = plan.library.map { syncKey(it.title.type, it.title.id) }
+            library = (library + plan.library).distinctBy { syncKey(it.title.type, it.title.id) }.sortedByDescending { it.addedAt }
+            pendingUpserts = pendingUpserts + keys
+            libraryRevision++
+            saveLibrary()
+            saveLibrarySync()
+        }
+        if (plan.progress.isNotEmpty()) {
+            progress = progress + plan.progress.associateBy { it.videoId }
+            saveProgress()
+        }
+        if (plan.watched.isNotEmpty()) {
+            watched = watched + plan.watched
+            own = own + plan.watched
+            saveWatched()
+        }
     }
 
     /** The account has what was sent; anything changed here meanwhile stays waiting. */

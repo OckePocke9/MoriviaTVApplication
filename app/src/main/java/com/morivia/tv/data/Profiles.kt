@@ -59,6 +59,13 @@ class ProfileStore(private val context: Context) {
         return (0 until array.length()).mapNotNull { array.optJSONObject(it)?.optString("id")?.takeIf { id -> id.isNotBlank() } }
     }
 
+    /** Empties the profiles in use here (the account's, at sign-out) with their PINs. */
+    fun clearAll() {
+        profiles.clear()
+        activeId = null
+        prefs.edit { clear() }
+    }
+
     fun clearGuests() {
         context.getSharedPreferences(GUEST_SPACE, Context.MODE_PRIVATE).edit { clear() }
     }
@@ -171,7 +178,8 @@ class ProfileStore(private val context: Context) {
         rememberTheme(profile.theme)
     }
 
-    private fun rememberTheme(theme: MoriviaTheme) {
+    /** The theme the loading screen and the start of the app show until a profile is chosen. */
+    fun rememberTheme(theme: MoriviaTheme) {
         prefs.edit { putString(KEY_LAST_THEME, theme.key) }
     }
 
@@ -210,13 +218,67 @@ class SessionStore(context: Context) {
     var mode by mutableStateOf(SessionMode.SIGNED_OUT)
         private set
 
+    /** The start menu has been left once, by signing in or going on without an account: it is not shown at start again. */
+    var seenStart by mutableStateOf(false)
+        private set
+
     fun load() {
         mode = runCatching { SessionMode.valueOf(prefs.getString("mode", null) ?: "") }
             .getOrDefault(SessionMode.SIGNED_OUT)
+        // A TV that was already signed in or used without an account has been past the menu.
+        seenStart = prefs.getBoolean(KEY_SEEN, mode != SessionMode.SIGNED_OUT)
+    }
+
+    fun markSeen() {
+        if (seenStart) return
+        seenStart = true
+        prefs.edit { putBoolean(KEY_SEEN, true) }
+    }
+
+    /** Signed out of an account: the start menu shows at every start again until a way in is chosen. */
+    fun forgetSeen() {
+        seenStart = false
+        prefs.edit { putBoolean(KEY_SEEN, false) }
     }
 
     fun set(newMode: SessionMode) {
         mode = newMode
         prefs.edit { putString("mode", newMode.name) }
     }
+
+    private companion object {
+        const val KEY_SEEN = "seen_start"
+    }
+}
+
+/** Where the app starts: the start menu only until it has been left once; after that, signed out is used without an account. */
+/** The profile the app makes by itself without an account: always this name, in every language (Oscar). */
+const val GUEST_PROFILE_NAME = "Profile 1"
+
+/** The theme the app shows with no profile chosen: an account's first profile's on Who's watching, else Original (Oscar). */
+fun themeWithoutProfile(mode: SessionMode, signingOut: Boolean, firstProfile: MoriviaTheme?): MoriviaTheme =
+    if (mode == SessionMode.ACCOUNT && !signingOut && firstProfile != null) firstProfile else MoriviaTheme.ORIGINAL
+
+fun startsOnMenu(mode: SessionMode, seenStart: Boolean): Boolean = mode == SessionMode.SIGNED_OUT && !seenStart
+
+/** Where an opening of the app lands once the loading screen is done. */
+enum class StartPage { MENU, HOME, WHO_IS_WATCHING }
+
+/**
+ * A fresh opening (a cold start, or the app left and opened again): one profile without a lock goes straight to
+ * Home; with "Open last profile at start" on, the profile used last does too, unless it has a PIN lock or is gone.
+ * [lastLocked] is null when there is no profile used last.
+ */
+fun startPage(
+    mode: SessionMode,
+    seenStart: Boolean,
+    profileCount: Int,
+    onlyLocked: Boolean,
+    rememberLast: Boolean,
+    lastLocked: Boolean?,
+): StartPage = when {
+    startsOnMenu(mode, seenStart) -> StartPage.MENU
+    profileCount == 1 && !onlyLocked -> StartPage.HOME
+    rememberLast && lastLocked == false -> StartPage.HOME
+    else -> StartPage.WHO_IS_WATCHING
 }

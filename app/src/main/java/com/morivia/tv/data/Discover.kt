@@ -8,6 +8,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.first
 
 /**
  * One catalog with fixed choices (such as a genre), read page by page.
@@ -81,11 +85,12 @@ data class BrowseSource(val addon: Addon, val catalog: AddonCatalog) {
 }
 
 /**
- * The Discover tab's titles: every catalog of the chosen type at once, read page by page. Each round reads the next
- * page of every catalog that has more and adds their new titles in turn, one from each, leaving out titles already
- * shown. Titles already on screen keep their place.
+ * The Discover tab's titles: every catalog of the chosen types, genres and years at once, read page by page. Each
+ * round reads the next page of at most [DISCOVER_PARALLEL] catalogs that have more, the least read first, and adds
+ * their new titles in turn, one from each, leaving out titles already shown. Titles already on screen keep their
+ * place. Catalogs already read for an earlier choice are used as they are, so their titles show at once.
  */
-class DiscoverPager(private val parts: List<CatalogPager>) {
+class DiscoverPager(private val parts: List<CatalogPager>, private val keep: List<Set<String>?> = parts.map { null }) {
     var items by mutableStateOf<List<MetaPreview>>(emptyList())
         private set
     var loading by mutableStateOf(false)
@@ -95,115 +100,317 @@ class DiscoverPager(private val parts: List<CatalogPager>) {
     var failed by mutableStateOf(false)
         private set
     private val taken = IntArray(parts.size)
+    private val rounds = IntArray(parts.size)
     private val seen = HashSet<String>()
+    private val reading = kotlinx.coroutines.sync.Mutex()
+
+    init {
+        // What these catalogs already hold is shown at once, with no wait.
+        if (parts.any { it.items.isNotEmpty() }) {
+            parts.forEachIndexed { i, part -> if (part.items.isNotEmpty()) rounds[i] = 1 }
+            take(parts.indices.toList())
+            ended = parts.all { it.ended }
+        }
+    }
+
+    /** True once every catalog has had its first page read (or has none): the grid shows the whole first screen. */
+    val started: Boolean get() = parts.indices.all { rounds[it] > 0 || parts[it].ended }
 
     suspend fun loadMore() {
-        if (loading || ended) return
+        // Asked from more than one place (and thread) at once, it reads once.
+        if (loading || ended || !reading.tryLock()) return
         loading = true
-        coroutineScope { parts.filter { !it.ended }.map { async { it.loadMore() } }.awaitAll() }
-        val fresh = parts.mapIndexed { i, part -> part.items.drop(taken[i]).also { taken[i] = part.items.size } }
+        try {
+            readOn()
+        } finally {
+            reading.unlock()
+            // However the read ends (even cancelled), the grid may ask again.
+            ended = parts.all { it.ended }
+            failed = items.isEmpty() && parts.all { it.failed }
+            loading = false
+        }
+    }
+
+    private suspend fun readOn() {
+        // A round whose titles are all left out (kept by genre) reads on, a few rounds at most, so the grid never waits
+        // for a page that never comes.
+        for (round in 0 until DISCOVER_ROUNDS) {
+            val next = nextRound(parts.indices.filter { !parts[it].ended }, rounds, DISCOVER_PARALLEL)
+            if (next.isEmpty()) break
+            // A catalog already being read (for the Type list, before it was ticked) is waited for, not asked again.
+            coroutineScope {
+                next.map { i ->
+                    async {
+                        val part = parts[i]
+                        if (part.loading) snapshotFlow { part.loading }.first { !it } else part.loadMore()
+                    }
+                }.awaitAll()
+            }
+            next.forEach { rounds[it]++ }
+            if (take(next) > 0 || parts.all { it.ended }) break
+        }
+    }
+
+    private fun take(indices: List<Int>): Int {
+        val fresh = indices.sorted().map { i ->
+            parts[i].items.drop(taken[i]).also { taken[i] = parts[i].items.size }
+                .filter { m -> keep[i]?.let { k -> m.genres.any { it in k } } ?: true }
+        }
         val added = buildList {
             for (j in 0 until (fresh.maxOfOrNull { it.size } ?: 0)) {
                 fresh.forEach { list -> list.getOrNull(j)?.let { if (seen.add(it.id)) add(it) } }
             }
         }
         if (added.isNotEmpty()) items = items + added
-        ended = parts.all { it.ended }
-        failed = items.isEmpty() && parts.all { it.failed }
-        loading = false
+        return added.size
     }
 }
 
+private const val KEPT_READS = 240
+
+/** At most this many rounds are read for one more page when every title of a round is left out. */
+internal const val DISCOVER_ROUNDS = 3
+
+/** At most this many catalogs are read at the same time, however many choices are ticked. */
+internal const val DISCOVER_PARALLEL = 8
+
+/** The catalogs to read in the next round: the least read first, then in their own order, at most [max]. */
+internal fun nextRound(open: List<Int>, rounds: IntArray, max: Int): List<Int> =
+    open.sortedWith(compareBy({ rounds[it] }, { it })).take(max)
+
 /**
- * The Discover tab: a type and, when the catalogs offer them, a genre and a year. It shows the titles of every
- * installed catalog of that type together. Kept while other tabs are open.
+ * One catalog read for Discover: the catalog's index, what is asked of it and, where the catalog cannot narrow by
+ * genre itself, the genres its titles are kept by (any of them).
+ */
+internal data class DiscoverRead(val index: Int, val extras: Map<String, String>, val keep: Set<String>? = null)
+
+/**
+ * The catalog reads for a choice of types, genres and years (any of each). For every catalog of a chosen type, each
+ * chosen genre it offers and each chosen year it offers make one read; with none chosen it is read as it is.
+ */
+internal fun discoverReads(
+    catalogs: List<AddonCatalog>,
+    types: Set<String>,
+    genres: Set<String>,
+    years: Set<String>,
+): List<DiscoverRead> = catalogs.indices.flatMap { index ->
+    val c = catalogs[index]
+    if (c.type !in types) return@flatMap emptyList()
+    val offered = c.options("genre")
+    val offeredYears = c.options("year")
+    val required = c.extras.any { it.name == "genre" && it.required }
+    val gs: List<String?> = if (genres.isEmpty()) listOf(null) else genres.filter { it in offered }
+    buildList {
+        // With a genre or a year chosen, only the catalogs that offer it take part. Without a genre, a catalog that
+        // needs one takes no part, as it would show one genre among all.
+        if (years.isEmpty()) {
+            for (g in gs) {
+                if (g != null) add(DiscoverRead(index, mapOf("genre" to g))) else if (!required) add(DiscoverRead(index, emptyMap()))
+            }
+            return@buildList
+        }
+        for (y in years) {
+            when (y) {
+                in offeredYears -> for (g in gs) {
+                    if (g != null) add(DiscoverRead(index, mapOf("year" to y, "genre" to g)))
+                    else if (!required) add(DiscoverRead(index, mapOf("year" to y)))
+                }
+                // A catalog that lists years as its genres (Cinemeta's "by year") is read with the year as its genre;
+                // with genres chosen too, its titles are kept by their own genres.
+                in offered -> add(DiscoverRead(index, mapOf("genre" to y), genres.ifEmpty { null }))
+            }
+        }
+    }.distinct()
+}
+
+/** A tick turned on or off. Where one must stay ([keepOne]), the last one cannot be turned off: null then. */
+internal fun toggled(chosen: Set<String>, key: String, keepOne: Boolean): Set<String>? = when {
+    key !in chosen -> chosen + key
+    keepOne && chosen.size == 1 -> null
+    else -> chosen - key
+}
+
+/** Every one of the offered choices ticked means the same as none: all of them, read as a whole. */
+internal fun asAll(chosen: Set<String>, offered: List<String>): Set<String> =
+    if (offered.isNotEmpty() && chosen.containsAll(offered)) emptySet() else chosen
+
+/**
+ * Ticked years as they are read on a chip: years that follow each other become one span ("2019–2022"), oldest
+ * first within it; the spans keep the list's own order. Anything that is not a plain year stays as it is.
+ */
+internal fun yearSpans(years: List<String>): List<String> {
+    val out = ArrayList<String>()
+    var run = ArrayList<Int>()
+    fun close() {
+        if (run.isNotEmpty()) out += if (run.size == 1) run[0].toString() else "${run.min()}–${run.max()}"
+        run = ArrayList()
+    }
+    for (y in years) {
+        val n = y.trim().takeIf { Regex("""\d{4}""").matches(it) }?.toInt()
+        if (n == null) { close(); out += y; continue }
+        if (run.isNotEmpty() && kotlin.math.abs(run.last() - n) != 1) close()
+        run += n
+    }
+    close()
+    return out
+}
+
+/**
+ * Where up or down goes in a grid of [size] cards with [columns] a line: the same column a line away; a shorter
+ * last line gives its last card. Null at the edge: above the first line, or below the last.
+ */
+internal fun gridStep(at: Int, size: Int, columns: Int, down: Boolean): Int? = if (down) {
+    when {
+        at + columns < size -> at + columns
+        at / columns < (size - 1) / columns -> size - 1
+        else -> null
+    }
+} else {
+    (at - columns).takeIf { it >= 0 }
+}
+
+/**
+ * The Discover tab: any number of types and, when the catalogs offer them, of genres and years. It shows the titles
+ * of every installed catalog of the chosen types together. Kept while other tabs are open.
  */
 class DiscoverModel(
     private val scope: CoroutineScope,
     private val store: () -> AddonStore,
     private val tmdb: () -> TmdbStore,
 ) {
-    var type by mutableStateOf<String?>(null)
+    var types by mutableStateOf<Set<String>>(emptySet())
         private set
-    var genre by mutableStateOf<String?>(null)
+    var genres by mutableStateOf<Set<String>>(emptySet())
         private set
-    var year by mutableStateOf<String?>(null)
+    var years by mutableStateOf<Set<String>>(emptySet())
         private set
     var pager by mutableStateOf<DiscoverPager?>(null)
         private set
-    private var shownKey = ""
+    @Volatile private var shownKey = ""
+    /** Every catalog read so far, by what is asked of it, so a change of choice shows what is already there at once. */
+    private val reads = HashMap<String, CatalogPager>()
+    /** Choices readied while a list was open, by their plan, the newest last. */
+    private val readied = LinkedHashMap<String, DiscoverPager>()
 
     /** The add-ons' catalogs, then TMDB's lists when a key is saved. */
     val sources: List<BrowseSource>
         get() = BrowseSource.all(store()) + tmdb().let { if (it.connected) BrowseSource.of(listOf(it.source)) else emptyList() }
 
-    /** The genres the chosen type's catalogs offer, in the order they first appear; years and decades some add-ons list as genres are left out. */
-    fun genres(all: List<BrowseSource>): List<String> =
-        all.filter { it.catalog.type == type }.flatMap { it.genres }.filterNot(::isYearOrEra).distinct()
+    /** The genres the chosen types' catalogs offer, by name, in the order they first appear; years and decades some add-ons list as genres are left out. */
+    fun genreChoices(all: List<BrowseSource>): List<String> =
+        all.filter { it.catalog.type in types }.flatMap { it.genres }.filterNot(::isYearOrEra).distinct()
 
     /**
-     * The years the chosen type's catalogs offer, newest first: a catalog's own year choice, and the years some
+     * The years the chosen types' catalogs offer, newest first: a catalog's own year choice, and the years some
      * add-ons list as genres (Cinemeta's "by year" catalog), which the genre list leaves out.
      */
-    fun years(all: List<BrowseSource>): List<String> =
-        all.filter { it.catalog.type == type }.flatMap { s -> s.catalog.options("year") + s.genres.filter(::isYearOrEra) }.distinct()
+    fun yearChoices(all: List<BrowseSource>): List<String> =
+        all.filter { it.catalog.type in types }.flatMap { s -> s.catalog.options("year") + s.genres.filter(::isYearOrEra) }.distinct()
             .sortedByDescending { y -> Regex("""\d+""").find(y)?.value?.toIntOrNull() ?: Int.MIN_VALUE }
 
     /** Keeps the choices valid for the installed add-ons and loads the first page. */
-    fun ensure() = apply(type, genre, year)
+    fun ensure() = show(choose(types, genres, years))
 
-    fun chooseType(newType: String) = apply(newType, null, null)
+    /**
+     * The next page, read in the model's own scope and off the main thread: a read is never cut off halfway by the
+     * page that asked for it, as a catalog cut off would count as ended and is kept for later choices.
+     */
+    fun more(p: DiscoverPager) {
+        scope.launch(Dispatchers.Default) { p.loadMore() }
+    }
 
-    fun chooseGenre(newGenre: String?) = apply(type, newGenre, year)
+    /**
+     * Discover opened from the side menu: always Movies alone. The genres and years ticked before stay where Movies
+     * has them too; the others go.
+     */
+    fun openOnMovies() = show(choose(setOf(DISCOVER_OPENS_ON), genres, years))
 
-    fun chooseYear(newYear: String?) = apply(type, genre, newYear)
+    /** True when this choice is the one on screen. */
+    fun isShown(choice: DiscoverChoice): Boolean = pager != null && choice.key == shownKey
 
-    private fun apply(wantedType: String?, wantedGenre: String?, wantedYear: String?) {
-        val addons = store()
-        val all = sources
-        if (all.isEmpty()) {
-            type = null
-            genre = null
-            year = null
-            pager = null
-            return
-        }
-        val t = wantedType?.takeIf { w -> all.any { it.catalog.type == w } } ?: BrowseSource.types(all).first()
-        val ofType = all.filter { it.catalog.type == t }
-        val g = wantedGenre?.takeIf { w -> ofType.any { w in it.genres } }
-        val y = wantedYear?.takeIf { w -> ofType.any { w in it.catalog.options("year") || w in it.genres } }
-        // With a genre or a year chosen, only the catalogs that offer it take part. Without a genre, a catalog that
-        // needs one takes no part, as it would show one genre among all. A catalog that lists years as its genres
-        // (Cinemeta's "by year") is read with the year as its genre, and only while no other genre is chosen.
-        val used = ofType.mapNotNull { s ->
-            val extras = HashMap<String, String>()
-            when {
-                y != null && y in s.catalog.options("year") -> {
-                    extras["year"] = y
-                    if (g != null) { if (g in s.genres) extras["genre"] = g else return@mapNotNull null }
-                    else if (s.genreRequired) return@mapNotNull null
+    /**
+     * Readies a choice while its list is still open, off the main thread: its catalogs start reading and its titles
+     * are put together, while nothing on screen changes. The same choice asked for again is the one readied.
+     */
+    suspend fun prepare(wantedTypes: Set<String>, wantedGenres: Set<String>, wantedYears: Set<String>): DiscoverChoice =
+        withContext(Dispatchers.Default) { choose(wantedTypes, wantedGenres, wantedYears) }
+
+    /** Puts a choice on screen: the filters and the titles change together, in one step. */
+    fun show(choice: DiscoverChoice) {
+        types = choice.types
+        genres = choice.genres
+        years = choice.years
+        if (pager != null && choice.key == shownKey) return
+        shownKey = choice.key
+        pager = choice.pager
+    }
+
+    /** The Type list is open: each type's first page alone is read now, so ticking one finds its titles ready. */
+    fun prepareTypes() {
+        scope.launch(Dispatchers.Default) {
+            val all = sources
+            BrowseSource.types(all).filter { it !in types }.forEach { t ->
+                val (g, y) = valid(all, setOf(t), genres, years)
+                discoverReads(all.map { it.catalog }, setOf(t), g, y).take(DISCOVER_PARALLEL).forEach { want ->
+                    val part = read(all[want.index], want.extras)
+                    if (part.items.isEmpty() && !part.loading && !part.ended) launch { part.loadMore() }
                 }
-                y != null && y in s.genres -> {
-                    if (g != null) return@mapNotNull null
-                    extras["genre"] = y
-                }
-                y != null -> return@mapNotNull null
-                g != null -> if (g in s.genres) extras["genre"] = g else return@mapNotNull null
-                s.genreRequired -> return@mapNotNull null
             }
-            s to extras.toMap()
         }
-        val key = "${addons.revision}/${tmdb().revision}|$t|$g|$y|" + used.joinToString(",") { it.first.key }
-        type = t
-        genre = g
-        year = y
-        if (pager != null && key == shownKey) return
-        shownKey = key
-        val next = DiscoverPager(used.map { (s, extras) -> CatalogPager(s.addon, s.catalog, extras, addons) })
-        pager = next
-        scope.launch { next.loadMore() }
+    }
+
+    private fun valid(all: List<BrowseSource>, ts: Set<String>, gs: Set<String>, ys: Set<String>): Pair<Set<String>, Set<String>> {
+        val ofTypes = all.filter { it.catalog.type in ts }
+        val offeredGenres = ofTypes.flatMap { it.genres }.filterNot(::isYearOrEra).distinct()
+        val offeredYears = ofTypes.flatMap { s -> s.catalog.options("year") + s.genres.filter(::isYearOrEra) }.distinct()
+        return gs.filterTo(LinkedHashSet()) { it in offeredGenres } to ys.filterTo(LinkedHashSet()) { it in offeredYears }
+    }
+
+    private fun read(source: BrowseSource, extras: Map<String, String>): CatalogPager {
+        val key = "${store().revision}/${source.key}?" + extras.toSortedMap().entries.joinToString("&") { "${it.key}=${it.value}" }
+        return synchronized(reads) { reads.getOrPut(key) { CatalogPager(source.addon, source.catalog, extras, store()) } }
+    }
+
+    /** Plans a choice and readies its titles; the one readied last for the same choice is used again. */
+    private fun choose(wantedTypes: Set<String>, wantedGenres: Set<String>, wantedYears: Set<String>): DiscoverChoice {
+        val all = sources
+        if (all.isEmpty()) return DiscoverChoice(emptySet(), emptySet(), emptySet(), "", null)
+        val offeredTypes = BrowseSource.types(all)
+        val ts = wantedTypes.filterTo(LinkedHashSet()) { it in offeredTypes }.ifEmpty { setOf(offeredTypes.first()) }
+        val (gs, ys) = valid(all, ts, wantedGenres, wantedYears)
+        val ofTypes = all.filter { it.catalog.type in ts }
+        // Every genre or every year ticked is read as all of them: one read per catalog, not one per choice.
+        val readGenres = asAll(gs, ofTypes.flatMap { it.genres }.filterNot(::isYearOrEra).distinct())
+        val readYears = asAll(ys, ofTypes.flatMap { s -> s.catalog.options("year") + s.genres.filter(::isYearOrEra) }.distinct())
+        val planned = discoverReads(all.map { it.catalog }, ts, readGenres, readYears)
+        val key = "${store().revision}/${tmdb().revision}|" + planned.joinToString(",") { all[it.index].key + it.extras + it.keep }
+        synchronized(readied) {
+            if (key == shownKey) pager?.let { return DiscoverChoice(ts, gs, ys, key, it) }
+            readied[key]?.let { return DiscoverChoice(ts, gs, ys, key, it) }
+        }
+        val parts = planned.map { read(all[it.index], it.extras) }
+        val next = DiscoverPager(parts, planned.map { it.keep })
+        synchronized(readied) {
+            readied[key] = next
+            while (readied.size > KEPT_CHOICES) readied.remove(readied.keys.first())
+        }
+        // Reads of earlier choices are kept to show them at once again, up to a limit; then only these stay.
+        synchronized(reads) {
+            if (reads.size > KEPT_READS) {
+                val keep = parts.toSet()
+                reads.values.retainAll { it in keep }
+            }
+        }
+        if (!next.started || next.items.isEmpty()) scope.launch(Dispatchers.Default) { next.loadMore() }
+        return DiscoverChoice(ts, gs, ys, key, next)
     }
 }
+
+/** A choice of types, genres and years, made valid, with the titles readied for it. */
+class DiscoverChoice(val types: Set<String>, val genres: Set<String>, val years: Set<String>, val key: String, val pager: DiscoverPager?)
+
+/** How many readied choices are kept, so going back to one shows the very same titles. */
+private const val KEPT_CHOICES = 24
 
 /** One row on the Movies or Series tab: a catalog, or a catalog narrowed to one genre. */
 class BrowseRow(val source: BrowseSource, val title: String?, val pager: CatalogPager) {
@@ -265,3 +472,12 @@ suspend fun AddonStore.rowTitles(addon: Addon, catalog: AddonCatalog, extras: Ma
 internal fun isYearOrEra(name: String): Boolean = YEAR_OR_ERA.matches(name.trim())
 
 private val YEAR_OR_ERA = Regex("""(?i)(\d{4}|\d{2})'?s?(\s*[-–]\s*(\d{4}|\d{2})'?s?)?""")
+
+/** The type Discover shows each time it is opened. */
+const val DISCOVER_OPENS_ON = "movie"
+
+/**
+ * Whether Discover is being opened: the page shown changes to it from another (or the app starts on it). Coming back
+ * to it from a title or a filter list keeps the same page, so that is never an opening.
+ */
+internal fun isDiscoverOpening(before: String?, now: String, discover: String): Boolean = now == discover && before != discover

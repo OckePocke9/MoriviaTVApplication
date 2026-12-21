@@ -8,6 +8,7 @@ local.properties
 .kotlin/
 native/dovi/target/
 test-shots/
+release-artifacts/
 
 # Signing keys and secrets: never commit
 *.jks

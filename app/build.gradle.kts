@@ -27,7 +27,7 @@ android {
         minSdk = 24
         targetSdk = 37
         // versionCode +1 per build.
-        versionCode = 257
+        versionCode = 377
         versionName = "0.1.1"
         // The TV's processors and the emulator's.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86") }
@@ -39,6 +39,9 @@ android {
         buildConfigField("String", "SIMKL_ID", "\"${localProps.getProperty("SIMKL_CLIENT_ID", "")}\"")
         buildConfigField("String", "MDBLIST_ID", "\"${localProps.getProperty("MDBLIST_CLIENT_ID", "")}\"")
         buildConfigField("String", "TRAKT_ID", "\"${localProps.getProperty("TRAKT_CLIENT_ID", "")}\"")
+        // Test builds only (-PofflineTrailer=true): Trailer opens the trailer screen with every YouTube request still
+        // shut off, so going back from it can be tried without YouTube. Always false in builds that are handed out.
+        buildConfigField("boolean", "OFFLINE_TRAILER_TEST", (project.findProperty("offlineTrailer") == "true").toString())
         buildConfigField("String", "TRAKT_SECRET", "\"${localProps.getProperty("TRAKT_CLIENT_SECRET", "")}\"")
     }
 
@@ -121,6 +124,7 @@ dependencies {
     val media3 = "1.11.1"
     implementation("androidx.media3:media3-exoplayer:$media3")
     implementation("androidx.media3:media3-exoplayer-hls:$media3")
+    implementation("androidx.media3:media3-datasource-okhttp:$media3")
     implementation("androidx.media3:media3-exoplayer-dash:$media3")
     implementation("androidx.media3:media3-ui-compose:$media3")
     implementation("androidx.media3:media3-session:$media3")
@@ -132,6 +136,8 @@ dependencies {
     // Subtitle sync to speech: ONNX Runtime (MIT) runs the Silero voice model, downloaded when first used.
     implementation("com.microsoft.onnxruntime:onnxruntime-android:1.32.0")
     testImplementation("junit:junit:4.13.2")
+    // The real org.json, so account answers can be read in unit tests (Android's is only a stub there).
+    testImplementation("org.json:json:20261213")
 }
 
 // The decoder library and MPV both carry FFmpeg 9 under the same file names. MPV needs its fuller

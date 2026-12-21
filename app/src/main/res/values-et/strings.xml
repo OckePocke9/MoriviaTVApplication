@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Tühjenda</string>
     <string name="search_voice">Häälotsing</string>
     <string name="search_voice_prompt">Ütle pealkiri</string>
-    <string name="search_top">Parim tulemus</string>
+    <string name="search_no_speech">Kõnet ei tuvastatud. Proovi uuesti.</string>
+    <string name="search_top">Parimad tulemused</string>
     <string name="search_none">Päringule „%1$s“ ei leitud midagi.</string>
     <string name="search_no_sources">Ükski su lisandmoodul ei oska otsida. Paigalda selline: Seaded → Sisu ja avastamine.</string>
     <string name="discover_type">Tüüp</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Eemalda hoidla</string>
     <string name="who_menu_hint">Rohkemate valikute jaoks hoia profiilil OK all</string>
     <string name="who_add_pin">Lisa PIN-kood</string>
+    <string name="who_remove_pin">Eemalda PIN-lukk</string>
     <string name="who_move">Liiguta profiili</string>
     <string name="who_move_hint">Vasak ja parem liigutavad profiili. Vajuta OK, kui see on paigas.</string>
     <string name="who_delete_title">Kas kustutada %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Pärast %1$d minutit</item>
         <item quantity="other">Pärast %1$d minutit</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d žanr</item>
+        <item quantity="other">%1$d žanri</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d aasta</item>
+        <item quantity="other">%1$d aastat</item>
+    </plurals>
     <string name="update_check">Otsi värskendusi</string>
     <string name="update_checking">Uue versiooni otsimine…</string>
     <string name="update_current">Sul on uusim versioon</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Täpsem</string>
     <string name="experience_advanced_sub">Kõik seaded</string>
     <string name="experience_pane_intro">Vahetamine ainult peidab või näitab lehti. Sinu seaded jäävad samaks.</string>
-    <string name="setup_playback_title">Taasesitus</string>
-    <string name="setup_playback_sub">Kuidas pealkirjad algavad?</string>
-    <string name="setup_language_title">Keeled</string>
-    <string name="setup_language_sub">Sinu eelistatud subtiitrid ja heli</string>
-    <string name="setup_addon_title">Veel üks asi</string>
-    <string name="setup_addon_sub">Voogesituse alustamiseks paigalda üks lisandmoodul.</string>
-    <string name="setup_addon_open">Ava lisandmoodulid</string>
-    <string name="setup_addon_later">Hiljem</string>
-    <string name="setup_continue">Jätka</string>
     <string name="phone_page_plugins">Pluginahoidlad</string>
     <string name="more_audio_delay">Heli viivitus  %1$s s</string>
     <string name="more_audio_later">Heli hiljem</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Jätka ilma kontota</string>
     <string name="signin_sign_up">Registreeru</string>
     <string name="settings_sign_out">Logi välja</string>
-    <string name="guest_sign_out_title">Kas logida välja? Kõik selles teleris salvestatu eemaldatakse.</string>
-    <string name="guest_sign_in_title">Kas logida kontole sisse? Mis on sellele telerile ilma kontota salvestatud, eemaldatakse.</string>
     <string name="settings_account">Konto</string>
     <string name="settings_account_guest">Kasutad Moriviat ilma kontota. Kõik salvestatakse selles seadmes ja midagi ei sünkroonita.</string>
     <string name="settings_account_signed_in">Sisse logitud kui %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Skanni kood, et luua konto aadressil %1$s. Seejärel kinnita see teler seal alloleva koodiga.</string>
     <string name="account_qr_valid">Kood kehtib %1$s</string>
     <string name="account_qr_expired">Kood on aegunud. Hangi uus.</string>
+    <string name="account_signed_out_notice">Sind logiti välja.</string>
     <string name="account_qr_approved">Kinnitatud. Sisselogimine…</string>
     <string name="account_qr_new">Uus kood</string>
     <string name="account_use_email">E-post ja parool</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Loo konto</string>
     <string name="account_check_email">Kontrolli oma e-posti ja kinnita aadress, seejärel logi sisse.</string>
     <string name="account_bad_email">Sisesta kehtiv e-posti aadress.</string>
-    <string name="account_password_short">Paroolis peab olema vähemalt 6 märki.</string>
+    <string name="account_password_short">Paroolis peab olema vähemalt 8 märki.</string>
     <string name="account_wrong">Vale e-post või parool.</string>
     <string name="account_signup_refused">Server ei võtnud seda kontot vastu. Võib-olla on see juba olemas.</string>
     <string name="account_failed">Kontoserverit ei õnnestunud tabada. Proovi uuesti.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Sünkroonimine…</string>
     <string name="sync_failed">Kontot ei õnnestunud tabada. Proovi uuesti.</string>
     <string name="sync_last">Viimati sünkroonitud %1$s</string>
+    <string name="sync_just_now">Just sünkroonitud</string>
     <string name="sync_what">Seaded, lisandmoodulid, pluginad, kollektsioonid, kogu, vaadatud ja Jätka vaatamist sinu kontolt.</string>
     <string name="party_title">Vaatamispidu</string>
     <string name="settings_watch_party">Vaatamispidu</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Lisandmoodulite subtiitreid loetletakse ainult sinu subtiitrite keeltes</string>
     <string name="appearance_large_text">Suur tekst</string>
     <string name="appearance_large_text_sub">Kogu tekst ühe suuruse võrra suurem, kaugemalt lugemiseks</string>
-    <string name="layout_new_episodes">Uued osad Avalehel</string>
-    <string name="layout_new_episodes_sub">Jälgitavad sarjad, millel on osa, mida sa pole näinud</string>
-    <string name="calendar_new_episodes">Uued osad</string>
     <string name="update_beta">Testversioonid</string>
     <string name="update_beta_sub">Paku ka Morivia testversioone enne nende valmimist</string>
     <string name="detail_episodes_left">Osi jäänud: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube ei luba seda treilerit siin esitada.</string>
     <string name="trailer_open_youtube">Ava YouTube’is</string>
     <string name="trailer_none">Sellel pealkirjal pole treilerit.</string>
+    <string name="trailers_paused">Treilerid on praegu peatatud.</string>
     <string name="more_dolby_file">Dolby Vision selle faili jaoks</string>
     <string name="player_rated">Vanusepiirang %1$s</string>
     <string name="tab_live">Otse-TV</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Saadab Dolby Digitali ja Dolby Digital Plusi, ka Atmose, dekodeerimata telerisse või võimendisse, mis need vastu võtab. Muidu dekodeerib rakendus.</string>
     <string name="app_close_fully">Sulge rakendus täielikult</string>
     <string name="app_close_fully_sub">Väljumine peatab Morivia ka taustal</string>
+
+    <string name="app_remember_profile">Alusta viimase profiiliga</string>
+
+    <string name="app_remember_profile_sub">Avab profiililehe asemel viimati kasutatud profiili</string>
     <string name="playback_external_skips">Vahelejätmise ajad teistele mängijatele</string>
     <string name="playback_external_skips_sub">Saada sissejuhatuse, kokkuvõtte ja lõputiitrite ajad, kui video avatakse teises rakenduses</string>
     <string name="advanced_check">Kontrolli ühendusi</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Ei vasta</string>
     <string name="account_key_refused">Teenus lükkas tagasi morivia.app-is salvestatud võtme</string>
     <string name="settings_search_history_clear">Tühjenda otsinguajalugu</string>
-    <string name="settings_search_history_clear_sub">Eemaldab selle profiili hiljutised otsingud</string>
-    <string name="settings_search_history_ask">Kas tühjendada selle profiili hiljutised otsingud?</string>
-    <string name="settings_search_history_cleared">Otsinguajalugu tühjendatud</string>
     <string name="account_sign_out_title">Kas logida selles teleris kontolt välja?</string>
 </resources>

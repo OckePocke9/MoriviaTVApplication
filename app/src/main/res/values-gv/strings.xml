@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Glenney</string>
     <string name="search_voice">Shirrey lesh coraa</string>
     <string name="search_voice_prompt">Abbyr ard-ennym</string>
-    <string name="search_top">Yn eiyrtys share</string>
+    <string name="search_no_speech">Cha dooar loayrt erbee. Prow reesht.</string>
+    <string name="search_top">Ny eiyrtyssyn share</string>
     <string name="search_none">Cha row veg feddynit son “%1$s”.</string>
     <string name="search_no_sources">Cha vod add-on erbee ayd shirrey. Cur fer stiagh ayns Reihghyn → Stoo as feddyn magh.</string>
     <string name="discover_type">Sorch</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Scryss magh y stoyr</string>
     <string name="who_menu_hint">Cum OK er proaffil son ny smoo reihghyn</string>
     <string name="who_add_pin">Cur code PIN stiagh</string>
+    <string name="who_remove_pin">Scryss magh y glass PIN</string>
     <string name="who_move">Gleashaghey proaffil</string>
     <string name="who_move_hint">Ta clee as yesh gleashaghey yn proaffil. Bwoaill OK tra t’eh ayns e ynnyd.</string>
     <string name="who_delete_title">Scryss %1$s?</string>
@@ -568,6 +570,20 @@
         <item quantity="many">Lurg %1$d minnid</item>
         <item quantity="other">Lurg %1$d minnid</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d gendyr</item>
+        <item quantity="two">%1$d gendyr</item>
+        <item quantity="few">%1$d gendyr</item>
+        <item quantity="many">%1$d gendyr</item>
+        <item quantity="other">%1$d gendyr</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d blein</item>
+        <item quantity="two">%1$d blein</item>
+        <item quantity="few">%1$d blein</item>
+        <item quantity="many">%1$d blein</item>
+        <item quantity="other">%1$d blein</item>
+    </plurals>
     <string name="update_check">Jeeagh son lhiegganyn noa</string>
     <string name="update_checking">Shirrey lhieggan noa…</string>
     <string name="update_current">Ta’n lhieggan s’noa ayd</string>
@@ -584,15 +600,6 @@
     <string name="experience_advanced">Ard</string>
     <string name="experience_advanced_sub">Dagh reih</string>
     <string name="experience_pane_intro">Ta caghlaa ynrican follaghey ny soilshaghey duillagyn. Ta dty reihghyn fuirraght myr t’ad.</string>
-    <string name="setup_playback_title">Cloie</string>
-    <string name="setup_playback_sub">Kys lhisagh ard-enmyn toshiaght?</string>
-    <string name="setup_language_title">Çhengaghyn</string>
-    <string name="setup_language_sub">Dty fo-screeuyn as sheean share lhiat</string>
-    <string name="setup_addon_title">Un red elley</string>
-    <string name="setup_addon_sub">Cur un add-on stiagh dy hoshiaght sruthey.</string>
-    <string name="setup_addon_open">Fosley add-ons</string>
-    <string name="setup_addon_later">Ny s’anmey</string>
-    <string name="setup_continue">Goll er</string>
     <string name="phone_page_plugins">Stoyryn plugin</string>
     <string name="more_audio_delay">Lhiggey-shaghey sheean  %1$s s</string>
     <string name="more_audio_later">Sheean ny s’anmey</string>
@@ -788,8 +795,6 @@
     <string name="signin_guest">Goll er gyn coontey</string>
     <string name="signin_sign_up">Screeu stiagh</string>
     <string name="settings_sign_out">Goll magh</string>
-    <string name="guest_sign_out_title">Goll magh? Bee dagh nhee sauailit er y chellveeish shoh scryssit magh.</string>
-    <string name="guest_sign_in_title">Goll stiagh gys coontey? Bee ny ta sauailit er y chellveeish shoh gyn coontey scryssit magh.</string>
     <string name="settings_account">Coontey</string>
     <string name="settings_account_guest">T’ou ymmydey Morivia gyn coontey. Ta dagh nhee sauailit er y ghreie shoh as cha nel veg co-hraait.</string>
     <string name="settings_account_signed_in">Er goll stiagh myr %1$s.</string>
@@ -800,6 +805,7 @@
     <string name="account_signup_qr_steps">Scane y code dy chroo dty choontey er %1$s. Eisht lhig da’n chellveeish shoh ayns shen lesh y code heese.</string>
     <string name="account_qr_valid">Ta’n code jeeragh son %1$s</string>
     <string name="account_qr_expired">Ta’n code er roie magh. Fow fer noa.</string>
+    <string name="account_signed_out_notice">Ve oo er dty yannoo magh.</string>
     <string name="account_qr_approved">Lhiggit. Goll stiagh…</string>
     <string name="account_qr_new">Code noa</string>
     <string name="account_use_email">Post-l as fockle follit</string>
@@ -811,7 +817,7 @@
     <string name="account_create">Croo coontey</string>
     <string name="account_check_email">Jeeagh er dty phost-l as shickyree yn enmys, as eisht gow stiagh.</string>
     <string name="account_bad_email">Cur stiagh enmys post-l kiart.</string>
-    <string name="account_password_short">Ta feme ec y fockle follit er 6 lettyryn ec y chooid sloo.</string>
+    <string name="account_password_short">Ta feme ec y fockle follit er 8 lettyryn ec y chooid sloo.</string>
     <string name="account_wrong">Post-l ny fockle follit neuchiart.</string>
     <string name="account_signup_refused">Cha ghow y sherver y coontey shen. Foddee dy vel eh ayn hannah.</string>
     <string name="account_failed">Cha dod sherver ny coontyssyn ve roshtyn. Prow reesht.</string>
@@ -822,6 +828,7 @@
     <string name="sync_running">Co-hraaghey…</string>
     <string name="sync_failed">Cha dod y coontey ve roshtyn. Prow reesht.</string>
     <string name="sync_last">Co-hraait s’jerree %1$s</string>
+    <string name="sync_just_now">Co-hraait er-dy-rieau</string>
     <string name="sync_what">Reihghyn, add-ons, plugins, chymmyltyn, lioarlann, jeeaghit as Tannaghtyn jeeaghyn voish dty choontey.</string>
     <string name="party_title">Possan jeeaghyn</string>
     <string name="settings_watch_party">Possan jeeaghyn</string>
@@ -1006,9 +1013,6 @@
     <string name="playback_subtitles_preferred_sub">Ta fo-screeuyn add-on soilshit ynrican ayns dty hengaghyn fo-screeuyn</string>
     <string name="appearance_large_text">Screeu mooar</string>
     <string name="appearance_large_text_sub">Dagh screeu un vooadys ny smoo, son lhaih voish foddey</string>
-    <string name="layout_new_episodes">Ayrnyn noa er Thie</string>
-    <string name="layout_new_episodes_sub">Sraueyn t’ou geiyrt orroo lesh ayrn nagh vel oo er vakin</string>
-    <string name="calendar_new_episodes">Ayrnyn noa</string>
     <string name="update_beta">Lhiegganyn prowal</string>
     <string name="update_beta_sub">Cur lhiegganyn prowal jeh Morivia neesht roish t’ad jeant</string>
     <string name="detail_episodes_left">Ayrnyn faagit: %1$d</string>
@@ -1016,6 +1020,7 @@
     <string name="trailer_failed">Cha nel YouTube lhiggey da’n treilear shoh cloie ayns shoh.</string>
     <string name="trailer_open_youtube">Fosley ayns YouTube</string>
     <string name="trailer_none">Cha nel treilear ec yn ard-ennym shoh.</string>
+    <string name="trailers_paused">Ta ny trailearyn er nyn scuirr son y traa t\'ayn.</string>
     <string name="more_dolby_file">Dolby Vision son y coadan shoh</string>
     <string name="player_rated">Rateit %1$s</string>
     <string name="tab_live">Chellveeish bio</string>
@@ -1155,6 +1160,10 @@
     <string name="playback_passthrough_sub">Cur Dolby Digital as Dolby Digital Plus, Atmos mastey oc, gyn dy-chodaghey gys chellveeish ny receiver ta goaill roo. Dy-chodit ayns yn app tra nagh vel.</string>
     <string name="app_close_fully">Dooney yn app dy bollagh</string>
     <string name="app_close_fully_sub">Ta Faagail scuirr Morivia ayns y cooylrey neesht</string>
+
+    <string name="app_remember_profile">Toshiaght lesh y phrofeil s’jerree</string>
+
+    <string name="app_remember_profile_sub">Fosley y phrofeil s’jerree ayns ynnyd duillag ny profeilyn</string>
     <string name="playback_external_skips">Traaghyn lheim gys cloiederyn elley</string>
     <string name="playback_external_skips_sub">Cur traaghyn intro, cooinaghtyn as credits tra ta video fosley ayns app elley</string>
     <string name="advanced_check">Jeeagh er kianglaghyn</string>
@@ -1163,8 +1172,5 @@
     <string name="advanced_check_down">Cha nod eh ve roshtyn</string>
     <string name="account_key_refused">Va ogher sauailit er morivia.app obbalit liorish e hirveish</string>
     <string name="settings_search_history_clear">Glenney shennaghys shirrey</string>
-    <string name="settings_search_history_clear_sub">Scryssey magh shirraghyn noa y phroaffil shoh</string>
-    <string name="settings_search_history_ask">Glenney shirraghyn noa y phroaffil shoh?</string>
-    <string name="settings_search_history_cleared">Shennaghys shirrey glent</string>
     <string name="account_sign_out_title">Goll magh ass y coontey shoh er y chellveeish shoh?</string>
 </resources>

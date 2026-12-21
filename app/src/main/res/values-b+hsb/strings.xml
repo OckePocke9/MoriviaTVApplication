@@ -116,7 +116,8 @@
     <string name="search_recent_clear">Wuprózdnić</string>
     <string name="search_voice">Pytanje z hłosom</string>
     <string name="search_voice_prompt">Prajće titul</string>
-    <string name="search_top">Najlěpši wuslědk</string>
+    <string name="search_no_speech">Žana rěč spóznata. Spytaj hišće raz.</string>
+    <string name="search_top">Najlěpše wuslědki</string>
     <string name="search_none">Za „%1$s“ ničo namakane.</string>
     <string name="search_no_sources">Žadyn z wašich add-onow njemóže pytać. Instalujće tajki w Nastajenja → Wobsah a wotkrywanje.</string>
     <string name="discover_type">Typ</string>
@@ -514,6 +515,7 @@
     <string name="plugins_remove">Repozitorij wotstronić</string>
     <string name="who_menu_hint">Dźeržće OK na profilu za dalše opcije</string>
     <string name="who_add_pin">PIN-kod přidać</string>
+    <string name="who_remove_pin">PIN-zawěru wotstronić</string>
     <string name="who_move">Profil přesunyć</string>
     <string name="who_move_hint">Lěwa a prawa přesuwatej profil. Stłóčće OK, hdyž je na prawym městnje.</string>
     <string name="who_delete_title">%1$s zhašeć?</string>
@@ -575,6 +577,18 @@
         <item quantity="few">Po %1$d mjeńšinach</item>
         <item quantity="other">Po %1$d mjeńšinach</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d žanr</item>
+        <item quantity="two">%1$d žanraj</item>
+        <item quantity="few">%1$d žanry</item>
+        <item quantity="other">%1$d žanrow</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d lěto</item>
+        <item quantity="two">%1$d lěće</item>
+        <item quantity="few">%1$d lěta</item>
+        <item quantity="other">%1$d lět</item>
+    </plurals>
     <string name="update_check">Za aktualizacijemi pytać</string>
     <string name="update_checking">Pyta so za nowej wersiju…</string>
     <string name="update_current">Maće najnowšu wersiju</string>
@@ -591,15 +605,6 @@
     <string name="experience_advanced">Rozšěrjeny</string>
     <string name="experience_advanced_sub">Kóžde nastajenje</string>
     <string name="experience_pane_intro">Přepinanje jenož strony chowa abo pokazuje. Waše nastajenja wostanu, kaž su.</string>
-    <string name="setup_playback_title">Wothraće</string>
-    <string name="setup_playback_sub">Kak maja so titule startować?</string>
-    <string name="setup_language_title">Rěče</string>
-    <string name="setup_language_sub">Waše preferowane podtitule a awdio</string>
-    <string name="setup_addon_title">Hišće jedna wěc</string>
-    <string name="setup_addon_sub">Instalujće jedyn add-on, zo byšće streaming započeli.</string>
-    <string name="setup_addon_open">Add-ony wočinić</string>
-    <string name="setup_addon_later">Pozdźišo</string>
-    <string name="setup_continue">Dale</string>
     <string name="phone_page_plugins">Repozitorije pluginow</string>
     <string name="more_audio_delay">Zapozdźenje zwuka  %1$s s</string>
     <string name="more_audio_later">Zwuk pozdźišo</string>
@@ -795,8 +800,6 @@
     <string name="signin_guest">Bjez konta pokročować</string>
     <string name="signin_sign_up">Registrować so</string>
     <string name="settings_sign_out">Wotzjewić so</string>
-    <string name="guest_sign_out_title">Wotzjewić so? Wšitko, štož je na tutym telewizoru składowane, so wotstroni.</string>
-    <string name="guest_sign_in_title">Pola konta so přizjewić? Štož je na tutym telewizoru bjez konta składowane, so wotstroni.</string>
     <string name="settings_account">Konto</string>
     <string name="settings_account_guest">Wužiwaće Morivia bjez konta. Wšitko so na tutym graće składuje a ničo so njesynchronizuje.</string>
     <string name="settings_account_signed_in">Přizjewjeny jako %1$s.</string>
@@ -807,6 +810,7 @@
     <string name="account_signup_qr_steps">Skenujće kod, zo byšće swoje konto na %1$s wutworili. Dowolće potom tam tutón telewizor z kodom deleka.</string>
     <string name="account_qr_valid">Kod je płaćiwy za %1$s</string>
     <string name="account_qr_expired">Kod je spadnył. Wobstarajće sej nowy.</string>
+    <string name="account_signed_out_notice">Sy so wotzjewił(a).</string>
     <string name="account_qr_approved">Dowolene. Přizjewja so…</string>
     <string name="account_qr_new">Nowy kod</string>
     <string name="account_use_email">E-mejl a hesło</string>
@@ -818,7 +822,7 @@
     <string name="account_create">Konto wutworić</string>
     <string name="account_check_email">Přepruwujće swoje e-mejle a wobkrućće adresu, potom so přizjewće.</string>
     <string name="account_bad_email">Zapodajće płaćiwu e-mejlowu adresu.</string>
-    <string name="account_password_short">Hesło trjeba znajmjeńša 6 znamješkow.</string>
+    <string name="account_password_short">Hesło trjeba znajmjeńša 8 znamješkow.</string>
     <string name="account_wrong">Wopačny e-mejl abo hesło.</string>
     <string name="account_signup_refused">Serwer tute konto njeje přiwzał. Snano hižo eksistuje.</string>
     <string name="account_failed">Serwer kontow njebě docpějomny. Spytajće hišće raz.</string>
@@ -829,6 +833,7 @@
     <string name="sync_running">Synchronizuje so…</string>
     <string name="sync_failed">Konto njebě docpějomne. Spytajće hišće raz.</string>
     <string name="sync_last">Posledni raz synchronizowane %1$s</string>
+    <string name="sync_just_now">Runje synchronizowane</string>
     <string name="sync_what">Nastajenja, add-ony, plugins, zběrki, biblioteka, hladane a Dale hladać z wašeho konta.</string>
     <string name="party_title">Zhromadne hladanje</string>
     <string name="settings_watch_party">Zhromadne hladanje</string>
@@ -1013,9 +1018,6 @@
     <string name="playback_subtitles_preferred_sub">Podtitule z add-onow so jenož we wašich rěčach podtitulow nalistuja</string>
     <string name="appearance_large_text">Wulki tekst</string>
     <string name="appearance_large_text_sub">Wšón tekst wo wulkosć wjetši, za čitanje z wjetšeho zdalenja</string>
-    <string name="layout_new_episodes">Nowe epizody na Starće</string>
-    <string name="layout_new_episodes_sub">Seriale, kotrymž slědujeće, z epizodu, kotruž njejsće widźeli</string>
-    <string name="calendar_new_episodes">Nowe epizody</string>
     <string name="update_beta">Testowe wersije</string>
     <string name="update_beta_sub">Tež testowe wersije Morivia poskićić, prjedy hač su hotowe</string>
     <string name="detail_episodes_left">Zbywace epizody: %1$d</string>
@@ -1023,6 +1025,7 @@
     <string name="trailer_failed">YouTube njedowoli, zo by so tutón trailer tu wothrawał.</string>
     <string name="trailer_open_youtube">W YouTube wočinić</string>
     <string name="trailer_none">Tutón titul nima trailer.</string>
+    <string name="trailers_paused">Trailery su tuchwilu zastajene.</string>
     <string name="more_dolby_file">Dolby Vision za tutu dataju</string>
     <string name="player_rated">Pohódnoćene: %1$s</string>
     <string name="tab_live">Live TV</string>
@@ -1162,6 +1165,10 @@
     <string name="playback_passthrough_sub">Sćele Dolby Digital a Dolby Digital Plus, inkl. Atmos, njedekodowane do telewizora abo přijimaka, kotryž je přiwozmje. Hewak so w aplikaciji dekoduje.</string>
     <string name="app_close_fully">Aplikaciju połnje začinić</string>
     <string name="app_close_fully_sub">Skónčenje tež Morivia w pozadku zastaji</string>
+
+    <string name="app_remember_profile">Z poslednim profilom startować</string>
+
+    <string name="app_remember_profile_sub">Wočini posledni wužity profil město strony profilow</string>
     <string name="playback_external_skips">Časy přeskakowanja druhim wothrawakam</string>
     <string name="playback_external_skips_sub">Časy intro, wospjetowanja a titulkow słać, hdyž so widejo w druhej aplikaciji wočini</string>
     <string name="advanced_check">Zwiski přepruwować</string>
@@ -1170,8 +1177,5 @@
     <string name="advanced_check_down">Njedocpějomny</string>
     <string name="account_key_refused">Kluč składowany na morivia.app bu wot swojeje słužby wotpokazany</string>
     <string name="settings_search_history_clear">Historiju pytanja zhašeć</string>
-    <string name="settings_search_history_clear_sub">Wotstroni aktualne pytanja tutoho profila</string>
-    <string name="settings_search_history_ask">Aktualne pytanja tutoho profila zhašeć?</string>
-    <string name="settings_search_history_cleared">Historija pytanja zhašana</string>
     <string name="account_sign_out_title">Z tutoho konta na tutym telewizoru so wotzjewić?</string>
 </resources>

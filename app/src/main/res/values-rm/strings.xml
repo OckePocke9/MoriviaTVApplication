@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Stizzar</string>
     <string name="search_voice">Tschertga cun la vusch</string>
     <string name="search_voice_prompt">Di in titel</string>
-    <string name="search_top">Il meglier resultat</string>
+    <string name="search_no_speech">Nagin pled identifitgà. Emprova anc ina giada.</string>
+    <string name="search_top">Ils megliers resultats</string>
     <string name="search_none">Nagut chattà per «%1$s».</string>
     <string name="search_no_sources">Nagin da tes supplements na po tschertgar. Installescha in che po en Parameters → Cuntegn e scuvrir.</string>
     <string name="discover_type">Tip</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Allontanar il repositori</string>
     <string name="who_menu_hint">Tegna OK smatgà sin in profil per dapli opziuns</string>
     <string name="who_add_pin">Agiuntar in PIN</string>
+    <string name="who_remove_pin">Allontanar la bloccaziun cun PIN</string>
     <string name="who_move">Spustar il profil</string>
     <string name="who_move_hint">Sanester e dretg spostan il profil. Smatga OK cur ch’el è al dretg lieu.</string>
     <string name="who_delete_title">Stizzar %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Suenter %1$d minuta</item>
         <item quantity="other">Suenter %1$d minutas</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d gener</item>
+        <item quantity="other">%1$d geners</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d onn</item>
+        <item quantity="other">%1$d onns</item>
+    </plurals>
     <string name="update_check">Tschertgar actualisaziuns</string>
     <string name="update_checking">Tschertgar ina nova versiun…</string>
     <string name="update_current">Ti has la versiun la pli nova</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Avanzà</string>
     <string name="experience_advanced_sub">Tut ils parameters</string>
     <string name="experience_pane_intro">La midada zuppa u mussa mo paginas. Tes parameters restan sco ch’els èn.</string>
-    <string name="setup_playback_title">Reproducziun</string>
-    <string name="setup_playback_sub">Co duain ils titels cumenzar?</string>
-    <string name="setup_language_title">Linguas</string>
-    <string name="setup_language_sub">Tes suttitels ed audio preferids</string>
-    <string name="setup_addon_title">Anc ina chaussa</string>
-    <string name="setup_addon_sub">Installescha in supplement per cumenzar a guardar.</string>
-    <string name="setup_addon_open">Avrir ils supplements</string>
-    <string name="setup_addon_later">Pli tard</string>
-    <string name="setup_continue">Cuntinuar</string>
     <string name="phone_page_plugins">Repositoris da plugins</string>
     <string name="more_audio_delay">Retard da l’audio  %1$s s</string>
     <string name="more_audio_later">Audio pli tard</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Cuntinuar senza conto</string>
     <string name="signin_sign_up">Sa registrar</string>
     <string name="settings_sign_out">Sa deconnectar</string>
-    <string name="guest_sign_out_title">Sa deconnectar? Tut quai ch’è memorisà sin quest televisur vegn allontanà.</string>
-    <string name="guest_sign_in_title">S’annunziar tar in conto? Quai ch’è memorisà sin quest TV senza conto vegn allontanà.</string>
     <string name="settings_account">Conto</string>
     <string name="settings_account_guest">Ti utiliseschas Morivia senza conto. Tut vegn memorisà sin quest apparat e nagut na vegn sincronisà.</string>
     <string name="settings_account_signed_in">Annunzià sco %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Scannescha il code per crear in conto sin %1$s. Approvescha lura là quest televisur cun il code sutvart.</string>
     <string name="account_qr_valid">Il code è valaivel %1$s</string>
     <string name="account_qr_expired">Il code è scadì. Prenda in nov.</string>
+    <string name="account_signed_out_notice">Ti es vegnì deconnectà.</string>
     <string name="account_qr_approved">Approvà. S’annunziar…</string>
     <string name="account_qr_new">Nov code</string>
     <string name="account_use_email">E-mail e pled-clav</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Crear in conto</string>
     <string name="account_check_email">Controllescha tes e-mail e conferma l’adressa, lura t’annunzia.</string>
     <string name="account_bad_email">Endatescha in’adressa d’e-mail valaivla.</string>
-    <string name="account_password_short">Il pled-clav sto avair almain 6 caracters.</string>
+    <string name="account_password_short">Il pled-clav sto avair almain 8 caracters.</string>
     <string name="account_wrong">E-mail u pled-clav fauss.</string>
     <string name="account_signup_refused">Il server n’ha betg acceptà quest conto. Forsa exista el gia.</string>
     <string name="account_failed">Il server da contos n’era betg cuntanschibel. Emprova anc ina giada.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Sincronisar…</string>
     <string name="sync_failed">Il conto n’era betg cuntanschibel. Emprova anc ina giada.</string>
     <string name="sync_last">Ultima sincronisaziun %1$s</string>
+    <string name="sync_just_now">Gist sincronisà</string>
     <string name="sync_what">Parameters, supplements, plugins, collecziuns, biblioteca, guardà e Cuntinuar a guardar da tes conto.</string>
     <string name="party_title">Festa da guardar</string>
     <string name="settings_watch_party">Festa da guardar</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Suttitels dals supplements vegnan mussads mo en tias linguas da suttitels</string>
     <string name="appearance_large_text">Text grond</string>
     <string name="appearance_large_text_sub">Tut il text ina grondezza pli grond, per leger da pli lunsch</string>
-    <string name="layout_new_episodes">Novas episodas sin la Pagina iniziala</string>
-    <string name="layout_new_episodes_sub">Serias che ti suondas cun in’episoda che ti n’has betg vis</string>
-    <string name="calendar_new_episodes">Novas episodas</string>
     <string name="update_beta">Versiuns da test</string>
     <string name="update_beta_sub">Purschair era versiuns da test da Morivia avant ch’ellas èn finidas</string>
     <string name="detail_episodes_left">Episodas restantas: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube na lubescha betg da reproducir quest trailer qua.</string>
     <string name="trailer_open_youtube">Avrir en YouTube</string>
     <string name="trailer_none">Quest titel n’ha nagin trailer.</string>
+    <string name="trailers_paused">Ils trailers èn per ussa en pausa.</string>
     <string name="more_dolby_file">Dolby Vision per questa datoteca</string>
     <string name="player_rated">Limita d’atgna %1$s</string>
     <string name="tab_live">TV live</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Trametta Dolby Digital e Dolby Digital Plus, er Atmos, betg decodà ad ina televisiun u ad in receptur che als accepta. Uschiglio decodescha l’app.</string>
     <string name="app_close_fully">Serrar l’app cumplettamain</string>
     <string name="app_close_fully_sub">Bandunar ferma er Morivia en il fund</string>
+
+    <string name="app_remember_profile">Aviar cun l’ultim profil</string>
+
+    <string name="app_remember_profile_sub">Avra l’ultim profil utilisà empè da la pagina da profils</string>
     <string name="playback_external_skips">Temps da sursiglir per auters players</string>
     <string name="playback_external_skips_sub">Trametter ils temps da l’intro, dal resumaziun e dals credits cura ch’in video vegn avert en in’autra app</string>
     <string name="advanced_check">Controllar las colliaziuns</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Na respunda betg</string>
     <string name="account_key_refused">In clav memorisà sin morivia.app è vegnì refusà dal servetsch</string>
     <string name="settings_search_history_clear">Stizzar la cronologia da tschertga</string>
-    <string name="settings_search_history_clear_sub">Allontanescha las ultimas tschertgas da quest profil</string>
-    <string name="settings_search_history_ask">Stizzar las ultimas tschertgas da quest profil?</string>
-    <string name="settings_search_history_cleared">Cronologia da tschertga stizzada</string>
     <string name="account_sign_out_title">Sortir da quest conto sin quest televisur?</string>
 </resources>

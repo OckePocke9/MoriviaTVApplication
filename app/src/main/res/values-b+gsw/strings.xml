@@ -110,6 +110,7 @@
     <string name="search_recent_clear">Lösche</string>
     <string name="search_voice">Sprachsuechi</string>
     <string name="search_voice_prompt">Säg en Titel</string>
+    <string name="search_no_speech">Kei Sprooch erkannt. Probier s nomol.</string>
     <string name="search_top">Bescht Träffer</string>
     <string name="search_none">Nüt gfunde für «%1$s».</string>
     <string name="search_no_sources">Kei vo dine Add-ons cha sueche. Installier eis, wo’s cha, i Iistellige → Inhalt &amp; Entdecke.</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">S Repository entferne</string>
     <string name="who_menu_hint">Halt OK uf emne Profil für meh Optione</string>
     <string name="who_add_pin">PIN-Code hinzuefüege</string>
+    <string name="who_remove_pin">PIN-Sperri entferne</string>
     <string name="who_move">Profil verschiebe</string>
     <string name="who_move_hint">Links und rächts verschiebed s Profil. Drück OK, wänn’s am Platz isch.</string>
     <string name="who_delete_title">%1$s lösche?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Nach %1$d Minute</item>
         <item quantity="other">Nach %1$d Minute</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d Genre</item>
+        <item quantity="other">%1$d Genres</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d Jahr</item>
+        <item quantity="other">%1$d Jahr</item>
+    </plurals>
     <string name="update_check">Nach Updates sueche</string>
     <string name="update_checking">Neui Version wird gsuecht…</string>
     <string name="update_current">Du häsch di neuscht Version</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Erwiiteret</string>
     <string name="experience_advanced_sub">Jedi Iistellig</string>
     <string name="experience_pane_intro">S Wächsle versteckt oder zeigt nur Siite. Dini Iistellige bliibed, wie sie sind.</string>
-    <string name="setup_playback_title">Wiedergab</string>
-    <string name="setup_playback_sub">Wie sölled Titel starte?</string>
-    <string name="setup_language_title">Sprache</string>
-    <string name="setup_language_sub">Dini bevorzugte Untertitel und Ton</string>
-    <string name="setup_addon_title">No öppis</string>
-    <string name="setup_addon_sub">Installier es Add-on zum mit Streame aafange.</string>
-    <string name="setup_addon_open">Add-ons öffne</string>
-    <string name="setup_addon_later">Spöter</string>
-    <string name="setup_continue">Wiiter</string>
     <string name="phone_page_plugins">Plugin-Repositorys</string>
     <string name="more_audio_delay">Tonverzögerig  %1$s s</string>
     <string name="more_audio_later">Ton spöter</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Ohni Konto wiiter</string>
     <string name="signin_sign_up">Registriere</string>
     <string name="settings_sign_out">Abmälde</string>
-    <string name="guest_sign_out_title">Abmälde? Alles, wo uf dem TV gspicheret isch, wird entfernt.</string>
-    <string name="guest_sign_in_title">Bi emne Konto aamälde? Was ohni Konto uf dem TV gspicheret isch, wird entfernt.</string>
     <string name="settings_account">Konto</string>
     <string name="settings_account_guest">Du bruuchsch Morivia ohni Konto. Alles wird uf dem Grät gspicheret und nüt wird synchronisiert.</string>
     <string name="settings_account_signed_in">Aagmäldet als %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Scann de Code zum dis Konto uf %1$s erstelle. Gib dänn dä TV det mit em Code unedra frei.</string>
     <string name="account_qr_valid">De Code gilt no %1$s</string>
     <string name="account_qr_expired">De Code isch abgloffe. Hol en neue.</string>
+    <string name="account_signed_out_notice">Du bisch abgmäldet worde.</string>
     <string name="account_qr_approved">Freigeh. Wird aagmäldet…</string>
     <string name="account_qr_new">Neue Code</string>
     <string name="account_use_email">E-Mail und Passwort</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Konto erstelle</string>
     <string name="account_check_email">Lueg i dini E-Mails und bestätig d Adrässe, dänn mäld dich aa.</string>
     <string name="account_bad_email">Gib e gültigi E-Mail-Adrässe ii.</string>
-    <string name="account_password_short">S Passwort bruucht mindestens 6 Zeiche.</string>
+    <string name="account_password_short">S Passwort bruucht mindestens 8 Zeiche.</string>
     <string name="account_wrong">Falschi E-Mail oder falsches Passwort.</string>
     <string name="account_signup_refused">De Server hät das Konto nöd aagnoh. Villicht gits es scho.</string>
     <string name="account_failed">De Kontoserver isch nöd erreichbar gsi. Probier’s nomal.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Wird synchronisiert…</string>
     <string name="sync_failed">S Konto isch nöd erreichbar gsi. Probier’s nomal.</string>
     <string name="sync_last">Zletscht synchronisiert %1$s</string>
+    <string name="sync_just_now">Grad synchronisiert</string>
     <string name="sync_what">Iistellige, Add-ons, Plugins, Sammlige, Bibliothek, Gluegts und Wiiterluege us dim Konto.</string>
     <string name="party_title">Watch Party</string>
     <string name="settings_watch_party">Watch Party</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Add-on-Untertitel werded nur i dine Untertitelsprache uflistet</string>
     <string name="appearance_large_text">Grosse Text</string>
     <string name="appearance_large_text_sub">Alle Text e Grössi grösser, zum vo wiiter weg läse</string>
-    <string name="layout_new_episodes">Neui Folge im Start</string>
-    <string name="layout_new_episodes_sub">Serie, wo du folgsch, mit enere Folg, wo du no nöd gseh häsch</string>
-    <string name="calendar_new_episodes">Neui Folge</string>
     <string name="update_beta">Testversione</string>
     <string name="update_beta_sub">Au Testversione vo Morivia aabüte, bevor sie fertig sind</string>
     <string name="detail_episodes_left">Folge übrig: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube erlaubt nöd, dass dä Trailer da abgspilt wird.</string>
     <string name="trailer_open_youtube">In YouTube öffne</string>
     <string name="trailer_none">Dä Titel hät kein Trailer.</string>
+    <string name="trailers_paused">Trailer sind im Moment pausiert.</string>
     <string name="more_dolby_file">Dolby Vision für die Datei</string>
     <string name="player_rated">Bewertet %1$s</string>
     <string name="tab_live">Live-TV</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Schickt Dolby Digital und Dolby Digital Plus, Atmos inbegriffe, undekodiert anen TV oder Receiver, wo’s aanimmt. Suscht wird’s i de App dekodiert.</string>
     <string name="app_close_fully">App ganz schliesse</string>
     <string name="app_close_fully_sub">Verlah stoppt Morivia au im Hintergrund</string>
+
+    <string name="app_remember_profile">Mit em letschte Profil starte</string>
+
+    <string name="app_remember_profile_sub">Macht s zletscht bruuchte Profil uf statt de Profilsite</string>
     <string name="playback_external_skips">Überspringziite für anderi Player</string>
     <string name="playback_external_skips_sub">Intro-, Rückblick- und Abspannziite schicke, wänn es Video i ere andere App ufgaht</string>
     <string name="advanced_check">Verbindige prüefe</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Nöd erreichbar</string>
     <string name="account_key_refused">En Schlüssel, wo uf morivia.app gspicheret isch, isch vo sim Dienscht abglehnt worde</string>
     <string name="settings_search_history_clear">Suechverlauf lösche</string>
-    <string name="settings_search_history_clear_sub">Entfernt di letschte Suechene vo dem Profil</string>
-    <string name="settings_search_history_ask">Di letschte Suechene vo dem Profil lösche?</string>
-    <string name="settings_search_history_cleared">Suechverlauf glöscht</string>
     <string name="account_sign_out_title">Uf dem TV vo dem Konto abmälde?</string>
 </resources>

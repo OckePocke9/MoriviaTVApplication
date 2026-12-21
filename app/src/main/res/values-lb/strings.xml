@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Läschen</string>
     <string name="search_voice">Stëmmsich</string>
     <string name="search_voice_prompt">Sot en Titel</string>
-    <string name="search_top">Bescht Resultat</string>
+    <string name="search_no_speech">Keng Sprooch erkannt. Probéier nach eng Kéier.</string>
+    <string name="search_top">Bescht Resultater</string>
     <string name="search_none">Näischt fonnt fir „%1$s“.</string>
     <string name="search_no_sources">Keng vun denge Erweiderunge kann sichen. Installéier eng, déi et kann, an Astellungen → Inhalt an Entdeckung.</string>
     <string name="discover_type">Typ</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">De Repository ewechhuelen</string>
     <string name="who_menu_hint">Hal OK op engem Profil fir méi Optiounen</string>
     <string name="who_add_pin">PIN-Code derbäisetzen</string>
+    <string name="who_remove_pin">PIN-Spär ewechhuelen</string>
     <string name="who_move">Profil verréckelen</string>
     <string name="who_move_hint">Lénks a riets verréckelen de Profil. Dréck OK, wann e op senger Plaz ass.</string>
     <string name="who_delete_title">%1$s läschen?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">No %1$d Minutt</item>
         <item quantity="other">No %1$d Minutten</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d Genre</item>
+        <item quantity="other">%1$d Genren</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d Joer</item>
+        <item quantity="other">%1$d Joer</item>
+    </plurals>
     <string name="update_check">No Aktualiséierunge sichen</string>
     <string name="update_checking">Eng nei Versioun gëtt gesicht…</string>
     <string name="update_current">Du hues déi neist Versioun</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Erweidert</string>
     <string name="experience_advanced_sub">All Astellungen</string>
     <string name="experience_pane_intro">Wiesselen verstoppt oder weist just Säiten. Deng Astellunge bleiwe wéi se sinn.</string>
-    <string name="setup_playback_title">Ofspillen</string>
-    <string name="setup_playback_sub">Wéi sollen Titele starten?</string>
-    <string name="setup_language_title">Sproochen</string>
-    <string name="setup_language_sub">Deng Ënnertitelen an däin Toun no Wonsch</string>
-    <string name="setup_addon_title">Nach eng Saach</string>
-    <string name="setup_addon_sub">Installéier eng Erweiderung fir mam Streamen unzefänken.</string>
-    <string name="setup_addon_open">Erweiderungen opmaachen</string>
-    <string name="setup_addon_later">Méi spéit</string>
-    <string name="setup_continue">Weider</string>
     <string name="phone_page_plugins">Plugin-Repositoryen</string>
     <string name="more_audio_delay">Tounverspéidung  %1$s s</string>
     <string name="more_audio_later">Toun méi spéit</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Ouni Kont weidermaachen</string>
     <string name="signin_sign_up">Registréieren</string>
     <string name="settings_sign_out">Ofmellen</string>
-    <string name="guest_sign_out_title">Ofmellen? Alles, wat op dësem Fernseh gespäichert ass, gëtt ewechgeholl.</string>
-    <string name="guest_sign_in_title">Bei engem Kont umellen? Wat op dësem Fernseh ouni Kont gespäichert ass, gëtt ewechgeholl.</string>
     <string name="settings_account">Kont</string>
     <string name="settings_account_guest">Du benotz Morivia ouni Kont. Alles gëtt op dësem Apparat gespäichert an näischt gëtt synchroniséiert.</string>
     <string name="settings_account_signed_in">Ugemellt als %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Scann de Code fir däi Kont op %1$s z’erstellen. Erlaab dann dëse Fernseh do mam Code hei ënnen.</string>
     <string name="account_qr_valid">De Code ass gëlteg fir %1$s</string>
     <string name="account_qr_expired">De Code ass ofgelaf. Hol en neien.</string>
+    <string name="account_signed_out_notice">Du goufs ofgemellt.</string>
     <string name="account_qr_approved">Erlaabt. Gëtt ugemellt…</string>
     <string name="account_qr_new">Neie Code</string>
     <string name="account_use_email">E-Mail a Passwuert</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Kont erstellen</string>
     <string name="account_check_email">Kuck an deng E-Mailen a bestäteg d’Adress, mell dech dann un.</string>
     <string name="account_bad_email">Gëff eng gëlteg E-Mail-Adress an.</string>
-    <string name="account_password_short">D’Passwuert brauch op d’mannst 6 Zeechen.</string>
+    <string name="account_password_short">D’Passwuert brauch op d’mannst 8 Zeechen.</string>
     <string name="account_wrong">Falsch E-Mail oder falscht Passwuert.</string>
     <string name="account_signup_refused">De Server huet dee Kont net ugeholl. Vläicht gëtt et en schonn.</string>
     <string name="account_failed">De Kontserver war net z’areechen. Probéier nach eng Kéier.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Gëtt synchroniséiert…</string>
     <string name="sync_failed">De Kont war net z’areechen. Probéier nach eng Kéier.</string>
     <string name="sync_last">Lescht synchroniséiert %1$s</string>
+    <string name="sync_just_now">Grad synchroniséiert</string>
     <string name="sync_what">Astellungen, Erweiderungen, Plugins, Kollektiounen, Bibliothéik, Gekuckt a Weiderkucken aus dengem Kont.</string>
     <string name="party_title">Kuckparty</string>
     <string name="settings_watch_party">Kuckparty</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Ënnertitele vun Erweiderunge ginn just an denge Ënnertitel-Sprooche opgelëscht</string>
     <string name="appearance_large_text">Grousse Text</string>
     <string name="appearance_large_text_sub">De ganzen Text eng Gréisst méi grouss, fir vu méi wäit ewech ze liesen</string>
-    <string name="layout_new_episodes">Nei Episoden op Doheem</string>
-    <string name="layout_new_episodes_sub">Serien, déi s du verfolgs, mat enger Episod, déi s du net gesinn hues</string>
-    <string name="calendar_new_episodes">Nei Episoden</string>
     <string name="update_beta">Testversiounen</string>
     <string name="update_beta_sub">Och Testversioune vu Morivia ubidden, ier se fäerdeg sinn</string>
     <string name="detail_episodes_left">Episoden iwwreg: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube erlaabt net, datt dësen Trailer hei ofgespillt gëtt.</string>
     <string name="trailer_open_youtube">A YouTube opmaachen</string>
     <string name="trailer_none">Dësen Titel huet keen Trailer.</string>
+    <string name="trailers_paused">Trailere sinn de Moment pauséiert.</string>
     <string name="more_dolby_file">Dolby Vision fir dëse Fichier</string>
     <string name="player_rated">Altersfräigab %1$s</string>
     <string name="tab_live">Live-TV</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Schéckt Dolby Digital an Dolby Digital Plus, och Atmos, ondekodéiert un en Fernseh oder Receiver, deen et iwwerhëlt. Soss gëtt an der App dekodéiert.</string>
     <string name="app_close_fully">App komplett zoumaachen</string>
     <string name="app_close_fully_sub">Ophalen stoppt Morivia och am Hannergrond</string>
+
+    <string name="app_remember_profile">Mam leschte Profil starten</string>
+
+    <string name="app_remember_profile_sub">Mécht dat zulescht benotzt Profil op amplaz vun der Profilsäit</string>
     <string name="playback_external_skips">Sprangzäite fir aner Player</string>
     <string name="playback_external_skips_sub">Zäite vun Intro, Réckbléck an Ofspann matschécken, wann e Video an enger anerer App opgeet</string>
     <string name="advanced_check">Verbindunge préiwen</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Net erreechbar</string>
     <string name="account_key_refused">E Schlëssel, deen op morivia.app gespäichert ass, gouf vum Service refuséiert</string>
     <string name="settings_search_history_clear">Sichverlaf läschen</string>
-    <string name="settings_search_history_clear_sub">Läscht déi lescht Sichen vun dësem Profil</string>
-    <string name="settings_search_history_ask">Déi lescht Sichen vun dësem Profil läschen?</string>
-    <string name="settings_search_history_cleared">Sichverlaf geläscht</string>
     <string name="account_sign_out_title">Op dësem Fernseh vum Kont ofmellen?</string>
 </resources>

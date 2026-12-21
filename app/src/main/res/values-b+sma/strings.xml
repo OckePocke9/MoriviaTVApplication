@@ -115,7 +115,8 @@
     <string name="search_recent_clear">Gåaroesth</string>
     <string name="search_voice">Jienine ohtsedh</string>
     <string name="search_voice_prompt">Jiehtieh tïjtelem</string>
-    <string name="search_top">Bööremes illedahke</string>
+    <string name="search_no_speech">Ij gåabph hïerevem. Pryövh vihth.</string>
+    <string name="search_top">Bööremes illedahkh</string>
     <string name="search_none">Ij mij gaavnesovveme “%1$s” åvteste.</string>
     <string name="search_no_sources">Ij naan dov lissiebieliejste maahta ohtsedh. Installeerh akten mij maahta Sjiehtesjimmine → Sisvege &amp; gaavnoe.</string>
     <string name="discover_type">Såarhte</string>
@@ -513,6 +514,7 @@
     <string name="plugins_remove">Vaeltieh repositorijem eret</string>
     <string name="who_menu_hint">Steeresth OK profijlesne vielie veeljemi åvteste</string>
     <string name="who_add_pin">Lissieh PIN-koodem</string>
+    <string name="who_remove_pin">Vaeltieh PIN-loehksem eret</string>
     <string name="who_move">Sïrth profijlem</string>
     <string name="who_move_hint">Gårroe jïh åelkie profijlem sïrtieh. Dïedtieh OK gåessie sijjesne.</string>
     <string name="who_delete_title">Jaemhkedh %1$s?</string>
@@ -573,6 +575,16 @@
         <item quantity="two">%1$d minudti mænngan</item>
         <item quantity="other">%1$d minudti mænngan</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d sjangere</item>
+        <item quantity="two">%1$d sjangerh</item>
+        <item quantity="other">%1$d sjangerh</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d jaepie</item>
+        <item quantity="two">%1$d jaepieh</item>
+        <item quantity="other">%1$d jaepieh</item>
+    </plurals>
     <string name="update_check">Gïehtjh orrestimmieh</string>
     <string name="update_checking">Orre versjovnem ohtsem…</string>
     <string name="update_current">Datne orremes versjovnem utnieh</string>
@@ -589,15 +601,6 @@
     <string name="experience_advanced">Vijriesåbpoe</string>
     <string name="experience_advanced_sub">Fierhte sjiehtesjimmie</string>
     <string name="experience_pane_intro">Målsoeme ajve bielieh tjeakoeste jallh vuesehte. Dov sjiehtesjimmieh årroeh guktie leah.</string>
-    <string name="setup_playback_title">Speelestimmie</string>
-    <string name="setup_playback_sub">Guktie tïjtelh edtjieh aelkedh?</string>
-    <string name="setup_language_title">Gïelh</string>
-    <string name="setup_language_sub">Dov veeljeme teksth jïh tjoeje</string>
-    <string name="setup_addon_title">Akte åssjele vielie</string>
-    <string name="setup_addon_sub">Installeerh aktem lissiebieliem juktie streeminem aelkedh.</string>
-    <string name="setup_addon_open">Rïhpesth lissiebielieh</string>
-    <string name="setup_addon_later">Minngebe</string>
-    <string name="setup_continue">Jåarhkh</string>
     <string name="phone_page_plugins">Plugin-repositorijh</string>
     <string name="more_audio_delay">Tjoejen maadtoe  %1$s s</string>
     <string name="more_audio_later">Tjoeje minngebe</string>
@@ -793,8 +796,6 @@
     <string name="signin_guest">Jåarhkh kontoen namhtah</string>
     <string name="signin_sign_up">Tjaelieh sïjse</string>
     <string name="settings_sign_out">Tjaangh olkese</string>
-    <string name="guest_sign_out_title">Tjaangedh olkese? Gaajhkh mij daennie TV:esne vöörhkesovveme, eret vaaltasåvva.</string>
-    <string name="guest_sign_in_title">Tjaangedh kontose? Mij daennie TV:esne kontoen namhtah vöörhkesovveme, eret vaaltasåvva.</string>
     <string name="settings_account">Konto</string>
     <string name="settings_account_guest">Datne Moriviam kontoen namhtah nuhtjh. Gaajhkh daennie aparaatesne vöörhkesåvva jïh ij mij synkroniseresåvva.</string>
     <string name="settings_account_signed_in">Sïjse tjaangeme goh %1$s.</string>
@@ -805,6 +806,7 @@
     <string name="account_signup_qr_steps">Skanneerh koodem juktie dov kontoem %1$s:sne sjugniedidh. Dan mænngan dåastoehth daam TV:m dennie koodine vueliebisnie.</string>
     <string name="account_qr_valid">Koode lea gustovs %1$s</string>
     <string name="account_qr_expired">Koodem ij annje gustovs. Veedtjh orre koodem.</string>
+    <string name="account_signed_out_notice">Datne lea olkese loggesovveme.</string>
     <string name="account_qr_approved">Dåastoehtamme. Sïjse tjaangem…</string>
     <string name="account_qr_new">Orre koode</string>
     <string name="account_use_email">E-påaste jïh tjiejhkeles baakoe</string>
@@ -816,7 +818,7 @@
     <string name="account_create">Sjugnedh kontoem</string>
     <string name="account_check_email">Gïehtjh dov e-påastem jïh nænnoesth adressem, dan mænngan tjaangh sïjse.</string>
     <string name="account_bad_email">Tjaelieh gustovs e-påasteadressem.</string>
-    <string name="account_password_short">Tjiejhkeles baakoe unnemes 6 bokstavh daarpesje.</string>
+    <string name="account_password_short">Tjiejhkeles baakoe unnemes 8 bokstavh daarpesje.</string>
     <string name="account_wrong">Båajhtode e-påaste jallh tjiejhkeles baakoe.</string>
     <string name="account_signup_refused">Servere idtji dam kontoem dåastoehth. Vuajnoe joe gååvnese.</string>
     <string name="account_failed">Idtji maehtieh kontoeserverem jaksedh. Pryövh vihth.</string>
@@ -827,6 +829,7 @@
     <string name="sync_running">Synkroniseerem…</string>
     <string name="sync_failed">Kontoem ij maehtieh jaksedh. Pryövh vihth.</string>
     <string name="sync_last">Minngemes synkroniseresovveme %1$s</string>
+    <string name="sync_just_now">Daelie synkroniseresovveme</string>
     <string name="sync_what">Sjiehtesjimmieh, lissiebielieh, plugin:h, tjåanghkoeh, vöörhkoe, vuajneme jïh Jåarhkh vuartasjidh dov kontoste.</string>
     <string name="party_title">Vuartasjimmiebaalka</string>
     <string name="settings_watch_party">Vuartasjimmiebaalka</string>
@@ -1011,9 +1014,6 @@
     <string name="playback_subtitles_preferred_sub">Lissiebielieteksth ajve dov tekstegïeline læstosne</string>
     <string name="appearance_large_text">Stoerre tekste</string>
     <string name="appearance_large_text_sub">Gaajhkh teksth akte stoeredahke stuerebe, guhkiebistie lohkedh</string>
-    <string name="layout_new_episodes">Orre boelhkh Gåetesne</string>
-    <string name="layout_new_episodes_sub">Seerijh maam dåeriedh boelhkine maam ih leah vuajneme</string>
-    <string name="calendar_new_episodes">Orre boelhkh</string>
     <string name="update_beta">Testeversjovnh</string>
     <string name="update_beta_sub">Aaj faaledh Morivian testeversjovnh åvtelen dah gaervies</string>
     <string name="detail_episodes_left">Boelhkh baahtsoeh: %1$d</string>
@@ -1021,6 +1021,7 @@
     <string name="trailer_failed">YouTube ij luhpedh daam traileram daesnie speeledh.</string>
     <string name="trailer_open_youtube">Rïhpesth YouTube:sne</string>
     <string name="trailer_none">Daate tïjtele ij traileram utnieh.</string>
+    <string name="trailers_paused">Trailerh leah daelie bïevnesne.</string>
     <string name="more_dolby_file">Dolby Vision daan fijlese</string>
     <string name="player_rated">Aajkoegaaje %1$s</string>
     <string name="tab_live">Bæjjoe-TV</string>
@@ -1160,6 +1161,10 @@
     <string name="playback_passthrough_sub">Dolby Digital jïh Dolby Digital Plus, Atmos meatan, dekodeerimmien namhtah TV:se jallh dåastoehtæjjese seedta mij dejtie dåastoehte. Prograamesne dekodeeresåvva jis ij.</string>
     <string name="app_close_fully">Dahph prograamem ållesth</string>
     <string name="app_close_fully_sub">Galhkeme aaj Moriviam duekesne orrijehte</string>
+
+    <string name="app_remember_profile">Aalkoeh minngemes profijline</string>
+
+    <string name="app_remember_profile_sub">Rahpa minngemes nuhtjeme profijlem profijlebielien sijjeste</string>
     <string name="playback_external_skips">Hïeltemetïjjh jeatjah speelijidie</string>
     <string name="playback_external_skips_sub">Seedth aalkoe-, bïhkedimmie- jïh minngiebieliej tïjjh gåessie video mubpene prograamesne rïhpese</string>
     <string name="advanced_check">Gïehtjh ektiedimmieh</string>
@@ -1168,8 +1173,5 @@
     <string name="advanced_check_down">Ij jaksehke</string>
     <string name="account_key_refused">Tjoevtenje mij morivia.app:sne vöörhkesovveme, dan dïenesjistie hiejhtehtovvi</string>
     <string name="settings_search_history_clear">Gåaroesth ohtsemehistovrijem</string>
-    <string name="settings_search_history_clear_sub">Daan profijlen minngemes ohtsemh eret vaalta</string>
-    <string name="settings_search_history_ask">Gåaroestidh daan profijlen minngemes ohtsemh?</string>
-    <string name="settings_search_history_cleared">Ohtsemehistovrije gåaroestamme</string>
     <string name="account_sign_out_title">Tjaangedh olkese daehtie kontoste daennie TV:esne?</string>
 </resources>

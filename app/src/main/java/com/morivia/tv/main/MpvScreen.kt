@@ -11,6 +11,10 @@ import android.view.SurfaceView
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
@@ -165,10 +169,26 @@ internal fun MpvContent(request: PlayRequest, url: String, torrent: TorrentPlayb
 
     var state by remember { mutableStateOf(MpvState(positionMs = request.startMs)) }
     var started by remember { mutableStateOf(false) }
+    var shown by remember { mutableStateOf(false) }
+    var coverDone by remember { mutableStateOf(false) }
+    val shownAt = remember { longArrayOf(0L) }
+    val exitShade = remember { androidx.compose.animation.core.Animatable(0f) }
+    val exitScope = androidx.compose.runtime.rememberCoroutineScope()
+    var leaving by remember { mutableStateOf(false) }
+    // Leaving the film: the picture fades to black, then the page behind fades in.
+    fun leave() {
+        if (leaving) return
+        leaving = true
+        exitScope.launch {
+            exitShade.animateTo(1f, tween(MPV_EXIT_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+            com.morivia.tv.design.ScreenLeave.run(through = true) { AppGraph.playing = null }
+        }
+    }
     var failed by remember { mutableStateOf(false) }
     // "Report issue" is open, from the More panel or the error message.
     var reporting by remember { mutableStateOf(false) }
-    var controls by remember { mutableStateOf(true) }
+    // A film starts clean: the controls come up only when the viewer asks for them.
+    var controls by remember { mutableStateOf(false) }
     // The remote stays quiet over the picture and ticks again once the controls are up.
     androidx.compose.runtime.SideEffect { com.morivia.tv.design.NavigationSounds.playerControls = controls }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { com.morivia.tv.design.NavigationSounds.playerControls = false } }
@@ -436,6 +456,22 @@ internal fun MpvContent(request: PlayRequest, url: String, torrent: TorrentPlayb
         show()
     }
 
+    // Leaving with the remote's Home key, without backing out of the film, pauses it where it is, so it waits
+    // there to be picked up again.
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val watcher = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_STOP) {
+                if (!state.paused) {
+                    engine.setPaused(true)
+                    remember()
+                }
+            }
+        }
+        lifecycle.addObserver(watcher)
+        onDispose { lifecycle.removeObserver(watcher) }
+    }
+
     fun togglePlay() {
         if (state.ended) {
             seekTo(0)
@@ -553,7 +589,7 @@ internal fun MpvContent(request: PlayRequest, url: String, torrent: TorrentPlayb
                 show()
             }
             controls && !failed && started -> controls = false
-            else -> AppGraph.playing = null
+            else -> leave()
         }
     }
     BackHandler { back() }
@@ -643,11 +679,36 @@ internal fun MpvContent(request: PlayRequest, url: String, torrent: TorrentPlayb
 
         if (pauseScreen) PauseScreen(request)
 
-        if (!started && !failed) {
-            StartingCover(request, torrent?.let { torrentLine(peers) })
-        } else if (buffering && !failed && !ended) {
-            MoriviaSpinner(Modifier.align(Alignment.Center), size = 44.dp)
+        // All the loading is done behind the cover: it stays until the film plays with its colours settled, its own
+        // spinner goes first, and then it fades away over the film.
+        LaunchedEffect(started) {
+            if (!started || shown) return@LaunchedEffect
+            kotlinx.coroutines.delay(MPV_SETTLE_MS)
+            kotlinx.coroutines.withTimeoutOrNull(MPV_READY_WAIT_MS) { androidx.compose.runtime.snapshotFlow { buffering }.first { !it } }
+            coverDone = true
+            kotlinx.coroutines.delay(MPV_SPINNER_OUT_MS)
+            shownAt[0] = android.os.SystemClock.uptimeMillis()
+            shown = true
         }
+        AnimatedVisibility(!shown && !failed, enter = androidx.compose.animation.EnterTransition.None, exit = fadeOut(tween(com.morivia.tv.design.PAGE_FADE_MS))) {
+            StartingCover(request, torrent?.let { torrentLine(peers) }, loading = !coverDone)
+        }
+        // Only a real stall brings up the spinner, never in the first seconds of the film.
+        var stalled by remember { mutableStateOf(false) }
+        val waiting = shown && buffering && !failed && !ended
+        LaunchedEffect(waiting) {
+            stalled = false
+            if (waiting) {
+                kotlinx.coroutines.delay(MPV_STALL_SHOW_MS)
+                val quiet = shownAt[0] + MPV_QUIET_START_MS - android.os.SystemClock.uptimeMillis()
+                if (quiet > 0) kotlinx.coroutines.delay(quiet)
+                stalled = true
+            }
+        }
+        AnimatedVisibility(waiting && stalled, Modifier.align(Alignment.Center), enter = fadeIn(tween(250)), exit = fadeOut(tween(250))) {
+            MoriviaSpinner(size = 44.dp)
+        }
+        if (exitShade.value > 0f) Box(Modifier.fillMaxSize().graphicsLayer { alpha = exitShade.value }.background(Color.Black))
 
         if (!pauseScreen) RatingNotice(request, started && !controls, Modifier.align(Alignment.TopStart).padding(top = 48.dp, start = 56.dp))
         SimklRewatchAsk(request, started)
@@ -1006,3 +1067,10 @@ private fun Modifier.embeddedPictureSize(videoAspect: Float, mode: AspectMode): 
 /** Subtitle lines as the one cue [SubtitleLayer] draws. */
 @androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 private fun textCues(text: String) = listOf(androidx.media3.common.text.Cue.Builder().setText(text).build())
+
+private const val MPV_SETTLE_MS = 1_000L
+private const val MPV_READY_WAIT_MS = 4_000L
+private const val MPV_SPINNER_OUT_MS = 200L
+private const val MPV_STALL_SHOW_MS = 1_500L
+private const val MPV_QUIET_START_MS = 8_000L
+private const val MPV_EXIT_MS = 300

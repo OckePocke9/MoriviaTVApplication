@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Notīrīt</string>
     <string name="search_voice">Balss meklēšana</string>
     <string name="search_voice_prompt">Pasaki nosaukumu</string>
-    <string name="search_top">Labākais rezultāts</string>
+    <string name="search_no_speech">Runa netika noteikta. Mēģiniet vēlreiz.</string>
+    <string name="search_top">Labākie rezultāti</string>
     <string name="search_none">Vaicājumam “%1$s” nekas netika atrasts.</string>
     <string name="search_no_sources">Neviens tavs papildinājums nevar meklēt. Instalē tādu, kas var: Iestatījumi → Saturs un atklāšana.</string>
     <string name="discover_type">Veids</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Noņemt krātuvi</string>
     <string name="who_menu_hint">Turi OK uz profila, lai redzētu vairāk iespēju</string>
     <string name="who_add_pin">Pievienot PIN kodu</string>
+    <string name="who_remove_pin">Noņemt PIN bloķēšanu</string>
     <string name="who_move">Pārvietot profilu</string>
     <string name="who_move_hint">Pa kreisi un pa labi pārvieto profilu. Nospied OK, kad tas ir vietā.</string>
     <string name="who_delete_title">Dzēst %1$s?</string>
@@ -566,6 +568,16 @@
         <item quantity="one">Pēc %1$d minūtes</item>
         <item quantity="other">Pēc %1$d minūtēm</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="zero">%1$d žanru</item>
+        <item quantity="one">%1$d žanrs</item>
+        <item quantity="other">%1$d žanri</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="zero">%1$d gadu</item>
+        <item quantity="one">%1$d gads</item>
+        <item quantity="other">%1$d gadi</item>
+    </plurals>
     <string name="update_check">Meklēt atjauninājumus</string>
     <string name="update_checking">Meklē jaunu versiju…</string>
     <string name="update_current">Tev ir jaunākā versija</string>
@@ -582,15 +594,6 @@
     <string name="experience_advanced">Papildu</string>
     <string name="experience_advanced_sub">Visi iestatījumi</string>
     <string name="experience_pane_intro">Mainīšana tikai slēpj vai rāda lapas. Tavi iestatījumi paliek, kā ir.</string>
-    <string name="setup_playback_title">Atskaņošana</string>
-    <string name="setup_playback_sub">Kā jāsākas nosaukumiem?</string>
-    <string name="setup_language_title">Valodas</string>
-    <string name="setup_language_sub">Tavi vēlamie subtitri un audio</string>
-    <string name="setup_addon_title">Vēl viena lieta</string>
-    <string name="setup_addon_sub">Instalē vienu papildinājumu, lai sāktu straumēt.</string>
-    <string name="setup_addon_open">Atvērt papildinājumus</string>
-    <string name="setup_addon_later">Vēlāk</string>
-    <string name="setup_continue">Turpināt</string>
     <string name="phone_page_plugins">Spraudņu krātuves</string>
     <string name="more_audio_delay">Skaņas aizture  %1$s s</string>
     <string name="more_audio_later">Skaņa vēlāk</string>
@@ -786,8 +789,6 @@
     <string name="signin_guest">Turpināt bez konta</string>
     <string name="signin_sign_up">Reģistrēties</string>
     <string name="settings_sign_out">Izrakstīties</string>
-    <string name="guest_sign_out_title">Izrakstīties? Viss, kas saglabāts šajā televizorā, tiks noņemts.</string>
-    <string name="guest_sign_in_title">Pierakstīties kontā? Tas, kas šajā televizorā saglabāts bez konta, tiks noņemts.</string>
     <string name="settings_account">Konts</string>
     <string name="settings_account_guest">Tu izmanto Morivia bez konta. Viss tiek saglabāts šajā ierīcē, un nekas netiek sinhronizēts.</string>
     <string name="settings_account_signed_in">Pierakstījies kā %1$s.</string>
@@ -798,6 +799,7 @@
     <string name="account_signup_qr_steps">Noskenē kodu, lai izveidotu kontu vietnē %1$s. Pēc tam apstiprini šo televizoru tur ar zemāk redzamo kodu.</string>
     <string name="account_qr_valid">Kods ir derīgs %1$s</string>
     <string name="account_qr_expired">Koda derīgums ir beidzies. Iegūsti jaunu.</string>
+    <string name="account_signed_out_notice">Jūs tikāt izrakstīts.</string>
     <string name="account_qr_approved">Apstiprināts. Pierakstās…</string>
     <string name="account_qr_new">Jauns kods</string>
     <string name="account_use_email">E-pasts un parole</string>
@@ -809,7 +811,7 @@
     <string name="account_create">Izveidot kontu</string>
     <string name="account_check_email">Pārbaudi e-pastu un apstiprini adresi, tad pierakstieties.</string>
     <string name="account_bad_email">Ievadi derīgu e-pasta adresi.</string>
-    <string name="account_password_short">Parolei vajag vismaz 6 rakstzīmes.</string>
+    <string name="account_password_short">Parolei vajag vismaz 8 rakstzīmes.</string>
     <string name="account_wrong">Nepareizs e-pasts vai parole.</string>
     <string name="account_signup_refused">Serveris nepieņēma šo kontu. Varbūt tas jau pastāv.</string>
     <string name="account_failed">Neizdevās sasniegt kontu serveri. Mēģini vēlreiz.</string>
@@ -820,6 +822,7 @@
     <string name="sync_running">Sinhronizē…</string>
     <string name="sync_failed">Kontu neizdevās sasniegt. Mēģini vēlreiz.</string>
     <string name="sync_last">Pēdējo reizi sinhronizēts %1$s</string>
+    <string name="sync_just_now">Tikko sinhronizēts</string>
     <string name="sync_what">Iestatījumi, papildinājumi, spraudņi, kolekcijas, bibliotēka, skatītais un Turpināt skatīties no tava konta.</string>
     <string name="party_title">Skatīšanās ballīte</string>
     <string name="settings_watch_party">Skatīšanās ballīte</string>
@@ -1004,9 +1007,6 @@
     <string name="playback_subtitles_preferred_sub">Papildinājumu subtitri tiek uzskaitīti tikai tavās subtitru valodās</string>
     <string name="appearance_large_text">Liels teksts</string>
     <string name="appearance_large_text_sub">Viss teksts par vienu izmēru lielāks, lasīšanai no tālāka attāluma</string>
-    <string name="layout_new_episodes">Jaunas sērijas Sākumā</string>
-    <string name="layout_new_episodes_sub">Seriāli, kuriem seko un kuros ir sērija, ko neesi redzējis</string>
-    <string name="calendar_new_episodes">Jaunas sērijas</string>
     <string name="update_beta">Testa versijas</string>
     <string name="update_beta_sub">Piedāvāt arī Morivia testa versijas, pirms tās ir pabeigtas</string>
     <string name="detail_episodes_left">Atlikušās sērijas: %1$d</string>
@@ -1014,6 +1014,7 @@
     <string name="trailer_failed">YouTube neļauj šo treileri atskaņot šeit.</string>
     <string name="trailer_open_youtube">Atvērt YouTube</string>
     <string name="trailer_none">Šim nosaukumam nav treilera.</string>
+    <string name="trailers_paused">Treileri pagaidām ir apturēti.</string>
     <string name="more_dolby_file">Dolby Vision šim failam</string>
     <string name="player_rated">Vecuma ierobežojums %1$s</string>
     <string name="tab_live">Tiešraides TV</string>
@@ -1153,6 +1154,10 @@
     <string name="playback_passthrough_sub">Sūta Dolby Digital un Dolby Digital Plus, arī Atmos, nedekodētu uz televizoru vai uztvērēju, kas to pieņem. Citādi to dekodē lietotne.</string>
     <string name="app_close_fully">Pilnībā aizvērt lietotni</string>
     <string name="app_close_fully_sub">Iziešana aptur Morivia arī fonā</string>
+
+    <string name="app_remember_profile">Sākt ar pēdējo profilu</string>
+
+    <string name="app_remember_profile_sub">Atver pēdējo izmantoto profilu profilu lapas vietā</string>
     <string name="playback_external_skips">Izlaišanas laiki citiem atskaņotājiem</string>
     <string name="playback_external_skips_sub">Sūtīt ievada, kopsavilkuma un titru laikus, kad video tiek atvērts citā lietotnē</string>
     <string name="advanced_check">Pārbaudīt savienojumus</string>
@@ -1161,8 +1166,5 @@
     <string name="advanced_check_down">Neatbild</string>
     <string name="account_key_refused">Pakalpojums noraidīja morivia.app saglabātu atslēgu</string>
     <string name="settings_search_history_clear">Notīrīt meklēšanas vēsturi</string>
-    <string name="settings_search_history_clear_sub">Noņem šī profila nesenos meklējumus</string>
-    <string name="settings_search_history_ask">Notīrīt šī profila nesenos meklējumus?</string>
-    <string name="settings_search_history_cleared">Meklēšanas vēsture notīrīta</string>
     <string name="account_sign_out_title">Izrakstīties no šī konta šajā televizorā?</string>
 </resources>

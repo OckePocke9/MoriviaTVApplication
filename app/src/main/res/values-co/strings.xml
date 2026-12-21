@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Squassà</string>
     <string name="search_voice">Ricerca vucale</string>
     <string name="search_voice_prompt">Dite un titulu</string>
-    <string name="search_top">Megliu risultatu</string>
+    <string name="search_no_speech">Nisuna voce rilevata. Pruvate torna.</string>
+    <string name="search_top">Megliu risultati</string>
     <string name="search_none">Nunda truvatu per «%1$s».</string>
     <string name="search_no_sources">Nisuna di e vostre estensioni ùn pò circà. Installatene una chì pò in Parametri → Cuntenutu &amp; scuperta.</string>
     <string name="discover_type">Tipu</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Caccià u dipositu</string>
     <string name="who_menu_hint">Tenite OK nant’à un prufilu per più d’ozzioni</string>
     <string name="who_add_pin">Aghjunghje un codice PIN</string>
+    <string name="who_remove_pin">Caccià u bloccu cù PIN</string>
     <string name="who_move">Spustà u prufilu</string>
     <string name="who_move_hint">Manca è diritta spustanu u prufilu. Pressate OK quand’ellu hè à piazza.</string>
     <string name="who_delete_title">Squassà %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">Dopu à %1$d minutu</item>
         <item quantity="other">Dopu à %1$d minuti</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d generu</item>
+        <item quantity="other">%1$d generi</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d annu</item>
+        <item quantity="other">%1$d anni</item>
+    </plurals>
     <string name="update_check">Verificà l’aghjurnamenti</string>
     <string name="update_checking">Ricerca d’una nova versione…</string>
     <string name="update_current">Avete a versione a più recente</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Avanzatu</string>
     <string name="experience_advanced_sub">Tutti i parametri</string>
     <string name="experience_pane_intro">Cambià piatta o mostra solu pagine. I vostri parametri restanu cum’elli sò.</string>
-    <string name="setup_playback_title">Lettura</string>
-    <string name="setup_playback_sub">Cumu devenu principià i tituli?</string>
-    <string name="setup_language_title">Lingue</string>
-    <string name="setup_language_sub">I vostri sottutituli è audio preferiti</string>
-    <string name="setup_addon_title">Un’ultima cosa</string>
-    <string name="setup_addon_sub">Installate un’estensione per cumincià u streaming.</string>
-    <string name="setup_addon_open">Apre l’estensioni</string>
-    <string name="setup_addon_later">Più tardi</string>
-    <string name="setup_continue">Cuntinuà</string>
     <string name="phone_page_plugins">Dipositi di plugin</string>
     <string name="more_audio_delay">Ritardu di u sonu  %1$s s</string>
     <string name="more_audio_later">Sonu più tardi</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Cuntinuà senza contu</string>
     <string name="signin_sign_up">Iscrivesi</string>
     <string name="settings_sign_out">Scunnettesi</string>
-    <string name="guest_sign_out_title">Scunnettesi? Tuttu ciò chì hè arregistratu nant’à sta TV serà cacciatu.</string>
-    <string name="guest_sign_in_title">Cunnettesi à un contu? Ciò chì hè arregistratu nant’à sta TV senza contu serà cacciatu.</string>
     <string name="settings_account">Contu</string>
     <string name="settings_account_guest">Aduprate Morivia senza contu. Tuttu hè arregistratu nant’à stu apparechju è nunda ùn si sincrunizeghja.</string>
     <string name="settings_account_signed_in">Cunnessu cum’è %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Scannate u codice per creà u vostru contu nant’à %1$s. Po appruvate sta TV culà cù u codice quì sottu.</string>
     <string name="account_qr_valid">U codice hè validu per %1$s</string>
     <string name="account_qr_expired">U codice hè scadutu. Ottenitene unu novu.</string>
+    <string name="account_signed_out_notice">Site statu scunnessu.</string>
     <string name="account_qr_approved">Appruvatu. Cunnessione…</string>
     <string name="account_qr_new">Novu codice</string>
     <string name="account_use_email">Email è parolla d’intesa</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Creà un contu</string>
     <string name="account_check_email">Verificate a vostra email è cunfirmate l’indirizzu, po cunnettitevi.</string>
     <string name="account_bad_email">Scrivite un indirizzu email validu.</string>
-    <string name="account_password_short">A parolla d’intesa deve avè almenu 6 caratteri.</string>
+    <string name="account_password_short">A parolla d’intesa deve avè almenu 8 caratteri.</string>
     <string name="account_wrong">Email o parolla d’intesa sbagliata.</string>
     <string name="account_signup_refused">U servitore ùn hà micca accettatu stu contu. Forse esiste digià.</string>
     <string name="account_failed">Impussibule di ghjunghje u servitore di conti. Torna à pruvà.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Sincrunizazione…</string>
     <string name="sync_failed">U contu ùn hè micca ghjunghjibile. Torna à pruvà.</string>
     <string name="sync_last">Ultima sincrunizazione %1$s</string>
+    <string name="sync_just_now">Sincrunizatu avà</string>
     <string name="sync_what">Parametri, estensioni, plugin, cullezzioni, bibliuteca, visti è Cuntinuà à fighjà da u vostru contu.</string>
     <string name="party_title">Serata di gruppu</string>
     <string name="settings_watch_party">Serata di gruppu</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">I sottutituli di l’estensioni sò listati solu in e vostre lingue di sottutituli</string>
     <string name="appearance_large_text">Testu grande</string>
     <string name="appearance_large_text_sub">Tuttu u testu una taglia più grande, per leghje da più luntanu</string>
-    <string name="layout_new_episodes">Novi episodii nant’à l’Accolta</string>
-    <string name="layout_new_episodes_sub">Serie chì seguitate cù un episodiu chì ùn avete micca vistu</string>
-    <string name="calendar_new_episodes">Novi episodii</string>
     <string name="update_beta">Versioni di prova</string>
     <string name="update_beta_sub">Prupone dinò versioni di prova di Morivia nanzu ch’elle sianu finite</string>
     <string name="detail_episodes_left">Episodii chì fermanu: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube ùn permette micca di leghje st’annunziu quì.</string>
     <string name="trailer_open_youtube">Apre in YouTube</string>
     <string name="trailer_none">Stu titulu ùn hà micca annunziu.</string>
+    <string name="trailers_paused">I trailers sò in pausa per avà.</string>
     <string name="more_dolby_file">Dolby Vision per stu schedariu</string>
     <string name="player_rated">Nutatu %1$s</string>
     <string name="tab_live">TV in direttu</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Manda u Dolby Digital è u Dolby Digital Plus, Atmos cumpresu, senza decudificà à una TV o un ricevitore chì i piglia. Decudificatu in l’applicazione s’ellu ùn i piglia micca.</string>
     <string name="app_close_fully">Chjode cumpletamente l’applicazione</string>
     <string name="app_close_fully_sub">Esce ferma dinò Morivia in sfondu</string>
+
+    <string name="app_remember_profile">Avvià cù l’ultimu prufilu</string>
+
+    <string name="app_remember_profile_sub">Apre l’ultimu prufilu adupratu invece di a pagina di i prufili</string>
     <string name="playback_external_skips">Tempi di saltu versu altri lettori</string>
     <string name="playback_external_skips_sub">Mandà i tempi d’introduzione, di riassuntu è di generichi quandu un video s’apre in un’altra applicazione</string>
     <string name="advanced_check">Verificà e cunnessioni</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">Micca ghjunghjibile</string>
     <string name="account_key_refused">Una chjave arregistrata nant’à morivia.app hè stata ricusata da u so serviziu</string>
     <string name="settings_search_history_clear">Squassà a cronolugia di ricerca</string>
-    <string name="settings_search_history_clear_sub">Caccia e ricerche recente di stu prufilu</string>
-    <string name="settings_search_history_ask">Squassà e ricerche recente di stu prufilu?</string>
-    <string name="settings_search_history_cleared">Cronolugia di ricerca squassata</string>
     <string name="account_sign_out_title">Scunnettesi da stu contu nant’à sta TV?</string>
 </resources>

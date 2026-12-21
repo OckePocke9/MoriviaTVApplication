@@ -110,7 +110,8 @@
     <string name="search_recent_clear">Isbòida</string>
     <string name="search_voice">Chirca cun sa boghe</string>
     <string name="search_voice_prompt">Nara unu tìtulu</string>
-    <string name="search_top">Resurtadu printzipale</string>
+    <string name="search_no_speech">Peruna boghe rilevada. Torra a proare.</string>
+    <string name="search_top">Resurtados printzipales</string>
     <string name="search_none">Nudda agatadu pro “%1$s”.</string>
     <string name="search_no_sources">Nissunu de sos add-on tuos podet chircare. Installa·nde unu chi lu potzat fàghere in Cunfiguratziones → Cuntenutos e iscoberta.</string>
     <string name="discover_type">Tipu</string>
@@ -506,6 +507,7 @@
     <string name="plugins_remove">Boga su depòsitu</string>
     <string name="who_menu_hint">Mantene incarcadu OK in unu profilu pro àteras optziones</string>
     <string name="who_add_pin">Agiunghe còdighe PIN</string>
+    <string name="who_remove_pin">Boga su blocu cun PIN</string>
     <string name="who_move">Move su profilu</string>
     <string name="who_move_hint">Manca e destra movent su profilu. Incarca OK cando est in logu.</string>
     <string name="who_delete_title">Cantzellare %1$s?</string>
@@ -565,6 +567,14 @@
         <item quantity="one">A pustis de %1$d minutu</item>
         <item quantity="other">A pustis de %1$d minutos</item>
     </plurals>
+    <plurals name="discover_genres_count">
+        <item quantity="one">%1$d gènere</item>
+        <item quantity="other">%1$d gèneres</item>
+    </plurals>
+    <plurals name="discover_years_count">
+        <item quantity="one">%1$d annu</item>
+        <item quantity="other">%1$d annos</item>
+    </plurals>
     <string name="update_check">Controlla sos agiornamentos</string>
     <string name="update_checking">Chirchende una versione noa…</string>
     <string name="update_current">Tenes s’ùrtima versione</string>
@@ -581,15 +591,6 @@
     <string name="experience_advanced">Avantzada</string>
     <string name="experience_advanced_sub">Totu sas cunfiguratziones</string>
     <string name="experience_pane_intro">Cambiende si cuant o s’ammustrant isceti pàginas. Sas cunfiguratziones tuas abarrant comente sunt.</string>
-    <string name="setup_playback_title">Riprodutzione</string>
-    <string name="setup_playback_sub">Comente diant dèvere cumintzare sos tìtulos?</string>
-    <string name="setup_language_title">Limbas</string>
-    <string name="setup_language_sub">Sos sutatìtulos e s’àudio chi preferis</string>
-    <string name="setup_addon_title">Un’àtera cosa</string>
-    <string name="setup_addon_sub">Installa un’add-on pro cumintzare a abbaidare.</string>
-    <string name="setup_addon_open">Aberi sos add-on</string>
-    <string name="setup_addon_later">Prus a tardu</string>
-    <string name="setup_continue">Sighi</string>
     <string name="phone_page_plugins">Depòsitos de plugin</string>
     <string name="more_audio_delay">Ritardu de su sonu  %1$s s</string>
     <string name="more_audio_later">Sonu a pustis</string>
@@ -785,8 +786,6 @@
     <string name="signin_guest">Sighi sena contu</string>
     <string name="signin_sign_up">Registra·ti</string>
     <string name="settings_sign_out">Essi</string>
-    <string name="guest_sign_out_title">Bessire? Totu su chi est sarvadu in custa TV at a èssere bogadu.</string>
-    <string name="guest_sign_in_title">Intrare in unu contu? Su chi est sarvadu in custa TV sena contu at a èssere bogadu.</string>
     <string name="settings_account">Contu</string>
     <string name="settings_account_guest">Ses impreende Morivia sena contu. Totu est sarvadu in custu dispositivu e nudda si sincronizat.</string>
     <string name="settings_account_signed_in">Intradu comente %1$s.</string>
@@ -797,6 +796,7 @@
     <string name="account_signup_qr_steps">Iscansiona su còdighe pro creare su contu tuo in %1$s. Pustis aprova custa TV in cue cun su còdighe inoghe in suta.</string>
     <string name="account_qr_valid">Su còdighe est vàlidu pro %1$s</string>
     <string name="account_qr_expired">Su còdighe est iscadidu. Otène·nde unu nou.</string>
+    <string name="account_signed_out_notice">Ses istadu disconnètidu.</string>
     <string name="account_qr_approved">Aprovadu. Intrende…</string>
     <string name="account_qr_new">Còdighe nou</string>
     <string name="account_use_email">Posta eletrònica e crae</string>
@@ -808,7 +808,7 @@
     <string name="account_create">Crea unu contu</string>
     <string name="account_check_email">Controlla sa posta eletrònica e cunfirma s’indiritzu, pustis intra.</string>
     <string name="account_bad_email">Inserta un’indiritzu de posta eletrònica vàlidu.</string>
-    <string name="account_password_short">Sa crae de atzessu depet tènnere a su mancu 6 caràteres.</string>
+    <string name="account_password_short">Sa crae de atzessu depet tènnere a su mancu 8 caràteres.</string>
     <string name="account_wrong">Posta eletrònica o crae de atzessu isballiadas.</string>
     <string name="account_signup_refused">Su serbidore no at atzetadu cussu contu. Forsis esistit giai.</string>
     <string name="account_failed">Impossìbile cuntatare su serbidore de sos contos. Torra a proare.</string>
@@ -819,6 +819,7 @@
     <string name="sync_running">Sincronizende…</string>
     <string name="sync_failed">Su contu no rispondet. Torra a proare.</string>
     <string name="sync_last">Ùrtima sincronizatzione %1$s</string>
+    <string name="sync_just_now">Sincronizadu como como</string>
     <string name="sync_what">Cunfiguratziones, add-on, plugin, colletziones, biblioteca, abbaidados e Sighi a abbaidare dae su contu tuo.</string>
     <string name="party_title">Visione de grupu</string>
     <string name="settings_watch_party">Visione de grupu</string>
@@ -1003,9 +1004,6 @@
     <string name="playback_subtitles_preferred_sub">Sos sutatìtulos de sos add-on sunt elencados isceti in sas limbas de sutatìtulos tuas</string>
     <string name="appearance_large_text">Testu mannu</string>
     <string name="appearance_large_text_sub">Totu su testu una mannària prus mannu, pro lèghere dae prus a tesu</string>
-    <string name="layout_new_episodes">Episòdios noos in s’Incumintzu</string>
-    <string name="layout_new_episodes_sub">Series chi sighis cun un’episòdiu chi no as bidu</string>
-    <string name="calendar_new_episodes">Episòdios noos</string>
     <string name="update_beta">Versiones de proa</string>
     <string name="update_beta_sub">Ofere puru versiones de proa de Morivia in antis chi siant acabbadas</string>
     <string name="detail_episodes_left">Episòdios chi mancant: %1$d</string>
@@ -1013,6 +1011,7 @@
     <string name="trailer_failed">YouTube no permitit de riproduire custu trailer inoghe.</string>
     <string name="trailer_open_youtube">Aberi in YouTube</string>
     <string name="trailer_none">Custu tìtulu no tenet trailer.</string>
+    <string name="trailers_paused">Sos trailers sunt in pàusa pro como.</string>
     <string name="more_dolby_file">Dolby Vision pro cust’archìviu</string>
     <string name="player_rated">Classificatzione %1$s</string>
     <string name="tab_live">TV in direta</string>
@@ -1152,6 +1151,10 @@
     <string name="playback_passthrough_sub">Imbiat Dolby Digital e Dolby Digital Plus, Atmos incluidu, sena decodificare a una TV o a unu ritzidore chi los atzetat. Decodificadu in s’aplicatzione cando nono.</string>
     <string name="app_close_fully">Serra s’aplicatzione de su totu</string>
     <string name="app_close_fully_sub">Bessende si firmat puru Morivia in s’isfundu</string>
+
+    <string name="app_remember_profile">Aviare cun s’ùrtimu profilu</string>
+
+    <string name="app_remember_profile_sub">Aberit s’ùrtimu profilu impreadu in logu de sa pàgina de is profilos</string>
     <string name="playback_external_skips">Tempos de brincu a àteros riproduidores</string>
     <string name="playback_external_skips_sub">Imbia sos tempos de introdutzione, resumu e tìtulos de coa cando unu vìdeu s’aberit in un’àtera aplicatzione</string>
     <string name="advanced_check">Controlla sas connessiones</string>
@@ -1160,8 +1163,5 @@
     <string name="advanced_check_down">No rispondet</string>
     <string name="account_key_refused">Una crae sarvada in morivia.app est istada refudada dae su servìtziu suo</string>
     <string name="settings_search_history_clear">Isbòida sa cronologia de chirca</string>
-    <string name="settings_search_history_clear_sub">Bogat sas chircas reghentes de custu profilu</string>
-    <string name="settings_search_history_ask">Isbuidare sas chircas reghentes de custu profilu?</string>
-    <string name="settings_search_history_cleared">Cronologia de chirca isbuidada</string>
     <string name="account_sign_out_title">Bessire dae custu contu in custa TV?</string>
 </resources>
