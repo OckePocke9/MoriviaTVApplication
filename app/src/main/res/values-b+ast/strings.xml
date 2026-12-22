@@ -26,11 +26,12 @@
     <string name="pin_choose">Escueyi un PIN de 4 díxitos</string>
     <string name="pin_confirm">Introduz el PIN otra vegada</string>
     <string name="pin_wrong">PIN incorreutu. Volvi tentalo.</string>
+    <string name="pin_blocked">Demasiaos intentos fallíos. Vuelvi tentalo en %1$s</string>
     <string name="pin_mismatch">Los PIN nun concasen. Escueyi un PIN otra vegada.</string>
     <string name="pin_cancel">Encaboxar</string>
     <string name="pin_delete">Desaniciar el díxitu</string>
     <string name="editor_copy_settings">Copiar los axustes</string>
-    <string name="editor_copy_settings_sub">Opciones de TV en direuto y de siguimientu; el restu ye compartíu</string>
+    <string name="editor_copy_settings_sub">Axustes, TV en direuto y opciones de siguimientu</string>
     <string name="editor_copy_keys">Copiar les claves API</string>
     <string name="editor_copy_keys_sub">Usar les claves API d’otru perfil</string>
     <string name="editor_copy_keys_none">Nun copiar</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Canales</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Los add-ons traen catálogos, detalles, fluxos y sotítulos. L’Aniciu amuesa los sos catálogos nesti orde.</string>
+    <string name="addons_own">Add-ons propios</string>
+    <string name="addons_own_off">Desactiváu: usa los add-ons de %1$s</string>
+    <string name="addons_own_on">Namái los add-ons d’esti perfil</string>
     <string name="addons_install">Instalar un add-on</string>
     <string name="addons_install_sub">Escribi o apiega la direición del add-on</string>
     <string name="addons_install_message">Introduz la direición del manifiestu del add-on. Tamién funcionen los enllaces que principien por stremio://.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Descodificación d’imáxenes per hardware</string>
     <string name="advanced_hardware_images_sub">Caltién les imáxenes na memoria gráfica. Aplícase la próxima vegada que s’anicie Morivia.</string>
     <string name="appearance_splash">Pantalla de carga al aniciar</string>
-    <string name="appearance_splash_sub">Amuesa Morivia un momentu al abrir l’aplicación</string>
+
+    <string name="appearance_splash_sub_profile">Amuesa Morivia mentanto se tresna un perfil. Desactiváu: direutamente a Aniciu</string>
     <string name="sync_sub_line">Sincronizar con una frase</string>
     <string name="sync_sub_line_sub">Primi al sentir una frase y depués escuéyila</string>
     <string name="sync_sub_line_title">¿Qué frase sentisti?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Corréu o contraseña incorreutos.</string>
     <string name="account_signup_refused">El sirvidor nun aceptó esa cuenta. Quiciabes yá esista.</string>
     <string name="account_failed">Nun se pudo aportar al sirvidor de cuentes. Volvi tentalo.</string>
+
+    <string name="account_connected_title">Cuenta coneutada</string>
+
+    <string name="account_connected_new">Cuenta creada</string>
+
+    <string name="account_connected_body">La to cuenta ta coneutada nesta tele. Los tos add-ons, plugins, la Biblioteca y Siguir viendo vienen cola to cuenta.</string>
+
+    <string name="account_continue">Siguir</string>
+
+    <string name="account_connected_in_progress">En cursu</string>
+
+    <string name="experience_addons_title">Configurar add-ons</string>
+
+    <string name="experience_addons_sub">Los add-ons traen películes, series y ónde velos. Amiesta ún pela so direición o dende el teléfonu.</string>
+
+    <string name="experience_addons_address">Amestar pela direición</string>
+
+    <string name="experience_addons_phone">Amestar dende el teléfonu</string>
+
+    <string name="experience_addons_later">Siguir agora</string>
+
+    <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">Nun hai nengún sirvidor de cuentes configuráu nesta versión.</string>
     <string name="signin_headline">Les tos películes y series,\nnun sitiu</string>
     <string name="signin_subline">Anicia sesión pa trayer la to cuenta a esta TV, o entama ensin ella.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">El so serviciu refugó una clave guardada en morivia.app</string>
     <string name="settings_search_history_clear">Llimpiar l’historial de busques</string>
     <string name="account_sign_out_title">¿Zarrar sesión nesta cuenta nesta TV?</string>
+    <string name="pin_forgot">¿Escaeciesti’l PIN? Pues reafitalu en morivia.app</string>
+    <string name="profile_delete_body">Con él desaníciense la so Biblioteca, l’historial y el progresu de reproducción, los axustes, los add-ons propios, los plugins, les Coleiciones, los sirvidores multimedia y les claves API, y los sos anicios de sesión en Trakt, Simkl y MDBList.</string>
+    <string name="profile_delete_first">Lo que comparten tolos perfiles caltiénse, col perfil siguiente.</string>
+    <string name="profile_pin_saved">PIN guardáu</string>
+    <string name="profile_pin_changed">PIN camudáu</string>
+    <string name="profile_pin_removed">Quitóse’l bloquéu con PIN</string>
+    <string name="profile_settings_copied">Copiáronse los axustes</string>
+    <string name="profile_keys_copied">Copiáronse les claves API</string>
+    <string name="plugins_own">Plugins propios</string>
+    <string name="plugins_own_off">Desactiváu: usa los plugins de %1$s</string>
+    <string name="plugins_own_on">Namái los plugins d’esti perfil</string>
+    <string name="collections_own">Coleiciones propies</string>
+    <string name="collections_own_off">Desactiváu: usa les Coleiciones de %1$s</string>
+    <string name="collections_own_on">Namái les Coleiciones d’esti perfil</string>
+    <string name="media_own">Sirvidores multimedia propios</string>
+    <string name="media_own_off">Desactiváu: usa los sirvidores multimedia de %1$s</string>
+    <string name="media_own_on">Namái los sirvidores multimedia d’esti perfil</string>
+    <string name="editor_your_picture">La to imaxe</string>
+    <string name="editor_picture_on_site">Amiesta una imaxe propia en morivia.app</string>
 </resources>

@@ -448,7 +448,7 @@ final class AppModel {
     }
 
     /**
-     * As Nuvio TV at every start: an account deleted elsewhere still has a working access token for a while, so the
+     * At every start: an account deleted elsewhere still has a working access token for a while, so the
      * server is asked whether it is still this account. Only a clear "gone" leaves it; no answer keeps the session.
      */
     private func checkAccountAtStart() async {
@@ -698,7 +698,7 @@ final class AppModel {
     @ObservationIgnored private var loadedProfile: String?
 
     /**
-     * Waits until the open profile is ready to use. As Nuvio TV, entering does not wait for the account when this TV
+     * Waits until the open profile is ready to use. Entering does not wait for the account when this TV
      * already has the account's add-on list; only the first entry on this TV waits a moment for it.
      */
     func prepareProfile() async {

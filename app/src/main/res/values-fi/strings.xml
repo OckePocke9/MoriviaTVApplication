@@ -30,11 +30,12 @@
     <string name="pin_choose">Valitse 4-numeroinen PIN-koodi</string>
     <string name="pin_confirm">Anna PIN-koodi uudelleen</string>
     <string name="pin_wrong">Väärä PIN-koodi. Yritä uudelleen.</string>
+    <string name="pin_blocked">Liian monta väärää yritystä. Yritä uudelleen %1$s kuluttua</string>
     <string name="pin_mismatch">PIN-koodit eivät täsmänneet. Valitse PIN-koodi uudelleen.</string>
     <string name="pin_cancel">Peruuta</string>
     <string name="pin_delete">Poista numero</string>
     <string name="editor_copy_settings">Kopioi asetukset</string>
-    <string name="editor_copy_settings_sub">Live-TV ja seurantavalinnat; muut ovat jo yhteisiä</string>
+    <string name="editor_copy_settings_sub">Asetukset, live-TV ja seurantavalinnat</string>
     <string name="editor_copy_keys">Kopioi API-avaimet</string>
     <string name="editor_copy_keys_sub">Käytä toisen profiilin API-avaimia</string>
     <string name="editor_copy_keys_none">Älä kopioi</string>
@@ -86,6 +87,9 @@
     <string name="type_channels">Kanavat</string>
     <string name="addons_title">Lisäosat</string>
     <string name="addons_intro">Lisäosat tuovat luettelot, tiedot, lähteet ja tekstitykset. Kotisivu näyttää niiden luettelot tässä järjestyksessä.</string>
+    <string name="addons_own">Omat lisäosat</string>
+    <string name="addons_own_off">Pois: käyttää profiilin %1$s lisäosia</string>
+    <string name="addons_own_on">Vain tämän profiilin lisäosat</string>
     <string name="addons_install">Asenna lisäosa</string>
     <string name="addons_install_sub">Kirjoita tai liitä lisäosan osoite</string>
     <string name="addons_install_message">Anna lisäosan manifestin osoite. Myös stremio://-alkuiset linkit toimivat.</string>
@@ -597,7 +601,8 @@
     <string name="advanced_hardware_images">Kuvien laitteistopurku</string>
     <string name="advanced_hardware_images_sub">Säilyttää kuvat näytönohjaimen muistissa. Tulee voimaan, kun Morivia käynnistetään seuraavan kerran.</string>
     <string name="appearance_splash">Latausnäyttö käynnistyksessä</string>
-    <string name="appearance_splash_sub">Näyttää Morivian hetken, kun sovellus avataan</string>
+
+    <string name="appearance_splash_sub_profile">Morivia näkyy, kun profiilia valmistellaan. Pois: suoraan Kotiin</string>
     <string name="sync_sub_line">Synkronoi repliikkiin</string>
     <string name="sync_sub_line_sub">Paina, kun kuulet repliikin, ja valitse se sitten</string>
     <string name="sync_sub_line_title">Minkä repliikin kuulit?</string>
@@ -818,6 +823,28 @@
     <string name="account_wrong">Väärä sähköposti tai salasana.</string>
     <string name="account_signup_refused">Palvelin ei hyväksynyt tiliä. Ehkä se on jo olemassa.</string>
     <string name="account_failed">Tilipalvelimeen ei saatu yhteyttä. Yritä uudelleen.</string>
+
+    <string name="account_connected_title">Tili yhdistetty</string>
+
+    <string name="account_connected_new">Tili luotu</string>
+
+    <string name="account_connected_body">Tilisi on yhdistetty tähän televisioon. Lisäosasi, pluginit, Kirjasto ja Jatka katselua tulevat tililtäsi.</string>
+
+    <string name="account_continue">Jatka</string>
+
+    <string name="account_connected_in_progress">Kesken</string>
+
+    <string name="experience_addons_title">Ota lisäosat käyttöön</string>
+
+    <string name="experience_addons_sub">Lisäosat tuovat elokuvia, sarjoja ja tiedon, missä niitä voi katsoa. Lisää osoitteella tai puhelimesta.</string>
+
+    <string name="experience_addons_address">Lisää osoitteella</string>
+
+    <string name="experience_addons_phone">Lisää puhelimesta</string>
+
+    <string name="experience_addons_later">Jatka toistaiseksi</string>
+
+    <string name="experience_addons_count">Lisäosat: %d</string>
     <string name="account_not_configured">Tähän versioon ei ole määritetty tilipalvelinta.</string>
     <string name="signin_headline">Elokuvat ja sarjat\nyhdessä paikassa</string>
     <string name="signin_subline">Kirjaudu tuodaksesi tilisi tähän televisioon tai aloita ilman tiliä.</string>
@@ -1170,4 +1197,23 @@
     <string name="account_key_refused">Palvelu hylkäsi morivia.appiin tallennetun avaimen</string>
     <string name="settings_search_history_clear">Tyhjennä hakuhistoria</string>
     <string name="account_sign_out_title">Kirjaudutaanko tililtä ulos tällä televisiolla?</string>
+    <string name="pin_forgot">Unohditko PIN-koodin? Voit nollata sen osoitteessa morivia.app</string>
+    <string name="profile_delete_body">Sen mukana poistetaan sen kirjasto, katseluhistoria ja edistyminen, asetukset, omat lisäosat, liitännäiset (plugins), Kokoelmat, mediapalvelimet ja API-avaimet sekä Trakt-, Simkl- ja MDBList-kirjautumiset.</string>
+    <string name="profile_delete_first">Kaikkien profiilien yhteiset tiedot säilyvät seuraavalla profiililla.</string>
+    <string name="profile_pin_saved">PIN-koodi tallennettu</string>
+    <string name="profile_pin_changed">PIN-koodi vaihdettu</string>
+    <string name="profile_pin_removed">PIN-lukitus poistettu</string>
+    <string name="profile_settings_copied">Asetukset kopioitu</string>
+    <string name="profile_keys_copied">API-avaimet kopioitu</string>
+    <string name="plugins_own">Omat lisäosat (plugins)</string>
+    <string name="plugins_own_off">Pois: käyttää profiilin %1$s lisäosia (plugins)</string>
+    <string name="plugins_own_on">Vain tämän profiilin lisäosat (plugins)</string>
+    <string name="collections_own">Omat Kokoelmat</string>
+    <string name="collections_own_off">Pois: käyttää profiilin %1$s Kokoelmia</string>
+    <string name="collections_own_on">Vain tämän profiilin Kokoelmat</string>
+    <string name="media_own">Omat mediapalvelimet</string>
+    <string name="media_own_off">Pois: käyttää profiilin %1$s mediapalvelimia</string>
+    <string name="media_own_on">Vain tämän profiilin mediapalvelimet</string>
+    <string name="editor_your_picture">Oma kuvasi</string>
+    <string name="editor_picture_on_site">Lisää oma kuva osoitteessa morivia.app</string>
 </resources>

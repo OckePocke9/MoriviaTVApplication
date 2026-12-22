@@ -26,11 +26,12 @@
     <string name="pin_choose">Επιλέξτε 4ψήφιο PIN</string>
     <string name="pin_confirm">Πληκτρολογήστε ξανά το PIN</string>
     <string name="pin_wrong">Λάθος PIN. Δοκιμάστε ξανά.</string>
+    <string name="pin_blocked">Πάρα πολλές λάθος προσπάθειες. Δοκιμάστε ξανά σε %1$s</string>
     <string name="pin_mismatch">Τα PIN δεν ταίριαξαν. Επιλέξτε ξανά PIN.</string>
     <string name="pin_cancel">Άκυρο</string>
     <string name="pin_delete">Διαγραφή ψηφίου</string>
     <string name="editor_copy_settings">Αντιγραφή ρυθμίσεων</string>
-    <string name="editor_copy_settings_sub">Ζωντανή TV και επιλογές παρακολούθησης· τα υπόλοιπα είναι κοινά</string>
+    <string name="editor_copy_settings_sub">Ρυθμίσεις, ζωντανή TV και επιλογές παρακολούθησης</string>
     <string name="editor_copy_keys">Αντιγραφή κλειδιών API</string>
     <string name="editor_copy_keys_sub">Χρήση των κλειδιών API άλλου προφίλ</string>
     <string name="editor_copy_keys_none">Χωρίς αντιγραφή</string>
@@ -80,6 +81,9 @@
     <string name="type_channels">Κανάλια</string>
     <string name="addons_title">Πρόσθετα</string>
     <string name="addons_intro">Τα πρόσθετα φέρνουν καταλόγους, λεπτομέρειες, ροές και υπότιτλους. Η αρχική δείχνει τους καταλόγους με αυτή τη σειρά.</string>
+    <string name="addons_own">Δικά του πρόσθετα</string>
+    <string name="addons_own_off">Ανενεργό: χρησιμοποιεί τα πρόσθετα του %1$s</string>
+    <string name="addons_own_on">Μόνο τα πρόσθετα αυτού του προφίλ</string>
     <string name="addons_install">Εγκατάσταση προσθέτου</string>
     <string name="addons_install_sub">Γράψτε ή επικολλήστε τη διεύθυνση του προσθέτου</string>
     <string name="addons_install_message">Δώστε τη διεύθυνση του manifest. Λειτουργούν και σύνδεσμοι stremio://.</string>
@@ -589,7 +593,8 @@
     <string name="advanced_hardware_images">Αποκωδικοποίηση εικόνων με υλικό</string>
     <string name="advanced_hardware_images_sub">Κρατά τις εικόνες στη μνήμη γραφικών. Ισχύει από την επόμενη εκκίνηση του Morivia.</string>
     <string name="appearance_splash">Οθόνη φόρτωσης στην εκκίνηση</string>
-    <string name="appearance_splash_sub">Δείχνει το Morivia για λίγο όταν ανοίγει η εφαρμογή</string>
+
+    <string name="appearance_splash_sub_profile">Δείχνει το Morivia όσο ετοιμάζεται ένα προφίλ. Ανενεργό: κατευθείαν στην Αρχική</string>
     <string name="sync_sub_line">Συγχρονισμός σε ατάκα</string>
     <string name="sync_sub_line_sub">Πατήστε όταν ακούσετε μια ατάκα και μετά επιλέξτε την</string>
     <string name="sync_sub_line_title">Ποια ατάκα ακούσατε;</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Λάθος email ή κωδικός.</string>
     <string name="account_signup_refused">Ο διακομιστής δεν δέχτηκε τον λογαριασμό. Ίσως υπάρχει ήδη.</string>
     <string name="account_failed">Ο διακομιστής λογαριασμών δεν απαντά. Δοκιμάστε ξανά.</string>
+
+    <string name="account_connected_title">Ο λογαριασμός συνδέθηκε</string>
+
+    <string name="account_connected_new">Ο λογαριασμός δημιουργήθηκε</string>
+
+    <string name="account_connected_body">Ο λογαριασμός σας είναι συνδεδεμένος σε αυτή την τηλεόραση. Τα πρόσθετα, τα plugins, η Βιβλιοθήκη και η Συνέχεια θέασης έρχονται από τον λογαριασμό σας.</string>
+
+    <string name="account_continue">Συνέχεια</string>
+
+    <string name="account_connected_in_progress">Σε εξέλιξη</string>
+
+    <string name="experience_addons_title">Ρύθμιση πρόσθετων</string>
+
+    <string name="experience_addons_sub">Τα πρόσθετα φέρνουν ταινίες, σειρές και πού θα τις δείτε. Προσθέστε ένα με διεύθυνση ή από το κινητό.</string>
+
+    <string name="experience_addons_address">Προσθήκη με διεύθυνση</string>
+
+    <string name="experience_addons_phone">Προσθήκη από το κινητό</string>
+
+    <string name="experience_addons_later">Συνέχεια προς το παρόν</string>
+
+    <string name="experience_addons_count">Πρόσθετα: %d</string>
     <string name="account_not_configured">Σε αυτή την έκδοση δεν έχει οριστεί διακομιστής λογαριασμών.</string>
     <string name="signin_headline">Ταινίες και σειρές,\nόλες σε ένα μέρος</string>
     <string name="signin_subline">Συνδεθείτε για να φέρετε τον λογαριασμό σας στην TV ή ξεκινήστε χωρίς αυτόν.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">Ένα κλειδί που αποθηκεύτηκε στο morivia.app απορρίφθηκε από την υπηρεσία</string>
     <string name="settings_search_history_clear">Διαγραφή ιστορικού αναζήτησης</string>
     <string name="account_sign_out_title">Αποσύνδεση από αυτόν τον λογαριασμό σε αυτή την τηλεόραση;</string>
+    <string name="pin_forgot">Ξεχάσατε το PIN; Μπορείτε να το επαναφέρετε στο morivia.app</string>
+    <string name="profile_delete_body">Μαζί του διαγράφονται η βιβλιοθήκη, το ιστορικό και η πρόοδος παρακολούθησης, οι ρυθμίσεις, τα δικά του πρόσθετα, τα plugins, οι Συλλογές, οι διακομιστές πολυμέσων και τα κλειδιά API, καθώς και οι συνδέσεις του σε Trakt, Simkl και MDBList.</string>
+    <string name="profile_delete_first">Όσα μοιράζονται όλα τα προφίλ παραμένουν, στο επόμενο προφίλ.</string>
+    <string name="profile_pin_saved">Το PIN αποθηκεύτηκε</string>
+    <string name="profile_pin_changed">Το PIN άλλαξε</string>
+    <string name="profile_pin_removed">Το κλείδωμα με PIN αφαιρέθηκε</string>
+    <string name="profile_settings_copied">Οι ρυθμίσεις αντιγράφηκαν</string>
+    <string name="profile_keys_copied">Τα κλειδιά API αντιγράφηκαν</string>
+    <string name="plugins_own">Δικά του plugins</string>
+    <string name="plugins_own_off">Ανενεργό: χρησιμοποιεί τα plugins του %1$s</string>
+    <string name="plugins_own_on">Μόνο τα plugins αυτού του προφίλ</string>
+    <string name="collections_own">Δικές του Συλλογές</string>
+    <string name="collections_own_off">Ανενεργό: χρησιμοποιεί τις Συλλογές του %1$s</string>
+    <string name="collections_own_on">Μόνο οι Συλλογές αυτού του προφίλ</string>
+    <string name="media_own">Δικοί του διακομιστές πολυμέσων</string>
+    <string name="media_own_off">Ανενεργό: χρησιμοποιεί τους διακομιστές πολυμέσων του %1$s</string>
+    <string name="media_own_on">Μόνο οι διακομιστές πολυμέσων αυτού του προφίλ</string>
+    <string name="editor_your_picture">Η εικόνα σας</string>
+    <string name="editor_picture_on_site">Προσθέστε δική σας εικόνα στο morivia.app</string>
 </resources>

@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -164,7 +165,7 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
         phase = QrPhase.Waiting
         var failures = 0
         while (true) {
-            // As Nuvio TV: asked no more often than the server allows, and never more often than every two seconds.
+            // Asked no more often than the server allows, and never more often than every two seconds.
             delay(current.pollMs.coerceAtLeast(com.morivia.tv.data.TvCode.POLL_FLOOR_MS))
             if (System.currentTimeMillis() >= current.expiresAtMs) {
                 // On screen, the next code comes by itself with the same soft change as "New code"; this one's
@@ -476,6 +477,67 @@ internal fun AnimatedVisibilityScope.EmailSignInScreen(signUp: Boolean) {
             }
             }
             }
+        }
+    }
+}
+
+/**
+ * After signing in or up, on the TV or with a code (383): the account is connected on this TV and what
+ * comes along from it is named. Continue (or Back) opens Who's watching with the account's profiles, or Add profile.
+ */
+@Composable
+internal fun AnimatedVisibilityScope.ConnectedScreen(signUp: Boolean) {
+    val graph = AppGraph
+    val go = remember { FocusRequester() }
+    BackHandler { graph.continueAfterConnected() }
+    var focused by remember { mutableStateOf(false) }
+    // The page may come in while the page before still holds focus: Continue asks again until it has it.
+    LaunchedEffect(Unit) {
+        repeat(20) {
+            if (focused) return@LaunchedEffect
+            runCatching { go.requestFocus() }
+            kotlinx.coroutines.delay(50)
+        }
+    }
+    SignInBackdrop {
+        Column(Modifier.width(440.dp)) {
+            BasicText(
+                stringResource(if (signUp) R.string.account_connected_new else R.string.account_connected_title),
+                style = MoriviaText.Display.copy(color = Color.White),
+            )
+            Spacer(Modifier.height(12.dp))
+            BasicText(stringResource(R.string.account_connected_body), style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary))
+            Spacer(Modifier.height(22.dp))
+            // What came along: room for the four numbers from the first frame, each fading in when known; Continue
+            // works before they arrive.
+            val counts = graph.connectedCounts
+            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) {
+                listOf(
+                    R.string.addons_title to counts?.addons,
+                    R.string.plugins_title to counts?.plugins,
+                    R.string.tab_library to counts?.library,
+                    R.string.account_connected_in_progress to counts?.progress,
+                ).forEach { (label, number) ->
+                    Column(Modifier.weight(1f)) {
+                        androidx.compose.animation.Crossfade(number, animationSpec = com.morivia.tv.design.railMotion(), label = "connectedCount") { shown ->
+                            BasicText(
+                                shown?.toString() ?: "–",
+                                style = MoriviaText.Title.copy(color = if (shown == null) MoriviaColors.TextTertiary else Color.White),
+                            )
+                        }
+                        Spacer(Modifier.height(2.dp))
+                        BasicText(stringResource(label), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary), maxLines = 1)
+                    }
+                }
+            }
+            Spacer(Modifier.height(28.dp))
+            CapsuleButton(
+                stringResource(R.string.account_continue),
+                onClick = { graph.continueAfterConnected() },
+                height = 44.dp,
+                modifier = Modifier.width(320.dp).focusRequester(go)
+                    .onFocusChanged { focused = it.isFocused },
+            )
         }
     }
 }

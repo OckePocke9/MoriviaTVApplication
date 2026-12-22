@@ -38,7 +38,8 @@ data class TvLogin(
     val pollMs: Long,
 )
 
-class AccountException(message: String, val code: Int = 0) : Exception(message)
+/** [body] is the server's answer, kept to tell a session that ended from any other refusal; never logged. */
+class AccountException(message: String, val code: Int = 0, val body: String = "") : Exception(message)
 
 /**
  * The Morivia account: signs in to the account server (a code approved on morivia.app, or email
@@ -70,7 +71,7 @@ class AccountStore(context: Context) {
     // ---- Sign-in with a code ----
 
     /**
-     * Asks the account server for a code, as Nuvio TV does: the server makes the code and says how long it lives and how
+     * Asks the account server for a code: the server makes the code and says how long it lives and how
      * often it may be asked about. [secret] (a nonce) never leaves the TV but for the server, and is what lets it
      * collect the approval.
      */
@@ -164,9 +165,9 @@ class AccountStore(context: Context) {
             }
         }.onFailure { e ->
             if (sessions != before) return@onFailure
-            // A refused refresh token means the session ended on the server; a network fault, a timeout or being
-            // asked to slow down (408, 429) keeps it.
-            if (e is AccountException && e.code in 400..499 && e.code != 408 && e.code != 429) clearSession()
+            // Only an answer that says the session or its refresh token is no longer valid ends it (383);
+            // any other refusal, a proxy's 403, being asked to slow down, a server error or no answer keeps it.
+            if (e is AccountException && SessionCheck.refreshRefused(e.code, e.body)) clearSession()
         }
         accessToken
     }
@@ -224,7 +225,7 @@ class AccountStore(context: Context) {
             val fresh = token() ?: return@withContext false
             answer = if (fresh == token) answer else ask(fresh)
         }
-        // As Nuvio TV: the answer must also be this account, with an email; no answer or a server error keeps it.
+        // The answer must also be this account, with an email; no answer or a server error keeps it.
         when (SessionCheck.verdict(answer?.first, answer?.second, userId)) {
             SessionCheck.Verdict.ALIVE -> true
             SessionCheck.Verdict.GONE -> false
@@ -275,7 +276,7 @@ class AccountStore(context: Context) {
         fun call(): String = try {
             accountClient.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()
-                if (!response.isSuccessful) throw AccountException(serverMessage(text) ?: "http", response.code)
+                if (!response.isSuccessful) throw AccountException(serverMessage(text) ?: "http", response.code, text)
                 text
             }
         } catch (e: java.io.IOException) {
@@ -284,7 +285,7 @@ class AccountStore(context: Context) {
             MoriviaHttp.client.connectionPool.evictAll()
             throw e
         }
-        // The sign-in calls are asked once more on server trouble, as Nuvio TV does (see [AuthRetry]).
+        // The sign-in calls are asked once more on server trouble (see [AuthRetry]).
         val signInCall = path.startsWith("/auth/") || path.startsWith("/rest/v1/rpc/tv_")
         try {
             call()

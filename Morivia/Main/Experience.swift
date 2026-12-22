@@ -47,7 +47,7 @@ struct ExperiencePane: View {
 }
 
 /**
- * Shown once, before Home, until an experience is chosen: only Essential or Advanced, as Nuvio TV asks (Android build
+ * Shown once, before Home, until an experience is chosen: only Essential or Advanced (Android build
  * 376). Either choice goes on to Home. Playback and languages keep their defaults (show the source list, next episode
  * on, torrents off, English subtitles and sound) and are changed in Settings > Playback.
  */

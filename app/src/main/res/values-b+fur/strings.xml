@@ -26,11 +26,12 @@
     <string name="pin_choose">Sielç un PIN di 4 cifris</string>
     <string name="pin_confirm">Inserìs di gnûf il PIN</string>
     <string name="pin_wrong">PIN sbaliât. Torne prove.</string>
+    <string name="pin_blocked">Masse tentativis sbaliadis. Torne a provâ ca di %1$s</string>
     <string name="pin_mismatch">I PIN no corispuindevin. Sielç di gnûf un PIN.</string>
     <string name="pin_cancel">Anule</string>
     <string name="pin_delete">Elimine cifre</string>
     <string name="editor_copy_settings">Copie impostazions</string>
-    <string name="editor_copy_settings_sub">TV in direte e sieltis di tracciament; il rest al è condividût</string>
+    <string name="editor_copy_settings_sub">Impostazions, TV in direte e sieltis di tracciament</string>
     <string name="editor_copy_keys">Copie clâfs API</string>
     <string name="editor_copy_keys_sub">Dopre lis clâfs API di un altri profîl</string>
     <string name="editor_copy_keys_none">No sta copiâ</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Canâi</string>
     <string name="addons_title">Zontis</string>
     <string name="addons_intro">Lis zontis a puartin catalics, detais, flus e sottitui. L’Inizi al mostre i lôr catalics in chest ordin.</string>
+    <string name="addons_own">Zontis propriis</string>
+    <string name="addons_own_off">Distudât: al dopre lis zontis di %1$s</string>
+    <string name="addons_own_on">Dome lis zontis di chest profîl</string>
     <string name="addons_install">Instale zonte</string>
     <string name="addons_install_sub">Scrîf o tache la direzion de zonte</string>
     <string name="addons_install_message">Inserìs la direzion dal manifest de zonte. A funzionin ancje i colegaments che a scomencin cun stremio://.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Decodifiche hardware des imagjins</string>
     <string name="advanced_hardware_images_sub">Al ten lis imagjins te memorie grafiche. Al à efiet ae prossime vierte di Morivia.</string>
     <string name="appearance_splash">Schermade di cjariament al inviament</string>
-    <string name="appearance_splash_sub">E mostre Morivia par un moment cuant che la aplicazion si vierç</string>
+
+    <string name="appearance_splash_sub_profile">Al mostre Morivia intant che un profîl si prepare. Distudât: dret a Inizi</string>
     <string name="sync_sub_line">Sincronize cuntune rie</string>
     <string name="sync_sub_line_sub">Frache cuant che tu sintis une rie, dopo sielzile</string>
     <string name="sync_sub_line_title">Ce rie âstu sintût?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Email o password sbaliadis.</string>
     <string name="account_signup_refused">Il server nol à acetât chel cont. Forsit al esist za.</string>
     <string name="account_failed">Impussibil rivâ al server dai conts. Torne prove.</string>
+
+    <string name="account_connected_title">Account colegât</string>
+
+    <string name="account_connected_new">Account creât</string>
+
+    <string name="account_connected_body">Il to account al è colegât su cheste television. Lis tôs zontis, plugin, la Biblioteche e Continue a cjalâ a rivin dal to account.</string>
+
+    <string name="account_continue">Continue</string>
+
+    <string name="account_connected_in_progress">In cors</string>
+
+    <string name="experience_addons_title">Configure lis zontis</string>
+
+    <string name="experience_addons_sub">Lis zontis a puartin films, seriis e dulà cjalâju. Zonte une cu la sô direzion o dal telefon.</string>
+
+    <string name="experience_addons_address">Zonte cu la direzion</string>
+
+    <string name="experience_addons_phone">Zonte dal telefon</string>
+
+    <string name="experience_addons_later">Continue par cumò</string>
+
+    <string name="experience_addons_count">Zontis: %d</string>
     <string name="account_not_configured">In cheste version nol è configurât nissun server di conts.</string>
     <string name="signin_headline">I tiei films e lis tôs seriis,\nintun sôl puest</string>
     <string name="signin_subline">Jentre par puartâ il to cont su cheste TV, o scomence cence.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">Une clâf salvade su morivia.app e je stade refudade dal so servizi</string>
     <string name="settings_search_history_clear">Nete la cronologjie des ricercjis</string>
     <string name="account_sign_out_title">Jessî di chest cont su cheste TV?</string>
+    <string name="pin_forgot">Âstu dismenteât il PIN? Tu puedis ripristinâlu su morivia.app</string>
+    <string name="profile_delete_body">Cun lui a vegnin eliminâts la sô Biblioteche, la cronologjie e l’avanzament di riproduzion, lis impostazions, lis zontis propriis, i plugin, lis Colezions, i servidôrs multimediâi e lis clâfs API, e i siei acès a Trakt, Simkl e MDBList.</string>
+    <string name="profile_delete_first">Ce che ducj i profîi a condividin al reste, cul prossim profîl.</string>
+    <string name="profile_pin_saved">PIN salvât</string>
+    <string name="profile_pin_changed">PIN cambiât</string>
+    <string name="profile_pin_removed">Bloc cun PIN gjavât</string>
+    <string name="profile_settings_copied">Impostazions copiadis</string>
+    <string name="profile_keys_copied">Clâfs API copiadis</string>
+    <string name="plugins_own">Plugin propris</string>
+    <string name="plugins_own_off">Distudât: al dopre i plugin di %1$s</string>
+    <string name="plugins_own_on">Dome i plugin di chest profîl</string>
+    <string name="collections_own">Colezions propriis</string>
+    <string name="collections_own_off">Distudât: al dopre lis Colezions di %1$s</string>
+    <string name="collections_own_on">Dome lis Colezions di chest profîl</string>
+    <string name="media_own">Servidôrs multimediâi propris</string>
+    <string name="media_own_off">Distudât: al dopre i servidôrs multimediâi di %1$s</string>
+    <string name="media_own_on">Dome i servidôrs multimediâi di chest profîl</string>
+    <string name="editor_your_picture">La tô imagjin</string>
+    <string name="editor_picture_on_site">Zonte une tô imagjin su morivia.app</string>
 </resources>

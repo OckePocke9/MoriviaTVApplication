@@ -1,7 +1,7 @@
 import Foundation
 
 /**
- * The sign-in code as Nuvio TV has it (Android build 375): the account server makes the code (`tv_start`), says how long
+ * The sign-in code (Android build 375): the account server makes the code (`tv_start`), says how long
  * it lives and how often it may be asked about, and answers each question with a status (`tv_status`). A code that has
  * run out shows that it has, and the viewer asks for a new one. The port of `TvCode.kt`.
  */
@@ -112,7 +112,7 @@ enum TvCodeAhead {
     static func dropOnLeave(approved: Bool) -> Bool { !approved }
 }
 
-/// Runs [work] up to [attempts] times, [gap] apart, until it succeeds: as Nuvio TV's start-up fetch (three tries,
+/// Runs [work] up to [attempts] times, [gap] apart, until it succeeds, as the start-up fetch does (three tries,
 /// three seconds apart). True when one try succeeded.
 @MainActor
 func tryTimes(_ attempts: Int, gap: Duration, _ work: () async throws -> Void) async -> Bool {

@@ -20,13 +20,18 @@ import com.morivia.tv.design.MoriviaWordmark
  */
 @Composable
 fun LoadingScreen(theme: MoriviaTheme, lit: Boolean = true) {
-    val shown = remember { androidx.compose.animation.core.Animatable(0f) }
+    // After a profile is chosen it is up at once (380): the root's fade from Who's watching
+    // already brings it in, and a second fade of its own after that only held it back. As the app's first screen it
+    // still fades in out of the dark.
+    val first = remember { !LoadingEntry.fromProfile.also { LoadingEntry.fromProfile = false } }
+    val shown = remember { androidx.compose.animation.core.Animatable(if (first) 0f else 1f) }
     // The name keeps the look it had on the first frame to the last: a profile's settings landing while this screen
     // shows (its typeface, its App icon choice, or what the account sync brings) never restyle it mid-way.
     val font = remember { com.morivia.tv.design.JakartaSans }
     val markFollows = remember { com.morivia.tv.AppGraph.settings.iconFollowsTheme }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         // The fade starts once the first heavy frames are over (fonts, the mark, the stage), so every step of it shows.
+        if (!first) return@LaunchedEffect
         com.morivia.tv.design.settle()
         shown.animateTo(1f, androidx.compose.animation.core.tween(520, easing = androidx.compose.animation.core.FastOutSlowInEasing))
     }
@@ -45,4 +50,10 @@ fun LoadingScreen(theme: MoriviaTheme, lit: Boolean = true) {
             MoriviaLoadingLine(theme)
         }
     }
+}
+
+/** How the next loading screen comes (380). */
+object LoadingEntry {
+    /** Set as a profile is chosen: that loading screen is up at once, with no fade of its own. */
+    @Volatile var fromProfile = false
 }

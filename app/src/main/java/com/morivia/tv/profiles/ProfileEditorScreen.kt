@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -67,7 +68,6 @@ import com.morivia.tv.design.DialogDim
 import com.morivia.tv.design.Lingering
 import com.morivia.tv.design.LocalMoriviaSurfaces
 import com.morivia.tv.design.LocalMoriviaTheme
-import com.morivia.tv.design.MORIVIA_AVATARS
 import com.morivia.tv.design.MoriviaColors
 import com.morivia.tv.design.MoriviaStage
 import com.morivia.tv.design.MoriviaText
@@ -94,6 +94,10 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
     var name by remember { mutableStateOf(existing?.name ?: "") }
     var theme by remember { mutableStateOf(existing?.theme ?: MoriviaTheme.ORIGINAL) }
     var avatar by remember { mutableStateOf(existing?.avatar.orEmpty()) }
+    // The profile's own picture, a link set on morivia.app (382): offered first when there is one; kept either way.
+    val pictureLink = existing?.pictureUrl?.takeIf { com.morivia.tv.data.PictureLink.acceptable(it) }
+    var useLink by remember { mutableStateOf(existing?.shownLink != null) }
+    val linkFocus = remember { FocusRequester() }
     var previewTheme by remember { mutableStateOf<MoriviaTheme?>(null) }
     var editingName by remember { mutableStateOf(false) }
     var leaveToInitial by remember { mutableStateOf(false) }
@@ -131,6 +135,11 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
     // Changing the PIN of a profile that is already locked asks for the old one first, too.
     var changingPin by remember { mutableStateOf(false) }
     var pinChecked by remember { mutableStateOf(false) }
+    // The PIN the profile had, once it was given here: the account checks it again when the new one goes up (378).
+    val checkedPin = remember { arrayOfNulls<String>(1) }
+    // Delete of a locked profile asks for its PIN first, as on Who's watching (378).
+    var deleteAfterCheck by remember { mutableStateOf(false) }
+    val deleteRequester = remember { FocusRequester() }
     val pinScope = androidx.compose.runtime.rememberCoroutineScope()
     // The running check of an entered PIN: one at a time, and stopped when the pad is closed.
     var pinCheck by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
@@ -141,7 +150,9 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
     val copySettingsRequester = remember { FocusRequester() }
     val copyKeysRequester = remember { FocusRequester() }
     // The initial first, then the pictures; then the colours.
-    val avatarFocus = remember { List(MORIVIA_AVATARS.size + 1) { FocusRequester() } }
+    // The pictures on offer (379: the account server's catalog, or the built-in ones), fixed while the editor is open.
+    val pictures = remember { com.morivia.tv.data.AvatarCatalog.ids }
+    val avatarFocus = remember { List(pictures.size + 1) { FocusRequester() } }
     val themeFocus = remember { List(MoriviaTheme.entries.size) { FocusRequester() } }
     // The picture and the colour last in focus on this visit (-1 for none yet): Up or Down back into the grid lands
     // there, even if it was not chosen.
@@ -155,9 +166,9 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
         Section.NAME -> if (editingName) fieldRequester else nameRowRequester
         Section.INITIAL -> avatarFocus[0]
         Section.PICTURES -> {
-            val chosen = MORIVIA_AVATARS.indexOf(avatar)
-            avatarFocus[1 + if (fromAbove) EditorNavigation.enterFromAbove(pictureFocusAt[0], chosen, MORIVIA_AVATARS.size, AVATAR_COLUMNS)
-            else EditorNavigation.enterFromBelow(pictureFocusAt[0], chosen, MORIVIA_AVATARS.size, AVATAR_COLUMNS)]
+            val chosen = pictures.indexOf(avatar)
+            avatarFocus[1 + if (fromAbove) EditorNavigation.enterFromAbove(pictureFocusAt[0], chosen, pictures.size, AVATAR_COLUMNS)
+            else EditorNavigation.enterFromBelow(pictureFocusAt[0], chosen, pictures.size, AVATAR_COLUMNS)]
         }
         Section.THEME -> themeFocus[
             if (fromAbove) EditorNavigation.enterFromAbove(themeFocusAt[0], theme.ordinal, themeFocus.size, THEME_COLUMNS)
@@ -175,7 +186,10 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
     fun above(section: Section): FocusRequester =
         EditorNavigation.above(section, canCopy)?.let { requesterOf(it, fromAbove = false) } ?: FocusRequester.Cancel
 
-    fun close() {
+    fun close(focusOn: String? = profileId ?: WHO_FOCUS_ADD.takeIf { !fromSettings }) {
+        // Who's watching puts focus back on the profile just edited, or on the new one (378); Add profile left
+        // without saving puts it back on the Add profile card it was opened from (380).
+        graph.whoFocusId = focusOn
         graph.screen = if (fromSettings) Screen.Main else Screen.WhoIsWatching
     }
 
@@ -187,12 +201,20 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
             return
         }
         val saved = if (existing == null) {
-            store.create(name, theme, newPin, avatar)
+            store.create(name, theme, newPin, avatar).also {
+                graph.startOwnAddons(it.id)
+                graph.startOwnData(it.id)
+                graph.startOwnKeys(it.id)
+            }
         } else {
             var updated = existing.copy(name = name, theme = theme, avatar = avatar)
+            // Your picture, or a built-in one again (382): the link itself stays on the account.
+            val linkChanged = pictureLink != null && useLink != existing.usesPictureLink
+            if (linkChanged) updated = updated.copy(usesPictureLink = useLink)
             if (newPin != null) updated = updated.withPin(newPin) else if (pinRemoved) updated = updated.withPin(null)
             store.update(updated)
             if (existing.id == store.activeId) graph.refreshLauncherIcon()
+            if (linkChanged) graph.sync.usePictureLink(existing.id, useLink)
             updated
         }
         settingsFrom?.let { graph.copySettings(it, saved.id) }
@@ -200,8 +222,28 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
         // The account follows a new name or colour, so the site and the other TVs show the same.
         graph.sync.profilesChanged()
         // On an account the lock is the account's, so every TV asks for the same PIN.
-        if (newPin != null) graph.sync.setPin(saved.id, newPin) else if (pinRemoved) graph.sync.setPin(saved.id, null)
-        close()
+        if (newPin != null) graph.sync.setPin(saved.id, newPin, current = checkedPin[0])
+        else if (pinRemoved) graph.sync.setPin(saved.id, null, current = checkedPin[0])
+        // What was done, once the editor has faded out (382).
+        graph.showNotices(
+            com.morivia.tv.data.ProfileNotices.afterSave(
+                pinSet = newPin != null,
+                wasLocked = existing?.locked == true,
+                pinRemoved = pinRemoved,
+                settingsCopied = settingsFrom != null,
+                keysCopied = keysFrom != null,
+            ).map { notice ->
+                when (notice) {
+                    com.morivia.tv.data.ProfileNotices.Notice.PIN_SAVED -> R.string.profile_pin_saved
+                    com.morivia.tv.data.ProfileNotices.Notice.PIN_CHANGED -> R.string.profile_pin_changed
+                    com.morivia.tv.data.ProfileNotices.Notice.PIN_REMOVED -> R.string.profile_pin_removed
+                    com.morivia.tv.data.ProfileNotices.Notice.SETTINGS_COPIED -> R.string.profile_settings_copied
+                    com.morivia.tv.data.ProfileNotices.Notice.KEYS_COPIED -> R.string.profile_keys_copied
+                }
+            },
+            after = if (graph.settings.reduceMotion) 0L else NOTICE_AFTER_CLOSE_MS,
+        )
+        close(saved.id)
     }
 
     var pinWasOpen by remember { mutableStateOf(false) }
@@ -262,8 +304,8 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                 ) {
                     // A new picture or colour fades in over the old one, as softly as the light behind glides.
                     val initial = name.trim().firstOrNull()?.uppercase() ?: "?"
-                    androidx.compose.animation.Crossfade(shownTheme to avatar, animationSpec = railMotion(), label = "editorAvatar") { (t, a) ->
-                        ProfileAvatar(t, initial, 136.dp, a)
+                    androidx.compose.animation.Crossfade(shownTheme to (if (useLink) LINK_MARK + avatar else avatar), animationSpec = railMotion(), label = "editorAvatar") { (t, a) ->
+                        ProfileAvatar(t, initial, 136.dp, a.removePrefix(LINK_MARK), pictureLink?.takeIf { a.startsWith(LINK_MARK) })
                     }
                     Spacer(Modifier.height(18.dp))
                     BasicText(
@@ -311,7 +353,7 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     if (editingName) {
                         BasicTextField(
                             value = name,
-                            onValueChange = { name = it.take(24) },
+                            onValueChange = { name = it.take(NAME_MAX_LENGTH) },
                             singleLine = true,
                             textStyle = MoriviaText.Button.copy(color = Color.White),
                             cursorBrush = SolidColor(Color.White),
@@ -357,27 +399,40 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     if (built >= 2) {
                     Spacer(Modifier.height(24.dp))
                     AvatarGrid(
+                        pictures = pictures,
                         shownLines = if (built >= 3) Int.MAX_VALUE else 1,
                         theme = shownTheme,
                         initial = name.trim().firstOrNull()?.uppercase() ?: "?",
-                        selected = avatar,
+                        selected = if (useLink) LINK_MARK else avatar,
                         own = avatarFocus,
                         initialNav = {
                             up = above(Section.INITIAL)
                             down = below(Section.INITIAL)
-                            // The initial is a section of its own: Left and Right stay on it.
+                            // The initial is a section of its own: Left and Right stay in it (with Your picture, 382).
                             left = FocusRequester.Cancel
+                            right = if (pictureLink != null) linkFocus else FocusRequester.Cancel
+                        },
+                        link = pictureLink,
+                        linkFocus = linkFocus,
+                        linkNav = {
+                            up = above(Section.INITIAL)
+                            down = below(Section.INITIAL)
+                            left = avatarFocus[0]
                             right = FocusRequester.Cancel
                         },
+                        onLink = { useLink = true },
                         picturesNav = { picture ->
-                            val count = MORIVIA_AVATARS.size
+                            val count = pictures.size
                             up = EditorNavigation.up(picture, count, AVATAR_COLUMNS)?.let { avatarFocus[1 + it] } ?: above(Section.PICTURES)
                             down = EditorNavigation.down(picture, count, AVATAR_COLUMNS)?.let { avatarFocus[1 + it] } ?: below(Section.PICTURES)
                             start = EditorNavigation.before(picture, AVATAR_COLUMNS)?.let { avatarFocus[1 + it] } ?: FocusRequester.Cancel
                             end = EditorNavigation.after(picture, count, AVATAR_COLUMNS)?.let { avatarFocus[1 + it] } ?: FocusRequester.Cancel
                         },
                         onPictureFocused = { pictureFocusAt[0] = it },
-                    ) { avatar = it }
+                    ) {
+                        avatar = it
+                        useLink = false
+                    }
                     }
                     if (built >= 4) {
                     Spacer(Modifier.height(24.dp))
@@ -503,23 +558,35 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                             primary = true,
                             modifier = Modifier.focusRequester(saveRequester),
                         )
-                        CapsuleButton(stringResource(R.string.editor_cancel), onClick = ::close)
+                        CapsuleButton(stringResource(R.string.editor_cancel), onClick = { close() })
                         // The first profile holds everyone's settings, so it can never be removed.
                         if (existing != null) {
                             CapsuleButton(
                                 stringResource(if (confirmDelete) R.string.addons_remove_confirm else R.string.editor_delete),
+                                modifier = Modifier.focusRequester(deleteRequester),
                                 // The question fades in over Delete, and the button glides to its new width.
                                 softText = true,
+                                // In a long language the words get smaller instead of being cut.
+                                fit = true,
                                 onClick = {
+                                    if (!confirmDelete && existing.locked && !pinChecked) {
+                                        pinError = null
+                                        pinAttempt++
+                                        deleteAfterCheck = true
+                                        removingPin = true
+                                        return@CapsuleButton
+                                    }
                                     // Already deleted (the editor is fading out), a second press does nothing.
                                     val stillThere = store.profiles.any { it.id == existing.id }
                                     if (confirmDelete && stillThere) {
                                         val wasActive = existing.id == store.activeId
+                                        graph.hideNotice()
                                         graph.deleteProfile(existing.id)
                                         // The profile in use is gone: someone picks another before Home opens.
                                         if (wasActive) graph.screen = Screen.WhoIsWatching else close()
                                     } else if (!confirmDelete) {
                                         confirmDelete = true
+                                        graph.showNotice(R.string.profile_delete_body)
                                     }
                                 },
                             )
@@ -529,6 +596,9 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                 }
                 }
             }
+            // What a deletion takes with it (382) lies over the top of the page, away from the buttons at the bottom, and
+            // takes no room.
+            com.morivia.tv.main.Notice(Modifier.align(Alignment.TopCenter).padding(top = 28.dp), bottom = 0.dp)
             if (choosingSettings) {
                 ChoiceDialog(
                     title = stringResource(R.string.editor_copy_settings),
@@ -585,18 +655,27 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     title = stringResource(R.string.pin_enter_for, profile.name),
                     error = pinError,
                     resetKey = pinAttempt,
+                    blockedUntil = graph.pinGuard.blockedUntil(profile.id),
+                    note = stringResource(R.string.pin_forgot),
                     onComplete = { pin ->
                         if (pinCheck?.isActive == true) return@PinPad
                         pinCheck = pinScope.launch {
-                            // A lock from the account is checked there; offline, the last PIN that was right.
-                            val answer = if (profile.accountPin) graph.sync.checkPin(profile, pin) else null
+                            // A lock from the account is checked there (three wrong tries lock it for five minutes, 382);
+                            // offline, the last PIN that was right, under the same rule.
+                            val answer = graph.checkPin(profile, pin)
                             // Closed with Back while the account was asked: the answer changes nothing.
                             if (!removingPin) return@launch
-                            if (answer ?: profile.pinMatches(pin)) {
+                            if (answer.ok) {
                                 pinError = null
                                 removingPin = false
                                 pinChecked = true
-                                if (changingPin) {
+                                checkedPin[0] = pin
+                                if (deleteAfterCheck) {
+                                    // Delete: the PIN was right, the button now asks to press again.
+                                    deleteAfterCheck = false
+                                    confirmDelete = true
+                                    graph.showNotice(R.string.profile_delete_body)
+                                } else if (changingPin) {
                                     changingPin = false
                                     startPinChoice()
                                 } else {
@@ -604,12 +683,12 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                                     pinRemoved = true
                                 }
                             } else {
-                                pinError = wrongPin
+                                pinError = if (answer.blockedUntil > 0L) null else wrongPin
                                 pinAttempt++
                             }
                         }
                     },
-                    onCancel = { pinCheck?.cancel(); removingPin = false; changingPin = false; pinError = null },
+                    onCancel = { pinCheck?.cancel(); removingPin = false; changingPin = false; deleteAfterCheck = false; pinError = null },
                 )
             }
         }
@@ -622,11 +701,21 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
             runCatching { pinRowRequester.requestFocus() }
         }
     }
+    // Back on Delete after its PIN pad closes.
+    val deleteAsked = remember { booleanArrayOf(false) }
+    LaunchedEffect(removingPin) {
+        if (removingPin && deleteAfterCheck) deleteAsked[0] = true
+        else if (!removingPin && deleteAsked[0]) {
+            deleteAsked[0] = false
+            runCatching { deleteRequester.requestFocus() }
+        }
+    }
 }
 
 /** The initial on its own, then Morivia's drawings seven to a row. A press chooses; the card on the left shows it. */
 @Composable
 private fun AvatarGrid(
+    pictures: List<String>,
     /** How many lines of pictures are built yet (see [rememberBuiltSections]). */
     shownLines: Int,
     theme: MoriviaTheme,
@@ -636,14 +725,40 @@ private fun AvatarGrid(
     initialNav: FocusProperties.() -> Unit,
     /** Where Up, Down, Left and Right go from a picture, by its place among the pictures. */
     picturesNav: FocusProperties.(picture: Int) -> Unit,
+    /** The profile's own picture (382), or null; with it, Your picture stands beside the initial. */
+    link: String?,
+    linkFocus: FocusRequester,
+    linkNav: FocusProperties.() -> Unit,
+    onLink: () -> Unit,
     onPictureFocused: (Int) -> Unit,
     onSelect: (String) -> Unit,
 ) {
-    val lines = MORIVIA_AVATARS.chunked(AVATAR_COLUMNS)
+    val lines = pictures.chunked(AVATAR_COLUMNS)
     Column {
         BasicText(stringResource(R.string.editor_initial), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
         Spacer(Modifier.height(10.dp))
-        AvatarCircle(theme, initial, "", selected, own[0], nav = initialNav, onFocused = {}, onSelect = onSelect)
+        Row(verticalAlignment = Alignment.Top) {
+            AvatarCircle(theme, initial, "", selected, own[0], nav = initialNav, onFocused = {}, onSelect = onSelect)
+            if (link != null) {
+                Spacer(Modifier.width(12.dp))
+                AvatarCircle(
+                    theme, initial, LINK_MARK, selected, linkFocus,
+                    nav = linkNav,
+                    onFocused = {},
+                    onSelect = { onLink() },
+                    label = stringResource(R.string.editor_your_picture),
+                    link = link,
+                )
+            } else if (AppGraph.account.signedIn) {
+                // Where a picture of the profile's own is added: quietly, beside the initial.
+                Spacer(Modifier.width(16.dp))
+                BasicText(
+                    stringResource(R.string.editor_picture_on_site),
+                    style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary),
+                    modifier = Modifier.align(Alignment.CenterVertically),
+                )
+            }
+        }
         Spacer(Modifier.height(24.dp))
         BasicText(stringResource(R.string.editor_pictures), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
         Spacer(Modifier.height(10.dp))
@@ -657,7 +772,7 @@ private fun AvatarGrid(
                             nav = { picturesNav(picture) },
                             onFocused = { onPictureFocused(picture) },
                             onSelect = onSelect,
-                            label = key.replaceFirstChar { it.uppercase() },
+                            label = com.morivia.tv.data.AvatarCatalog.title(key) ?: key.replaceFirstChar { it.uppercase() },
                         )
                     }
                 }
@@ -678,6 +793,8 @@ private fun AvatarCircle(
     onSelect: (String) -> Unit,
     /** The picture's name, shown under it. The initial has none. */
     label: String? = null,
+    /** Your picture's link (382): drawn over the initial once loaded. */
+    link: String? = null,
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
@@ -685,7 +802,12 @@ private fun AvatarCircle(
     // The ring of the chosen picture comes and goes as softly as focus does.
     val chosen by animateFloatAsState(if (key == selected) 1f else 0f, railMotion(), label = "pictureChosen")
     Column(
-        if (label != null) Modifier.width(AVATAR_CELL) else Modifier,
+        // Your picture's name is longer than the drawings' names: its cell grows to the whole name, never cutting it.
+        when {
+            label == null -> Modifier
+            link != null -> Modifier.widthIn(min = AVATAR_CELL)
+            else -> Modifier.width(AVATAR_CELL)
+        },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
     Box(
@@ -698,9 +820,9 @@ private fun AvatarCircle(
             .padding(4.dp)
             .clip(CircleShape)
             .clickable(interactionSource = interaction, indication = null) { onSelect(key) }
-            .semantics { contentDescription = key.ifEmpty { initial } },
+            .semantics { contentDescription = label ?: key.ifEmpty { initial } },
     ) {
-        ProfileAvatar(theme, initial, 44.dp, key)
+        ProfileAvatar(theme, initial, 44.dp, if (link != null) "" else key, link)
     }
     if (label != null) {
         Spacer(Modifier.height(4.dp))
@@ -801,6 +923,8 @@ private fun ThemeGrid(
     }
 }
 
+/** Since 378, an existing longer name stays as it is until it is edited. */
+const val NAME_MAX_LENGTH = 20
 private const val AVATAR_COLUMNS = 7
 // 20 themes in two even rows of ten, from edge to edge.
 private const val THEME_COLUMNS = 10
@@ -866,3 +990,7 @@ object EditorBuild {
 private const val EDITOR_BUILD_WAIT_MS = 400L
 
 private const val EDITOR_SECTIONS = 7
+
+/** After Save, the confirmations wait until the editor has faded out and the page under it stands still (382). */
+private const val NOTICE_AFTER_CLOSE_MS = 700L
+private const val LINK_MARK = "\u0000link"

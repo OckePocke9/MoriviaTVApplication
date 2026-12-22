@@ -484,6 +484,15 @@ class HistoryStore(private val context: Context) {
     /** Every position kept here, for the account sync. */
     fun positions(): Collection<WatchEntry> = progress.values
 
+    /** Takes away watched marks removed on the account elsewhere (383). Nothing is reported: the account already knows. */
+    fun forgetWatchedFromAccount(videoIds: Collection<String>) {
+        val gone = videoIds.filterTo(HashSet()) { it in watched || it in own }
+        if (gone.isEmpty()) return
+        watched = watched - gone
+        own = own - gone
+        saveWatched()
+    }
+
     /** Takes away positions the account no longer has. Nothing is reported: the account already knows. */
     fun dropProgress(videoIds: Collection<String>) {
         if (videoIds.isEmpty()) return

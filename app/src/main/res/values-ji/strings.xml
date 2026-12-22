@@ -26,11 +26,12 @@
     <string name="pin_choose">קלייַבט אַ 4-ציפֿערדיקן PIN</string>
     <string name="pin_confirm">שרייַבט אַרייַן דעם PIN נאָך אַ מאָל</string>
     <string name="pin_wrong">פֿאַלשער PIN. פּרוּווט נאָך אַ מאָל.</string>
+    <string name="pin_blocked">צו פֿיל פֿאַלשע פּרוּוון. פּרוּווט נאָך אַ מאָל אין %1$s</string>
     <string name="pin_mismatch">די PIN-ען שטימען נישט. קלייַבט נאָך אַ מאָל אַ PIN.</string>
     <string name="pin_cancel">אָפּזאָגן</string>
     <string name="pin_delete">אויסמעקן ציפֿער</string>
     <string name="editor_copy_settings">קאָפּירן באַשטימונגען</string>
-    <string name="editor_copy_settings_sub">לייַוו-TV און נאָכפֿאָלג־ברירות; דאָס איבעריקע ווערט געטיילט</string>
+    <string name="editor_copy_settings_sub">באַשטימונגען, לייַוו-TV און נאָכפֿאָלג־ברירות</string>
     <string name="editor_copy_keys">קאָפּירן API-שליסלען</string>
     <string name="editor_copy_keys_sub">ניצן די API-שליסלען פֿון אַן אַנדער פּראָפֿיל</string>
     <string name="editor_copy_keys_none">נישט קאָפּירן</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">קאַנאַלן</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Add-ons ברענגען קאַטאַלאָגן, פּרטים, סטרימען און אונטערטיטלען. היים ווייַזט זייערע קאַטאַלאָגן אין דעם סדר.</string>
+    <string name="addons_own">אייגענע Add-ons</string>
+    <string name="addons_own_off">אויס: ניצט די Add-ons פֿון %1$s</string>
+    <string name="addons_own_on">נאָר די Add-ons פֿון דעם פּראָפֿיל</string>
     <string name="addons_install">אינסטאַלירן אַן add-on</string>
     <string name="addons_install_sub">שרייַבט אָדער קלעפּט אַרייַן דעם add-on-ס אַדרעס</string>
     <string name="addons_install_message">שרייַבט אַרייַן דעם אַדרעס פֿונעם add-on-ס מאַניפֿעסט. לינקען וואָס הייבן זיך אָן מיט stremio:// אַרבעטן אויך.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">ייַזנוואַרג־דעקאָדירונג פֿון בילדער</string>
     <string name="advanced_hardware_images_sub">היט בילדער אין גראַפֿיק־זכּרון. ווירקט ווען Morivia הייבט זיך ווידער אָן.</string>
     <string name="appearance_splash">לאָד־עקראַן בייַם אָנהייב</string>
-    <string name="appearance_splash_sub">ווייַזט Morivia אַ רגע ווען די אַפּ עפֿנט זיך</string>
+
+    <string name="appearance_splash_sub_profile">ווייַזט Morivia בשעת אַ פּראָפֿיל ווערט גרייט. אויס: גלייך צו היים</string>
     <string name="sync_sub_line">סינכראָניזירן צו אַ שורה</string>
     <string name="sync_sub_line_sub">דריקט ווען איר הערט אַ שורה, דערנאָך קלייַבט זי אויס</string>
     <string name="sync_sub_line_title">וועלכע שורה האָט איר געהערט?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">פֿאַלשער בליצפּאָסט אָדער פּאַראָל.</string>
     <string name="account_signup_refused">דער סערווער האָט נישט אָנגענומען די קאָנטע. אפֿשר עקזיסטירט זי שוין.</string>
     <string name="account_failed">מען האָט נישט געקענט דערגרייכן דעם קאָנטע־סערווער. פּרוּווט נאָך אַ מאָל.</string>
+
+    <string name="account_connected_title">קאָנטע פֿאַרבונדן</string>
+
+    <string name="account_connected_new">קאָנטע געשאַפֿן</string>
+
+    <string name="account_connected_body">אייער קאָנטע איז פֿאַרבונדן אויף דעם טעלעוויזאָר. אייערע add-ons, פּלאַגינס, ביבליאָטעק און ווייַטער קוקן קומען פֿון אייער קאָנטע.</string>
+
+    <string name="account_continue">ווייַטער</string>
+
+    <string name="account_connected_in_progress">אין גאַנג</string>
+
+    <string name="experience_addons_title">אײַנשטעלן add-ons</string>
+
+    <string name="experience_addons_sub">Add-ons ברענגען פֿילמען, סעריעס און וווּ זיי צו קוקן. לייגט צו איינעם לויט אַדרעס אָדער פֿונעם טעלעפֿאָן.</string>
+
+    <string name="experience_addons_address">צולייגן לויט אַדרעס</string>
+
+    <string name="experience_addons_phone">צולייגן פֿונעם טעלעפֿאָן</string>
+
+    <string name="experience_addons_later">ווייַטער דערווייַל</string>
+
+    <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">קיין קאָנטע־סערווער איז נישט אייַנגעשטעלט אין דער ווערסיע.</string>
     <string name="signin_headline">אייַערע פֿילמען און סעריעס,\nאויף איין אָרט</string>
     <string name="signin_subline">לאָגירט אייַן כּדי צו ברענגען אייַער קאָנטע צו דער TV, אָדער הייבט אָן אָן איינער.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">אַ שליסל אָפּגעהיט אויף morivia.app איז אָפּגעוואָרפֿן געוואָרן פֿון זייַן סערוויס</string>
     <string name="settings_search_history_clear">אויסמעקן זוך־היסטאָריע</string>
     <string name="account_sign_out_title">אויסלאָגירן פֿון דער קאָנטע אויף דער TV?</string>
+    <string name="pin_forgot">פֿאַרגעסן דעם PIN? איר קענט אים צוריקשטעלן אויף morivia.app</string>
+    <string name="profile_delete_body">צוזאַמען מיט אים ווערן אויסגעמעקט זייַן ביבליאָטעק, קוק־היסטאָריע און פּראָגרעס, באַשטימונגען, אייגענע Add-ons, פּלאַגינס, זאַמלונגען, מעדיע־סערווערס און API-שליסלען, און זייַנע Trakt, Simkl און MDBList אַרייַנלאָגירונגען.</string>
+    <string name="profile_delete_first">וואָס אַלע פּראָפֿילן טיילן בלייַבט, בייַם ווייַטערדיקן פּראָפֿיל.</string>
+    <string name="profile_pin_saved">PIN אָפּגעהיט</string>
+    <string name="profile_pin_changed">PIN געביטן</string>
+    <string name="profile_pin_removed">PIN-שלאָס אַוועקגענומען</string>
+    <string name="profile_settings_copied">באַשטימונגען קאָפּירט</string>
+    <string name="profile_keys_copied">API-שליסלען קאָפּירט</string>
+    <string name="plugins_own">אייגענע פּלאַגינס</string>
+    <string name="plugins_own_off">אויס: ניצט די פּלאַגינס פֿון %1$s</string>
+    <string name="plugins_own_on">נאָר די פּלאַגינס פֿון דעם פּראָפֿיל</string>
+    <string name="collections_own">אייגענע זאַמלונגען</string>
+    <string name="collections_own_off">אויס: ניצט די זאַמלונגען פֿון %1$s</string>
+    <string name="collections_own_on">נאָר די זאַמלונגען פֿון דעם פּראָפֿיל</string>
+    <string name="media_own">אייגענע מעדיע־סערווערס</string>
+    <string name="media_own_off">אויס: ניצט די מעדיע־סערווערס פֿון %1$s</string>
+    <string name="media_own_on">נאָר די מעדיע־סערווערס פֿון דעם פּראָפֿיל</string>
+    <string name="editor_your_picture">אייַער בילד</string>
+    <string name="editor_picture_on_site">לייגט צו אַן אייגן בילד אויף morivia.app</string>
 </resources>

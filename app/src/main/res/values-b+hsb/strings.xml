@@ -31,11 +31,12 @@
     <string name="pin_choose">Wubjerće 4-městnowy PIN</string>
     <string name="pin_confirm">Zapodajće PIN hišće raz</string>
     <string name="pin_wrong">Wopačny PIN. Spytajće hišće raz.</string>
+    <string name="pin_blocked">Přewjele wopačnych pospytow. Spytajće hišće raz za %1$s</string>
     <string name="pin_mismatch">PIN-y so njewotpowědujetej. Wubjerće PIN znowa.</string>
     <string name="pin_cancel">Přetorhnyć</string>
     <string name="pin_delete">Cyfru zhašeć</string>
     <string name="editor_copy_settings">Nastajenja kopěrować</string>
-    <string name="editor_copy_settings_sub">Live TV a slědowanje; zbytk je zhromadny</string>
+    <string name="editor_copy_settings_sub">Nastajenja, Live TV a slědowanje</string>
     <string name="editor_copy_keys">API-kluče kopěrować</string>
     <string name="editor_copy_keys_sub">API-kluče druheho profila wužiwać</string>
     <string name="editor_copy_keys_none">Njekopěrować</string>
@@ -87,6 +88,9 @@
     <string name="type_channels">Kanale</string>
     <string name="addons_title">Add-ony</string>
     <string name="addons_intro">Add-ony přinošuja katalogi, podrobnosće, streamy a podtitule. Start pokazuje jich katalogi w tutym porjedźe.</string>
+    <string name="addons_own">Swójske add-ony</string>
+    <string name="addons_own_off">Wupinjene: wužiwa add-ony wot %1$s</string>
+    <string name="addons_own_on">Jenož add-ony tutoho profila</string>
     <string name="addons_install">Add-on instalować</string>
     <string name="addons_install_sub">Zapisajće abo zasadźće adresu add-ona</string>
     <string name="addons_install_message">Zapodajće adresu manifesta add-ona. Wotkazy, kotrež so ze stremio:// započinaja, tež funguja.</string>
@@ -271,7 +275,8 @@
     <string name="advanced_hardware_images">Hardwarowe dekodowanje wobrazow</string>
     <string name="advanced_hardware_images_sub">Wobchowa wobrazy w grafiskim składźe. Skutkuje při přichodnym starće Morivia.</string>
     <string name="appearance_splash">Začitanska wobrazowka při starće</string>
-    <string name="appearance_splash_sub">Pokazuje Morivia na wokomik, hdyž so aplikacija wočinja</string>
+
+    <string name="appearance_splash_sub_profile">Morivia so pokazuje, mjeztym zo so profil přihotuje. Wupinjene: direktnje k Startej</string>
     <string name="sync_sub_line">Na rynčku synchronizować</string>
     <string name="sync_sub_line_sub">Stłóčće, hdyž rynčku słyšiće, a wubjerće ju</string>
     <string name="sync_sub_line_title">Kotru rynčku sće słyšeli?</string>
@@ -826,6 +831,28 @@
     <string name="account_wrong">Wopačny e-mejl abo hesło.</string>
     <string name="account_signup_refused">Serwer tute konto njeje přiwzał. Snano hižo eksistuje.</string>
     <string name="account_failed">Serwer kontow njebě docpějomny. Spytajće hišće raz.</string>
+
+    <string name="account_connected_title">Konto zwjazane</string>
+
+    <string name="account_connected_new">Konto wutworjene</string>
+
+    <string name="account_connected_body">Waše konto je na tutym telewizoru zwjazane. Waše add-ony, plugins, Biblioteka a Dale hladać přińdu z wašeho konta.</string>
+
+    <string name="account_continue">Dale</string>
+
+    <string name="account_connected_in_progress">Běži</string>
+
+    <string name="experience_addons_title">Add-ony nastajić</string>
+
+    <string name="experience_addons_sub">Add-ony přinjesu filmy, seriale a hdźe je hladać. Přidajće jedyn po adresy abo z telefona.</string>
+
+    <string name="experience_addons_address">Po adresy přidać</string>
+
+    <string name="experience_addons_phone">Z telefona přidać</string>
+
+    <string name="experience_addons_later">Nětko dale</string>
+
+    <string name="experience_addons_count">Add-ony: %d</string>
     <string name="account_not_configured">W tutej wersiji žadyn serwer kontow nastajeny njeje.</string>
     <string name="signin_headline">Waše filmy a seriale,\nna jednym městnje</string>
     <string name="signin_subline">Přizjewće so, zo byšće swoje konto na tutón telewizor přinjesli, abo započńće bjez konta.</string>
@@ -1178,4 +1205,23 @@
     <string name="account_key_refused">Kluč składowany na morivia.app bu wot swojeje słužby wotpokazany</string>
     <string name="settings_search_history_clear">Historiju pytanja zhašeć</string>
     <string name="account_sign_out_title">Z tutoho konta na tutym telewizoru so wotzjewić?</string>
+    <string name="pin_forgot">Sće PIN zabył? Móžeće jón na morivia.app wróćo stajić</string>
+    <string name="profile_delete_body">Z nim so zhašeja jeho Biblioteka, historija a postup wobhladowanja, nastajenja, swójske add-ony, plugins, Zběrki, medijowe serwery a API-kluče a jeho přizjewjenja pola Trakt, Simkl a MDBList.</string>
+    <string name="profile_delete_first">Štož wšitke profile zhromadnje wužiwaja, wostanje z přichodnym profilom.</string>
+    <string name="profile_pin_saved">PIN składowany</string>
+    <string name="profile_pin_changed">PIN změnjeny</string>
+    <string name="profile_pin_removed">PIN-zamknjenje wotstronjene</string>
+    <string name="profile_settings_copied">Nastajenja kopěrowane</string>
+    <string name="profile_keys_copied">API-kluče kopěrowane</string>
+    <string name="plugins_own">Swójske plugins</string>
+    <string name="plugins_own_off">Wupinjene: wužiwa plugins wot %1$s</string>
+    <string name="plugins_own_on">Jenož plugins tutoho profila</string>
+    <string name="collections_own">Swójske Zběrki</string>
+    <string name="collections_own_off">Wupinjene: wužiwa Zběrki wot %1$s</string>
+    <string name="collections_own_on">Jenož Zběrki tutoho profila</string>
+    <string name="media_own">Swójske medijowe serwery</string>
+    <string name="media_own_off">Wupinjene: wužiwa medijowe serwery wot %1$s</string>
+    <string name="media_own_on">Jenož medijowe serwery tutoho profila</string>
+    <string name="editor_your_picture">Waš wobraz</string>
+    <string name="editor_picture_on_site">Přidajće swójski wobraz na morivia.app</string>
 </resources>

@@ -55,6 +55,7 @@ internal fun MediaServersSection() {
 
     Heading(stringResource(R.string.media_title))
     BasicText(stringResource(R.string.media_intro), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
+    OwnDataToggle(com.morivia.tv.data.OwnData.MEDIA, R.string.media_own, R.string.media_own_on, R.string.media_own_off)
     media.servers.forEach { server ->
         val on = server.libraries.count { it.enabled }
         SettingRow(
@@ -198,6 +199,8 @@ private fun ManageServerDialog(server: MediaServer, onSignIn: () -> Unit, onDism
         server.name,
         choices,
         "",
+        // A library switches on or off in place, so the list stays open with its new mark.
+        stays = server.libraries.map { it.id }.toSet(),
         onPick = { picked ->
             when (picked) {
                 "\u0000import" -> {
@@ -344,6 +347,8 @@ private fun PlexServerDialog(token: String, onDone: () -> Unit) {
         ServerKind.Plex.label,
         choices,
         "",
+        // "Looking…" picks nothing, so it leaves the list open until the servers are found.
+        stays = if (list == null) setOf("") else emptySet(),
         onPick = { url ->
             val server = list?.firstOrNull { it.url == url }
             if (server != null) {

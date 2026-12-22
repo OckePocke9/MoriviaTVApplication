@@ -119,6 +119,12 @@ private const val COVER_WORDS_IN_MS = 220
 private const val COVER_WORDS_IN_DELAY_MS = 120
 private const val HERO_TRAILER_WAIT_MS = 3000L
 
+/** Hidden behind another page, Home is rebuilt once nothing has been drawn for this long (380)... */
+private const val HIDDEN_HOME_STILL_MS = 250L
+/** ...but never later than this. */
+private const val HIDDEN_HOME_WAIT_MS = 3_000L
+private const val HIDDEN_HOME_POLL_MS = 50L
+
 /** Arriving, Home is built in this many pieces, one a frame (hero, Continue, New episodes, Live, then rows), then whole. */
 private const val STAGED_PIECES = 6
 
@@ -126,14 +132,40 @@ private const val STAGED_PIECES = 6
 @Composable
 fun HomeScreen() {
     val graph = AppGraph
+    // While Home is hidden behind another page (Settings: own add-ons, an add-on installed or moved), its rebuild
+    // waits until that page has stood still for a moment, so Home's heavy frames never fall inside a toggle's, a
+    // list's or a picture's fade there (380). Home shown, or gone back to meanwhile: at once, as before.
+    val hiddenTab = graph.mainTab != MainTab.HOME.name
+    val view = androidx.compose.ui.platform.LocalView.current
+    val lastDraw = remember { longArrayOf(0L) }
+    androidx.compose.runtime.DisposableEffect(view) {
+        val listener = android.view.ViewTreeObserver.OnDrawListener { lastDraw[0] = android.os.SystemClock.uptimeMillis() }
+        view.viewTreeObserver.addOnDrawListener(listener)
+        onDispose { view.viewTreeObserver.removeOnDrawListener(listener) }
+    }
+    suspend fun awaitStill() {
+        kotlinx.coroutines.withTimeoutOrNull(HIDDEN_HOME_WAIT_MS) {
+            while (android.os.SystemClock.uptimeMillis() - lastDraw[0] < HIDDEN_HOME_STILL_MS) delay(HIDDEN_HOME_POLL_MS)
+        }
+    }
     // Installing, removing or moving an add-on rebuilds Home.
-    LaunchedEffect(graph.addons.revision, graph.settings.catalogArrangement, graph.collections.signature) { graph.loadHome() }
+    LaunchedEffect(graph.addons.revision, graph.settings.catalogArrangement, graph.collections.signature, hiddenTab) {
+        if (hiddenTab) awaitStill()
+        graph.loadHome()
+    }
     // While the app fades into Main, Home stays as it was built before the fade: new rows (a reload after the
     // profile's add-ons or account came in) wait until the fade has ended, so no rebuild falls inside it.
     val live = graph.home
     val entering = enteringHome()
     val kept = remember { arrayOfNulls<HomeState>(1) }
-    val home = kept[0]?.takeIf { entering } ?: live.also { kept[0] = it }
+    // Hidden, new rows are taken in only once the page in front stands still (380).
+    var quietHome by remember { mutableStateOf(live) }
+    LaunchedEffect(live, hiddenTab) {
+        if (hiddenTab && quietHome !== live) awaitStill()
+        quietHome = live
+    }
+    val shownLive = if (hiddenTab) quietHome else live
+    val home = kept[0]?.takeIf { entering } ?: shownLive.also { kept[0] = it }
     when (val state = home) {
         HomeState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { MoriviaSpinner() }
         HomeState.Failed -> HomeMessage(stringResource(R.string.home_load_failed), stringResource(R.string.retry)) { graph.retryHome() }

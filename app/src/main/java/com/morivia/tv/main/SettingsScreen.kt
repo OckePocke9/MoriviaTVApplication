@@ -2,6 +2,7 @@ package com.morivia.tv.main
 
 import androidx.compose.ui.draw.drawWithContent
 import com.morivia.tv.design.Reveal
+import kotlinx.coroutines.flow.first
 import androidx.compose.ui.text.style.TextOverflow
 import com.morivia.tv.data.AppLanguage
 import com.morivia.tv.data.ProfileSettings
@@ -25,6 +26,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -151,9 +153,20 @@ fun SettingsScreen() {
             paneAlpha.animateTo(1f, railMotion())
         }
     }
+    // A section is built a few rows a frame while unseen (see PaneBuild); the Account section, short, at once.
+    val build = remember(shown) { if (graph.settings.reduceMotion || shown == SettingsSection.ACCOUNT) null else com.morivia.tv.design.PaneBuild() }
+    LaunchedEffect(build) { build?.run() }
+    // The first time the page is built, the list of sections comes in one frame and the section the next, both
+    // under the still picture of the page left, so neither frame holds the whole page.
+    var paneOn by remember { mutableStateOf(graph.settings.reduceMotion) }
+    LaunchedEffect(Unit) { withFrameNanos { }; paneOn = true }
+    // The service logos and Advanced's files are read in the background a moment after the page opens.
+    val appContext = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    LaunchedEffect(Unit) { kotlinx.coroutines.delay(ADVANCED_WARM_MS); warmBadges(appContext); warmAdvanced(appContext) }
     LaunchedEffect(shown, enterPane) {
         if (enterPane && shown == current) {
             withFrameNanos { }
+            if (build != null) androidx.compose.runtime.snapshotFlow { build.ready }.first { it }
             enterPane = false
             runCatching { pane.requestFocus() }
         }
@@ -164,6 +177,8 @@ fun SettingsScreen() {
         // The section the page opens on shows at once.
         if (!opened[0]) { opened[0] = true; return@LaunchedEffect }
         if (graph.settings.reduceMotion) paneAlpha.snapTo(1f) else {
+            // It fades in once what can be seen of it is built.
+            if (build != null) androidx.compose.runtime.snapshotFlow { build.ready }.first { it }
             paneAlpha.animateTo(1f, railMotion())
         }
     }
@@ -285,7 +300,7 @@ fun SettingsScreen() {
                 // Faded without an offscreen layer: each part is drawn with the alpha, which is cheap.
                 .graphicsLayer { alpha = paneAlpha.value; compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha },
         ) {
-            androidx.compose.runtime.CompositionLocalProvider(com.morivia.tv.design.LocalSettingsSection provides shown.name) {
+            if (paneOn) androidx.compose.runtime.CompositionLocalProvider(com.morivia.tv.design.LocalSettingsSection provides shown.name, com.morivia.tv.design.LocalPaneBuild provides build) {
             when (shown) {
                 SettingsSection.ACCOUNT -> AccountPane()
                 SettingsSection.WATCH_PARTY -> WatchPartyPane()
@@ -356,18 +371,36 @@ private fun AccountPane() {
             },
             style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary),
         )
+        // What the account keeps for each profile (383), asked when the pane opens and after Sync now. Each profile's
+        // line is there from the first frame with its name; the numbers fade in beside it, so nothing moves, and
+        // when the server cannot be asked the names stay without numbers.
+        var overviewRound by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        var overview by remember { mutableStateOf<Map<String, com.morivia.tv.data.AccountSync.ProfileCounts>?>(null) }
         if (!guest) {
-            // What the account keeps for this profile, counted on this TV; the line is there from the start and new
-            // numbers fade in, so nothing moves when they change.
-            val summary = listOf(
-                stringResource(R.string.addons_title) to graph.addons.addons.size,
-                stringResource(R.string.tab_library) to graph.history.library.size,
-                stringResource(R.string.tracking_progress_source) to graph.history.progressCount,
-                stringResource(R.string.watched_badge) to graph.history.watchedCount,
-            ).joinToString("  ·  ", prefix = stringResource(R.string.tracking_synced) + ":  ") { (label, count) -> "$label $count" }
+            androidx.compose.runtime.LaunchedEffect(overviewRound) { graph.sync.overview()?.let { overview = it } }
+            val labels = listOf(
+                stringResource(R.string.addons_title), stringResource(R.string.plugins_title), stringResource(R.string.tab_library),
+                stringResource(R.string.tracking_progress_source), stringResource(R.string.watched_badge),
+            )
             Spacer(Modifier.height(6.dp))
-            androidx.compose.animation.Crossfade(summary, animationSpec = com.morivia.tv.design.railMotion(), label = "accountSummary") { shown ->
-                BasicText(shown, style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary), maxLines = 1)
+            graph.profiles.profiles.forEach { profile ->
+                val counts = overview?.get(profile.id)
+                val numbers = counts?.let { c ->
+                    listOf(c.addons, c.plugins, c.library, c.progress, c.watched).zip(labels) { n, label -> "$label $n" }.joinToString("  ·  ")
+                }.orEmpty()
+                androidx.compose.foundation.layout.Row(Modifier.padding(top = 4.dp)) {
+                    BasicText(
+                        profile.name,
+                        style = MoriviaText.Body.copy(color = androidx.compose.ui.graphics.Color.White),
+                        maxLines = 1,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                        modifier = Modifier.widthIn(max = 260.dp),
+                    )
+                    Spacer(Modifier.width(16.dp))
+                    androidx.compose.animation.Crossfade(numbers, animationSpec = com.morivia.tv.design.railMotion(), label = "accountCounts") { shown ->
+                        BasicText(shown, style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary), maxLines = 1)
+                    }
+                }
             }
         }
         Spacer(Modifier.height(20.dp))
@@ -389,6 +422,7 @@ private fun AccountPane() {
                 if (!sync.syncing && waiting) {
                     waiting = false
                     if (!sync.failed) justNow++
+                    overviewRound++
                 }
             }
             SettingRow(
@@ -470,7 +504,7 @@ private fun ProfilesPane() {
                         style = MoriviaText.Small.copy(color = if (focused) MoriviaColors.InkDark else MoriviaColors.TextSecondary),
                     )
                     Spacer(Modifier.width(14.dp))
-                    ProfileAvatar(profile.theme, profile.initial, 36.dp, profile.avatar)
+                    ProfileAvatar(profile.theme, profile.initial, 36.dp, profile.avatar, profile.shownLink)
                 }
             }
         }
@@ -543,7 +577,9 @@ private fun AppearancePane() {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             MoriviaTheme.entries.chunked(columns).forEach { row ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                // Built a row of colours a frame, like the settings below (see PaneBuild).
+                val staged = com.morivia.tv.design.paneRow() ?: return@forEach
+                Row(staged.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     row.forEach { t ->
                         ThemeTile(
                             theme = t,
@@ -598,7 +634,7 @@ private fun AppearancePane() {
             )
             SettingToggle(
                 title = stringResource(R.string.appearance_splash),
-                subtitle = stringResource(R.string.appearance_splash_sub),
+                subtitle = stringResource(R.string.appearance_splash_sub_profile),
                 default = true,
                 checked = com.morivia.tv.data.AppPrefs.startupSplash,
                 onChange = com.morivia.tv.data.AppPrefs::changeStartupSplash,
@@ -704,6 +740,9 @@ private val LIST_FADE = 40.dp
  * faded out by then.
  */
 private const val SECTION_SETTLE_MS = RAIL_MS.toLong()
+
+/** How long after the page opens the logos and Advanced's files are read in the background. */
+private const val ADVANCED_WARM_MS = 1_000L
 
 /** How long Sync now says "Synced just now" after a press. */
 private const val SYNC_JUST_NOW_MS = 3_000L

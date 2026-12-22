@@ -30,11 +30,12 @@
     <string name="pin_choose">4 таңбалы PIN таңдаңыз</string>
     <string name="pin_confirm">PIN-ді қайта енгізіңіз</string>
     <string name="pin_wrong">PIN қате. Қайталап көріңіз.</string>
+    <string name="pin_blocked">Қате әрекеттер тым көп. %1$s кейін қайталап көріңіз</string>
     <string name="pin_mismatch">PIN кодтар сәйкес келмеді. PIN-ді қайта таңдаңыз.</string>
     <string name="pin_cancel">Бас тарту</string>
     <string name="pin_delete">Цифрды өшіру</string>
     <string name="editor_copy_settings">Баптауларды көшіру</string>
-    <string name="editor_copy_settings_sub">Тікелей ТВ мен бақылау таңдаулары; қалғаны ортақ</string>
+    <string name="editor_copy_settings_sub">Баптаулар, тікелей ТВ мен бақылау таңдаулары</string>
     <string name="editor_copy_keys">API кілттерін көшіру</string>
     <string name="editor_copy_keys_sub">Басқа профильдің API кілттерін пайдалану</string>
     <string name="editor_copy_keys_none">Көшірмеу</string>
@@ -86,6 +87,9 @@
     <string name="type_channels">Арналар</string>
     <string name="addons_title">Қосымшалар</string>
     <string name="addons_intro">Қосымшалар каталогтарды, мәліметтерді, ағындарды және субтитрлерді береді. Басты бет олардың каталогтарын осы ретпен көрсетеді.</string>
+    <string name="addons_own">Өз қосымшалары</string>
+    <string name="addons_own_off">Өшірулі: %1$s қосымшаларын пайдаланады</string>
+    <string name="addons_own_on">Тек осы профильдің қосымшалары</string>
     <string name="addons_install">Қосымша орнату</string>
     <string name="addons_install_sub">Қосымшаның мекенжайын теріңіз немесе қойыңыз</string>
     <string name="addons_install_message">Қосымша манифестінің мекенжайын енгізіңіз. stremio:// деп басталатын сілтемелер де жұмыс істейді.</string>
@@ -269,7 +273,8 @@
     <string name="advanced_hardware_images">Суреттерді аппараттық декодтау</string>
     <string name="advanced_hardware_images_sub">Суреттерді графикалық жадта сақтайды. Morivia келесі рет іске қосылғанда күшіне енеді.</string>
     <string name="appearance_splash">Іске қосылғандағы жүктеу экраны</string>
-    <string name="appearance_splash_sub">Қолданба ашылғанда Morivia-ны бір сәт көрсетеді</string>
+
+    <string name="appearance_splash_sub_profile">Профиль дайындалып жатқанда Morivia көрсетіледі. Өшірулі: тікелей Басты бетке</string>
     <string name="sync_sub_line">Жолға сәйкестендіру</string>
     <string name="sync_sub_line_sub">Сөйлемді естігенде басыңыз, сосын оны таңдаңыз</string>
     <string name="sync_sub_line_title">Қай сөйлемді естідіңіз?</string>
@@ -818,6 +823,28 @@
     <string name="account_wrong">Email немесе құпиясөз қате.</string>
     <string name="account_signup_refused">Сервер бұл тіркелгіні қабылдамады. Мүмкін, ол бұрыннан бар.</string>
     <string name="account_failed">Тіркелгі серверіне қосылу мүмкін болмады. Қайталап көріңіз.</string>
+
+    <string name="account_connected_title">Аккаунт қосылды</string>
+
+    <string name="account_connected_new">Аккаунт жасалды</string>
+
+    <string name="account_connected_body">Аккаунтыңыз осы теледидарда қосылған. Қосымшаларыңыз, плагиндер, Кітапхана және Көруді жалғастыру аккаунтыңыздан келеді.</string>
+
+    <string name="account_continue">Жалғастыру</string>
+
+    <string name="account_connected_in_progress">Көріліп жатыр</string>
+
+    <string name="experience_addons_title">Қосымшаларды баптау</string>
+
+    <string name="experience_addons_sub">Қосымшалар фильмдер, сериалдар және оларды қайда көруге болатынын әкеледі. Мекенжай арқылы не телефоннан қосыңыз.</string>
+
+    <string name="experience_addons_address">Мекенжай арқылы қосу</string>
+
+    <string name="experience_addons_phone">Телефоннан қосу</string>
+
+    <string name="experience_addons_later">Әзірге жалғастыру</string>
+
+    <string name="experience_addons_count">Қосымшалар: %d</string>
     <string name="account_not_configured">Бұл жинақта тіркелгі сервері бапталмаған.</string>
     <string name="signin_headline">Фильмдеріңіз бен сериалдарыңыз\nбір жерде</string>
     <string name="signin_subline">Тіркелгіңізді осы теледидарға әкелу үшін кіріңіз немесе тіркелгісіз бастаңыз.</string>
@@ -1170,4 +1197,23 @@
     <string name="account_key_refused">morivia.app сайтында сақталған кілтті оның қызметі қабылдамады</string>
     <string name="settings_search_history_clear">Іздеу тарихын тазалау</string>
     <string name="account_sign_out_title">Осы теледидарда бұл тіркелгіден шығасыз ба?</string>
+    <string name="pin_forgot">PIN кодын ұмыттыңыз ба? Оны morivia.app сайтында қалпына келтіре аласыз</string>
+    <string name="profile_delete_body">Онымен бірге оның Кітапханасы, көру тарихы мен барысы, баптаулары, өз қосымшалары, плагиндері, Жинақтары, медиа серверлері мен API кілттері, сондай-ақ Trakt, Simkl және MDBList кірулері жойылады.</string>
+    <string name="profile_delete_first">Барлық профильге ортақ нәрселер келесі профильде қалады.</string>
+    <string name="profile_pin_saved">PIN сақталды</string>
+    <string name="profile_pin_changed">PIN өзгертілді</string>
+    <string name="profile_pin_removed">PIN құлпы алынды</string>
+    <string name="profile_settings_copied">Баптаулар көшірілді</string>
+    <string name="profile_keys_copied">API кілттері көшірілді</string>
+    <string name="plugins_own">Өз плагиндері</string>
+    <string name="plugins_own_off">Өшірулі: %1$s плагиндерін пайдаланады</string>
+    <string name="plugins_own_on">Тек осы профильдің плагиндері</string>
+    <string name="collections_own">Өз Жинақтары</string>
+    <string name="collections_own_off">Өшірулі: %1$s Жинақтарын пайдаланады</string>
+    <string name="collections_own_on">Тек осы профильдің Жинақтары</string>
+    <string name="media_own">Өз медиа серверлері</string>
+    <string name="media_own_off">Өшірулі: %1$s медиа серверлерін пайдаланады</string>
+    <string name="media_own_on">Тек осы профильдің медиа серверлері</string>
+    <string name="editor_your_picture">Сіздің суретіңіз</string>
+    <string name="editor_picture_on_site">Өз суретіңізді morivia.app сайтында қосыңыз</string>
 </resources>

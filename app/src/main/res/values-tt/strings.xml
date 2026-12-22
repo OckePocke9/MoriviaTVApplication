@@ -29,11 +29,12 @@
     <string name="pin_choose">4 саннан торган PIN сайлагыз</string>
     <string name="pin_confirm">PIN-ны тагын кертегез</string>
     <string name="pin_wrong">PIN дөрес түгел. Тагын тырышып карагыз.</string>
+    <string name="pin_blocked">Хаталы омтылышлар бик күп. %1$s соң кабатлап карагыз</string>
     <string name="pin_mismatch">PIN-нар туры килмәде. PIN-ны яңадан сайлагыз.</string>
     <string name="pin_cancel">Баш тарту</string>
     <string name="pin_delete">Санны бетерү</string>
     <string name="editor_copy_settings">Көйләүләрне күчерү</string>
-    <string name="editor_copy_settings_sub">Туры эфир һәм күзәтү көйләүләре; калганы уртак</string>
+    <string name="editor_copy_settings_sub">Көйләүләр, туры эфир һәм күзәтү көйләүләре</string>
     <string name="editor_copy_keys">API ачкычларын күчерү</string>
     <string name="editor_copy_keys_sub">Башка профильнең API ачкычларын куллану</string>
     <string name="editor_copy_keys_none">Күчермәскә</string>
@@ -85,6 +86,9 @@
     <string name="type_channels">Каналлар</string>
     <string name="addons_title">Өстәмәләр</string>
     <string name="addons_intro">Өстәмәләр каталоглар, мәгълүмат, агымнар һәм субтитрлар бирә. Баш бит аларның каталогларын шушы тәртиптә күрсәтә.</string>
+    <string name="addons_own">Үз өстәмәләре</string>
+    <string name="addons_own_off">Сүндерелгән: %1$s өстәмәләре кулланыла</string>
+    <string name="addons_own_on">Бары тик бу профильнең өстәмәләре</string>
     <string name="addons_install">Өстәмә урнаштыру</string>
     <string name="addons_install_sub">Өстәмәнең адресын языгыз яки куегыз</string>
     <string name="addons_install_message">Өстәмә манифестының адресын кертегез. stremio:// белән башланган сылтамалар да эшли.</string>
@@ -268,7 +272,8 @@
     <string name="advanced_hardware_images">Рәсемнәрне аппарат декодлавы</string>
     <string name="advanced_hardware_images_sub">Рәсемнәрне график хәтердә саклый. Morivia киләсе тапкыр башлангач гамәлгә керә.</string>
     <string name="appearance_splash">Башлангычта йөкләү экраны</string>
-    <string name="appearance_splash_sub">Кушымта ачылганда бер мизгелгә Morivia күрсәтә</string>
+
+    <string name="appearance_splash_sub_profile">Профиль әзерләнгәндә Morivia күрсәтелә. Сүнек: туры Баш биткә</string>
     <string name="sync_sub_line">Репликага көйләү</string>
     <string name="sync_sub_line_sub">Репликаны ишеткәч басыгыз, аннары аны сайлагыз</string>
     <string name="sync_sub_line_title">Кайсы репликаны ишеттегез?</string>
@@ -817,6 +822,28 @@
     <string name="account_wrong">Email яки серсүз дөрес түгел.</string>
     <string name="account_signup_refused">Сервер бу хисапны кабул итмәде. Бәлки ул инде бардыр.</string>
     <string name="account_failed">Хисап серверына тоташып булмады. Тагын тырышып карагыз.</string>
+
+    <string name="account_connected_title">Аккаунт тоташтырылды</string>
+
+    <string name="account_connected_new">Аккаунт булдырылды</string>
+
+    <string name="account_connected_body">Сезнең аккаунт бу телевизорда тоташтырылган. Өстәмәләрегез, плагиннар, Китапханә һәм Карауны дәвам итү аккаунтыгыздан килә.</string>
+
+    <string name="account_continue">Дәвам итү</string>
+
+    <string name="account_connected_in_progress">Барышта</string>
+
+    <string name="experience_addons_title">Өстәмәләрне көйләү</string>
+
+    <string name="experience_addons_sub">Өстәмәләр фильмнар, сериаллар һәм аларны кайда карарга икәнен китерә. Адрес буенча яки телефоннан өстәгез.</string>
+
+    <string name="experience_addons_address">Адрес буенча өстәү</string>
+
+    <string name="experience_addons_phone">Телефоннан өстәү</string>
+
+    <string name="experience_addons_later">Әлегә дәвам итү</string>
+
+    <string name="experience_addons_count">Өстәмәләр: %d</string>
     <string name="account_not_configured">Бу җыелмада хисап серверы көйләнмәгән.</string>
     <string name="signin_headline">Фильмнарыгыз һәм сериалларыгыз\nбер урында</string>
     <string name="signin_subline">Хисабыгызны бу телевизорга китерү өчен керегез яки хисапсыз башлагыз.</string>
@@ -1169,4 +1196,23 @@
     <string name="account_key_refused">morivia.app сайтында сакланган ачкычны аның хезмәте кире какты</string>
     <string name="settings_search_history_clear">Эзләү тарихын чистарту</string>
     <string name="account_sign_out_title">Бу телевизорда бу хисаптан чыгаргамы?</string>
+    <string name="pin_forgot">PIN кодын оныттыгызмы? Аны morivia.app сайтында яңадан куеп була</string>
+    <string name="profile_delete_body">Аның белән бергә аның Китапханәсе, карау тарихы һәм барышы, көйләүләре, үз өстәмәләре, плагиннары, Коллекцияләре, медиасерверлары һәм API ачкычлары, шулай ук Trakt, Simkl һәм MDBList хисапларына керүләре бетерелә.</string>
+    <string name="profile_delete_first">Барлык профильләр өчен уртак нәрсәләр киләсе профильдә кала.</string>
+    <string name="profile_pin_saved">PIN код сакланды</string>
+    <string name="profile_pin_changed">PIN код үзгәртелде</string>
+    <string name="profile_pin_removed">PIN йозак алып ташланды</string>
+    <string name="profile_settings_copied">Көйләүләр күчерелде</string>
+    <string name="profile_keys_copied">API ачкычлары күчерелде</string>
+    <string name="plugins_own">Үз плагиннары</string>
+    <string name="plugins_own_off">Сүндерелгән: %1$s плагиннары кулланыла</string>
+    <string name="plugins_own_on">Бары тик бу профильнең плагиннары</string>
+    <string name="collections_own">Үз Коллекцияләре</string>
+    <string name="collections_own_off">Сүндерелгән: %1$s Коллекцияләре кулланыла</string>
+    <string name="collections_own_on">Бары тик бу профильнең Коллекцияләре</string>
+    <string name="media_own">Үз медиасерверлары</string>
+    <string name="media_own_off">Сүндерелгән: %1$s медиасерверлары кулланыла</string>
+    <string name="media_own_on">Бары тик бу профильнең медиасерверлары</string>
+    <string name="editor_your_picture">Сезнең рәсем</string>
+    <string name="editor_picture_on_site">morivia.app сайтында үз рәсемегезне өстәгез</string>
 </resources>

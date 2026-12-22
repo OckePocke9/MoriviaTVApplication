@@ -27,6 +27,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -255,7 +256,7 @@ fun MainShell() {
               }
               .focusRequester(pageRequester).focusRestorer().onFocusChanged { pageFocused = it.hasFocus }.focusGroup(),
       ) {
-        if (AppGraph.experience.mode == null && !playing) {
+        if ((AppGraph.experience.mode == null || AppGraph.experience.askOnce) && !playing) {
             ExperienceSetup()
         } else {
             // The player's video shows through the window, so nothing may be drawn under it, not even for a moment.
@@ -460,6 +461,8 @@ private fun Rail(
                     .clip(RoundedCornerShape(24.dp))
                     .drawBehind { drawRect(Color.White, alpha = avatarLight) }
                     .clickable(interactionSource = avatarInteraction, indication = null) {
+                        // Back on Who's watching comes back here, into the app, as from Settings > Switch profile (378).
+                        AppGraph.whoFromSettings = true
                         AppGraph.screen = com.morivia.tv.Screen.WhoIsWatching
                     }
                     // Moved while drawing only: the picture slides without the row being laid out again.
@@ -467,7 +470,7 @@ private fun Rail(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                    ProfileAvatar(profile.theme, profile.initial, 40.dp, profile.avatar)
+                    ProfileAvatar(profile.theme, profile.initial, 40.dp, profile.avatar, profile.shownLink)
                 }
                 AnimatedVisibility(avatarNamed, enter = fadeIn(railMotion()), exit = fadeOut(railMotion())) {
                     BasicText(
@@ -652,20 +655,21 @@ private fun RailItem(tab: MainTab, selected: Boolean, open: Boolean, labelled: B
 }
 
 /** How the rail moves: unfolding, folding, its veil and its lights, all on one easing. */
-/** A short message in a glass pill at the bottom of the screen. */
+/** A short message in a glass pill at the bottom of the screen (on Who's watching, in place of its hint: 382). */
 @Composable
-private fun Notice(modifier: Modifier) {
+internal fun Notice(modifier: Modifier, bottom: androidx.compose.ui.unit.Dp = 36.dp) {
     val notice = AppGraph.notice
     var shown by remember { mutableStateOf(notice) }
     if (notice != null) shown = notice
-    AnimatedVisibility(notice != null, modifier = modifier.padding(bottom = if (AppGraph.playing != null) 0.dp else 36.dp), enter = fadeIn(railMotion()), exit = fadeOut(railMotion())) {
+    AnimatedVisibility(notice != null, modifier = modifier.padding(bottom = if (AppGraph.playing != null) 0.dp else bottom), enter = fadeIn(railMotion()), exit = fadeOut(railMotion())) {
         Box(
             Modifier
                 .clip(RoundedCornerShape(50))
                 .background(MoriviaColors.Dialog.copy(alpha = 0.96f))
                 .padding(horizontal = 26.dp, vertical = 14.dp),
         ) {
-            shown?.let { BasicText(stringResource(it), style = MoriviaText.Body.copy(color = Color.White)) }
+            // A longer message (what a deletion takes with it) wraps onto a second line, centred (382).
+            shown?.let { BasicText(stringResource(it), style = MoriviaText.Body.copy(color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center), modifier = Modifier.widthIn(max = NOTICE_MAX_WIDTH)) }
         }
     }
 }
@@ -728,3 +732,4 @@ private const val RAIL_STEP_MS = 120L
 
 /** How far the rail's icons stand to the right, so their gap to the screen's edge and to the page is the same. */
 private val RailShift = 24.dp
+private val NOTICE_MAX_WIDTH = 640.dp

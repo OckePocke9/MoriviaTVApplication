@@ -167,7 +167,9 @@ fun MoriviaLoadingLine(theme: MoriviaTheme, modifier: Modifier = Modifier) {
         val start = androidx.compose.runtime.withFrameNanos { it }
         LoadingSweep.begin(start)
         try {
-            while (true) androidx.compose.runtime.withFrameNanos { now -> sweep.floatValue = LoadingSweep.at(now) }
+            while (true) androidx.compose.runtime.withFrameNanos { now ->
+                sweep.floatValue = LoadingSweep.at(now)
+            }
         } finally {
             LoadingSweep.end(start)
         }
@@ -179,7 +181,7 @@ fun MoriviaLoadingLine(theme: MoriviaTheme, modifier: Modifier = Modifier) {
         drawRoundRect(MoriviaColors.GlassButton, cornerRadius = corner)
         val segment = size.width * 0.38f
         val x = -segment + progress * (size.width + segment)
-        clipRect {
+        if (progress < 1f) clipRect {
             drawRoundRect(theme.swatch, topLeft = Offset(x, 0f), size = Size(segment, size.height), cornerRadius = corner)
         }
     }
@@ -187,7 +189,7 @@ fun MoriviaLoadingLine(theme: MoriviaTheme, modifier: Modifier = Modifier) {
 
 /**
  * The loading line's sweep, counted from the frame it started on. The app never leaves the loading screen with the
- * segment half-way: what follows waits for the sweep under way to slide off the end ([awaitEnd]), and after that the
+ * segment half-way: what follows waits for the sweep under way to slide off the end ([finish]), and after that the
  * line stays empty while the loading screen fades out, so no new sweep starts in the fade.
  */
 object LoadingSweep {
@@ -202,7 +204,55 @@ object LoadingSweep {
     internal fun begin(start: Long) {
         startedAt = start
         lastSweep = -1L
+        finishFrom = 0L
     }
+
+    // Once the next page is ready (383): the sweep under way runs on to the end of the line, faster, from where the
+    // segment is and at the speed it has, so it never jumps, stops half-way or fades out.
+    @Volatile private var finishFrom = 0L
+    @Volatile private var finishPlace = 0f
+    @Volatile private var finishPush = 0f
+    @Volatile private var finishNanos = 1L
+
+    /**
+     * The next page is ready (383, Oscar: the bar always runs to its end): the segment slides on off the end of the
+     * line, in at most [FINISH_MS], and this waits until it is gone. The line then stays empty, so the next page's
+     * heavy first frames are built under a still line and nothing that moves can stutter.
+     */
+    suspend fun finish() {
+        if (startedAt == 0L) return
+        val now = System.nanoTime()
+        if (finishFrom == 0L) {
+            val since = (now - startedAt).coerceAtLeast(0L)
+            val stop = lastSweep
+            if (stop >= 0 && since / SWEEP_NANOS > stop) return
+            val u = (since % SWEEP_NANOS) / SWEEP_NANOS.toFloat()
+            val place = easing.transform(u)
+            val left = 1f - place
+            // How fast the segment moves now, in lines per nanosecond.
+            val e = 0.002f
+            val speed = (easing.transform((u + e).coerceAtMost(1f)) - easing.transform((u - e).coerceAtLeast(0f))) /
+                ((u + e).coerceAtMost(1f) - (u - e).coerceAtLeast(0f)) / SWEEP_NANOS
+            var span = minOf(SWEEP_NANOS - since % SWEEP_NANOS, FINISH_NANOS).coerceAtLeast(FRAME_MS * 1_000_000L)
+            // Never past the end and back: at most the time in which the speed it has would carry it three times as far.
+            if (speed > 0f) span = minOf(span, (3f * left / speed).toLong()).coerceAtLeast(1L)
+            finishPlace = place
+            finishPush = speed * span
+            finishNanos = span
+            finishFrom = now
+            lastSweep = since / SWEEP_NANOS
+            android.util.Log.i("MoriviaLoading", "Line runs on to its end from ${(place * 100).toInt()} % in ${span / 1_000_000L} ms")
+        }
+        val wait = finishNanos - (System.nanoTime() - finishFrom)
+        if (wait > 0) kotlinx.coroutines.delay((wait + 999_999L) / 1_000_000L)
+        // And one frame more, so the empty line is on screen before the next page is built.
+        if (kotlin.coroutines.coroutineContext[androidx.compose.runtime.MonotonicFrameClock] != null) androidx.compose.runtime.withFrameNanos { }
+        else kotlinx.coroutines.delay(FRAME_MS)
+    }
+
+    /** The longest the sweep under way takes to reach the end once the next page is ready (383). */
+    const val FINISH_MS = 450L
+    private const val FINISH_NANOS = FINISH_MS * 1_000_000L
 
     internal fun end(start: Long) {
         if (startedAt == start) startedAt = 0L
@@ -210,27 +260,23 @@ object LoadingSweep {
 
     /** Where the segment is at [now] (frame time): 0 just before the start of the line, 1 just past its end. */
     internal fun at(now: Long): Float {
+        val from = finishFrom
+        if (from != 0L) return finishAt(((now - from).toFloat() / finishNanos).coerceIn(0f, 1f), finishPlace, finishPush)
         val since = (now - startedAt).coerceAtLeast(0L)
         val stop = lastSweep
         if (stop >= 0 && since / SWEEP_NANOS > stop) return 1f
         return easing.transform((since % SWEEP_NANOS) / SWEEP_NANOS.toFloat())
     }
+}
 
-    /** Waits until the sweep under way has slid off the end of the line, and lets no other start after it. */
-    suspend fun awaitEnd() {
-        val start = startedAt
-        if (start == 0L) return
-        val since = (System.nanoTime() - start).coerceAtLeast(0L)
-        val stop = lastSweep
-        // Already finished: the line is empty and stays so.
-        if (stop >= 0 && since / SWEEP_NANOS > stop) return
-        lastSweep = since / SWEEP_NANOS
-        val left = SWEEP_NANOS - since % SWEEP_NANOS
-        kotlinx.coroutines.delay((left + 999_999L) / 1_000_000L)
-        // And one frame more, so the empty line is on screen before the next page starts to come in.
-        if (kotlin.coroutines.coroutineContext[androidx.compose.runtime.MonotonicFrameClock] != null) androidx.compose.runtime.withFrameNanos { }
-        else kotlinx.coroutines.delay(FRAME_MS)
-    }
+/**
+ * Where the finishing segment is at [s] (0..1 of the finishing time): from [place], leaving at the speed it had
+ * ([push], in lines over the whole finishing time) and coming to the end of the line at rest, without passing it.
+ */
+internal fun finishAt(s: Float, place: Float, push: Float): Float {
+    val left = 1f - place
+    val p = place + left * (3f * s * s - 2f * s * s * s) + push * (s - 2f * s * s + s * s * s)
+    return p.coerceIn(place, 1f)
 }
 
 /**

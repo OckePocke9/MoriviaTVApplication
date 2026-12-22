@@ -26,11 +26,12 @@
     <string name="pin_choose">Dewiswch PIN 4 digid</string>
     <string name="pin_confirm">Rhowch y PIN eto</string>
     <string name="pin_wrong">PIN anghywir. Ceisiwch eto.</string>
+    <string name="pin_blocked">Gormod o gynigion anghywir. Rhowch gynnig arall ymhen %1$s</string>
     <string name="pin_mismatch">Doedd y PINau ddim yn cyfateb. Dewiswch PIN eto.</string>
     <string name="pin_cancel">Canslo</string>
     <string name="pin_delete">Dileu digid</string>
     <string name="editor_copy_settings">Copïo gosodiadau</string>
-    <string name="editor_copy_settings_sub">Teledu byw a dewisiadau tracio; mae’r gweddill yn gyffredin</string>
+    <string name="editor_copy_settings_sub">Gosodiadau, teledu byw a dewisiadau tracio</string>
     <string name="editor_copy_keys">Copïo allweddi API</string>
     <string name="editor_copy_keys_sub">Defnyddio allweddi API proffil arall</string>
     <string name="editor_copy_keys_none">Peidio â chopïo</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Sianeli</string>
     <string name="addons_title">Ychwanegion</string>
     <string name="addons_intro">Mae ychwanegion yn dod â chatalogau, manylion, ffrydiau ac isdeitlau. Mae’r Hafan yn dangos eu catalogau yn y drefn hon.</string>
+    <string name="addons_own">Ychwanegion ei hun</string>
+    <string name="addons_own_off">I ffwrdd: yn defnyddio ychwanegion %1$s</string>
+    <string name="addons_own_on">Ychwanegion y proffil hwn yn unig</string>
     <string name="addons_install">Gosod ychwanegyn</string>
     <string name="addons_install_sub">Teipiwch neu gludwch gyfeiriad yr ychwanegyn</string>
     <string name="addons_install_message">Rhowch gyfeiriad maniffest yr ychwanegyn. Mae dolenni sy’n dechrau gyda stremio:// yn gweithio hefyd.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Datgodio delweddau â chaledwedd</string>
     <string name="advanced_hardware_images_sub">Yn cadw lluniau yng nghof graffeg. Yn dod i rym y tro nesaf y caiff Morivia ei ddechrau.</string>
     <string name="appearance_splash">Sgrin lwytho wrth ddechrau</string>
-    <string name="appearance_splash_sub">Yn dangos Morivia am eiliad pan fydd yr ap yn agor</string>
+
+    <string name="appearance_splash_sub_profile">Yn dangos Morivia tra bo proffil yn paratoi. I ffwrdd: yn syth i Hafan</string>
     <string name="sync_sub_line">Cysoni â llinell</string>
     <string name="sync_sub_line_sub">Pwyswch pan fyddwch chi’n clywed llinell, yna dewiswch hi</string>
     <string name="sync_sub_line_title">Pa linell glywsoch chi?</string>
@@ -824,6 +829,28 @@
     <string name="account_wrong">E-bost neu gyfrinair anghywir.</string>
     <string name="account_signup_refused">Ni dderbyniodd y gweinydd y cyfrif hwnnw. Efallai ei fod yn bodoli eisoes.</string>
     <string name="account_failed">Methu cyrraedd gweinydd y cyfrifon. Ceisiwch eto.</string>
+
+    <string name="account_connected_title">Cyfrif wedi cysylltu</string>
+
+    <string name="account_connected_new">Cyfrif wedi ei greu</string>
+
+    <string name="account_connected_body">Mae eich cyfrif wedi cysylltu ar y teledu hwn. Mae eich ychwanegion, ategion, Llyfrgell a Parhau i wylio yn dod drwy eich cyfrif.</string>
+
+    <string name="account_continue">Parhau</string>
+
+    <string name="account_connected_in_progress">Ar y gweill</string>
+
+    <string name="experience_addons_title">Gosod ychwanegion</string>
+
+    <string name="experience_addons_sub">Mae ychwanegion yn dod â ffilmiau, cyfresi a lle i wylio. Ychwanegwch un drwy gyfeiriad neu o ffôn.</string>
+
+    <string name="experience_addons_address">Ychwanegu drwy gyfeiriad</string>
+
+    <string name="experience_addons_phone">Ychwanegu o ffôn</string>
+
+    <string name="experience_addons_later">Parhau am nawr</string>
+
+    <string name="experience_addons_count">Ychwanegion: %d</string>
     <string name="account_not_configured">Does dim gweinydd cyfrifon wedi’i osod yn y fersiwn hon.</string>
     <string name="signin_headline">Eich ffilmiau a’ch cyfresi,\nmewn un lle</string>
     <string name="signin_subline">Mewngofnodwch i ddod â’ch cyfrif i’r teledu hwn, neu dechreuwch heb un.</string>
@@ -1176,4 +1203,23 @@
     <string name="account_key_refused">Gwrthododd y gwasanaeth allwedd a gadwyd ar morivia.app</string>
     <string name="settings_search_history_clear">Clirio hanes chwilio</string>
     <string name="account_sign_out_title">Allgofnodi o’r cyfrif hwn ar y teledu hwn?</string>
+    <string name="pin_forgot">Wedi anghofio’r PIN? Gallwch ei ailosod yn morivia.app</string>
+    <string name="profile_delete_body">Caiff ei lyfrgell, ei hanes gwylio a’i gynnydd, ei osodiadau, ei ychwanegion ei hun, ei ategion, ei Gasgliadau, ei weinyddion cyfryngau a’i allweddi API, a’i fewngofnodion Trakt, Simkl ac MDBList eu dileu gydag ef.</string>
+    <string name="profile_delete_first">Mae’r hyn a rennir gan bob proffil yn aros, gyda’r proffil nesaf.</string>
+    <string name="profile_pin_saved">PIN wedi’i gadw</string>
+    <string name="profile_pin_changed">PIN wedi’i newid</string>
+    <string name="profile_pin_removed">Clo PIN wedi’i dynnu</string>
+    <string name="profile_settings_copied">Gosodiadau wedi’u copïo</string>
+    <string name="profile_keys_copied">Allweddi API wedi’u copïo</string>
+    <string name="plugins_own">Ategion ei hun</string>
+    <string name="plugins_own_off">I ffwrdd: yn defnyddio ategion %1$s</string>
+    <string name="plugins_own_on">Ategion y proffil hwn yn unig</string>
+    <string name="collections_own">Casgliadau ei hun</string>
+    <string name="collections_own_off">I ffwrdd: yn defnyddio Casgliadau %1$s</string>
+    <string name="collections_own_on">Casgliadau’r proffil hwn yn unig</string>
+    <string name="media_own">Gweinyddion cyfryngau ei hun</string>
+    <string name="media_own_off">I ffwrdd: yn defnyddio gweinyddion cyfryngau %1$s</string>
+    <string name="media_own_on">Gweinyddion cyfryngau’r proffil hwn yn unig</string>
+    <string name="editor_your_picture">Eich llun</string>
+    <string name="editor_picture_on_site">Ychwanegwch eich llun eich hun yn morivia.app</string>
 </resources>

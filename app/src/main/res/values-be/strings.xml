@@ -26,11 +26,12 @@
     <string name="pin_choose">Выберыце PIN-код з 4 лічбаў</string>
     <string name="pin_confirm">Увядзіце PIN-код яшчэ раз</string>
     <string name="pin_wrong">Няправільны PIN-код. Паспрабуйце зноў.</string>
+    <string name="pin_blocked">Занадта шмат няправільных спроб. Паспрабуйце зноў праз %1$s</string>
     <string name="pin_mismatch">PIN-коды не супалі. Выберыце PIN-код зноў.</string>
     <string name="pin_cancel">Скасаваць</string>
     <string name="pin_delete">Выдаліць лічбу</string>
     <string name="editor_copy_settings">Скапіяваць налады</string>
-    <string name="editor_copy_settings_sub">Тэлебачанне ў прамым эфіры і выбар адсочвання; астатняе агульнае</string>
+    <string name="editor_copy_settings_sub">Налады, тэлебачанне ў прамым эфіры і выбар адсочвання</string>
     <string name="editor_copy_keys">Скапіяваць ключы API</string>
     <string name="editor_copy_keys_sub">Выкарыстаць ключы API іншага профілю</string>
     <string name="editor_copy_keys_none">Не капіяваць</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Каналы</string>
     <string name="addons_title">Дадаткі</string>
     <string name="addons_intro">Дадаткі даюць каталогі, падрабязнасці, патокі і субцітры. Галоўная паказвае іх каталогі ў гэтым парадку.</string>
+    <string name="addons_own">Уласныя дадаткі</string>
+    <string name="addons_own_off">Выкл.: выкарыстоўваюцца дадаткі %1$s</string>
+    <string name="addons_own_on">Толькі дадаткі гэтага профілю</string>
     <string name="addons_install">Усталяваць дадатак</string>
     <string name="addons_install_sub">Увядзіце або ўстаўце адрас дадатку</string>
     <string name="addons_install_message">Увядзіце адрас маніфеста дадатку. Спасылкі, што пачынаюцца з stremio://, таксама працуюць.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Апаратнае дэкадаванне выяў</string>
     <string name="advanced_hardware_images_sub">Захоўвае выявы ў графічнай памяці. Дзейнічае з наступнага запуску Morivia.</string>
     <string name="appearance_splash">Экран загрузкі пры запуску</string>
-    <string name="appearance_splash_sub">На імгненне паказвае Morivia пры адкрыцці праграмы</string>
+
+    <string name="appearance_splash_sub_profile">Morivia паказваецца, пакуль рыхтуецца профіль. Выкл.: адразу на Галоўную</string>
     <string name="sync_sub_line">Сінхранізаваць па рэпліцы</string>
     <string name="sync_sub_line_sub">Націсніце, калі пачуеце рэпліку, а потым выберыце яе</string>
     <string name="sync_sub_line_title">Якую рэпліку вы пачулі?</string>
@@ -818,6 +823,28 @@
     <string name="account_wrong">Няправільная пошта або пароль.</string>
     <string name="account_signup_refused">Сервер не прыняў гэты ўліковы запіс. Магчыма, ён ужо існуе.</string>
     <string name="account_failed">Сервер уліковых запісаў недаступны. Паспрабуйце зноў.</string>
+
+    <string name="account_connected_title">Уліковы запіс падключаны</string>
+
+    <string name="account_connected_new">Уліковы запіс створаны</string>
+
+    <string name="account_connected_body">Ваш уліковы запіс падключаны на гэтым тэлевізары. Вашы дадаткі, плагіны, Бібліятэка і Працягнуць прагляд пераносяцца з вашага ўліковага запісу.</string>
+
+    <string name="account_continue">Працягнуць</string>
+
+    <string name="account_connected_in_progress">У працэсе</string>
+
+    <string name="experience_addons_title">Наладзіць дадаткі</string>
+
+    <string name="experience_addons_sub">Дадаткі даюць фільмы, серыялы і дзе іх глядзець. Дадайце па адрасе або з тэлефона.</string>
+
+    <string name="experience_addons_address">Дадаць па адрасе</string>
+
+    <string name="experience_addons_phone">Дадаць з тэлефона</string>
+
+    <string name="experience_addons_later">Пакуль працягнуць</string>
+
+    <string name="experience_addons_count">Дадаткі: %d</string>
     <string name="account_not_configured">У гэтай версіі не настроены сервер уліковых запісаў.</string>
     <string name="signin_headline">Вашы фільмы і серыялы,\nу адным месцы</string>
     <string name="signin_subline">Увайдзіце, каб перанесці свой уліковы запіс на гэты тэлевізар, або пачніце без яго.</string>
@@ -1170,4 +1197,23 @@
     <string name="account_key_refused">Ключ, захаваны на morivia.app, адхілены сэрвісам</string>
     <string name="settings_search_history_clear">Ачысціць гісторыю пошуку</string>
     <string name="account_sign_out_title">Выйсці з гэтага ўліковага запісу на гэтым тэлевізары?</string>
+    <string name="pin_forgot">Забылі PIN-код? Яго можна скінуць на morivia.app</string>
+    <string name="profile_delete_body">Разам з ім выдаляюцца яго Бібліятэка, гісторыя і прагрэс прагляду, налады, уласныя дадаткі, плагіны, Калекцыі, медыясерверы і ключы API, а таксама ўваходы ў Trakt, Simkl і MDBList.</string>
+    <string name="profile_delete_first">Агульнае для ўсіх профіляў застаецца з наступным профілем.</string>
+    <string name="profile_pin_saved">PIN-код захаваны</string>
+    <string name="profile_pin_changed">PIN-код зменены</string>
+    <string name="profile_pin_removed">Блакіроўка PIN-кодам знята</string>
+    <string name="profile_settings_copied">Налады скапіяваны</string>
+    <string name="profile_keys_copied">Ключы API скапіяваны</string>
+    <string name="plugins_own">Уласныя плагіны</string>
+    <string name="plugins_own_off">Выкл.: выкарыстоўваюцца плагіны %1$s</string>
+    <string name="plugins_own_on">Толькі плагіны гэтага профілю</string>
+    <string name="collections_own">Уласныя Калекцыі</string>
+    <string name="collections_own_off">Выкл.: выкарыстоўваюцца Калекцыі %1$s</string>
+    <string name="collections_own_on">Толькі Калекцыі гэтага профілю</string>
+    <string name="media_own">Уласныя медыясерверы</string>
+    <string name="media_own_off">Выкл.: выкарыстоўваюцца медыясерверы %1$s</string>
+    <string name="media_own_on">Толькі медыясерверы гэтага профілю</string>
+    <string name="editor_your_picture">Ваша выява</string>
+    <string name="editor_picture_on_site">Дадайце ўласную выяву на morivia.app</string>
 </resources>

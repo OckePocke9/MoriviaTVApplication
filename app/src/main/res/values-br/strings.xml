@@ -26,11 +26,12 @@
     <string name="pin_choose">Dibabit ur PIN gant 4 sifr</string>
     <string name="pin_confirm">Skrivit ar PIN en-dro</string>
     <string name="pin_wrong">PIN fall. Klaskit en-dro.</string>
+    <string name="pin_blocked">Re a esaeoù fall. Klaskit en-dro a-benn %1$s</string>
     <string name="pin_mismatch">Ne glot ket ar PINoù. Dibabit ur PIN en-dro.</string>
     <string name="pin_cancel">Nullañ</string>
     <string name="pin_delete">Dilemel ur sifr</string>
     <string name="editor_copy_settings">Eilañ an arventennoù</string>
-    <string name="editor_copy_settings_sub">TV war-eeun ha dibaboù heuliañ ; ar peurrest a zo rannet</string>
+    <string name="editor_copy_settings_sub">Arventennoù, TV war-eeun ha dibaboù heuliañ</string>
     <string name="editor_copy_keys">Eilañ an alc’hwezioù API</string>
     <string name="editor_copy_keys_sub">Implijout alc’hwezioù API ur profil all</string>
     <string name="editor_copy_keys_none">Na eilañ ket</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Chadennoù</string>
     <string name="addons_title">Askouezhioù</string>
     <string name="addons_intro">Degas a ra an askouezhioù katalogoù, munudoù, froudoù hag istitloù. An Degemer a ziskouez o c’hatalogoù en urzh-mañ.</string>
+    <string name="addons_own">Askouezhioù dezhañ e-unan</string>
+    <string name="addons_own_off">Lazhet : implijout a ra askouezhioù %1$s</string>
+    <string name="addons_own_on">Askouezhioù ar profil-mañ hepken</string>
     <string name="addons_install">Staliañ un askouezh</string>
     <string name="addons_install_sub">Skrivit pe pegit chomlec’h an askouezh</string>
     <string name="addons_install_message">Skrivit chomlec’h manifest an askouezh. Liammoù o kregiñ gant stremio:// a ya en-dro ivez.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Diskodañ skeudennoù dre ardivinkoù</string>
     <string name="advanced_hardware_images_sub">Mirout a ra ar skeudennoù e memor ar grafikoù. Talvezout a ra ar wech kentañ ma vo loc’het Morivia.</string>
     <string name="appearance_splash">Skramm kargañ en deroù</string>
-    <string name="appearance_splash_sub">Diskouez a ra Morivia ur pennadig pa zigor an arload</string>
+
+    <string name="appearance_splash_sub_profile">Diskouez a ra Morivia e-pad ma vez prientet ur profil. Lazhet: war-eeun da Degemer</string>
     <string name="sync_sub_line">Goubredañ gant ul linenn</string>
     <string name="sync_sub_line_sub">Pouezit pa glevit ul linenn, ha dibabit anezhi goude</string>
     <string name="sync_sub_line_title">Peseurt linenn ho peus klevet?</string>
@@ -821,6 +826,28 @@
     <string name="account_wrong">Postel pe ger-tremen fall.</string>
     <string name="account_signup_refused">N’en deus ket degemeret ar servijer ar gont-se. Marteze ez eus anezhi dija.</string>
     <string name="account_failed">N’haller ket tizhout servijer ar c’hontoù. Klaskit en-dro.</string>
+
+    <string name="account_connected_title">Kont kevreet</string>
+
+    <string name="account_connected_new">Kont krouet</string>
+
+    <string name="account_connected_body">Kevreet eo ho kont war ar skinwel-mañ. Ho askouezhioù, enlugelladoù, al Levraoueg hag an istor sellout a zeu gant ho kont.</string>
+
+    <string name="account_continue">War-raok</string>
+
+    <string name="account_connected_in_progress">Kroget</string>
+
+    <string name="experience_addons_title">Kefluniañ an askouezhioù</string>
+
+    <string name="experience_addons_sub">An askouezhioù a zegas filmoù, heuliadoù hag an tu da sellout outo. Ouzhpennit unan dre e URL pe diouzh ho pellgomz.</string>
+
+    <string name="experience_addons_address">Ouzhpennañ dre URL</string>
+
+    <string name="experience_addons_phone">Ouzhpennañ diouzh ar pellgomz</string>
+
+    <string name="experience_addons_later">War-raok evit bremañ</string>
+
+    <string name="experience_addons_count">Askouezhioù: %d</string>
     <string name="account_not_configured">N’eus servijer kontoù ebet kefluniet en handelv-mañ.</string>
     <string name="signin_headline">Ho filmoù hag hoc’h heuliadoù,\nen ul lec’h hepken</string>
     <string name="signin_subline">Kevreit evit degas ho kont d’ar skinwel-mañ, pe krogit hep kont.</string>
@@ -1173,4 +1200,23 @@
     <string name="account_key_refused">Ur alc’hwez enrollet war morivia.app a zo bet nac’het gant e servij</string>
     <string name="settings_search_history_clear">Skarzhañ an istor klask</string>
     <string name="account_sign_out_title">Digevreañ diouzh ar gont-mañ war ar skinwel-mañ?</string>
+    <string name="pin_forgot">Ankouaet ho peus ar PIN? Gallout a rit e adderaouekaat war morivia.app</string>
+    <string name="profile_delete_body">Gantañ e vo dilamet e Levraoueg, e roll istor hag e araokadur lenn, e arventennoù, e askouezhioù dezhañ e-unan, e enlugelladoù, e Zastumadoù, e servijerioù media hag e alc’hwezioù API, hag e gevreadennoù Trakt, Simkl ha MDBList.</string>
+    <string name="profile_delete_first">Ar pezh a vez rannet gant an holl brofiloù a chom, gant ar profil war-lerc’h.</string>
+    <string name="profile_pin_saved">PIN enrollet</string>
+    <string name="profile_pin_changed">PIN kemmet</string>
+    <string name="profile_pin_removed">Prenn PIN lamet</string>
+    <string name="profile_settings_copied">Arventennoù eilet</string>
+    <string name="profile_keys_copied">Alc’hwezioù API eilet</string>
+    <string name="plugins_own">Enlugelladoù dezhañ e-unan</string>
+    <string name="plugins_own_off">Lazhet : implijout a ra enlugelladoù %1$s</string>
+    <string name="plugins_own_on">Enlugelladoù ar profil-mañ hepken</string>
+    <string name="collections_own">Dastumadoù dezhañ e-unan</string>
+    <string name="collections_own_off">Lazhet : implijout a ra Dastumadoù %1$s</string>
+    <string name="collections_own_on">Dastumadoù ar profil-mañ hepken</string>
+    <string name="media_own">Servijerioù media dezhañ e-unan</string>
+    <string name="media_own_off">Lazhet : implijout a ra servijerioù media %1$s</string>
+    <string name="media_own_on">Servijerioù media ar profil-mañ hepken</string>
+    <string name="editor_your_picture">Ho skeudenn</string>
+    <string name="editor_picture_on_site">Ouzhpennit ur skeudenn deoc’h war morivia.app</string>
 </resources>

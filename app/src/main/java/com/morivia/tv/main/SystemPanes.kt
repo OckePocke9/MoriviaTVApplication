@@ -35,6 +35,29 @@ import com.morivia.tv.design.MoriviaText
 import com.morivia.tv.design.SettingRow
 import kotlinx.coroutines.launch
 
+/**
+ * The device's fixed facts that are slow to read (its decoders above all), read once away from the main thread
+ * by [warmAdvanced] so Advanced's first build does not stop the screen to ask for them.
+ */
+private class DeviceFacts(val hdr: List<String>, val decoders: List<Pair<String, Boolean>>, val crash: String?)
+
+@Volatile private var deviceFacts: DeviceFacts? = null
+
+private fun readDeviceFacts(context: android.content.Context): DeviceFacts =
+    deviceFacts ?: DeviceFacts(Diagnostics.hdr(context), Diagnostics.decoders(), Diagnostics.lastCrash(context)).also { deviceFacts = it }
+
+/**
+ * Opens the picture cache, reads the problem reports and the device's fixed facts once, away from the main thread,
+ * so Advanced's first build later reads them at once instead of opening files while the page draws.
+ */
+internal suspend fun warmAdvanced(context: android.content.Context) {
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        runCatching { SingletonImageLoader.get(context).diskCache?.size }
+        runCatching { Diagnostics.reports(context) }
+        runCatching { readDeviceFacts(context) }
+    }
+}
+
 /** Settings → Advanced: network test, stored data and facts about this device. */
 @Composable
 internal fun AdvancedPane() {
@@ -190,12 +213,13 @@ internal fun AdvancedPane() {
         )
         Heading(stringResource(R.string.advanced_device))
         val facts = remember(context) {
+            val known = readDeviceFacts(context)
             listOf(
                 R.string.advanced_model to Diagnostics.device(),
                 R.string.advanced_screen to Diagnostics.screen(context),
-                R.string.advanced_hdr to Diagnostics.hdr(context).joinToString(", "),
-                R.string.advanced_decoders to Diagnostics.decoders().joinToString(", ") { (name, fast) -> "$name (${if (fast) hardware else software})" },
-                R.string.advanced_crash to Diagnostics.lastCrash(context).orEmpty(),
+                R.string.advanced_hdr to known.hdr.joinToString(", "),
+                R.string.advanced_decoders to known.decoders.joinToString(", ") { (name, fast) -> "$name (${if (fast) hardware else software})" },
+                R.string.advanced_crash to known.crash.orEmpty(),
             )
         }
         val none = stringResource(R.string.advanced_none)
@@ -278,11 +302,11 @@ internal fun AboutPane() {
         )
         UpdateRows()
         Heading(stringResource(R.string.about_privacy))
-        BasicText(stringResource(R.string.about_privacy_text), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
+        if (com.morivia.tv.design.paneRow() != null) BasicText(stringResource(R.string.about_privacy_text), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
         Heading(stringResource(R.string.about_licences))
         // TMDB asks for its logo and this sentence wherever its data is used.
-        Image(painterResource(R.drawable.tmdb_logo), contentDescription = "TMDB", modifier = Modifier.height(18.dp))
-        BasicText(
+        if (com.morivia.tv.design.paneRow() != null) Image(painterResource(R.drawable.tmdb_logo), contentDescription = "TMDB", modifier = Modifier.height(18.dp))
+        if (com.morivia.tv.design.paneRow() != null) BasicText(
             "This product uses the TMDB API but is not endorsed or certified by TMDB.",
             style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary),
         )

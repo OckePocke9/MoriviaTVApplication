@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.imageResource
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -93,16 +94,37 @@ internal val SimklMark = ServiceMark(R.drawable.logo_simkl, Color(0xB3FFFFFF), C
 internal val MoriviaMark = ServiceMark(R.drawable.morivia_mark, Color(0xFF4F6BFF), Color(0x594F6BFF), tile = Color(0xFF0D1024))
 internal val MdblistMark = ServiceMark(R.drawable.logo_mdblist, Color(0xFF4284CA), Color(0x594284CA))
 
+/** The service logos, decoded once away from the main thread by [warmBadges]; the large Morivia mark above all. */
+private val decodedBadges = java.util.concurrent.ConcurrentHashMap<Int, androidx.compose.ui.graphics.ImageBitmap>()
+
+/** Decodes every service logo once in the background, so a card's first build draws its logo at once. */
+internal suspend fun warmBadges(context: android.content.Context) {
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        listOf(TraktMark, SimklMark, MoriviaMark, MdblistMark).forEach { mark ->
+            if (!decodedBadges.containsKey(mark.logo)) runCatching {
+                decodedBadges[mark.logo] = androidx.compose.ui.graphics.ImageBitmap.imageResource(context.resources, mark.logo)
+            }
+        }
+    }
+}
+
+/** The logo's picture: the one decoded ahead when there is one, otherwise read as before. */
+@Composable
+private fun badgePainter(logo: Int): androidx.compose.ui.graphics.painter.Painter {
+    val ready = decodedBadges[logo] ?: return androidx.compose.ui.res.painterResource(logo)
+    return remember(ready) { androidx.compose.ui.graphics.painter.BitmapPainter(ready) }
+}
+
 /** The service's logo, at the start of its card and in its connect dialog. */
 @Composable
 internal fun ServiceBadge(mark: ServiceMark) {
     val shape = RoundedCornerShape(12.dp)
     if (mark.tile == null) {
-        Image(androidx.compose.ui.res.painterResource(mark.logo), null, Modifier.size(48.dp).clip(shape))
+        Image(badgePainter(mark.logo), null, Modifier.size(48.dp).clip(shape))
     } else {
         // A logo without its own square sits on a tile, so every card's badge has the same shape.
         Box(Modifier.size(48.dp).clip(shape).background(mark.tile, shape), contentAlignment = Alignment.Center) {
-            Image(androidx.compose.ui.res.painterResource(mark.logo), null, Modifier.size(36.dp))
+            Image(badgePainter(mark.logo), null, Modifier.size(36.dp))
         }
     }
 }
@@ -149,7 +171,7 @@ internal fun TrackingPane() {
         Heading(stringResource(R.string.settings_group_services))
         BasicText(stringResource(R.string.tracking_intro), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
         services.forEach { service ->
-            ServiceCard(
+            if (com.morivia.tv.design.paneRow() != null) ServiceCard(
                 service,
                 open = service.key in open,
                 onToggle = { open = if (service.key in open) open - service.key else open + service.key },
@@ -159,7 +181,7 @@ internal fun TrackingPane() {
                 counts = counts,
             )
         }
-        SyncHelpRow()
+        if (com.morivia.tv.design.paneRow() != null) SyncHelpRow()
         Heading(stringResource(R.string.tracking_sources))
         SourceChoices()
         ServiceFeatures()
@@ -426,6 +448,8 @@ private fun SourceChoices() {
     SourceRow(stringResource(R.string.tracking_ratings_source), stringResource(R.string.tracking_ratings_source_sub), ratings.first { it.key == sources.ratings }.label) { choosing = "ratings" }
 
     // A service that is not connected stays in the list with "Connect … first" and cannot be picked.
+    // Such a row picks nothing, so the list stays open on it.
+    fun notReady(choices: List<Choice>) = choices.map { it.key }.filter { connected[it] != true }.toSet()
     fun pick(key: String, change: (String) -> Unit, ready: Boolean = connected[key] == true) {
         if (!ready) return
         change(key)
@@ -433,12 +457,16 @@ private fun SourceChoices() {
     }
     when (choosing) {
         "library" -> ChoiceDialog(stringResource(R.string.tracking_library_source), library, sources.library, default = TrackingSources.MORIVIA,
+            stays = notReady(library),
             onPick = { pick(it, sources::changeLibrary) }, onDismiss = { choosing = "" })
         "progress" -> ChoiceDialog(stringResource(R.string.tracking_progress_source), progress, sources.progress, default = TrackingSources.MORIVIA,
+            stays = notReady(progress),
             onPick = { pick(it, AppGraph::changeProgressSource) }, onDismiss = { choosing = "" })
         "similar" -> ChoiceDialog(stringResource(R.string.tracking_similar_source), similar, sources.similar, default = TrackingSources.TRAKT,
+            stays = similar.map { it.key }.filterNot { similarReady(it) }.toSet(),
             onPick = { pick(it, sources::changeSimilar, similarReady(it)) }, onDismiss = { choosing = "" })
         "ratings" -> ChoiceDialog(stringResource(R.string.tracking_ratings_source), ratings, sources.ratings, default = TrackingSources.OFF,
+            stays = notReady(ratings),
             onPick = { pick(it, sources::changeRatings) }, onDismiss = { choosing = "" })
     }
 }

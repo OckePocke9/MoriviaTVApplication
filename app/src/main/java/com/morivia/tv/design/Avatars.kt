@@ -28,7 +28,55 @@ private val FLAME = Color(0xFFFFA23A)
 @Composable
 fun AvatarPicture(name: String, ink: Color, modifier: Modifier = Modifier) {
     val detail = if (ink.luminance() > 0.4f) Color(0xFF191A21) else Color.White
-    Canvas(modifier) { Pen(this, ink, detail).draw(name) }
+    // A picture from the account server's catalog (379) is drawn from its steps; the built-in ones as always.
+    val steps = com.morivia.tv.data.AvatarCatalog.drawing(name)
+    Canvas(modifier) {
+        if (steps != null) drawCatalogArt(steps, ink, detail) else Pen(this, ink, detail).draw(name)
+    }
+}
+
+/** Draws a catalog picture's steps (already checked and kept inside the picture) at this canvas's size. */
+private fun DrawScope.drawCatalogArt(steps: List<com.morivia.tv.data.ArtOp>, ink: Color, detail: Color) {
+    val s = size.minDimension
+    for (op in steps) {
+        val base = when (op.color) {
+            com.morivia.tv.data.ArtColor.INK -> ink
+            com.morivia.tv.data.ArtColor.DETAIL -> detail
+            com.morivia.tv.data.ArtColor.FLAME -> FLAME
+        }
+        val color = base.copy(alpha = base.alpha * op.alpha)
+        rotate(op.turn, Offset(op.pivotX * s, op.pivotY * s)) {
+            when (op) {
+                is com.morivia.tv.data.ArtOp.Dot -> drawCircle(color, op.r * s, Offset(op.x * s, op.y * s))
+                is com.morivia.tv.data.ArtOp.Oval -> drawOval(color, Offset(op.left * s, op.top * s), Size(op.width * s, op.height * s))
+                is com.morivia.tv.data.ArtOp.Box ->
+                    drawRoundRect(color, Offset(op.left * s, op.top * s), Size(op.width * s, op.height * s), CornerRadius(op.corner * s))
+                is com.morivia.tv.data.ArtOp.Line ->
+                    drawLine(color, Offset(op.x1 * s, op.y1 * s), Offset(op.x2 * s, op.y2 * s), op.width * s, StrokeCap.Round)
+                is com.morivia.tv.data.ArtOp.Arc -> drawArc(
+                    color, op.start, op.sweep, false, Offset(op.left * s, op.top * s), Size(op.width * s, op.height * s),
+                    style = Stroke(op.stroke * s, cap = StrokeCap.Round),
+                )
+                is com.morivia.tv.data.ArtOp.Shape -> {
+                    val path = Path()
+                    op.points.forEachIndexed { i, (x, y) -> if (i == 0) path.moveTo(x * s, y * s) else path.lineTo(x * s, y * s) }
+                    path.close()
+                    drawPath(path, color)
+                }
+                is com.morivia.tv.data.ArtOp.Path -> {
+                    val path = Path()
+                    for ((kind, v) in op.steps) when (kind) {
+                        'M' -> path.moveTo(v[0] * s, v[1] * s)
+                        'L' -> path.lineTo(v[0] * s, v[1] * s)
+                        'C' -> path.cubicTo(v[0] * s, v[1] * s, v[2] * s, v[3] * s, v[4] * s, v[5] * s)
+                        'Q' -> path.quadraticTo(v[0] * s, v[1] * s, v[2] * s, v[3] * s)
+                        'Z' -> path.close()
+                    }
+                    drawPath(path, color)
+                }
+            }
+        }
+    }
 }
 
 /** Shapes given as fractions of the picture's side, so one drawing fits every size. */

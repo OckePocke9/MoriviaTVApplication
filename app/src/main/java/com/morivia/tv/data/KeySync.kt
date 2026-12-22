@@ -14,12 +14,12 @@ import java.security.MessageDigest
 /**
  * API keys typed on morivia.app come to the TV, and keys typed on the TV go to the account, so the
  * site shows them. Table `account_keys`: one row per
- * profile number (1–6) and service, and number 0 for every profile without a row of its own.
+ * profile number (1–6) and service. Since 383 each profile reads and writes only its own row; number 0, once the
+ * default for every profile without a row of its own, is no longer read or written.
  *
- * On the TV a profile either uses the first profile's logins or has its own ([SharedLogin]). The
- * first profile's logins go with the first profile's row, or row 0 when it has none; a profile with a
- * login of its own goes with its own row (row 0 while it has none). A row of its own on the account
- * gives the profile a login of its own here too.
+ * On the TV a profile has logins of its own ([SharedLogin]); only a debrid code sign-in may still be the first
+ * profile's, and then goes with the first profile's row. A row of its own on the account gives the profile a login
+ * of its own here too.
  *
  * Per login this TV remembers the value both sides last agreed on (as a hash, never the key) and the
  * row's time then. The newer side wins: a row newer than that is applied exactly as if the key had been
@@ -80,14 +80,13 @@ class KeySync(context: Context, private val account: AccountStore, private val p
                     withContext(Dispatchers.Main) { takeOwnLogin(slot.login) }
                 }
                 val owned = id != first && profiles.ownsLogin(id, slot.login)
-                val ownIndex = if (owned) mine else firstNumber
-                val own = row(ownIndex, slot.service)
-                val remote = own ?: row(0, slot.service)
-                // Where a key typed here goes: the profile's own row, or for the first profile's logins its row if it has one, else row 0.
-                val target = if (owned) mine else if (own != null) firstNumber else 0
+                // Each profile reads and writes its own row only (383); row 0 is no longer used. A profile that still
+                // uses the first profile's sign-in (a debrid code sign-in, never copied) goes with that profile's row.
+                val target = if (owned) mine else firstNumber
                 // A profile not on the account yet has no number: it waits.
                 if (target == null) continue
-                runCatching { one(slot, if (owned) "own_$id" else "first", remote, owned && own == null, target, own != null || target == 0 && remote != null) }
+                val own = row(target, slot.service)
+                runCatching { one(slot, if (owned) "own_$id" else "first", own, false, target, own != null) }
                     .onFailure { if (it is CancellationException) throw it else android.util.Log.w("MoriviaSync", "Key sync skipped for ${slot.service}") }
             }
         }
@@ -113,7 +112,7 @@ class KeySync(context: Context, private val account: AccountStore, private val p
         )
         when (step) {
             KeyStep.Nothing -> Unit
-            // A login of this profile's own, changed here, goes up before row 0 (everyone's default) is looked at.
+            // A login of this profile's own, changed here, goes up first.
             KeyStep.SendOwn -> { upload(slot, base, local, target); log("sent to row $target") }
             // Changed on the site (or another TV) since the two last agreed: the TV takes it.
             KeyStep.FollowAccount -> {
@@ -144,9 +143,8 @@ class KeySync(context: Context, private val account: AccountStore, private val p
             // Cleared here, by the viewer, after this TV and the account agreed on it: the account follows.
             KeyStep.RemoveOnAccount -> {
                 val user = account.userId ?: return
-                // Only a row of this login's own goes; row 0 serves the other profiles too.
-                if (targetExists && (target != 0 || holder == "first")) {
-                    account.userSend("DELETE", "/rest/v1/account_keys?user_id=eq.$user&profile_index=eq.$target&service=eq.${slot.service}")
+                if (targetExists) {
+                    OwnWrites.around { account.userSend("DELETE", "/rest/v1/account_keys?user_id=eq.$user&profile_index=eq.$target&service=eq.${slot.service}") }
                 }
                 log("cleared here, row $target removed")
                 remember("", 0L, -1)
@@ -164,10 +162,12 @@ class KeySync(context: Context, private val account: AccountStore, private val p
         val now = System.currentTimeMillis()
         val body = JSONObject().put("user_id", user).put("profile_index", target).put("service", slot.service)
             .put("value", local).put("updated_at", now)
-        account.userSend(
-            "POST", "/rest/v1/account_keys?on_conflict=user_id,profile_index,service",
-            JSONArray().put(body).toString(), "resolution=merge-duplicates,return=minimal",
-        )
+        OwnWrites.around {
+            account.userSend(
+                "POST", "/rest/v1/account_keys?on_conflict=user_id,profile_index,service",
+                JSONArray().put(body).toString(), "resolution=merge-duplicates,return=minimal",
+            )
+        }
         state.edit { putString("${base}_hash", hash(local)).putLong("${base}_at", now).putInt("${base}_index", target) }
     }
 

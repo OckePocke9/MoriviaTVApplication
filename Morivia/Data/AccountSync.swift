@@ -122,7 +122,7 @@ final class AccountSync {
         guard active, let profile = profiles.activeId else { return false }
         showProfile()
         if !force && nowMs() - lastSynced < Self.pullEveryMs { return false }
-        // As Nuvio TV: paced, never more often than its rules allow (`SyncPacing`).
+        // Paced, never more often than its rules allow (`SyncPacing`).
         let now = SyncPacing.upNow()
         if !(force ? pacing.forced(profile, now) : pacing.entry(profile, now)) { return false }
         pullEverything(profile)
@@ -204,7 +204,7 @@ final class AccountSync {
     func fetchProfiles() async {
         guard active else { return }
         await lock.run { [self] in
-            // As Nuvio TV's start-up fetch: three tries, a few seconds apart, before it counts as failed.
+            // Start-up fetch: three tries, a few seconds apart, before it counts as failed.
             let fetched = await tryTimes(Self.profileTries, gap: .seconds(3)) {
                 followAccount()
                 try await pullProfiles()
@@ -456,7 +456,7 @@ final class AccountSync {
     /// Marks a profile state that holds theme and picture too.
     private static let stateV2 = "v2|"
     private static let pullEveryMs: Int64 = 5 * 60_000
-    /// Tries at fetching the account's profiles (Nuvio TV: three, three seconds apart).
+    /// Tries at fetching the account's profiles (three, three seconds apart).
     private static let profileTries = 3
     private static let addonsAfterMs = 3_000
 }

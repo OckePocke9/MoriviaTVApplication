@@ -38,6 +38,9 @@ class SharedSync(
     /** The account's number (1–6) for a profile on this TV, or null when it has none yet. */
     var numberOf: (String) -> Int? = { null }
 
+    /** Run with [newSession]: the other profiles' own settings start again too (379). */
+    var alsoNewSession: () -> Unit = {}
+
     enum class Kind(val key: String) { SETTINGS("settings"), PLUGINS("plugins"), COLLECTIONS("collections"), EXPERIENCE("experience"), MEDIA("media_servers") }
 
     private val state = context.getSharedPreferences("morivia_sync", Context.MODE_PRIVATE)
@@ -80,10 +83,19 @@ class SharedSync(
     fun newSession() {
         pushJob?.cancel()
         state.edit { state.all.keys.filter { it.startsWith("data_changed_") || it.startsWith("data_seen_") }.forEach { remove(it) } }
+        alsoNewSession()
     }
 
     /** Follows the first profile's files; called whenever profiles are loaded or changed. */
     fun watch() {
+        // The first profile was deleted and the next one is first now (379): its own settings become the account's
+        // settings row, so the account follows this TV instead of handing it the deleted profile's.
+        val first = profiles.primaryId
+        if (watchedFirst != null && first != null && first != watchedFirst && profiles.profiles.none { it.id == watchedFirst }) {
+            state.edit { putLong(changedKey(Kind.SETTINGS), System.currentTimeMillis()) }
+            schedulePush()
+        }
+        watchedFirst = first
         watched.values.forEach { it.unregisterOnSharedPreferenceChangeListener(listener) }
         searches.forEach { it.unregisterOnSharedPreferenceChangeListener(listener) }
         watched = Kind.entries.mapNotNull { kind ->
@@ -93,6 +105,9 @@ class SharedSync(
         watched.values.forEach { it.registerOnSharedPreferenceChangeListener(listener) }
         searches.forEach { it.registerOnSharedPreferenceChangeListener(listener) }
     }
+
+    /** The first profile when the files were last followed. */
+    private var watchedFirst: String? = null
 
     /** Each profile's recent searches on this TV, followed so a new search goes to the account. */
     private var searches: List<SharedPreferences> = emptyList()
@@ -146,7 +161,7 @@ class SharedSync(
                     SharedStep.Send -> {
                         val at = changedAt.takeIf { it > 0 } ?: System.currentTimeMillis()
                         val body = JSONObject().put("kind", kind.key).put("data", encode(kind, prefs)).put("updated_at", at)
-                        account.userSend("POST", "/rest/v1/account_data?on_conflict=user_id,kind", JSONArray().put(body).toString(), "resolution=merge-duplicates,return=minimal")
+                        OwnWrites.around { account.userSend("POST", "/rest/v1/account_data?on_conflict=user_id,kind", JSONArray().put(body).toString(), "resolution=merge-duplicates,return=minimal") }
                         state.edit { putLong(seenKey(kind), at).putLong(changedKey(kind), at) }
                     }
                 }

@@ -134,7 +134,7 @@ private struct LeavingPage: ViewModifier {
  * cross slowly and overlap, so the wall never shows brighter in between and its light changes softly.
  */
 /**
- * "You were signed out", after the account ended without the viewer signing out (Android build 376, as Nuvio TV): a
+ * "You were signed out", after the account ended without the viewer signing out (Android build 376): a
  * moment after the start menu has settled it fades in at the bottom, stays about three seconds and fades out. It takes
  * no room, so nothing on the menu moves.
  */
@@ -648,7 +648,7 @@ struct SignInQrScreen: View {
         phase = .waiting
         var failures = 0
         while !Task.isCancelled {
-            // As Nuvio TV: asked no more often than the server allows, and never more often than every two seconds.
+            // Asked no more often than the server allows, and never more often than every two seconds.
             try? await Task.sleep(for: .milliseconds(Int(max(onScreen.pollSeconds, TvCode.pollFloor) * 1000)))
             if Task.isCancelled { return }
             if Date() >= onScreen.expiresAt {

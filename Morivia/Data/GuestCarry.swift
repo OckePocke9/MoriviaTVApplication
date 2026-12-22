@@ -1,7 +1,7 @@
 import Foundation
 
 /**
- * What a TV used without an account takes along when it signs in, as Nuvio TV does: the account's own library,
+ * What a TV used without an account takes along when it signs in: the account's own library,
  * progress and watched marks stay as they are and come first; what the viewer saved here without an account and the
  * account does not have yet is added to the account's first profile. Nothing on the account is changed or removed;
  * add-ons, plugins, profiles and settings are the account's. [on] turns it off. The port of `GuestCarry.kt`.

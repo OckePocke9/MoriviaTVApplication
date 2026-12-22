@@ -26,11 +26,12 @@
     <string name="pin_choose">Wähle eine 4-stellige PIN</string>
     <string name="pin_confirm">PIN erneut eingeben</string>
     <string name="pin_wrong">Falsche PIN. Versuche es erneut.</string>
+    <string name="pin_blocked">Zu viele falsche Versuche. Versuche es in %1$s erneut</string>
     <string name="pin_mismatch">Die PINs stimmten nicht überein. Wähle erneut eine PIN.</string>
     <string name="pin_cancel">Abbrechen</string>
     <string name="pin_delete">Ziffer löschen</string>
     <string name="editor_copy_settings">Einstellungen kopieren</string>
-    <string name="editor_copy_settings_sub">Live-TV und Tracking-Auswahl; der Rest ist geteilt</string>
+    <string name="editor_copy_settings_sub">Einstellungen, Live-TV und Tracking-Auswahl</string>
     <string name="editor_copy_keys">API-Schlüssel kopieren</string>
     <string name="editor_copy_keys_sub">API-Schlüssel eines anderen Profils verwenden</string>
     <string name="editor_copy_keys_none">Nicht kopieren</string>
@@ -80,6 +81,9 @@
     <string name="type_channels">Sender</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Add-ons liefern Kataloge, Details, Streams und Untertitel. Die Startseite zeigt ihre Kataloge in dieser Reihenfolge.</string>
+    <string name="addons_own">Eigene Add-ons</string>
+    <string name="addons_own_off">Aus: nutzt die Add-ons von %1$s</string>
+    <string name="addons_own_on">Nur die Add-ons dieses Profils</string>
     <string name="addons_install">Add-on installieren</string>
     <string name="addons_install_sub">Adresse des Add-ons eingeben oder einfügen</string>
     <string name="addons_install_message">Gib die Adresse des Add-on-Manifests ein. Links mit stremio:// funktionieren auch.</string>
@@ -587,7 +591,8 @@
     <string name="advanced_hardware_images">Bilder per Hardware dekodieren</string>
     <string name="advanced_hardware_images_sub">Hält Bilder im Grafikspeicher. Gilt ab dem nächsten Start von Morivia.</string>
     <string name="appearance_splash">Ladebildschirm beim Start</string>
-    <string name="appearance_splash_sub">Zeigt Morivia kurz, wenn die App geöffnet wird</string>
+
+    <string name="appearance_splash_sub_profile">Zeigt Morivia, während ein Profil vorbereitet wird. Aus: direkt zu Start</string>
     <string name="sync_sub_line">An eine Zeile anpassen</string>
     <string name="sync_sub_line_sub">Drücke, wenn du eine Zeile hörst, und wähle sie dann aus</string>
     <string name="sync_sub_line_title">Welche Zeile hast du gehört?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Falsche E-Mail oder falsches Passwort.</string>
     <string name="account_signup_refused">Der Server hat das Konto nicht angenommen. Vielleicht gibt es das Konto schon.</string>
     <string name="account_failed">Kontoserver nicht erreichbar. Versuche es erneut.</string>
+
+    <string name="account_connected_title">Konto verbunden</string>
+
+    <string name="account_connected_new">Konto erstellt</string>
+
+    <string name="account_connected_body">Dein Konto ist auf diesem Fernseher verbunden. Deine Add-ons, Plugins, Bibliothek und Weiterschauen kommen von deinem Konto mit.</string>
+
+    <string name="account_continue">Weiter</string>
+
+    <string name="account_connected_in_progress">Angefangen</string>
+
+    <string name="experience_addons_title">Add-ons einrichten</string>
+
+    <string name="experience_addons_sub">Add-ons liefern Filme, Serien und wo du sie schauen kannst. Füge eines per Adresse oder vom Handy hinzu.</string>
+
+    <string name="experience_addons_address">Per Adresse hinzufügen</string>
+
+    <string name="experience_addons_phone">Vom Handy hinzufügen</string>
+
+    <string name="experience_addons_later">Erst mal weiter</string>
+
+    <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">In dieser Version ist kein Kontoserver eingerichtet.</string>
     <string name="signin_headline">Deine Filme und Serien,\nan einem Ort</string>
     <string name="signin_subline">Melde dich an, um dein Konto auf diesen Fernseher zu holen, oder starte ohne.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">Ein auf morivia.app gespeicherter Schlüssel wurde vom Dienst abgelehnt</string>
     <string name="settings_search_history_clear">Suchverlauf löschen</string>
     <string name="account_sign_out_title">Auf diesem Fernseher vom Konto abmelden?</string>
+    <string name="pin_forgot">PIN vergessen? Du kannst sie auf morivia.app zurücksetzen</string>
+    <string name="profile_delete_body">Mit ihm werden seine Bibliothek, sein Wiedergabeverlauf und Fortschritt, seine Einstellungen, eigenen Add-ons, Plugins, Sammlungen, Medienserver und API-Schlüssel sowie seine Anmeldungen bei Trakt, Simkl und MDBList gelöscht.</string>
+    <string name="profile_delete_first">Was alle Profile gemeinsam nutzen, bleibt beim nächsten Profil.</string>
+    <string name="profile_pin_saved">PIN gespeichert</string>
+    <string name="profile_pin_changed">PIN geändert</string>
+    <string name="profile_pin_removed">PIN-Sperre entfernt</string>
+    <string name="profile_settings_copied">Einstellungen kopiert</string>
+    <string name="profile_keys_copied">API-Schlüssel kopiert</string>
+    <string name="plugins_own">Eigene Plugins</string>
+    <string name="plugins_own_off">Aus: nutzt die Plugins von %1$s</string>
+    <string name="plugins_own_on">Nur die Plugins dieses Profils</string>
+    <string name="collections_own">Eigene Sammlungen</string>
+    <string name="collections_own_off">Aus: nutzt die Sammlungen von %1$s</string>
+    <string name="collections_own_on">Nur die Sammlungen dieses Profils</string>
+    <string name="media_own">Eigene Medienserver</string>
+    <string name="media_own_off">Aus: nutzt die Medienserver von %1$s</string>
+    <string name="media_own_on">Nur die Medienserver dieses Profils</string>
+    <string name="editor_your_picture">Dein Bild</string>
+    <string name="editor_picture_on_site">Füge auf morivia.app ein eigenes Bild hinzu</string>
 </resources>

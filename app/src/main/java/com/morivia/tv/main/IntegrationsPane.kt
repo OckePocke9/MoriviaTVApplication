@@ -68,14 +68,15 @@ internal fun IntegrationsPane() {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PaneTitle(stringResource(R.string.settings_integrations))
         Heading(stringResource(R.string.settings_group_services))
-        TmdbCard(
+        // Each card takes two rows' places while the section is built (see PaneBuild).
+        if (com.morivia.tv.design.paneCard()) TmdbCard(
             open = CARD_TMDB in opened,
             onToggle = { toggle(CARD_TMDB) },
             onConnect = { dialog = IntegrationDialog.TmdbKey },
             onLeave = { dialog = IntegrationDialog.TmdbLeave },
             onLanguage = { dialog = IntegrationDialog.TmdbLanguage },
         )
-        MdblistCard(
+        if (com.morivia.tv.design.paneCard()) MdblistCard(
             open = CARD_MDBLIST in opened,
             onToggle = { toggle(CARD_MDBLIST) },
             onConnect = { dialog = IntegrationDialog.MdblistKey },
@@ -511,6 +512,7 @@ private fun MdblistCard(open: Boolean, onToggle: () -> Unit, onConnect: () -> Un
                     onPick = { mdblist.moveSiteFirst(it) },
                     onDismiss = { orderOpen = false },
                     mark = false,
+                    stays = mdblist.siteOrder.toSet(),
                 )
             }
             if (!shared) {

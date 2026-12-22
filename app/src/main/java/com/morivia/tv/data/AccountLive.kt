@@ -20,12 +20,24 @@ import org.json.JSONObject
 class AccountLive(
     private val account: AccountStore,
     private val scope: CoroutineScope,
+    /** This TV's id on the account, so a row it wrote itself (one that carries the writer) is not fetched back. */
+    private val ownClient: () -> String,
     /** Something in the account changed, or the channel came back after a break. */
     private val changed: () -> Unit,
 ) {
     private var job: Job? = null
     private var socket: WebSocket? = null
     private var ref = 0
+
+    /** What the channel cost since the app started: tries to open it, refusals, changes heard and heartbeats sent. */
+    @Volatile var joins = 0
+        private set
+    @Volatile var refusals = 0
+        private set
+    @Volatile var heardCount = 0
+        private set
+    @Volatile var heartbeats = 0
+        private set
 
     /** Whether the channel is open and listening. */
     @Volatile
@@ -35,17 +47,25 @@ class AccountLive(
     fun start() {
         if (job?.isActive == true) return
         job = scope.launch {
-            var wait = FIRST_WAIT_MS
+            var failures = 0
             var first = true
             while (isActive) {
+                // A guest, or nobody signed in: no channel at all, only a look on this TV now and then.
                 val user = account.userId
+                if (user == null) {
+                    delay(SIGNED_OUT_WAIT_MS)
+                    continue
+                }
                 val token = runCatching { account.token() }.getOrNull()
-                if (user == null || token == null) {
+                if (token == null) {
                     delay(SIGNED_OUT_WAIT_MS)
                     continue
                 }
                 val closed = kotlinx.coroutines.CompletableDeferred<Unit>()
+                joins++
                 val opened = connect(user, token, closed)
+                if (!opened) refusals++
+                // Back after a break: whatever changed meanwhile is fetched once.
                 if (opened && !first) changed()
                 first = false
                 // Keeps the channel alive and its sign-in fresh until it closes.
@@ -54,6 +74,7 @@ class AccountLive(
                     delay(HEARTBEAT_MS)
                     if (closed.isCompleted) break
                     send(JSONObject().put("topic", "phoenix").put("event", "heartbeat").put("payload", JSONObject()).put("ref", nextRef()))
+                    heartbeats++
                     val now = runCatching { account.token() }.getOrNull()
                     if (now != null && now != lastToken) {
                         lastToken = now
@@ -63,8 +84,12 @@ class AccountLive(
                 }
                 close()
                 if (!isActive) break
-                wait = if (listening) FIRST_WAIT_MS else (wait * 2).coerceAtMost(MAX_WAIT_MS)
+                // Refused (the server's limit reached) or broken: the paced sync carries on as if there were no
+                // channel, and the channel is tried again only minutes later, never in a tight loop (379).
+                failures = if (listening) 0 else failures + 1
                 listening = false
+                val wait = retryWait(failures, kotlin.random.Random.nextDouble())
+                android.util.Log.i("MoriviaLive", "Channel closed; next try in ${wait / 1000} s")
                 delay(wait)
             }
         }
@@ -123,7 +148,19 @@ class AccountLive(
                         android.util.Log.i("MoriviaSync", if (ok) "Live channel open" else "Live channel refused")
                         if (!ok) webSocket.close(1000, null)
                     }
-                    "postgres_changes" -> changed()
+                    "postgres_changes" -> {
+                        heardCount++
+                        // Only which table changed is logged, never what is in it.
+                        val data = message.optJSONObject("payload")?.optJSONObject("data")
+                        val table = data?.optString("table").orEmpty()
+                        val writer = data?.optJSONObject("record")?.optString("origin_client_id").orEmpty()
+                        if (writer.isNotEmpty() && writer == ownClient()) {
+                            android.util.Log.i("MoriviaLive", "Heard $table from this TV (#$heardCount)")
+                            return
+                        }
+                        android.util.Log.i("MoriviaLive", "Heard $table (#$heardCount, heartbeats $heartbeats, joins $joins, refused $refusals)")
+                        changed()
+                    }
                     "phx_error", "phx_close" -> webSocket.close(1000, null)
                 }
             }
@@ -144,11 +181,19 @@ class AccountLive(
 
     companion object {
         /** The account's tables the app keeps in step with; all of them carry the owner's user_id. */
-        val TABLES = listOf("account_data", "account_keys", "profiles", "addons", "library", "tracking_accounts")
+        val TABLES = listOf("account_data", "account_keys", "profiles", "addons", "library", "profile_settings", "profile_data")
         private const val HEARTBEAT_MS = 25_000L
         private const val JOIN_WAIT_MS = 10_000L
-        private const val FIRST_WAIT_MS = 2_000L
-        private const val MAX_WAIT_MS = 60_000L
         private const val SIGNED_OUT_WAIT_MS = 30_000L
+        /** After a channel that worked broke: about a minute. After a refusal: two minutes, doubling to half an hour. */
+        const val BROKE_WAIT_MS = 60_000L
+        const val REFUSED_WAIT_MS = 2 * 60_000L
+        const val MAX_WAIT_MS = 30 * 60_000L
+
+        /** The wait before trying again after [failures] tries in a row that did not open, give or take a quarter. */
+        fun retryWait(failures: Int, random: Double): Long {
+            val base = if (failures <= 0) BROKE_WAIT_MS else (REFUSED_WAIT_MS shl (failures - 1).coerceAtMost(8)).coerceAtMost(MAX_WAIT_MS)
+            return (base * (0.75 + random * 0.5)).toLong()
+        }
     }
 }

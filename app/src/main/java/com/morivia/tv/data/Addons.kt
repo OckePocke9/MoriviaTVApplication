@@ -233,6 +233,11 @@ class AddonStore(private val context: Context) {
         prefs(id).edit { clear() }
     }
 
+    /** A profile's own list begun now (379): empty, and kept empty: no defaults are put in it, not even a guest's. */
+    fun startEmpty(id: String) {
+        prefs(id).edit { clear().putBoolean(KEY_GUEST_DEFAULTS_DONE, true) }
+    }
+
     private fun load() {
         val raw = prefs.getString(KEY_LIST, null) ?: return
         val array = runCatching { JSONArray(raw) }.getOrNull() ?: return
@@ -246,7 +251,7 @@ class AddonStore(private val context: Context) {
 
     /**
      * Installs the default add-ons the first time a profile is used. There are none: a profile starts empty. Without an
-     * account ([guest]), as Nuvio TV: a profile whose list is empty gets Nuvio TV's two defaults once (see
+     * account ([guest]): a profile whose list is empty gets the two defaults once (see
      * [GUEST_DEFAULTS]), in one change before Home is built; taken away, they stay away.
      */
     suspend fun ensureDefaults(guest: Boolean = false) {
@@ -372,11 +377,14 @@ class AddonStore(private val context: Context) {
         val extraPath = if (extras.isEmpty()) "" else "/" + extras.entries.joinToString("&") { (k, v) -> "${enc(k)}=${enc(v)}" }
         val url = "${addon.baseUrl}/catalog/${enc(catalog.type)}/${enc(catalog.id)}$extraPath.json"
         val metas = MoriviaHttp.getJson(url).optJSONArray("metas") ?: JSONArray()
-        return buildList {
-            for (i in 0 until metas.length()) {
-                metas.optJSONObject(i)?.let { MetaPreview.parse(it, catalog.type) }?.let(::add)
-            }
-        }.distinctBy { it.id }
+        // The titles are read off the screen's thread too (380).
+        return kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+            buildList {
+                for (i in 0 until metas.length()) {
+                    metas.optJSONObject(i)?.let { MetaPreview.parse(it, catalog.type) }?.let(::add)
+                }
+            }.distinctBy { it.id }
+        }
     }
 
     /** Full details of a title from the first add-on, in the user's order, that has them. */
@@ -445,7 +453,7 @@ class AddonStore(private val context: Context) {
         private const val KEY_GUEST_DEFAULTS_DONE = "guest_defaults_done"
         /** Add-ons every new profile would start with. Empty on purpose: the viewer chooses their own. */
         val DEFAULTS = emptyList<String>()
-        /** What Nuvio TV gives a profile without an account: Stremio's public Cinemeta and OpenSubtitles v3. */
+        /** What Morivia gives a profile without an account: Stremio's public Cinemeta and OpenSubtitles v3. */
         // Oscar, build 376: "Inga färdiga addons api keys eller något åt något konto som helst". No profile, guest or
         // account, ever gets an add-on by itself; a guest starts with none, as an account does.
         val GUEST_DEFAULTS = emptyList<String>()

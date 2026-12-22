@@ -26,11 +26,12 @@
     <string name="pin_choose">Dewis PIN a 4 niver</string>
     <string name="pin_confirm">Entra an PIN arta</string>
     <string name="pin_wrong">PIN kamm. Assay arta.</string>
+    <string name="pin_blocked">Re a assayow kamm. Assay arta yn %1$s</string>
     <string name="pin_mismatch">Ny veu an PINs haval. Dewis PIN arta.</string>
     <string name="pin_cancel">Hedhi</string>
     <string name="pin_delete">Dilea niver</string>
     <string name="editor_copy_settings">Kopia settyansow</string>
-    <string name="editor_copy_settings_sub">Dewisyow pellwolok yn few ha holya; an remenant yw kevrennys</string>
+    <string name="editor_copy_settings_sub">Settyansow, pellwolok yn few ha dewisyow holya</string>
     <string name="editor_copy_keys">Kopia alhwedhow API</string>
     <string name="editor_copy_keys_sub">Usya alhwedhow API profil aral</string>
     <string name="editor_copy_keys_none">Na gopia</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Kanolyow</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Add-ons a dhre katalogow, manylyon, fentynyow hag isditlow. Tre a dhiskwedh aga hatalogow y’n aray ma.</string>
+    <string name="addons_own">Add-ons y honan</string>
+    <string name="addons_own_off">Dhe-ves: ow tevnydhya add-ons %1$s</string>
+    <string name="addons_own_on">Add-ons an profil ma hepken</string>
     <string name="addons_install">Ynstallya add-on</string>
     <string name="addons_install_sub">Skrif po glus trigva an add-on</string>
     <string name="addons_install_message">Entra trigva manifest an add-on. Kevrennow a dhalleth gans stremio:// a ober ynwedh.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Digodya skeusennow dre galesweyth</string>
     <string name="advanced_hardware_images_sub">A with skeusennow yn kov grafek. Y ober pan dhallathyr Morivia nessa.</string>
     <string name="appearance_splash">Skrin kargya orth an dalleth</string>
-    <string name="appearance_splash_sub">A dhiskwedh Morivia rag pols pan ygor an app</string>
+
+    <string name="appearance_splash_sub_profile">Diskwedh Morivia hag profil ow pos parys. Dhe-ves: yn syth dhe Tre</string>
     <string name="sync_sub_line">Kesheveli orth linenn</string>
     <string name="sync_sub_line_sub">Gwask pan glewydh linenn, ena dewis hi</string>
     <string name="sync_sub_line_title">Py linenn a glewsys?</string>
@@ -824,6 +829,28 @@
     <string name="account_wrong">Ebost po ger-tremena kamm.</string>
     <string name="account_signup_refused">An servyour ny dhegemmeras an akont na. Martesen yma seulabrys.</string>
     <string name="account_failed">Ny veu an servyour akontow drehedhys. Assay arta.</string>
+
+    <string name="account_connected_title">Akont kevrennys</string>
+
+    <string name="account_connected_new">Akont gwrys</string>
+
+    <string name="account_connected_body">Dha akont yw kevrennys war an pellwolok ma. Dha add-ons, plugins, Lyverva ha Pesya ow mires a dheu dhiworth dha akont.</string>
+
+    <string name="account_continue">Pesya</string>
+
+    <string name="account_connected_in_progress">Ow pesya</string>
+
+    <string name="experience_addons_title">Settya add-ons</string>
+
+    <string name="experience_addons_sub">Add-ons a dhre fylmow, rester ha ple dhe vires orta. Keworr onan dre drigva po dhiworth dha bellgowser.</string>
+
+    <string name="experience_addons_address">Keworra dre drigva</string>
+
+    <string name="experience_addons_phone">Keworra dhiworth an pellgowser</string>
+
+    <string name="experience_addons_later">Pesya lemmyn</string>
+
+    <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">Nyns eus servyour akont settys y’n dyllans ma.</string>
     <string name="signin_headline">Dha fylmow ha kevresow,\nyn unn le</string>
     <string name="signin_subline">Omgelm rag dri dha akont dhe’n bellwolok ma, po dalleth heb onan.</string>
@@ -1176,4 +1203,23 @@
     <string name="account_key_refused">Alhwedh gwithys war morivia.app a veu skonys gans hy gonis</string>
     <string name="settings_search_history_clear">Klerhe istori hwilas</string>
     <string name="account_sign_out_title">Digelmi a’n akont ma war an bellwolok ma?</string>
+    <string name="pin_forgot">Ankevys an PIN? Ty a yll y dhassettya war morivia.app</string>
+    <string name="profile_delete_body">Y Lyverva, istori mires hag avonsyans, settyansow, add-ons y honan, plugins, Kuntellow, servyoryon media hag alhwedhow API, ha’y omgelmow Trakt, Simkl ha MDBList, a vydh dileys ganso.</string>
+    <string name="profile_delete_first">An pyth yw kevrynnys gans pub profil a dryg, gans an nessa profil.</string>
+    <string name="profile_pin_saved">PIN gwithys</string>
+    <string name="profile_pin_changed">PIN chanjys</string>
+    <string name="profile_pin_removed">Prenn PIN dileys</string>
+    <string name="profile_settings_copied">Settyansow kopiys</string>
+    <string name="profile_keys_copied">Alhwedhow API kopiys</string>
+    <string name="plugins_own">Plugins y honan</string>
+    <string name="plugins_own_off">Dhe-ves: ow tevnydhya plugins %1$s</string>
+    <string name="plugins_own_on">Plugins an profil ma hepken</string>
+    <string name="collections_own">Kuntellow y honan</string>
+    <string name="collections_own_off">Dhe-ves: ow tevnydhya Kuntellow %1$s</string>
+    <string name="collections_own_on">Kuntellow an profil ma hepken</string>
+    <string name="media_own">Servyoryon media y honan</string>
+    <string name="media_own_off">Dhe-ves: ow tevnydhya servyoryon media %1$s</string>
+    <string name="media_own_on">Servyoryon media an profil ma hepken</string>
+    <string name="editor_your_picture">Dha skeusen</string>
+    <string name="editor_picture_on_site">Keworr skeusen dha honan war morivia.app</string>
 </resources>

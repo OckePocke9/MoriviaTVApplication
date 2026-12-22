@@ -26,11 +26,12 @@
     <string name="pin_choose">Wëbierzë 4-cyfrowi PIN</string>
     <string name="pin_confirm">Wpiszë PIN jesz rôz</string>
     <string name="pin_wrong">Lëchi PIN. Spróbùjë jesz rôz.</string>
+    <string name="pin_blocked">Za wiele lëchich prób. Spróbùjta znowa za %1$s</string>
     <string name="pin_mismatch">PIN-ë nie bëłë równé. Wëbierzë PIN jesz rôz.</string>
     <string name="pin_cancel">Òprzestóń</string>
     <string name="pin_delete">Rëmôj cyfrã</string>
     <string name="editor_copy_settings">Kòpérëjë nastôwë</string>
-    <string name="editor_copy_settings_sub">Telewizjô na żëwò ë wëbòrë szlachòwaniô; reszta je dzelonô</string>
+    <string name="editor_copy_settings_sub">Nastôwë, telewizjô na żëwò ë wëbòrë szlachòwaniô</string>
     <string name="editor_copy_keys">Kòpérëjë klucze API</string>
     <string name="editor_copy_keys_sub">Ùżëjë kluczi API jinszégò profilu</string>
     <string name="editor_copy_keys_none">Nie kòpérëjë</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Kanałë</string>
     <string name="addons_title">Dodôwczi</string>
     <string name="addons_intro">Dodôwczi dôwają katalodżi, detale, strimë ë pòdpisë. Przódnô starna wëskrzëniwô jich katalodżi w nym pòrządkù.</string>
+    <string name="addons_own">Swòje dodôwczi</string>
+    <string name="addons_own_off">Wëłączoné: brëkùje dodôwków %1$s</string>
+    <string name="addons_own_on">Blós dodôwczi tegò profilu</string>
     <string name="addons_install">Zainstalëjë dodôwk</string>
     <string name="addons_install_sub">Wpiszë abò wklejë adresã dodôwkù</string>
     <string name="addons_install_message">Wpiszë adresã manifestu dodôwkù. Lënczi, co zaczinają sã òd stremio://, téż dzejają.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Sprzãtowé dekòdowanié òbrôzków</string>
     <string name="advanced_hardware_images_sub">Trzimô òbrôzczi w pamiãcë graficzi. Dzejô przë nôslédnym zrëszenim Morivii.</string>
     <string name="appearance_splash">Ekran wczëtiwaniô na zôczątkù</string>
-    <string name="appearance_splash_sub">Wëskrzëniwô Morivia na chwilã, czej aplikacjô sã òtmikô</string>
+
+    <string name="appearance_splash_sub_profile">Morivia je wëskrzëniwónô, czej profil sã rëchtëje. Wëłączoné: prosto do Przódny starnë</string>
     <string name="sync_sub_line">Zsynchronizëjë do rzãdka</string>
     <string name="sync_sub_line_sub">Wcësni, czej ùczëjesz rzãdk, pò czim gò wëbierzë</string>
     <string name="sync_sub_line_title">Jaczi rzãdk të ùczuł?</string>
@@ -818,6 +823,28 @@
     <string name="account_wrong">Lëchi e-mail abò parola.</string>
     <string name="account_signup_refused">Serwer nie przëjął negò kònta. Mòże ju je.</string>
     <string name="account_failed">Nie szło sã dołączëc do serwera kòntów. Spróbùjë jesz rôz.</string>
+
+    <string name="account_connected_title">Kònto pòdłączoné</string>
+
+    <string name="account_connected_new">Kònto ùtwòrzoné</string>
+
+    <string name="account_connected_body">Twòje kònto je pòdłączoné na tim telewizorze. Twòje dodôwczi, wtëczczi, Biblioteka ë Òbzérôj dali przëchôdają z twòjégò kònta.</string>
+
+    <string name="account_continue">Dali</string>
+
+    <string name="account_connected_in_progress">W trakce</string>
+
+    <string name="experience_addons_title">Nastôw dodôwczi</string>
+
+    <string name="experience_addons_sub">Dodôwczi dôwają filmë, serie ë gdze je òbzerac. Dodôj jeden pò adresu abò z telefónu.</string>
+
+    <string name="experience_addons_address">Dodôj pò adresu</string>
+
+    <string name="experience_addons_phone">Dodôj z telefónu</string>
+
+    <string name="experience_addons_later">Dali terô</string>
+
+    <string name="experience_addons_count">Dodôwczi: %d</string>
     <string name="account_not_configured">W ny wersji ni ma ùstawionégò serwera kòntów.</string>
     <string name="signin_headline">Twòje filmë ë serialë\nw jednym placu</string>
     <string name="signin_subline">Wlogùjë sã, żebë przeniesc swòje kònto na nen telewizor, abò zacznij bez niegò.</string>
@@ -1170,4 +1197,23 @@
     <string name="account_key_refused">Klucz zapisóny na morivia.app òstôł òdrzucony przez swòjã ùsłëgã</string>
     <string name="settings_search_history_clear">Wëczëszczë historijã szëkbë</string>
     <string name="account_sign_out_title">Wëlogòwac sã z negò kònta na nym telewizorze?</string>
+    <string name="pin_forgot">Zabëłé PIN? Mòżesz gò ùstawic òd nowa na morivia.app</string>
+    <string name="profile_delete_body">Razã z nim są rëmóné jegò Biblioteka, historëjô i pòstãp òbzéraniô, nastôwë, swòje dodôwczi, wtëczczi, Kòlekcje, serwerë mediów i klucze API, a téż logòwania do Trakt, Simkl i MDBList.</string>
+    <string name="profile_delete_first">To, co wszëtczé profile mają wespół, òstôwô, z nôslédnym profilã.</string>
+    <string name="profile_pin_saved">PIN zapisóny</string>
+    <string name="profile_pin_changed">PIN zmieniony</string>
+    <string name="profile_pin_removed">Blokada PIN-ã rëmniãtô</string>
+    <string name="profile_settings_copied">Nastôwë skòpérowóné</string>
+    <string name="profile_keys_copied">Klucze API skòpérowóné</string>
+    <string name="plugins_own">Swòje wtëczczi</string>
+    <string name="plugins_own_off">Wëłączoné: brëkùje wtëczków %1$s</string>
+    <string name="plugins_own_on">Blós wtëczczi tegò profilu</string>
+    <string name="collections_own">Swòje Kòlekcje</string>
+    <string name="collections_own_off">Wëłączoné: brëkùje Kòlekcji %1$s</string>
+    <string name="collections_own_on">Blós Kòlekcje tegò profilu</string>
+    <string name="media_own">Swòje serwerë mediów</string>
+    <string name="media_own_off">Wëłączoné: brëkùje serwerów mediów %1$s</string>
+    <string name="media_own_on">Blós serwerë mediów tegò profilu</string>
+    <string name="editor_your_picture">Twój òbrôzk</string>
+    <string name="editor_picture_on_site">Dodôj swój òbrôzk na morivia.app</string>
 </resources>

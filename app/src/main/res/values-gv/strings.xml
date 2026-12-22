@@ -26,11 +26,12 @@
     <string name="pin_choose">Reih PIN lesh 4 figganyn</string>
     <string name="pin_confirm">Cur stiagh yn PIN reesht</string>
     <string name="pin_wrong">Cha nel y PIN kiart. Prow reesht.</string>
+    <string name="pin_blocked">Rouyr dy phrowallyn neuchair. Prow reesht ayns %1$s</string>
     <string name="pin_mismatch">Cha row ny PINyn yn un red. Reih PIN reesht.</string>
     <string name="pin_cancel">Cur ass</string>
     <string name="pin_delete">Scryss figgar</string>
     <string name="editor_copy_settings">Jean coip jeh ny reihghyn</string>
-    <string name="editor_copy_settings_sub">Reihghyn chellveeish bio as lorgaghey; ta’n chooid elley rheynnit</string>
+    <string name="editor_copy_settings_sub">Reihghyn, cellveeish bio as lorgaghey</string>
     <string name="editor_copy_keys">Jean coip jeh oghiryn API</string>
     <string name="editor_copy_keys_sub">Jean ymmyd jeh oghiryn API proaffil elley</string>
     <string name="editor_copy_keys_none">Ny jean coip</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Canaalyn</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Ta add-ons cur lhieu kataloagyn, mynphoyntyn, bunnyn as fo-screeuyn. Ta Thie soilshaghey nyn gataloagyn ayns yn order shoh.</string>
+    <string name="addons_own">Add-ons hene</string>
+    <string name="addons_own_off">Jeigt: ta ymmyd jeh add-ons %1$s</string>
+    <string name="addons_own_on">Add-ons y phroaffil shoh ynrican</string>
     <string name="addons_install">Cur add-on stiagh</string>
     <string name="addons_install_sub">Screeu ny pronnee enmys yn add-on</string>
     <string name="addons_install_message">Cur stiagh enmys manifest yn add-on. Ta kianglaghyn ta toshiaght lesh stremio:// gobbragh neesht.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Dy-chodaghey jallooyn lesh crooaghey</string>
     <string name="advanced_hardware_images_sub">Freayll jallooyn ayns cooinaghtyn grafaghey. Gobbragh tra ta Morivia toshiaght yn chied cheayrt elley.</string>
     <string name="appearance_splash">Scrieen laadey ec y toshiaght</string>
-    <string name="appearance_splash_sub">Soilshaghey Morivia son tammylt tra ta’n app fosley</string>
+
+    <string name="appearance_splash_sub_profile">Soilshaghey Morivia choud as ta proaffil goll er kiartaghey. Jeh: dy jeer gys Thie</string>
     <string name="sync_sub_line">Co-hraaghey rish linney</string>
     <string name="sync_sub_line_sub">Bwoaill tra t’ou clashtyn linney, as eisht reih ee</string>
     <string name="sync_sub_line_title">Cre’n linney cheayll oo?</string>
@@ -821,6 +826,28 @@
     <string name="account_wrong">Post-l ny fockle follit neuchiart.</string>
     <string name="account_signup_refused">Cha ghow y sherver y coontey shen. Foddee dy vel eh ayn hannah.</string>
     <string name="account_failed">Cha dod sherver ny coontyssyn ve roshtyn. Prow reesht.</string>
+
+    <string name="account_connected_title">Coontys kianglt</string>
+
+    <string name="account_connected_new">Coontys croo</string>
+
+    <string name="account_connected_body">Ta dty choontys kianglt er y çhellveeish shoh. Ta dty add-ons, plugins, Lioarlann as Tannaghtyn jeeaghyn çheet veih dty choontys.</string>
+
+    <string name="account_continue">Tannaghtyn</string>
+
+    <string name="account_connected_in_progress">Fo raad</string>
+
+    <string name="experience_addons_title">Soie add-ons</string>
+
+    <string name="experience_addons_sub">Ta add-ons cur lhieu fillymyn, sraghyn as raad dy chur jeeagh orroo. Cur fer stiagh lesh enmys ny voish y çhellvane.</string>
+
+    <string name="experience_addons_address">Cur stiagh lesh enmys</string>
+
+    <string name="experience_addons_phone">Cur stiagh voish y çhellvane</string>
+
+    <string name="experience_addons_later">Tannaghtyn nish</string>
+
+    <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">Cha nel sherver coontey soit seose ayns y troggal shoh.</string>
     <string name="signin_headline">Dty fillymyn as sraueyn,\nayns un ynnyd</string>
     <string name="signin_subline">Gow stiagh dy chur lhiat dty choontey gys y chellveeish shoh, ny toshiaght gyn fer.</string>
@@ -1173,4 +1200,23 @@
     <string name="account_key_refused">Va ogher sauailit er morivia.app obbalit liorish e hirveish</string>
     <string name="settings_search_history_clear">Glenney shennaghys shirrey</string>
     <string name="account_sign_out_title">Goll magh ass y coontey shoh er y chellveeish shoh?</string>
+    <string name="pin_forgot">Jarrood oo yn PIN? Foddee oo aahoiaghey eh ec morivia.app</string>
+    <string name="profile_delete_body">Ta’n lioarlann, shennaghys as troggal y jeeaghyn, ny reihghyn, add-ons hene, plugins, Chymmyltyn, sherveryn meanyn as oghiryn API echey, as e entreilyn Trakt, Simkl as MDBList, scryssit magh marish.</string>
+    <string name="profile_delete_first">Ta’n red ta’n slane proaffilyn rheynn tannaghtyn, lesh yn chied phroaffil elley.</string>
+    <string name="profile_pin_saved">PIN sauailit</string>
+    <string name="profile_pin_changed">PIN caghlaait</string>
+    <string name="profile_pin_removed">Glass PIN scughit</string>
+    <string name="profile_settings_copied">Coip jeant jeh ny reihghyn</string>
+    <string name="profile_keys_copied">Coip jeant jeh ny oghiryn API</string>
+    <string name="plugins_own">Plugins hene</string>
+    <string name="plugins_own_off">Jeigt: ta ymmyd jeh plugins %1$s</string>
+    <string name="plugins_own_on">Plugins y phroaffil shoh ynrican</string>
+    <string name="collections_own">Chymmyltyn hene</string>
+    <string name="collections_own_off">Jeigt: ta ymmyd jeh Chymmyltyn %1$s</string>
+    <string name="collections_own_on">Chymmyltyn y phroaffil shoh ynrican</string>
+    <string name="media_own">Sherveryn meanyn hene</string>
+    <string name="media_own_off">Jeigt: ta ymmyd jeh sherveryn meanyn %1$s</string>
+    <string name="media_own_on">Sherveryn meanyn y phroaffil shoh ynrican</string>
+    <string name="editor_your_picture">Dty yalloo</string>
+    <string name="editor_picture_on_site">Cur jalloo dt’ayd hene stiagh ec morivia.app</string>
 </resources>

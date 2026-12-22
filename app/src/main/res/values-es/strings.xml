@@ -26,11 +26,12 @@
     <string name="pin_choose">Elige un PIN de 4 cifras</string>
     <string name="pin_confirm">Introduce el PIN otra vez</string>
     <string name="pin_wrong">PIN incorrecto. Inténtalo de nuevo.</string>
+    <string name="pin_blocked">Demasiados intentos fallidos. Vuelve a intentarlo en %1$s</string>
     <string name="pin_mismatch">Los PIN no coincidían. Elige un PIN de nuevo.</string>
     <string name="pin_cancel">Cancelar</string>
     <string name="pin_delete">Borrar cifra</string>
     <string name="editor_copy_settings">Copiar ajustes</string>
-    <string name="editor_copy_settings_sub">TV en directo y opciones de seguimiento; el resto ya es común</string>
+    <string name="editor_copy_settings_sub">Ajustes, TV en directo y opciones de seguimiento</string>
     <string name="editor_copy_keys">Copiar claves API</string>
     <string name="editor_copy_keys_sub">Usar las claves API de otro perfil</string>
     <string name="editor_copy_keys_none">No copiar</string>
@@ -80,6 +81,9 @@
     <string name="type_channels">Canales</string>
     <string name="addons_title">Complementos</string>
     <string name="addons_intro">Los complementos aportan catálogos, detalles, fuentes y subtítulos. Inicio muestra sus catálogos en este orden.</string>
+    <string name="addons_own">Complementos propios</string>
+    <string name="addons_own_off">Desactivado: usa los complementos de %1$s</string>
+    <string name="addons_own_on">Solo los complementos de este perfil</string>
     <string name="addons_install">Instalar complemento</string>
     <string name="addons_install_sub">Escribe o pega la dirección del complemento</string>
     <string name="addons_install_message">Escribe la dirección del manifiesto del complemento. Los enlaces que empiezan por stremio:// también sirven.</string>
@@ -587,7 +591,8 @@
     <string name="advanced_hardware_images">Decodificación de imágenes por hardware</string>
     <string name="advanced_hardware_images_sub">Guarda las imágenes en la memoria gráfica. Se aplica al volver a abrir Morivia.</string>
     <string name="appearance_splash">Pantalla de carga al abrir</string>
-    <string name="appearance_splash_sub">Muestra Morivia un momento al abrir la aplicación</string>
+
+    <string name="appearance_splash_sub_profile">Muestra Morivia mientras se prepara un perfil. Desactivado: directo a Inicio</string>
     <string name="sync_sub_line">Sincronizar con una frase</string>
     <string name="sync_sub_line_sub">Pulsa cuando oigas una frase y luego elígela</string>
     <string name="sync_sub_line_title">¿Qué frase has oído?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Correo o contraseña incorrectos.</string>
     <string name="account_signup_refused">El servidor no aceptó la cuenta. Quizá ya exista.</string>
     <string name="account_failed">No se pudo conectar con el servidor de cuentas. Inténtalo de nuevo.</string>
+
+    <string name="account_connected_title">Cuenta conectada</string>
+
+    <string name="account_connected_new">Cuenta creada</string>
+
+    <string name="account_connected_body">Tu cuenta está conectada en este televisor. Tus complementos, plugins, la Biblioteca y Seguir viendo vienen con tu cuenta.</string>
+
+    <string name="account_continue">Continuar</string>
+
+    <string name="account_connected_in_progress">En curso</string>
+
+    <string name="experience_addons_title">Configurar complementos</string>
+
+    <string name="experience_addons_sub">Los complementos traen películas, series y dónde verlas. Añade uno por su dirección o desde el móvil.</string>
+
+    <string name="experience_addons_address">Añadir por dirección</string>
+
+    <string name="experience_addons_phone">Añadir desde el móvil</string>
+
+    <string name="experience_addons_later">Continuar por ahora</string>
+
+    <string name="experience_addons_count">Complementos: %d</string>
     <string name="account_not_configured">Esta versión no tiene servidor de cuentas configurado.</string>
     <string name="signin_headline">Tus películas y series,\nen un solo lugar</string>
     <string name="signin_subline">Inicia sesión para traer tu cuenta a este televisor, o empieza sin ella.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">El servicio rechazó una clave guardada en morivia.app</string>
     <string name="settings_search_history_clear">Borrar historial de búsqueda</string>
     <string name="account_sign_out_title">¿Cerrar sesión en esta cuenta en este televisor?</string>
+    <string name="pin_forgot">¿Olvidaste el PIN? Puedes restablecerlo en morivia.app</string>
+    <string name="profile_delete_body">Con él se eliminan su biblioteca, su historial y progreso de visionado, sus ajustes, complementos propios, plugins, Colecciones, servidores multimedia y claves API, y sus sesiones de Trakt, Simkl y MDBList.</string>
+    <string name="profile_delete_first">Lo que comparten todos los perfiles se conserva, con el siguiente perfil.</string>
+    <string name="profile_pin_saved">PIN guardado</string>
+    <string name="profile_pin_changed">PIN cambiado</string>
+    <string name="profile_pin_removed">Bloqueo con PIN eliminado</string>
+    <string name="profile_settings_copied">Ajustes copiados</string>
+    <string name="profile_keys_copied">Claves API copiadas</string>
+    <string name="plugins_own">Plugins propios</string>
+    <string name="plugins_own_off">Desactivado: usa los plugins de %1$s</string>
+    <string name="plugins_own_on">Solo los plugins de este perfil</string>
+    <string name="collections_own">Colecciones propias</string>
+    <string name="collections_own_off">Desactivado: usa las Colecciones de %1$s</string>
+    <string name="collections_own_on">Solo las Colecciones de este perfil</string>
+    <string name="media_own">Servidores multimedia propios</string>
+    <string name="media_own_off">Desactivado: usa los servidores multimedia de %1$s</string>
+    <string name="media_own_on">Solo los servidores multimedia de este perfil</string>
+    <string name="editor_your_picture">Tu imagen</string>
+    <string name="editor_picture_on_site">Añade una imagen propia en morivia.app</string>
 </resources>

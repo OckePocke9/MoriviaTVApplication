@@ -29,11 +29,12 @@
     <string name="pin_choose">4 haneli bir PIN seçin</string>
     <string name="pin_confirm">PIN’i tekrar girin</string>
     <string name="pin_wrong">Yanlış PIN. Tekrar deneyin.</string>
+    <string name="pin_blocked">Çok fazla yanlış deneme. %1$s sonra tekrar dene</string>
     <string name="pin_mismatch">PIN’ler eşleşmedi. Yeniden bir PIN seçin.</string>
     <string name="pin_cancel">İptal</string>
     <string name="pin_delete">Rakamı sil</string>
     <string name="editor_copy_settings">Ayarları kopyala</string>
-    <string name="editor_copy_settings_sub">Canlı TV ve takip seçenekleri; geri kalanı ortaktır</string>
+    <string name="editor_copy_settings_sub">Ayarlar, Canlı TV ve takip seçenekleri</string>
     <string name="editor_copy_keys">API anahtarlarını kopyala</string>
     <string name="editor_copy_keys_sub">Başka bir profilin API anahtarlarını kullan</string>
     <string name="editor_copy_keys_none">Kopyalama</string>
@@ -85,6 +86,9 @@
     <string name="type_channels">Kanallar</string>
     <string name="addons_title">Eklentiler</string>
     <string name="addons_intro">Eklentiler katalog, ayrıntı, yayın ve altyazı getirir. Ana Sayfa kataloglarını bu sırayla gösterir.</string>
+    <string name="addons_own">Kendi eklentileri</string>
+    <string name="addons_own_off">Kapalı: %1$s eklentilerini kullanır</string>
+    <string name="addons_own_on">Yalnızca bu profilin eklentileri</string>
     <string name="addons_install">Eklenti yükle</string>
     <string name="addons_install_sub">Eklentinin adresini yazın veya yapıştırın</string>
     <string name="addons_install_message">Eklentinin manifest adresini girin. stremio:// ile başlayan bağlantılar da çalışır.</string>
@@ -268,7 +272,8 @@
     <string name="advanced_hardware_images">Donanımla resim kod çözme</string>
     <string name="advanced_hardware_images_sub">Resimleri grafik belleğinde tutar. Morivia bir sonraki açılışında etkinleşir.</string>
     <string name="appearance_splash">Başlangıçta yükleme ekranı</string>
-    <string name="appearance_splash_sub">Uygulama açılırken Morivia’yı kısa bir süre gösterir</string>
+
+    <string name="appearance_splash_sub_profile">Profil hazırlanırken Morivia gösterilir. Kapalı: doğrudan Ana Sayfa ekranına</string>
     <string name="sync_sub_line">Bir satıra eşitle</string>
     <string name="sync_sub_line_sub">Bir satır duyduğunuzda basın, sonra onu seçin</string>
     <string name="sync_sub_line_title">Hangi satırı duydunuz?</string>
@@ -817,6 +822,28 @@
     <string name="account_wrong">Yanlış e-posta veya şifre.</string>
     <string name="account_signup_refused">Sunucu bu hesabı kabul etmedi. Belki zaten vardır.</string>
     <string name="account_failed">Hesap sunucusuna ulaşılamadı. Tekrar deneyin.</string>
+
+    <string name="account_connected_title">Hesap bağlandı</string>
+
+    <string name="account_connected_new">Hesap oluşturuldu</string>
+
+    <string name="account_connected_body">Hesabınız bu televizyonda bağlı. Eklentileriniz, eklenti modülleriniz, Kitaplık ve İzlemeye Devam Et hesabınızdan gelir.</string>
+
+    <string name="account_continue">Devam et</string>
+
+    <string name="account_connected_in_progress">Devam eden</string>
+
+    <string name="experience_addons_title">Eklentileri kur</string>
+
+    <string name="experience_addons_sub">Eklentiler film, dizi ve nerede izleneceklerini getirir. Adresle ya da telefonunuzdan ekleyin.</string>
+
+    <string name="experience_addons_address">Adresle ekle</string>
+
+    <string name="experience_addons_phone">Telefondan ekle</string>
+
+    <string name="experience_addons_later">Şimdilik devam et</string>
+
+    <string name="experience_addons_count">Eklentiler: %d</string>
     <string name="account_not_configured">Bu sürümde ayarlanmış bir hesap sunucusu yok.</string>
     <string name="signin_headline">Filmleriniz ve dizileriniz,\ntek bir yerde</string>
     <string name="signin_subline">Hesabınızı bu TV’ye getirmek için oturum açın veya hesapsız başlayın.</string>
@@ -1169,4 +1196,23 @@
     <string name="account_key_refused">morivia.app’te kaydedilen bir anahtar hizmeti tarafından reddedildi</string>
     <string name="settings_search_history_clear">Arama geçmişini temizle</string>
     <string name="account_sign_out_title">Bu TV’de bu hesaptan çıkış yapılsın mı?</string>
+    <string name="pin_forgot">PIN’i mi unuttun? morivia.app adresinden sıfırlayabilirsin</string>
+    <string name="profile_delete_body">Bu profilin Kitaplığı, izleme geçmişi ve ilerlemesi, ayarları, kendi eklentileri, eklenti modülleri, Koleksiyonları, medya sunucuları ve API anahtarları ile Trakt, Simkl ve MDBList oturumları da profille birlikte silinir.</string>
+    <string name="profile_delete_first">Tüm profillerin paylaştıkları, sıradaki profilde kalır.</string>
+    <string name="profile_pin_saved">PIN kaydedildi</string>
+    <string name="profile_pin_changed">PIN değiştirildi</string>
+    <string name="profile_pin_removed">PIN kilidi kaldırıldı</string>
+    <string name="profile_settings_copied">Ayarlar kopyalandı</string>
+    <string name="profile_keys_copied">API anahtarları kopyalandı</string>
+    <string name="plugins_own">Kendi eklenti modülleri</string>
+    <string name="plugins_own_off">Kapalı: %1$s eklenti modüllerini kullanır</string>
+    <string name="plugins_own_on">Yalnızca bu profilin eklenti modülleri</string>
+    <string name="collections_own">Kendi Koleksiyonları</string>
+    <string name="collections_own_off">Kapalı: %1$s Koleksiyonlarını kullanır</string>
+    <string name="collections_own_on">Yalnızca bu profilin Koleksiyonları</string>
+    <string name="media_own">Kendi medya sunucuları</string>
+    <string name="media_own_off">Kapalı: %1$s medya sunucularını kullanır</string>
+    <string name="media_own_on">Yalnızca bu profilin medya sunucuları</string>
+    <string name="editor_your_picture">Resmin</string>
+    <string name="editor_picture_on_site">morivia.app adresinden kendi resmini ekle</string>
 </resources>

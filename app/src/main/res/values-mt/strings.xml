@@ -26,11 +26,12 @@
     <string name="pin_choose">Agħżel PIN ta’ 4 ċifri</string>
     <string name="pin_confirm">Erġa’ daħħal il-PIN</string>
     <string name="pin_wrong">PIN ħażin. Erġa’ pprova.</string>
+    <string name="pin_blocked">Wisq tentattivi ħżiena. Erġa\' pprova f\'%1$s</string>
     <string name="pin_mismatch">Il-PINs ma qablux. Erġa’ agħżel PIN.</string>
     <string name="pin_cancel">Ikkanċella</string>
     <string name="pin_delete">Ħassar ċifra</string>
     <string name="editor_copy_settings">Ikkopja s-settings</string>
-    <string name="editor_copy_settings_sub">TV live u għażliet tat-traċċar; il-bqija huwa komuni</string>
+    <string name="editor_copy_settings_sub">Issettjar, TV live u għażliet tat-traċċar</string>
     <string name="editor_copy_keys">Ikkopja ċ-ċwievet API</string>
     <string name="editor_copy_keys_sub">Uża ċ-ċwievet API ta’ profil ieħor</string>
     <string name="editor_copy_keys_none">Tikkopjax</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Stazzjonijiet</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">L-add-ons iġibu katalgi, dettalji, streams u sottotitli. Il-Paġna ewlenija turi l-katalgi tagħhom f’din l-ordni.</string>
+    <string name="addons_own">Add-ons proprji</string>
+    <string name="addons_own_off">Mitfi: juża l-add-ons ta’ %1$s</string>
+    <string name="addons_own_on">L-add-ons ta’ dan il-profil biss</string>
     <string name="addons_install">Installa add-on</string>
     <string name="addons_install_sub">Ittajpja jew waħħal l-indirizz ta’ add-on</string>
     <string name="addons_install_message">Daħħal l-indirizz tal-manifest ta’ add-on. Il-links li jibdew bi stremio:// jaħdmu wkoll.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Dekodifikazzjoni tal-istampi bil-hardware</string>
     <string name="advanced_hardware_images_sub">Iżomm l-istampi fil-memorja grafika. Jidħol fis-seħħ id-darba li jmiss li jibda Morivia.</string>
     <string name="appearance_splash">Skrin tat-tagħbija mal-bidu</string>
-    <string name="appearance_splash_sub">Juri lil Morivia għal mument meta tinfetaħ l-app</string>
+
+    <string name="appearance_splash_sub_profile">Juri Morivia waqt li profil qed jitħejja. Mitfi: dritt għall-Paġna ewlenija</string>
     <string name="sync_sub_line">Issinkronizza ma’ linja</string>
     <string name="sync_sub_line_sub">Agħfas meta tisma’ linja, imbagħad agħżilha</string>
     <string name="sync_sub_line_title">Liema linja smajt?</string>
@@ -818,6 +823,28 @@
     <string name="account_wrong">Email jew password ħżiena.</string>
     <string name="account_signup_refused">Is-server ma aċċettax dak il-kont. Forsi diġà jeżisti.</string>
     <string name="account_failed">Is-server tal-kontijiet ma setax jintlaħaq. Erġa’ pprova.</string>
+
+    <string name="account_connected_title">Kont imqabbad</string>
+
+    <string name="account_connected_new">Kont maħluq</string>
+
+    <string name="account_connected_body">Il-kont tiegħek huwa mqabbad fuq dan it-TV. L-add-ons, il-plugins, il-Librerija u Kompli ara jiġu mill-kont tiegħek.</string>
+
+    <string name="account_continue">Kompli</string>
+
+    <string name="account_connected_in_progress">Għaddej</string>
+
+    <string name="experience_addons_title">Issettja l-add-ons</string>
+
+    <string name="experience_addons_sub">L-add-ons iġibu films, serje u fejn tarahom. Żid wieħed bl-indirizz jew mit-telefon.</string>
+
+    <string name="experience_addons_address">Żid bl-indirizz</string>
+
+    <string name="experience_addons_phone">Żid mit-telefon</string>
+
+    <string name="experience_addons_later">Kompli għalissa</string>
+
+    <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">M’hemm l-ebda server tal-kontijiet issettjat f’din il-verżjoni.</string>
     <string name="signin_headline">Il-films u s-serje tiegħek,\nf’post wieħed</string>
     <string name="signin_subline">Idħol biex iġġib il-kont tiegħek fuq dan it-televixin, jew ibda mingħajru.</string>
@@ -1170,4 +1197,23 @@
     <string name="account_key_refused">Is-servizz irrifjuta ċavetta salvata fuq morivia.app</string>
     <string name="settings_search_history_clear">Ħassar l-istorja tat-tfittxija</string>
     <string name="account_sign_out_title">Toħroġ minn dan il-kont fuq dan it-televixin?</string>
+    <string name="pin_forgot">Insejt il-PIN? Tista’ tirrisettjah fuq morivia.app</string>
+    <string name="profile_delete_body">Miegħu jitħassru l-Librerija tiegħu, l-istorja u l-progress tal-wiri, is-settings, l-add-ons proprji, il-plugins, il-Kollezzjonijiet, is-servers tal-midja u ċ-ċwievet API, kif ukoll il-logins tiegħu ta’ Trakt, Simkl u MDBList.</string>
+    <string name="profile_delete_first">Dak li jaqsmu l-profili kollha jibqa’, mal-profil li jmiss.</string>
+    <string name="profile_pin_saved">PIN issejvjat</string>
+    <string name="profile_pin_changed">PIN mibdul</string>
+    <string name="profile_pin_removed">Il-lokk bil-PIN tneħħa</string>
+    <string name="profile_settings_copied">Is-settings ġew ikkupjati</string>
+    <string name="profile_keys_copied">Iċ-ċwievet API ġew ikkupjati</string>
+    <string name="plugins_own">Plugins proprji</string>
+    <string name="plugins_own_off">Mitfi: juża l-plugins ta’ %1$s</string>
+    <string name="plugins_own_on">Il-plugins ta’ dan il-profil biss</string>
+    <string name="collections_own">Kollezzjonijiet proprji</string>
+    <string name="collections_own_off">Mitfi: juża l-Kollezzjonijiet ta’ %1$s</string>
+    <string name="collections_own_on">Il-Kollezzjonijiet ta’ dan il-profil biss</string>
+    <string name="media_own">Servers tal-midja proprji</string>
+    <string name="media_own_off">Mitfi: juża s-servers tal-midja ta’ %1$s</string>
+    <string name="media_own_on">Is-servers tal-midja ta’ dan il-profil biss</string>
+    <string name="editor_your_picture">L-istampa tiegħek</string>
+    <string name="editor_picture_on_site">Żid stampa tiegħek fuq morivia.app</string>
 </resources>

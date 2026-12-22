@@ -107,8 +107,9 @@ class AccountSync(
                 try {
                     followAccount()
                     pullProfiles()
-                    val n = numberOf(profiles.primaryId) ?: return@withLock
-                    syncAddons(n, profiles.primaryId ?: profile)
+                    val owner = addonOwner() ?: return@withLock
+                    val n = numberOf(owner) ?: return@withLock
+                    syncAddons(n, owner)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -126,6 +127,36 @@ class AccountSync(
 
     /** The account's number for the active profile, or null when the account has none for it yet. */
     private fun number(): Int? = numberOf(profiles.activeId)
+
+    /** What the account keeps for one profile, as Settings > Account shows it (383). */
+    data class ProfileCounts(val addons: Int, val plugins: Int, val library: Int, val progress: Int, val watched: Int)
+
+    /**
+     * What the account keeps for each profile on this TV, by profile id, from the account server (383); null when
+     * it cannot be asked (offline, or a server without the overview). Only counts come back, never what is in them.
+     */
+    suspend fun overview(): Map<String, ProfileCounts>? {
+        if (!active) return null
+        return try {
+            val o = JSONObject(account.userRpc("get_sync_overview"))
+            fun count(map: String, key: String) = o.optJSONObject(map)?.optInt(key, 0) ?: 0
+            profiles.profiles.mapNotNull { p ->
+                val key = (numberOf(p.id) ?: return@mapNotNull null).toString()
+                p.id to ProfileCounts(
+                    addons = count("addons", key),
+                    plugins = count("plugins", key),
+                    library = count("library_items", key),
+                    progress = count("watch_progress", key),
+                    watched = count("watched_items", key),
+                )
+            }.toMap()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("MoriviaSync", "Account overview not read: ${e.javaClass.simpleName}")
+            null
+        }
+    }
 
     fun numberOf(id: String?): Int? {
         if (id == null) return null
@@ -173,7 +204,12 @@ class AccountSync(
 
     /** True once this TV has had the account's add-on list (the first profile's, shared by all) at least once. */
     val addonListHere: Boolean
-        get() = (profiles.primaryId ?: profiles.activeId)?.let { prefs.getBoolean("addons_joined_$it", false) } == true
+        get() = (addonOwner() ?: profiles.activeId)?.let { prefs.getBoolean("addons_joined_$it", false) } == true
+
+    /** A list of the profile's own begun on this TV is empty and already the account's: entering it waits for nothing (379). */
+    fun ownListStarted(profileId: String) {
+        prefs.edit { putBoolean("addons_joined_$profileId", true) }
+    }
 
     /** True from a fetch's start until its add-on step is over. */
     var addonsPending = false
@@ -202,8 +238,8 @@ class AccountSync(
                     pullProfiles()
                     val n = number()
                     if (n != null) {
-                        // Add-ons are shared by every profile here, so they follow the primary profile's on the account.
-                        numberOf(profiles.primaryId)?.let { first -> syncAddons(first, profiles.primaryId ?: profile) }
+                        // Add-ons follow the first profile's on the account, or the profile's own when it has them (379).
+                        addonOwner()?.let { owner -> numberOf(owner)?.let { syncAddons(it, owner) } }
                         addonsOver = true
                         addonsPending = false
                         addonRounds++
@@ -263,7 +299,7 @@ class AccountSync(
     suspend fun fetchProfiles() {
         if (!active) return
         lock.withLock {
-            // As Nuvio TV's start-up fetch: three tries, a few seconds apart, before it counts as failed.
+            // Start-up fetch: three tries, a few seconds apart, before it counts as failed.
             val fetched = tryTimes(PROFILE_TRIES, PROFILE_RETRY_MS) {
                 followAccount()
                 pullProfiles()
@@ -272,15 +308,218 @@ class AccountSync(
         }
     }
 
+    /** Called when the account switched a profile on this TV to add-ons of its own, or back to the shared ones. */
+    var ownAddonsChanged: (String) -> Unit = {}
+
+    /** Whose add-on list the profile in use reads and the account keeps: its own, or the first profile's (379). */
+    private fun addonOwner(): String? {
+        val active = profiles.activeId
+        return if (active != null && profiles.ownsAddons(active)) active else profiles.primaryId
+    }
+
+    /**
+     * The account says which profiles use the first profile's add-ons (an older server says nothing: all do). A choice
+     * made on this TV that has not reached the account yet stays as it is here until it has.
+     */
+    private fun followOwnAddons(rows: List<JSONObject>) {
+        for (row in rows) {
+            if (!row.has("uses_primary_addons")) return
+            val n = row.optInt("profile_index")
+            if (n < 2) continue
+            val local = profiles.profiles.firstOrNull { numberOf(it.id) == n } ?: continue
+            if (prefs.getBoolean(OWN_ADDONS_PENDING + local.id, false)) continue
+            val own = !row.optBoolean("uses_primary_addons", true)
+            if (profiles.ownsAddons(local.id) == own) continue
+            profiles.setOwnAddons(local.id, own)
+            ownAddonsChanged(local.id)
+        }
+    }
+
+    /**
+     * The choice of own add-ons made on this TV (a new profile, or the row in Settings > Add-ons) goes to the account,
+     * once the profile has its number there; tried again with every profile sync until it has gone (379).
+     */
+    private suspend fun sendOwnAddons() {
+        for (local in profiles.profiles.toList()) {
+            if (!prefs.getBoolean(OWN_ADDONS_PENDING + local.id, false)) continue
+            val n = numberOf(local.id)?.takeIf { it in 2..6 } ?: continue
+            try {
+                OwnWrites.around {
+                    account.userRpc("profile_set_own_addons", JSONObject().put("p_profile_id", n).put("p_own", profiles.ownsAddons(local.id)))
+                }
+                prefs.edit { remove(OWN_ADDONS_PENDING + local.id) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("MoriviaSync", "Own add-ons not on the account yet: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    /** A profile's own-add-ons choice changed on this TV: the account follows now, or with a later sync. */
+    fun setOwnAddons(profileId: String) {
+        if (!active) return
+        prefs.edit { putBoolean(OWN_ADDONS_PENDING + profileId, true) }
+        scope.launch {
+            lock.withLock {
+                try {
+                    followAccount()
+                    pullProfiles()
+                    if (profiles.activeId == profileId) addonOwner()?.let { owner -> numberOf(owner)?.let { syncAddons(it, owner) } }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failed = true
+                }
+            }
+        }
+    }
+
+    /** Called when the account switched a profile on this TV to its own plugins, Collections or media servers, or back (382). */
+    var ownDataChanged: (String, OwnData) -> Unit = { _, _ -> }
+
+    /** Called when the account changed a profile's own picture link, or whether it is shown (382). */
+    var pictureChanged: (String) -> Unit = {}
+
+    /**
+     * The account says, kind by kind, which profiles use the first profile's plugins, Collections and media servers
+     * (382; a server before v4 says nothing: all do, as before). A choice made here that has not gone up yet stays.
+     */
+    private fun followOwnData(rows: List<JSONObject>) {
+        for (kind in OwnData.entries) {
+            for (row in rows) {
+                if (!row.has(kind.accountFlag)) return
+                val n = row.optInt("profile_index")
+                if (n < 2) continue
+                val local = profiles.profiles.firstOrNull { numberOf(it.id) == n } ?: continue
+                if (prefs.getBoolean(ownDataPending(kind, local.id), false)) continue
+                val own = !row.optBoolean(kind.accountFlag, true)
+                if (profiles.ownsData(local.id, kind) == own) continue
+                profiles.setOwnData(local.id, kind, own)
+                ownDataChanged(local.id, kind)
+            }
+        }
+    }
+
+    /** The own-list choices made on this TV go to the account once the profile has its number there (382). */
+    private suspend fun sendOwnData() {
+        for (local in profiles.profiles.toList()) {
+            val waiting = OwnData.entries.filter { prefs.getBoolean(ownDataPending(it, local.id), false) }
+            if (waiting.isEmpty()) continue
+            val n = numberOf(local.id)?.takeIf { it in 2..6 } ?: continue
+            try {
+                // A new profile takes all three of its own at once, in one call.
+                val all = waiting.size == OwnData.entries.size && OwnData.entries.all { profiles.ownsData(local.id, it) }
+                val calls = if (all) listOf("all" to true) else waiting.map { it.key to profiles.ownsData(local.id, it) }
+                for ((kind, own) in calls) {
+                    OwnWrites.around {
+                        account.userRpc("profile_set_own_data", JSONObject().put("p_profile_id", n).put("p_kind", kind).put("p_own", own))
+                    }
+                }
+                prefs.edit { waiting.forEach { remove(ownDataPending(it, local.id)) } }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("MoriviaSync", "Own lists not on the account yet: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    /** A profile's own-list choice changed on this TV: the account follows now, or with a later sync (382). */
+    fun setOwnData(profileId: String, kinds: Collection<OwnData>) {
+        if (!active) return
+        prefs.edit { kinds.forEach { putBoolean(ownDataPending(it, profileId), true) } }
+        scope.launch {
+            lock.withLock {
+                try {
+                    followAccount()
+                    pullProfiles()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failed = true
+                }
+            }
+            ownDataSent()
+        }
+    }
+
+    /** Run after an own-list choice went up: the lists themselves follow (382). */
+    var ownDataSent: suspend () -> Unit = {}
+
+    private fun ownDataPending(kind: OwnData, profileId: String) = OWN_DATA_PENDING + kind.key + "_" + profileId
+
+    /**
+     * The account's own picture link of each profile, and whether it is shown (382; never logged). A choice made on
+     * this TV that has not gone up yet stays as it is here.
+     */
+    private fun followPictureLinks(rows: List<JSONObject>) {
+        for (row in rows) {
+            if (!row.has("uses_picture_link")) return
+            val n = row.optInt("profile_index")
+            val local = profiles.profiles.firstOrNull { numberOf(it.id) == n } ?: continue
+            val link = if (row.isNull("picture_url")) null else row.optString("picture_url").takeIf { PictureLink.acceptable(it) }
+            val uses = if (prefs.contains(PICTURE_PENDING + local.id)) local.usesPictureLink else row.optBoolean("uses_picture_link") && link != null
+            if (local.pictureUrl == link && local.usesPictureLink == uses) continue
+            profiles.update(local.copy(pictureUrl = link, usesPictureLink = uses))
+            pictureChanged(local.id)
+        }
+    }
+
+    private suspend fun sendPictureLinks() {
+        for (local in profiles.profiles.toList()) {
+            if (!prefs.contains(PICTURE_PENDING + local.id)) continue
+            val n = numberOf(local.id) ?: continue
+            val use = prefs.getBoolean(PICTURE_PENDING + local.id, false)
+            try {
+                OwnWrites.around { account.userRpc("profile_use_picture_link", JSONObject().put("p_profile_id", n).put("p_use", use)) }
+                prefs.edit { remove(PICTURE_PENDING + local.id) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // An account without the link any more (removed on the site) answers no_link: the choice is done.
+                if (e.message.orEmpty().contains("no_link")) prefs.edit { remove(PICTURE_PENDING + local.id) }
+                android.util.Log.w("MoriviaSync", "Picture choice not on the account yet: ${e.javaClass.simpleName}")
+            }
+        }
+    }
+
+    /** The profile shows its own picture, or a built-in one again (382): the account follows now, or later. */
+    fun usePictureLink(profileId: String, use: Boolean) {
+        if (!active) return
+        prefs.edit { putBoolean(PICTURE_PENDING + profileId, use) }
+        scope.launch {
+            lock.withLock {
+                try {
+                    sendPictureLinks()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failed = true
+                }
+            }
+        }
+    }
+
     /**
      * A TV with no profile yet takes the account's first one as its primary profile. The others are
      * paired by name, and those the TV does not have are added.
      */
     private suspend fun pullProfiles() {
-        val rows = JSONArray(account.userRpc("sync_pull_profiles")).objects()
+        retryDeletes()
+        // The account's order too (378); an older server without it still gives the profiles.
+        // v3 (379) adds whether each profile uses the first profile's add-ons; v4 (382) the same for plugins,
+        // Collections and media servers, and the profile's own picture link.
+        val rows = runCatching { JSONArray(account.userRpc("sync_pull_profiles_v4")).objects() }
+            .recoverCatching { if (it is CancellationException) throw it else JSONArray(account.userRpc("sync_pull_profiles_v3")).objects() }
+            .recoverCatching { if (it is CancellationException) throw it else JSONArray(account.userRpc("sync_pull_profiles_v2")).objects() }
+            .getOrElse { if (it is CancellationException) throw it else JSONArray(account.userRpc("sync_pull_profiles")).objects() }
         val locked = JSONArray(account.userRpc("sync_pull_profile_locks")).objects()
             .filter { it.optBoolean("pin_enabled") }.map { it.optInt("profile_index") }.toSet()
-        for (row in rows.sortedBy { it.optInt("profile_index") }) {
+        // A profile deleted here whose removal the account has not taken yet is not brought back (380); its number
+        // stays taken below (sendProfiles gets every row), so no new profile is given it meanwhile.
+        val stillDeleting = pendingDeletes()
+        for (row in PendingDeletes.withoutPending(rows, stillDeleting) { it.optInt("profile_index") }.sortedBy { it.optInt("profile_index") }) {
             val n = row.optInt("profile_index")
             val name = row.optString("name").trim()
             if (n < 1 || name.isEmpty()) continue
@@ -297,8 +536,62 @@ class AccountSync(
         for (local in profiles.profiles.toList()) {
             val n = numberOf(local.id) ?: continue
             if (n !in onAccount) continue
-            if (n in locked && !local.accountPin) profiles.update(local.copy(accountPin = true))
-            else if (n !in locked && local.accountPin) profiles.update(local.copy(accountPin = false, pinHash = null))
+            when (AccountLocks.follow(local.accountPin, n in locked, changing = pinsChanging.containsKey(local.id))) {
+                true -> profiles.update(local.copy(accountPin = true))
+                false -> profiles.update(local.copy(accountPin = false, pinHash = null))
+                null -> Unit
+            }
+        }
+        // Read before this TV's own choices go up, so a choice that just went up is not undone by the rows read before it.
+        followOwnAddons(rows)
+        sendOwnAddons()
+        followOwnData(rows)
+        sendOwnData()
+        followPictureLinks(rows)
+        sendPictureLinks()
+        followOrder(rows)
+    }
+
+    /**
+     * The profiles show in the account's order on every TV and on the site (378). The first time an account has no
+     * order yet, the order this TV had is sent up once, so a move made before stays.
+     */
+    private suspend fun followOrder(rows: List<JSONObject>) {
+        if (rows.none { it.has("sort_order") }) return
+        val placed = rows.map { it.optInt("profile_index") to (if (it.isNull("sort_order")) null else it.optInt("sort_order")) }
+        if (placed.all { it.second == null }) {
+            if (prefs.getBoolean(KEY_ORDER_SENT, false)) return
+            val here = profiles.profiles.mapNotNull { numberOf(it.id) }
+            if (here.isNotEmpty() && here != here.sorted()) sendOrder(here)
+            prefs.edit { putBoolean(KEY_ORDER_SENT, true) }
+            return
+        }
+        prefs.edit { putBoolean(KEY_ORDER_SENT, true) }
+        val byNumber = profiles.profiles.associateBy { numberOf(it.id) }
+        profiles.arrange(accountOrder(placed).mapNotNull { byNumber[it]?.id })
+    }
+
+    private suspend fun sendOrder(numbers: List<Int>) {
+        OwnWrites.around { account.userRpc("profiles_set_order", JSONObject().put("p_order", JSONArray(numbers))) }
+    }
+
+    /** A profile moved on Who's watching: the account takes the new order at once. */
+    fun orderChanged() {
+        if (!active) return
+        scope.launch {
+            lock.withLock {
+                try {
+                    followAccount()
+                    val numbers = profiles.profiles.mapNotNull { numberOf(it.id) }
+                    if (numbers.isNotEmpty()) sendOrder(numbers)
+                    prefs.edit { putBoolean(KEY_ORDER_SENT, true) }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    failed = true
+                    android.util.Log.w("MoriviaSync", "Profile order not sent: ${e.message}")
+                }
+            }
         }
     }
 
@@ -306,12 +599,22 @@ class AccountSync(
      * Asks the account whether [pin] opens the profile. Null when the account could not be asked
      * (offline, or the profile is not on the account): the TV then goes by the last PIN that was right.
      */
-    suspend fun checkPin(profile: Profile, pin: String): Boolean? {
+    suspend fun checkPin(profile: Profile, pin: String): PinCheck? {
         if (!active) return null
         val n = numberOf(profile.id) ?: return null
         return runCatching {
-            account.userRpc("verify_profile_pin", JSONObject().put("p_profile_id", n).put("p_pin", pin)).trim() == "true"
+            // The account counts wrong tries too: five lock the profile's PIN there for five minutes (378).
+            pinCheck(account.userRpc("profile_pin_check", JSONObject().put("p_profile_id", n).put("p_pin", pin)))
         }.getOrNull()
+    }
+
+    /** The row profile_pin_check and profile_pin_change answer with. */
+    data class PinCheck(val ok: Boolean, val attemptsLeft: Int, val retryAfterSeconds: Int)
+
+    private fun pinCheck(raw: String): PinCheck {
+        val text = raw.trim()
+        val row = if (text.startsWith("[")) JSONArray(text).optJSONObject(0) ?: JSONObject() else JSONObject(text)
+        return PinCheck(row.optBoolean("ok"), row.optInt("attempts_left"), row.optInt("retry_after_seconds"))
     }
 
     /** A profile changed on this TV (name or colour): the account follows straight away. */
@@ -336,23 +639,64 @@ class AccountSync(
         val n = numberOf(profileId) ?: return
         prefs.edit { remove("number_$profileId").remove("sent_$profileId").remove("seen_$profileId").remove("added_$n") }
         if (!active) return
-        val user = account.userId ?: return
-        scope.launch {
-            runCatching { account.userSend("DELETE", "/rest/v1/profiles?user_id=eq.$user&profile_index=eq.$n") }
-                .onFailure { failed = true }
-        }
+        if (account.userId == null) return
+        // Kept until the account has it gone: a failed call (offline) is tried again on every fetch, and the profile
+        // never comes back here meanwhile (380).
+        prefs.edit { putString(KEY_DELETING, PendingDeletes.encode(PendingDeletes.added(pendingDeletes(), n))) }
+        scope.launch { lock.withLock { sendDelete(n) } }
     }
 
-    /** A PIN chosen or taken away on this TV goes to the account, so every TV asks for the same one. */
-    fun setPin(profileId: String, pin: String?) {
+    private fun pendingDeletes(): Set<Int> = PendingDeletes.decode(prefs.getString(KEY_DELETING, null))
+
+    /** Asks the account to remove profile [n]; true once it is gone there. A failure keeps it for the next fetch. */
+    private suspend fun sendDelete(n: Int): Boolean {
+        val user = account.userId ?: return false
+        val done = try {
+            OwnWrites.around { account.userSend("DELETE", "/rest/v1/profiles?user_id=eq.$user&profile_index=eq.$n") }
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            failed = true
+            android.util.Log.w("MoriviaSync", "Profile removal not sent yet; tried again at the next fetch")
+            false
+        }
+        prefs.edit { putString(KEY_DELETING, PendingDeletes.encode(PendingDeletes.answered(pendingDeletes(), n, done))) }
+        return done
+    }
+
+    /** Removals the account has not taken yet go again before the profiles are read (380). */
+    private suspend fun retryDeletes() {
+        for (n in pendingDeletes()) sendDelete(n)
+    }
+
+    /** Profiles whose PIN change made here the account has not answered yet, with how many are under way (381). */
+    private val pinsChanging = java.util.concurrent.ConcurrentHashMap<String, Int>()
+
+    /**
+     * A PIN chosen or taken away on this TV goes to the account, so every TV asks for the same one. A profile locked
+     * there needs its [current] PIN, which the account checks (378).
+     */
+    fun setPin(profileId: String, pin: String?, current: String? = null) {
         if (!active) return
+        // Until the account answers, a read of the profiles leaves this lock as this TV has it (381).
+        pinsChanging.merge(profileId, 1, Int::plus)
         scope.launch {
             lock.withLock {
                 try {
                     followAccount()
                     pullProfiles()
                     val n = numberOf(profileId) ?: return@withLock
-                    account.userRpc("set_profile_pin", JSONObject().put("p_profile_id", n).put("p_pin", pin ?: ""))
+                    val answer = pinCheck(
+                        account.userRpc(
+                            "profile_pin_change",
+                            JSONObject().put("p_profile_id", n).put("p_current_pin", current.orEmpty()).put("p_new_pin", pin.orEmpty()),
+                        ),
+                    )
+                    if (!answer.ok) {
+                        android.util.Log.w("MoriviaSync", "PIN not changed: the account did not take the current PIN")
+                        return@withLock
+                    }
                     profiles.profiles.firstOrNull { it.id == profileId }?.let { profiles.update(it.copy(accountPin = pin != null)) }
                 } catch (e: CancellationException) {
                     throw e
@@ -361,7 +705,7 @@ class AccountSync(
                     android.util.Log.w("MoriviaSync", "PIN not sent: ${e.message}")
                 }
             }
-        }
+        }.invokeOnCompletion { pinsChanging.computeIfPresent(profileId) { _, count -> (count - 1).takeIf { it > 0 } } }
     }
 
     /**
@@ -372,10 +716,14 @@ class AccountSync(
     private suspend fun sendProfiles(onAccount: Map<Int, JSONObject>) {
         val taken = onAccount.keys.toMutableSet()
         profiles.profiles.forEach { taken += prefs.getInt("number_${it.id}", 0) }
-        for (local in profiles.profiles.toList()) {
+        // The first profile first, so it has the lowest number; every other new one a number above it (379), so a
+        // new profile never becomes the first one on a TV that reads the account afresh (lowest number = first).
+        val primary = profiles.primaryId
+        for (local in profiles.profiles.sortedBy { if (it.id == primary) 0 else 1 }) {
             var n = prefs.getInt("number_${local.id}", 0)
             if (n == 0) {
-                n = (1..MAX_PROFILES).firstOrNull { it !in taken } ?: continue
+                val firstNumber = if (local.id == primary) null else prefs.getInt("number_$primary", 0).takeIf { it > 0 }
+                n = newProfileNumber(taken, firstNumber, MAX_PROFILES) ?: continue
                 taken += n
                 prefs.edit { putInt("number_${local.id}", n).putBoolean("added_$n", true) }
             }
@@ -392,7 +740,7 @@ class AccountSync(
             val push: suspend () -> Unit = {
                 val body = JSONObject().put("p_profile_id", n).put("p_name", local.name).put("p_avatar_color_hex", accountColor(local.theme))
                     .put("p_theme", local.theme.key).put("p_avatar", local.avatar)
-                account.userRpc("sync_push_profile", body)
+                OwnWrites.around { account.userRpc("sync_push_profile", body) }
                 prefs.edit { putString("sent_${local.id}", here).putString("seen_${local.id}", here) }
             }
             when {
@@ -446,7 +794,7 @@ class AccountSync(
 
     /** The profile's picture on the account ("" for the initial), or null when it has none or one this Morivia does not draw. */
     private fun accountAvatar(row: JSONObject): String? =
-        if (!row.has("avatar") || row.isNull("avatar")) null else row.optString("avatar").takeIf { it.isEmpty() || it in com.morivia.tv.design.MORIVIA_AVATARS }
+        if (!row.has("avatar") || row.isNull("avatar")) null else row.optString("avatar").takeIf { AvatarCatalog.acceptable(it) }
 
     private fun themeFor(hex: String): MoriviaTheme {
         val wanted = runCatching { hex.toColorInt() }.getOrNull() ?: return MoriviaTheme.fromKey(null)
@@ -492,7 +840,7 @@ class AccountSync(
         // Every change below reaches Home as one, and none at all when the list ends as it was.
         try { addons.batch {
             if (firstJoin) {
-                // A guest's two defaults go up only to an account with no add-ons of its own (as a new Nuvio account
+                // A guest's two defaults go up only to an account with no add-ons of its own (as a new account
                 // ends up with them); an account that has add-ons keeps its own list. From now on they are the account's.
                 val drop = guestDefaultsToDrop(remote.keys, addons.guestDefaults)
                 addons.addons.filter { it.manifestUrl in drop }.forEach { addons.remove(it) }
@@ -522,7 +870,7 @@ class AccountSync(
                 val id = row?.opt("id")?.takeIf { it != JSONObject.NULL }?.toString()
                 val filter = if (id != null) "id=eq." + java.net.URLEncoder.encode(id, "UTF-8")
                 else "url=eq." + java.net.URLEncoder.encode(row?.optString("url") ?: url, "UTF-8")
-                account.userSend("DELETE", "/rest/v1/addons?user_id=eq.$user&profile_id=eq.$n&$filter")
+                OwnWrites.around { account.userSend("DELETE", "/rest/v1/addons?user_id=eq.$user&profile_id=eq.$n&$filter") }
                 known -= url
             }
             // Told, or the account has no such add-on any more.
@@ -544,7 +892,7 @@ class AccountSync(
                     )
                 }
                 if (body.length() > 0) {
-                    account.userSend("POST", "/rest/v1/addons?on_conflict=user_id,profile_id,url", body.toString(), "resolution=merge-duplicates,return=minimal")
+                    OwnWrites.around { account.userSend("POST", "/rest/v1/addons?on_conflict=user_id,profile_id,url", body.toString(), "resolution=merge-duplicates,return=minimal") }
                 }
             }
             val now = here().filter { it !in skip }
@@ -555,7 +903,107 @@ class AccountSync(
         }
     }
 
+    /**
+     * Brings watched marks and Continue Watching in step with the account (383): only what changed since
+     * the last fetch is read, from the account's change lists. The whole history is read instead when this profile has
+     * no place in those lists yet, the last whole read is more than six hours old, or the change lists cannot be read;
+     * the places are taken BEFORE such a read, so a change made during it comes again as a change.
+     */
     private suspend fun pullHistory(n: Int, profile: String) {
+        val now = System.currentTimeMillis()
+        val haveCursors = prefs.contains(watchedCursorKey(profile)) && prefs.contains(progressCursorKey(profile))
+        if (haveCursors && now - prefs.getLong(historyFullKey(profile), 0L) < FULL_HISTORY_EVERY_MS) {
+            val done = try {
+                pullHistoryChanges(n, profile)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                android.util.Log.w("MoriviaSync", "History changes not read, reading it all: ${e.javaClass.simpleName}")
+                false
+            }
+            if (done) return
+        }
+        val watchedPlace = historyCursor("sync_get_watched_items_delta_cursor", n)
+        val progressPlace = historyCursor("sync_get_watch_progress_delta_cursor", n)
+        if (!pullHistoryFully(n, profile)) return
+        prefs.edit {
+            if (watchedPlace != null && progressPlace != null) {
+                putLong(watchedCursorKey(profile), watchedPlace).putLong(progressCursorKey(profile), progressPlace)
+                    .putLong(historyFullKey(profile), now)
+            } else {
+                remove(watchedCursorKey(profile)).remove(progressCursorKey(profile))
+            }
+        }
+    }
+
+    /** The newest change on the account in one of the change lists, null when it cannot be read. */
+    private suspend fun historyCursor(name: String, n: Int): Long? = try {
+        JSONArray("[" + account.userRpc(name, JSONObject().put("p_profile_id", n)).trim() + "]").let {
+            if (it.isNull(0)) 0L else it.optLong(0, -1L).takeIf { v -> v >= 0 }
+        }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        null
+    }
+
+    /** Every change after [since] in one change list, page by page; null when there are more than a whole read is worth. */
+    private suspend fun historyChanges(name: String, n: Int, since: Long): List<JSONObject>? {
+        val out = ArrayList<JSONObject>()
+        var place = since
+        for (page in 1..MAX_PAGES) {
+            val body = JSONObject().put("p_profile_id", n).put("p_since_event_id", place).put("p_limit", HISTORY_CHANGES_PAGE)
+            val rows = JSONArray(account.userRpc(name, body)).objects()
+            out += rows
+            val next = rows.maxOfOrNull { it.optLong("event_id") } ?: return out
+            if (rows.size < HISTORY_CHANGES_PAGE || next <= place) return out
+            place = next
+        }
+        return null
+    }
+
+    /** Puts in what changed on the account since the last fetch; false when the whole history must be read instead. */
+    private suspend fun pullHistoryChanges(n: Int, profile: String): Boolean {
+        val watchedSince = prefs.getLong(watchedCursorKey(profile), 0L)
+        val progressSince = prefs.getLong(progressCursorKey(profile), 0L)
+        val watchedRows = historyChanges("sync_pull_watched_items_delta", n, watchedSince) ?: return false
+        val progressRows = historyChanges("sync_pull_watch_progress_delta", n, progressSince) ?: return false
+        val watchedPlace = maxOf(watchedSince, watchedRows.maxOfOrNull { it.optLong("event_id") } ?: 0L)
+        val progressPlace = maxOf(progressSince, progressRows.maxOfOrNull { it.optLong("event_id") } ?: 0L)
+        val changes = historyChangesOf(watchedRows, progressRows, clientId)
+        android.util.Log.i("MoriviaSync", "History changes from the account: ${watchedRows.size} watched, ${progressRows.size} in progress")
+        if (profiles.activeId != profile) return true
+
+        // Videos marked watched and started again since, or watched here only (a tracking service) and in progress now.
+        val rewatching = changes.progress.filter {
+            val id = progressVideo(it)
+            val at = changes.marked[id]
+            if (at != null) it.optLong("last_watched") > at else history.isWatched(id)
+        }.map(::progressVideo).toSet()
+        val wanted = changes.progress.filter {
+            val id = progressVideo(it)
+            val here = history.entry(id)
+            (id in rewatching || (id !in changes.marked && !history.isWatched(id))) && it.optLong("duration") > 0 &&
+                (here == null || here.updatedAt < it.optLong("last_watched"))
+        }.sortedByDescending { it.optLong("last_watched") }.distinctBy { it.optString("content_id") }.take(MAX_LOOKUPS)
+        val progress = coroutineScope { wanted.map { async { entry(it) } }.awaitAll().filterNotNull() }
+
+        if (profiles.activeId != profile) return true
+        history.forgetWatchedFromAccount(changes.unmarked)
+        history.dropProgress(changes.removed)
+        val known = prefs.getStringSet("progress_$profile", emptySet()).orEmpty()
+        prefs.edit {
+            putStringSet("progress_$profile", known - changes.removed + changes.progress.map(::progressVideo))
+                .putLong(watchedCursorKey(profile), watchedPlace).putLong(progressCursorKey(profile), progressPlace)
+        }
+        history.import(TrackHistory(changes.marked.keys, progress), morivia = true, rewatching = rewatching)
+        return true
+    }
+
+    private fun progressVideo(row: JSONObject): String = row.optString("video_id").ifBlank { videoId(row) }
+
+    /** Reads the account's whole watch history; false when the profile changed before it was put in. */
+    private suspend fun pullHistoryFully(n: Int, profile: String): Boolean {
 
         val watched = HashSet<String>()
         // When each video was last marked watched, so a film started again afterwards stays in Continue Watching.
@@ -594,13 +1042,14 @@ class AccountSync(
             wanted.map { async { entry(it) } }.awaitAll().filterNotNull()
         }
 
-        if (profiles.activeId != profile) return
+        if (profiles.activeId != profile) return false
         // A title taken out of Continue Watching on another TV goes from this one too.
         val onAccount = rows.map { it.optString("video_id").ifBlank { videoId(it) } }.toSet()
         val known = prefs.getStringSet("progress_$profile", emptySet()).orEmpty()
         history.dropProgress(removedElsewhere(history.positions(), known, onAccount, prefs.getLong("at_$profile", 0)))
         prefs.edit { putStringSet("progress_$profile", onAccount) }
         history.import(TrackHistory(watched, progress), morivia = true, rewatching = rewatching)
+        return true
     }
 
     private suspend fun entry(row: JSONObject): WatchEntry? {
@@ -665,12 +1114,12 @@ class AccountSync(
         waiting.saved.chunked(LIBRARY_PAGE).forEach { batch ->
             val items = JSONArray()
             batch.forEach { items.put(libraryRow(it)) }
-            account.userRpc("sync_push_library_items", JSONObject().put("p_items", items).put("p_profile_id", n).put("p_origin_client_id", clientId))
+            OwnWrites.around { account.userRpc("sync_push_library_items", JSONObject().put("p_items", items).put("p_profile_id", n).put("p_origin_client_id", clientId)) }
         }
         waiting.removed.chunked(LIBRARY_PAGE).forEach { batch ->
             val keys = JSONArray()
             batch.forEach { (id, type) -> keys.put(JSONObject().put("content_id", id).put("content_type", type)) }
-            account.userRpc("sync_delete_library_items", JSONObject().put("p_keys", keys).put("p_profile_id", n).put("p_origin_client_id", clientId))
+            OwnWrites.around { account.userRpc("sync_delete_library_items", JSONObject().put("p_keys", keys).put("p_profile_id", n).put("p_origin_client_id", clientId)) }
         }
         history.librarySent(waiting)
         android.util.Log.i("MoriviaSync", "Library sent: ${waiting.saved.size} saved, ${waiting.removed.size} removed")
@@ -766,8 +1215,10 @@ class AccountSync(
             return
         }
         if (!LIVE_SYNC) {
-            // As Nuvio TV: no open channel; fetched when coming to the front and every fifteen minutes.
-            live.stop()
+            // No open channel; fetched when coming to the front and every fifteen minutes.
+            // Since 379 the live channel rides on top of this (it connects only when signed in): it only fetches sooner,
+            // and when it is refused or down nothing else changes.
+            if (LIVE_CHANNEL) live.start() else live.stop()
             val profile = profiles.activeId
             if (active && profile != null && pacing.panel(profile, upNow())) {
                 nudge?.cancel()
@@ -804,15 +1255,33 @@ class AccountSync(
     }
 
     /** The account server's live channel, which says straight away when the account changed elsewhere. */
-    private val live = AccountLive(account, scope) { heard() }
+    private val live = AccountLive(account, scope, { clientId }) { heard() }
     private var hearing: Job? = null
 
-    /** A change was heard: fetched once the burst of changes is over. */
+    /** When the viewer last pressed a key ([android.os.SystemClock.uptimeMillis]), so heard changes wait for a still moment. */
+    var lastInputAt: () -> Long = { 0L }
+
+    /**
+     * A change was heard: fetched once the burst of changes is over, while nobody is pressing keys and nothing plays
+     * (a change heard during playback waits for its end). This TV's own writes coming back are left alone (379).
+     */
     private fun heard() {
-        hearing?.cancel()
-        hearing = scope.launch {
-            delay(HEARD_AFTER_MS)
-            pull(force = true)
+        if (OwnWrites.recent()) return
+        scope.launch {
+            hearing?.cancel()
+            hearing = scope.launch {
+                val heardAt = android.os.SystemClock.uptimeMillis()
+                delay(HEARD_AFTER_MS)
+                while (!stillNow(isPlaying(), android.os.SystemClock.uptimeMillis() - lastInputAt())) delay(STILL_LOOK_MS)
+                val profile = profiles.activeId ?: return@launch
+                if (!active || !pacing.inFront) return@launch
+                // When a heard change is put in, only times: how long it waited and how long ago the last key was.
+                val startAt = android.os.SystemClock.uptimeMillis()
+                android.util.Log.i("MoriviaSync", "Heard change: putting in after ${startAt - heardAt} ms, last key ${startAt - lastInputAt()} ms ago")
+                addonsPending = true
+                pullEverything(profile)
+                android.util.Log.i("MoriviaSync", "Heard change: put in, ${android.os.SystemClock.uptimeMillis() - startAt} ms")
+            }
         }
     }
 
@@ -993,6 +1462,10 @@ class AccountSync(
         return runCatching { account.userRpc(function, body) }.onFailure { if (it is CancellationException) throw it; failed = true }.isSuccess
     }
 
+    private fun watchedCursorKey(profile: String) = "watched_cursor_$profile"
+    private fun progressCursorKey(profile: String) = "progress_cursor_$profile"
+    private fun historyFullKey(profile: String) = "history_full_at_$profile"
+
     private fun videoId(row: JSONObject): String {
         val season = row.number("season")
         val episode = row.number("episode")
@@ -1014,6 +1487,41 @@ class AccountSync(
          * ([known]) and has them no longer ([onAccount]), and nothing was watched here since then
          * ([lastFetch]). A position the account never had is one still waiting to be sent, and stays.
          */
+        /** What the account's change lists say, newest change per video, this TV's own changes left out (383). */
+        class HistoryChanges(
+            val marked: Map<String, Long>,
+            val unmarked: Set<String>,
+            val progress: List<JSONObject>,
+            val removed: Set<String>,
+        )
+
+        fun historyChangesOf(watchedRows: List<JSONObject>, progressRows: List<JSONObject>, ownClient: String): HistoryChanges {
+            fun video(row: JSONObject): String {
+                val id = row.optString("content_id")
+                val season = if (row.isNull("season")) null else row.optInt("season")
+                val episode = if (row.isNull("episode")) null else row.optInt("episode")
+                return if (season != null && episode != null) "$id:$season:$episode" else id
+            }
+            fun removal(row: JSONObject) = row.optString("operation").trim().equals("delete", ignoreCase = true)
+            fun others(rows: List<JSONObject>) =
+                rows.filter { it.optString("origin_client_id") != ownClient && it.optString("content_id").isNotBlank() }
+                    .sortedBy { it.optLong("event_id") }
+            val marked = LinkedHashMap<String, Long>()
+            val unmarked = LinkedHashSet<String>()
+            for (row in others(watchedRows)) {
+                val id = video(row)
+                if (removal(row)) { marked.remove(id); unmarked += id } else { unmarked.remove(id); marked[id] = row.optLong("watched_at") }
+            }
+            val latest = LinkedHashMap<String, JSONObject>()
+            for (row in others(progressRows)) latest[row.optString("video_id").ifBlank { video(row) }] = row
+            return HistoryChanges(
+                marked = marked,
+                unmarked = unmarked,
+                progress = latest.values.filterNot(::removal),
+                removed = latest.filterValues(::removal).keys,
+            )
+        }
+
         fun removedElsewhere(here: Collection<WatchEntry>, known: Set<String>, onAccount: Set<String>, lastFetch: Long): List<String> =
             here.filter { it.videoId in known && it.videoId !in onAccount && it.updatedAt <= lastFetch }.map { it.videoId }
 
@@ -1022,25 +1530,49 @@ class AccountSync(
 
         /**
          * Whether the account server's live channel tells this TV at once when the account changes elsewhere. Off: the
-         * account is fetched at times, as Nuvio TV does ([SyncPacing]), so a change made elsewhere shows here within
+         * account is fetched at times ([SyncPacing]), so a change made elsewhere shows here within
          * about fifteen minutes, or when the app comes back to the front or is opened again.
          */
         const val LIVE_SYNC = false
-        /** Tries at fetching the account's profiles, and the time between them (Nuvio TV: three, three seconds). */
+        /**
+         * The live channel on top of the paced sync (379): a change made elsewhere is put in within seconds while the
+         * app is in front, and when the channel is refused or down the paced sync carries on alone.
+         */
+        const val LIVE_CHANNEL = true
+        /** Tries at fetching the account's profiles, and the time between them (three, three seconds apart). */
         const val PROFILE_TRIES = 3
+        /** The account had no profile order and this TV sent its own once (378). */
+        const val KEY_ORDER_SENT = "order_sent"
+        /** Profile numbers deleted on this TV that the account has not removed yet (380). */
+        const val KEY_DELETING = "deleting"
+        /** A profile's own-add-ons choice made on this TV that the account does not have yet (379). */
+        const val OWN_ADDONS_PENDING = "own_addons_pending_"
+        /** A profile's own-list choice (plugins, Collections, media servers) not on the account yet (382). */
+        const val OWN_DATA_PENDING = "own_data_pending_"
+        /** Whether a profile shows its own picture, chosen here and not on the account yet (382). */
+        const val PICTURE_PENDING = "picture_pending_"
         const val PROFILE_RETRY_MS = 3_000L
         private const val PULL_EVERY_MS = 5 * 60_000L
         private const val NUDGE_EVERY_MS = 2 * 60_000L
         private const val NUDGE_AFTER_MS = 2_500L
         private const val TICK_EVERY_MS = 15 * 60_000L
         private const val LOOK_EVERY_MS = 30_000L
-        private const val HEARD_AFTER_MS = 300L
+        private const val HEARD_AFTER_MS = 1_000L
+        private const val STILL_LOOK_MS = 1_000L
+        /** How long no key may have been pressed before a heard change is put in. */
+        const val STILL_AFTER_MS = 1_500L
+
+        /** Whether a heard change can be put in now: nothing plays and no key was pressed for [STILL_AFTER_MS]. */
+        fun stillNow(playing: Boolean, sinceKeyMs: Long): Boolean = !playing && sinceKeyMs >= STILL_AFTER_MS
         private const val SEND_AFTER_MS = 20_000L
         private const val ADDONS_AFTER_MS = 3_000L
         private const val LIBRARY_PAGE = 500
         private const val WATCHED_PAGE = 900
         private const val MAX_PAGES = 20
         private const val MAX_LOOKUPS = 30
+        /** The whole watch history is read again at least this often; in between only the changes (383). */
+        private const val FULL_HISTORY_EVERY_MS = 6L * 60 * 60 * 1000
+        private const val HISTORY_CHANGES_PAGE = 900
     }
 }
 
@@ -1071,3 +1603,15 @@ internal fun planAddons(
     val deleteRemote = remote.filter { it !in here && it in removedByUser }
     return AddonPlan(removeHere, installHere, deleteRemote)
 }
+
+/**
+ * The number a new profile gets on the account (379): the lowest free one above the first profile's, so the first
+ * profile always has the lowest number and every TV agrees on it. The first profile itself ([firstNumber] null)
+ * takes the lowest free one. Null when there is no such number: the profile then stays on this TV only.
+ */
+internal fun newProfileNumber(taken: Set<Int>, firstNumber: Int?, max: Int): Int? =
+    ((firstNumber ?: 0) + 1..max).firstOrNull { it !in taken }
+
+/** Who is first after the first profile goes: the one with the lowest number on the account, else the first here. */
+internal fun heirOf(remaining: List<String>, numberOf: (String) -> Int?): String? =
+    remaining.minByOrNull { numberOf(it) ?: Int.MAX_VALUE }

@@ -26,11 +26,12 @@
     <string name="pin_choose">Sceglite un PIN di 4 cifre</string>
     <string name="pin_confirm">Scrivite torna u PIN</string>
     <string name="pin_wrong">PIN sbagliatu. Torna à pruvà.</string>
+    <string name="pin_blocked">Troppu tentativi sbagliati. Torna à pruvà frà %1$s</string>
     <string name="pin_mismatch">I PIN ùn currispondenu micca. Sceglite torna un PIN.</string>
     <string name="pin_cancel">Abbandunà</string>
     <string name="pin_delete">Squassà a cifra</string>
     <string name="editor_copy_settings">Cupià i parametri</string>
-    <string name="editor_copy_settings_sub">Scelte di TV in direttu è di seguitu; u restu hè spartutu</string>
+    <string name="editor_copy_settings_sub">Parametri, TV in direttu è scelte di seguitu</string>
     <string name="editor_copy_keys">Cupià e chjave API</string>
     <string name="editor_copy_keys_sub">Aduprà e chjave API d’un altru prufilu</string>
     <string name="editor_copy_keys_none">Ùn cupià micca</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Canali</string>
     <string name="addons_title">Estensioni</string>
     <string name="addons_intro">L’estensioni portanu cataloghi, dettagli, flussi è sottutituli. L’Accolta mostra i so cataloghi in quest’ordine.</string>
+    <string name="addons_own">Estensioni proprie</string>
+    <string name="addons_own_off">Spentu: usa l’estensioni di %1$s</string>
+    <string name="addons_own_on">Solu l’estensioni di stu prufilu</string>
     <string name="addons_install">Installà un’estensione</string>
     <string name="addons_install_sub">Scrivite o incullate l’indirizzu di l’estensione</string>
     <string name="addons_install_message">Scrivite l’indirizzu di u manifestu di l’estensione. I ligami chì cumincianu cù stremio:// funziunanu dinò.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Decudifica materiale di e figure</string>
     <string name="advanced_hardware_images_sub">Tene e figure in a memoria grafica. Face effettu à u prossimu lanciu di Morivia.</string>
     <string name="appearance_splash">Screnu di caricamentu à u lanciu</string>
-    <string name="appearance_splash_sub">Mostra Morivia un mumentu quandu l’applicazione s’apre</string>
+
+    <string name="appearance_splash_sub_profile">Mostra Morivia mentre un prufilu si prepara. Spentu: drittu à Accolta</string>
     <string name="sync_sub_line">Sincrunizà nant’à una battuta</string>
     <string name="sync_sub_line_sub">Pressate quandu sentite una battuta, po sceglitela</string>
     <string name="sync_sub_line_title">Chì battuta avete intesu?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Email o parolla d’intesa sbagliata.</string>
     <string name="account_signup_refused">U servitore ùn hà micca accettatu stu contu. Forse esiste digià.</string>
     <string name="account_failed">Impussibule di ghjunghje u servitore di conti. Torna à pruvà.</string>
+
+    <string name="account_connected_title">Contu cunnessu</string>
+
+    <string name="account_connected_new">Contu creatu</string>
+
+    <string name="account_connected_body">U to contu hè cunnessu nantu à sta televisione. E to estensioni, plugin, a Bibliuteca è Cuntinuà à fighjà venenu da u to contu.</string>
+
+    <string name="account_continue">Cuntinuà</string>
+
+    <string name="account_connected_in_progress">In corsu</string>
+
+    <string name="experience_addons_title">Cunfigurà estensioni</string>
+
+    <string name="experience_addons_sub">E estensioni portanu filmi, serie è induve fighjalli. Aghjunghjine una cù u so indirizzu o da u telefuninu.</string>
+
+    <string name="experience_addons_address">Aghjunghje cù indirizzu</string>
+
+    <string name="experience_addons_phone">Aghjunghje da u telefuninu</string>
+
+    <string name="experience_addons_later">Cuntinuà per avà</string>
+
+    <string name="experience_addons_count">Estensioni: %d</string>
     <string name="account_not_configured">Nisun servitore di conti hè cunfiguratu in sta versione.</string>
     <string name="signin_headline">I vostri filmi è serie,\nin un solu locu</string>
     <string name="signin_subline">Cunnettitevi per purtà u vostru contu nant’à sta TV, o principiate senza contu.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">Una chjave arregistrata nant’à morivia.app hè stata ricusata da u so serviziu</string>
     <string name="settings_search_history_clear">Squassà a cronolugia di ricerca</string>
     <string name="account_sign_out_title">Scunnettesi da stu contu nant’à sta TV?</string>
+    <string name="pin_forgot">Scurdatu u PIN? Pudete reinizialallu nant’à morivia.app</string>
+    <string name="profile_delete_body">A so bibliuteca, a cronolugia di visione è a prugressione, i parametri, l’estensioni proprie, i plugin, e Cullezzioni, i servitori media è e chjave API, è e so cunnessioni Trakt, Simkl è MDBList sò squassati cun ellu.</string>
+    <string name="profile_delete_first">Ciò chì tutti i prufili spartenu ferma, cù u prufilu seguente.</string>
+    <string name="profile_pin_saved">PIN arregistratu</string>
+    <string name="profile_pin_changed">PIN cambiatu</string>
+    <string name="profile_pin_removed">Bloccu cù PIN cacciatu</string>
+    <string name="profile_settings_copied">Parametri cupiati</string>
+    <string name="profile_keys_copied">Chjave API cupiate</string>
+    <string name="plugins_own">Plugin proprii</string>
+    <string name="plugins_own_off">Spentu: usa i plugin di %1$s</string>
+    <string name="plugins_own_on">Solu i plugin di stu prufilu</string>
+    <string name="collections_own">Cullezzioni proprie</string>
+    <string name="collections_own_off">Spentu: usa e Cullezzioni di %1$s</string>
+    <string name="collections_own_on">Solu e Cullezzioni di stu prufilu</string>
+    <string name="media_own">Servitori media proprii</string>
+    <string name="media_own_off">Spentu: usa i servitori media di %1$s</string>
+    <string name="media_own_on">Solu i servitori media di stu prufilu</string>
+    <string name="editor_your_picture">A vostra figura</string>
+    <string name="editor_picture_on_site">Aghjunghjite a vostra propia figura nant’à morivia.app</string>
 </resources>

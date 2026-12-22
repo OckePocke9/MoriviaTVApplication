@@ -26,11 +26,12 @@
     <string name="pin_choose">Zgjidhni një PIN me 4 shifra</string>
     <string name="pin_confirm">Shkruani PIN-in përsëri</string>
     <string name="pin_wrong">PIN i gabuar. Provoni përsëri.</string>
+    <string name="pin_blocked">Shumë përpjekje të gabuara. Provo përsëri pas %1$s</string>
     <string name="pin_mismatch">PIN-at nuk përputheshin. Zgjidhni përsëri.</string>
     <string name="pin_cancel">Anulo</string>
     <string name="pin_delete">Fshi shifrën</string>
     <string name="editor_copy_settings">Kopjo cilësimet</string>
-    <string name="editor_copy_settings_sub">TV live dhe zgjedhjet e ndjekjes; pjesa tjetër është e përbashkët</string>
+    <string name="editor_copy_settings_sub">Cilësimet, TV live dhe zgjedhjet e ndjekjes</string>
     <string name="editor_copy_keys">Kopjo çelësat API</string>
     <string name="editor_copy_keys_sub">Përdor çelësat API të një profili tjetër</string>
     <string name="editor_copy_keys_none">Mos kopjo</string>
@@ -80,6 +81,9 @@
     <string name="type_channels">Kanale</string>
     <string name="addons_title">Shtesat</string>
     <string name="addons_intro">Shtesat sjellin katalogë, detaje, burime dhe titra. Kreu i shfaq katalogët në këtë radhë.</string>
+    <string name="addons_own">Shtesat e veta</string>
+    <string name="addons_own_off">Joaktiv: përdor shtesat e %1$s</string>
+    <string name="addons_own_on">Vetëm shtesat e këtij profili</string>
     <string name="addons_install">Instalo shtesë</string>
     <string name="addons_install_sub">Shkruani ose ngjisni adresën e shtesës</string>
     <string name="addons_install_message">Shkruani adresën e manifestit të shtesës. Punojnë edhe lidhjet stremio://.</string>
@@ -589,7 +593,8 @@
     <string name="advanced_hardware_images">Dekodim harduerik i figurave</string>
     <string name="advanced_hardware_images_sub">I mban figurat në memorien grafike. Vlen nga nisja e ardhshme e Morivia.</string>
     <string name="appearance_splash">Ekran ngarkimi në nisje</string>
-    <string name="appearance_splash_sub">Shfaq Morivia për një çast kur hapet aplikacioni</string>
+
+    <string name="appearance_splash_sub_profile">Morivia shfaqet ndërsa përgatitet një profil. Joaktiv: drejt te Kreu</string>
     <string name="sync_sub_line">Përshtat sipas një replike</string>
     <string name="sync_sub_line_sub">Shtyp kur dëgjon një replikë, pastaj zgjidhe</string>
     <string name="sync_sub_line_title">Cilën replikë dëgjove?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Email ose fjalëkalim i gabuar.</string>
     <string name="account_signup_refused">Serveri nuk e pranoi llogarinë. Ndoshta ekziston.</string>
     <string name="account_failed">Serveri i llogarive nuk arrihet. Provoni përsëri.</string>
+
+    <string name="account_connected_title">Llogaria u lidh</string>
+
+    <string name="account_connected_new">Llogaria u krijua</string>
+
+    <string name="account_connected_body">Llogaria jote është e lidhur në këtë televizor. Shtesat, plugin-et, Biblioteka dhe Vazhdo shikimin vijnë nga llogaria jote.</string>
+
+    <string name="account_continue">Vazhdo</string>
+
+    <string name="account_connected_in_progress">Në vazhdim</string>
+
+    <string name="experience_addons_title">Konfiguro shtesat</string>
+
+    <string name="experience_addons_sub">Shtesat sjellin filma, seriale dhe vendin ku shikohen. Shto një me adresë ose nga telefoni.</string>
+
+    <string name="experience_addons_address">Shto me adresë</string>
+
+    <string name="experience_addons_phone">Shto nga telefoni</string>
+
+    <string name="experience_addons_later">Vazhdo tani për tani</string>
+
+    <string name="experience_addons_count">Shtesat: %d</string>
     <string name="account_not_configured">Në këtë version nuk është caktuar server llogarish.</string>
     <string name="signin_headline">Filmat dhe serialet tuaja,\nnë një vend</string>
     <string name="signin_subline">Hyni për ta sjellë llogarinë në televizor, ose filloni pa të.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">Shërbimi refuzoi një çelës të ruajtur në morivia.app</string>
     <string name="settings_search_history_clear">Pastro historikun e kërkimit</string>
     <string name="account_sign_out_title">Të dilet nga kjo llogari në këtë televizor?</string>
+    <string name="pin_forgot">E harrove PIN-in? Mund ta rivendosësh në morivia.app</string>
+    <string name="profile_delete_body">Biblioteka, historiku dhe ecuria e shikimit, cilësimet, shtesat e veta, plugin-et, Koleksionet, serverët e medias dhe çelësat API, si edhe hyrjet në Trakt, Simkl dhe MDBList të këtij profili fshihen bashkë me të.</string>
+    <string name="profile_delete_first">Ajo që ndajnë të gjitha profilet mbetet, me profilin tjetër.</string>
+    <string name="profile_pin_saved">PIN-i u ruajt</string>
+    <string name="profile_pin_changed">PIN-i u ndryshua</string>
+    <string name="profile_pin_removed">Kyçja me PIN u hoq</string>
+    <string name="profile_settings_copied">Cilësimet u kopjuan</string>
+    <string name="profile_keys_copied">Çelësat API u kopjuan</string>
+    <string name="plugins_own">Plugin-et e veta</string>
+    <string name="plugins_own_off">Joaktiv: përdor plugin-et e %1$s</string>
+    <string name="plugins_own_on">Vetëm plugin-et e këtij profili</string>
+    <string name="collections_own">Koleksionet e veta</string>
+    <string name="collections_own_off">Joaktiv: përdor Koleksionet e %1$s</string>
+    <string name="collections_own_on">Vetëm Koleksionet e këtij profili</string>
+    <string name="media_own">Serverët e vet të medias</string>
+    <string name="media_own_off">Joaktiv: përdor serverët e medias të %1$s</string>
+    <string name="media_own_on">Vetëm serverët e medias të këtij profili</string>
+    <string name="editor_your_picture">Fotoja jote</string>
+    <string name="editor_picture_on_site">Shto një foto tënden në morivia.app</string>
 </resources>

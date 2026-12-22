@@ -153,6 +153,12 @@ class DebridStore(private val context: Context) {
         store?.edit { putBoolean("resolve", on) }
     }
 
+    /** Whether [id] signed in to a debrid service with a code (its tokens renew, so they are never copied). */
+    fun hasCodeSignIn(id: String): Boolean {
+        val p = prefs(id)
+        return DebridService.entries.any { p.getString("${it.key}_refresh", null) != null || p.getString("${it.key}_client", null) != null }
+    }
+
     fun deleteFor(id: String) {
         prefs(id).edit { clear() }
         if (id == profileId) {

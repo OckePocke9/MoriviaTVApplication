@@ -97,6 +97,7 @@ internal fun CollectionsSection() {
     Spacer(Modifier.height(14.dp))
     BasicText(stringResource(R.string.collections_title), style = MoriviaText.RowTitle.copy(color = Color.White))
     BasicText(stringResource(R.string.collections_intro), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
+    OwnDataToggle(com.morivia.tv.data.OwnData.COLLECTIONS, R.string.collections_own, R.string.collections_own_on, R.string.collections_own_off)
     store.collections.forEach { c ->
         SettingRow(
             title = c.title,
@@ -165,6 +166,8 @@ internal fun CollectionsSection() {
                     choices,
                     menuAt,
                     mark = false,
+                    // Switches change in place, and the first press on Delete only asks: the menu stays open for them.
+                    stays = if (confirmDelete) IN_PLACE else IN_PLACE + "delete",
                     onPick = { picked ->
                         menuAt = picked
                         when (picked) {
@@ -228,6 +231,8 @@ internal fun CollectionsSection() {
                 ),
                 "catalogs",
                 mark = false,
+                // The first press on Delete only asks, so the menu stays open for it.
+                stays = if (confirmDelete) emptySet() else setOf("delete"),
                 onPick = { picked ->
                     when (picked) {
                         "catalogs" -> ask = Ask.FolderCatalogs
@@ -418,3 +423,6 @@ internal fun saveToDownloads(context: Context, name: String, text: String, type:
         true
     }.getOrDefault(false)
 }
+
+/** A collection's menu choices that change it in place, so the menu stays open with their new state. */
+private val IN_PLACE = setOf("combine", "glow", "pin")

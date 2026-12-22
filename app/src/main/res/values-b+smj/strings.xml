@@ -30,11 +30,12 @@
     <string name="pin_choose">Vállji 4-lågogis PIN-kåvdåv</string>
     <string name="pin_confirm">Tjálli PIN-kåvdåv ådåsit</string>
     <string name="pin_wrong">Boasstu PIN. Gæhttjala ådåsit.</string>
+    <string name="pin_blocked">Ilá ållo boasto gæhttjalimes. Gæhttjala ådåsis %1$s maŋŋel</string>
     <string name="pin_mismatch">PIN-kåvdå e sæmma. Vállji PIN-kåvdåv ådåsit.</string>
     <string name="pin_cancel">Gaskosta</string>
     <string name="pin_delete">Sihko lågov</string>
     <string name="editor_copy_settings">Kopierri ásadusájt</string>
-    <string name="editor_copy_settings_sub">Njuolgga-TV ja tjuovvoma válljema; ietjá li aktisattja</string>
+    <string name="editor_copy_settings_sub">Ásadusá, njuolgga-TV ja tjuovvoma válljema</string>
     <string name="editor_copy_keys">Kopierri API-tjoavdagijt</string>
     <string name="editor_copy_keys_sub">Ane ietjá profijla API-tjoavdagijt</string>
     <string name="editor_copy_keys_none">Ále kopierri</string>
@@ -86,6 +87,9 @@
     <string name="type_channels">Kanála</string>
     <string name="addons_title">Lasádusá</string>
     <string name="addons_intro">Lasádusá buktti katalåvgåjt, diedojt, strømmajt ja tevstajt. Ruoktta vuoset sijá katalåvgåjt dán årnigin.</string>
+    <string name="addons_own">Ietjas lasádusá</string>
+    <string name="addons_own_off">Jáddaduvvam: adná %1$s lasádusájt</string>
+    <string name="addons_own_on">Dåssju dán profijla lasádusá</string>
     <string name="addons_install">Installeri lasádusáv</string>
     <string name="addons_install_sub">Tjálli jali bieja lasádusá adressav</string>
     <string name="addons_install_message">Tjálli lasádusá manifesta adressav. Liŋkka ma álggi stremio:// doajmmi aj.</string>
@@ -269,7 +273,8 @@
     <string name="advanced_hardware_images">Mašijna-gåvådekoderim</string>
     <string name="advanced_hardware_images_sub">Bisot gåvåjt grafihkkamujttuj. Doajmmá gå Morivia boahtte bále álgget.</string>
     <string name="appearance_splash">Viedtjamsjierbmá álgon</string>
-    <string name="appearance_splash_sub">Vuoset Moriviav åtsålis ájggáj gå prográmma rahpasa</string>
+
+    <string name="appearance_splash_sub_profile">Morivia vuoseduvvá gå profijlla ráddjiduvvá. Jáddadum: njuolgga Ruokttaj</string>
     <string name="sync_sub_line">Synkronisera repliihkkaj</string>
     <string name="sync_sub_line_sub">Dedda gå gullá repliihkav, dassta vállji dav</string>
     <string name="sync_sub_line_title">Man repliihkav gullé?</string>
@@ -821,6 +826,28 @@
     <string name="account_wrong">Boasstu e-påssta jali bessambágo.</string>
     <string name="account_signup_refused">Serverga ij dåhkkidam dav kontov. Vuojttá juo gávnnu.</string>
     <string name="account_failed">Kontoservergaj ij máhttám jåksåt. Gæhttjala ådåsit.</string>
+
+    <string name="account_connected_title">Kontoj aktij tjanádum</string>
+
+    <string name="account_connected_new">Kontoj ásaduvvam</string>
+
+    <string name="account_connected_body">Duv kontoj l aktij tjanádum dán TV:an. Duv lasádusá, plugina, Girjjevuorkká ja Joarkke gæhttjamav båhti duv kontos.</string>
+
+    <string name="account_continue">Joarkke</string>
+
+    <string name="account_connected_in_progress">Jåhtusin</string>
+
+    <string name="experience_addons_title">Hábmi lasádusájt</string>
+
+    <string name="experience_addons_sub">Lasádusá bukti filmajt, ráddusijt ja gåggu daj gæhttjat. Lasse akta adressajn jali telefåvnås.</string>
+
+    <string name="experience_addons_address">Lasse adressajn</string>
+
+    <string name="experience_addons_phone">Lasse telefåvnås</string>
+
+    <string name="experience_addons_later">Joarkke dálla</string>
+
+    <string name="experience_addons_count">Lasádusá: %d</string>
     <string name="account_not_configured">Ij la kontoserverga ásadum dán versjåvnån.</string>
     <string name="signin_headline">Du filma ja seriija,\nakta sajen</string>
     <string name="signin_subline">Tjáleda sisi vaj buvtá ietjat kontov dán TV:aj, jali álgge kontoahtá.</string>
@@ -1173,4 +1200,23 @@
     <string name="account_key_refused">Bálvalus hilgoj tjoavdagav mij lij vurkkidum morivia.app:ij</string>
     <string name="settings_search_history_clear">Sihko åtsåmhiståvråv</string>
     <string name="account_sign_out_title">Tjáledit ålgus dát kontos dán TV:an?</string>
+    <string name="pin_forgot">Le gus PIN-koadav vajálduhttám? Máhtá dav ådåsit ásadit morivia.app-bielen</string>
+    <string name="profile_delete_body">Dan Girjjevuorkká, gehtjadimhiståvrrå ja åvddånibme, ásadusá, ietjas lasádusá, plugina, Tjoahkkálvisá, mediaserverga ja API-tjoavdaga, ja dan Trakt-, Simkl- ja MDBList-sisitjállema aktan sihkkuji.</string>
+    <string name="profile_delete_first">Dat majt gájka profijla aktan adni, bissu boahtte profijlajn.</string>
+    <string name="profile_pin_saved">PIN vuorkkidum</string>
+    <string name="profile_pin_changed">PIN målsodum</string>
+    <string name="profile_pin_removed">PIN-lássa válldum</string>
+    <string name="profile_settings_copied">Ásadusá kopieridum</string>
+    <string name="profile_keys_copied">API-tjoavdaga kopieridum</string>
+    <string name="plugins_own">Ietjas plugina</string>
+    <string name="plugins_own_off">Jáddaduvvam: adná %1$s pluginajt</string>
+    <string name="plugins_own_on">Dåssju dán profijla plugina</string>
+    <string name="collections_own">Ietjas Tjoahkkálvisá</string>
+    <string name="collections_own_off">Jáddaduvvam: adná %1$s Tjoahkkálvisájt</string>
+    <string name="collections_own_on">Dåssju dán profijla Tjoahkkálvisá</string>
+    <string name="media_own">Ietjas mediaserverga</string>
+    <string name="media_own_off">Jáddaduvvam: adná %1$s mediaservergijt</string>
+    <string name="media_own_on">Dåssju dán profijla mediaserverga</string>
+    <string name="editor_your_picture">Duv gåvvå</string>
+    <string name="editor_picture_on_site">Lasseda ietjat gåvåv morivia.app-bielen</string>
 </resources>

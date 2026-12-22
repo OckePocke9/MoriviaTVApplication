@@ -26,11 +26,12 @@
     <string name="pin_choose">Kies in PIN fan 4 sifers</string>
     <string name="pin_confirm">Fier de PIN nochris yn</string>
     <string name="pin_wrong">Ferkearde PIN. Besykje it nochris.</string>
+    <string name="pin_blocked">Te folle ferkearde besykjen. Besykje it oer %1$s nochris</string>
     <string name="pin_mismatch">De PIN’s wiene net gelyk. Kies opnij in PIN.</string>
     <string name="pin_cancel">Annulearje</string>
     <string name="pin_delete">Sifer wiskje</string>
     <string name="editor_copy_settings">Ynstellings kopiearje</string>
-    <string name="editor_copy_settings_sub">Live-tv en trackingkarren; de rest wurdt al dield</string>
+    <string name="editor_copy_settings_sub">Ynstellingen, live-tv en trackingkarren</string>
     <string name="editor_copy_keys">API-kaaien kopiearje</string>
     <string name="editor_copy_keys_sub">API-kaaien fan in oar profyl brûke</string>
     <string name="editor_copy_keys_none">Net kopiearje</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Kanalen</string>
     <string name="addons_title">Tafoegings</string>
     <string name="addons_intro">Tafoegings jouwe katalogi, details, streams en ûndertitels. Thús lit harren katalogi yn dizze folchoarder sjen.</string>
+    <string name="addons_own">Eigen tafoegings</string>
+    <string name="addons_own_off">Ut: brûkt de tafoegings fan %1$s</string>
+    <string name="addons_own_on">Allinnich de tafoegings fan dit profyl</string>
     <string name="addons_install">Tafoeging ynstallearje</string>
     <string name="addons_install_sub">Typ of plak it adres fan de tafoeging</string>
     <string name="addons_install_message">Fier it adres fan it manifest fan de tafoeging yn. Keppelings dy’t mei stremio:// begjinne wurkje ek.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Hardwaredekodearring fan ôfbyldings</string>
     <string name="advanced_hardware_images_sub">Hâldt ôfbyldings yn it grafysk ûnthâld. Wurket de folgjende kear dat Morivia start.</string>
     <string name="appearance_splash">Laadskerm by it starten</string>
-    <string name="appearance_splash_sub">Lit Morivia efkes sjen as de app iepenet</string>
+
+    <string name="appearance_splash_sub_profile">Lit Morivia sjen wylst in profyl klearmakke wurdt. Út: streekrjocht nei Thús</string>
     <string name="sync_sub_line">Syngronisearje mei in rigel</string>
     <string name="sync_sub_line_sub">Druk as do in rigel hearst, en kies him dan</string>
     <string name="sync_sub_line_title">Hokker rigel hearde do?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Ferkeard e-mailadres of wachtwurd.</string>
     <string name="account_signup_refused">De server hat dat akkount net oannommen. Miskien bestiet it al.</string>
     <string name="account_failed">Koe de akkountserver net berikke. Besykje it nochris.</string>
+
+    <string name="account_connected_title">Account ferbûn</string>
+
+    <string name="account_connected_new">Account oanmakke</string>
+
+    <string name="account_connected_body">Jo account is ferbûn op dizze tv. Jo tafoegings, plugins, Bibleteek en Fierder sjen komme mei fan jo account.</string>
+
+    <string name="account_continue">Fierder</string>
+
+    <string name="account_connected_in_progress">Dwaande</string>
+
+    <string name="experience_addons_title">Tafoegings ynstelle</string>
+
+    <string name="experience_addons_sub">Tafoegings bringe films, searjes en plakken om se te sjen. Foegje ien ta fia it adres of fan jo telefoan.</string>
+
+    <string name="experience_addons_address">Tafoegje fia adres</string>
+
+    <string name="experience_addons_phone">Tafoegje fan telefoan</string>
+
+    <string name="experience_addons_later">No fierder</string>
+
+    <string name="experience_addons_count">Tafoegings: %d</string>
     <string name="account_not_configured">Der is gjin akkountserver ynsteld yn dizze ferzje.</string>
     <string name="signin_headline">Dyn films en searjes,\nop ien plak</string>
     <string name="signin_subline">Meld dy oan om dyn akkount nei dizze TV te bringen, of begjin sûnder.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">In kaai bewarre op morivia.app is troch de tsjinst wegere</string>
     <string name="settings_search_history_clear">Sykskiednis wiskje</string>
     <string name="account_sign_out_title">Ofmelde fan dit akkount op dizze tv?</string>
+    <string name="pin_forgot">PIN fergetten? Jo kinne him opnij ynstelle op morivia.app</string>
+    <string name="profile_delete_body">De bibleteek, sjochskiednis en foarútgong, ynstellingen, eigen tafoegings, plugins, Kolleksjes, mediaservers en API-kaaien fan it profyl, en de oanmeldingen by Trakt, Simkl en MDBList, wurde mei it profyl wiske.</string>
+    <string name="profile_delete_first">Wat alle profilen diele bliuwt stean, by it folgjende profyl.</string>
+    <string name="profile_pin_saved">PIN bewarre</string>
+    <string name="profile_pin_changed">PIN wizige</string>
+    <string name="profile_pin_removed">PIN-slot fuortsmiten</string>
+    <string name="profile_settings_copied">Ynstellingen kopiearre</string>
+    <string name="profile_keys_copied">API-kaaien kopiearre</string>
+    <string name="plugins_own">Eigen plugins</string>
+    <string name="plugins_own_off">Ut: brûkt de plugins fan %1$s</string>
+    <string name="plugins_own_on">Allinnich de plugins fan dit profyl</string>
+    <string name="collections_own">Eigen Kolleksjes</string>
+    <string name="collections_own_off">Ut: brûkt de Kolleksjes fan %1$s</string>
+    <string name="collections_own_on">Allinnich de Kolleksjes fan dit profyl</string>
+    <string name="media_own">Eigen mediaservers</string>
+    <string name="media_own_off">Ut: brûkt de mediaservers fan %1$s</string>
+    <string name="media_own_on">Allinnich de mediaservers fan dit profyl</string>
+    <string name="editor_your_picture">Dyn ôfbylding</string>
+    <string name="editor_picture_on_site">Foegje in eigen ôfbylding ta op morivia.app</string>
 </resources>

@@ -29,11 +29,12 @@
     <string name="pin_choose">Ընտրեք 4-նիշանոց PIN</string>
     <string name="pin_confirm">Կրկին մուտքագրեք PIN-ը</string>
     <string name="pin_wrong">Սխալ PIN։ Փորձեք կրկին։</string>
+    <string name="pin_blocked">Չափազանց շատ սխալ փորձեր։ Կրկին փորձեք %1$s հետո</string>
     <string name="pin_mismatch">PIN-երը չհամընկան։ Կրկին ընտրեք PIN։</string>
     <string name="pin_cancel">Չեղարկել</string>
     <string name="pin_delete">Ջնջել թվանշանը</string>
     <string name="editor_copy_settings">Պատճենել կարգավորումները</string>
-    <string name="editor_copy_settings_sub">Ուղիղ եթերի և հետևման ընտրությունները. մնացածն ընդհանուր է</string>
+    <string name="editor_copy_settings_sub">Կարգավորումներ, ուղիղ եթեր և հետևման ընտրություններ</string>
     <string name="editor_copy_keys">Պատճենել API բանալիները</string>
     <string name="editor_copy_keys_sub">Օգտագործել այլ պրոֆիլի API բանալիները</string>
     <string name="editor_copy_keys_none">Չպատճենել</string>
@@ -85,6 +86,9 @@
     <string name="type_channels">Ալիքներ</string>
     <string name="addons_title">Հավելումներ</string>
     <string name="addons_intro">Հավելումները բերում են կատալոգներ, մանրամասներ, հոսքեր և ենթագրեր։ Գլխավորը ցույց է տալիս դրանց կատալոգներն այս հերթականությամբ։</string>
+    <string name="addons_own">Սեփական հավելումներ</string>
+    <string name="addons_own_off">Անջատված է՝ օգտագործում է %1$s-ի հավելումները</string>
+    <string name="addons_own_on">Միայն այս պրոֆիլի հավելումները</string>
     <string name="addons_install">Տեղադրել հավելում</string>
     <string name="addons_install_sub">Մուտքագրեք կամ տեղադրեք հավելման հասցեն</string>
     <string name="addons_install_message">Մուտքագրեք հավելման մանիֆեստի հասցեն։ stremio://-ով սկսվող հղումները նույնպես աշխատում են։</string>
@@ -268,7 +272,8 @@
     <string name="advanced_hardware_images">Պատկերների ապարատային վերծանում</string>
     <string name="advanced_hardware_images_sub">Պահում է նկարները գրաֆիկական հիշողության մեջ։ Ուժի մեջ է մտնում Morivia-ի հաջորդ գործարկման ժամանակ։</string>
     <string name="appearance_splash">Բեռնման էկրան մեկնարկին</string>
-    <string name="appearance_splash_sub">Հավելվածը բացելիս մի պահ ցույց է տալիս Morivia-ն</string>
+
+    <string name="appearance_splash_sub_profile">Morivia-ն ցուցադրվում է, մինչ պրոֆիլը պատրաստվում է։ Անջատված: անմիջապես Գլխավոր</string>
     <string name="sync_sub_line">Համաժամեցնել տողի հետ</string>
     <string name="sync_sub_line_sub">Սեղմեք, երբ լսեք տողը, ապա ընտրեք այն</string>
     <string name="sync_sub_line_title">Ո՞ր տողը լսեցիք</string>
@@ -817,6 +822,28 @@
     <string name="account_wrong">Սխալ էլ. փոստ կամ գաղտնաբառ։</string>
     <string name="account_signup_refused">Սերվերը չընդունեց այդ հաշիվը։ Գուցե այն արդեն գոյություն ունի։</string>
     <string name="account_failed">Չհաջողվեց կապվել հաշիվների սերվերի հետ։ Փորձեք կրկին։</string>
+
+    <string name="account_connected_title">Հաշիվը միացված է</string>
+
+    <string name="account_connected_new">Հաշիվը ստեղծված է</string>
+
+    <string name="account_connected_body">Ձեր հաշիվը միացված է այս հեռուստացույցին։ Ձեր հավելումները, փլագինները, Գրադարանը և Շարունակել դիտումը գալիս են ձեր հաշվից։</string>
+
+    <string name="account_continue">Շարունակել</string>
+
+    <string name="account_connected_in_progress">Ընթացքում</string>
+
+    <string name="experience_addons_title">Կարգավորել հավելումները</string>
+
+    <string name="experience_addons_sub">Հավելումները բերում են ֆիլմեր, սերիալներ և որտեղ դիտել դրանք։ Ավելացրեք հասցեով կամ հեռախոսից։</string>
+
+    <string name="experience_addons_address">Ավելացնել հասցեով</string>
+
+    <string name="experience_addons_phone">Ավելացնել հեռախոսից</string>
+
+    <string name="experience_addons_later">Շարունակել առայժմ</string>
+
+    <string name="experience_addons_count">Հավելումներ: %d</string>
     <string name="account_not_configured">Այս տարբերակում հաշիվների սերվեր կարգավորված չէ։</string>
     <string name="signin_headline">Ձեր ֆիլմերն ու սերիալները՝\nմեկ տեղում</string>
     <string name="signin_subline">Մուտք գործեք՝ ձեր հաշիվը այս հեռուստացույց բերելու համար, կամ սկսեք առանց հաշվի։</string>
@@ -1169,4 +1196,23 @@
     <string name="account_key_refused">morivia.app-ում պահված բանալին մերժվել է իր ծառայության կողմից</string>
     <string name="settings_search_history_clear">Մաքրել որոնման պատմությունը</string>
     <string name="account_sign_out_title">Դուրս գա՞լ այս հաշվից այս հեռուստացույցում</string>
+    <string name="pin_forgot">Մոռացե՞լ եք PIN-ը։ Կարող եք վերակայել այն morivia.app-ում</string>
+    <string name="profile_delete_body">Դրա հետ կջնջվեն նաև նրա Գրադարանը, դիտման պատմությունն ու առաջընթացը, կարգավորումները, սեփական հավելումները, փլագինները, Հավաքածուները, մեդիա սերվերներն ու API բանալիները, ինչպես նաև Trakt, Simkl և MDBList մուտքերը։</string>
+    <string name="profile_delete_first">Այն, ինչ ընդհանուր է բոլոր պրոֆիլների համար, մնում է հաջորդ պրոֆիլի մոտ։</string>
+    <string name="profile_pin_saved">PIN-ը պահվեց</string>
+    <string name="profile_pin_changed">PIN-ը փոխվեց</string>
+    <string name="profile_pin_removed">PIN կողպեքը հեռացվեց</string>
+    <string name="profile_settings_copied">Կարգավորումները պատճենվեցին</string>
+    <string name="profile_keys_copied">API բանալիները պատճենվեցին</string>
+    <string name="plugins_own">Սեփական փլագիններ</string>
+    <string name="plugins_own_off">Անջատված է՝ օգտագործում է %1$s-ի փլագինները</string>
+    <string name="plugins_own_on">Միայն այս պրոֆիլի փլագինները</string>
+    <string name="collections_own">Սեփական Հավաքածուներ</string>
+    <string name="collections_own_off">Անջատված է՝ օգտագործում է %1$s-ի Հավաքածուները</string>
+    <string name="collections_own_on">Միայն այս պրոֆիլի Հավաքածուները</string>
+    <string name="media_own">Սեփական մեդիա սերվերներ</string>
+    <string name="media_own_off">Անջատված է՝ օգտագործում է %1$s-ի մեդիա սերվերները</string>
+    <string name="media_own_on">Միայն այս պրոֆիլի մեդիա սերվերները</string>
+    <string name="editor_your_picture">Ձեր նկարը</string>
+    <string name="editor_picture_on_site">Ավելացրեք ձեր սեփական նկարը morivia.app-ում</string>
 </resources>

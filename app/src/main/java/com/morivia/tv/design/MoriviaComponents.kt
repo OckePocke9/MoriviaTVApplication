@@ -66,8 +66,15 @@ fun CapsuleButton(
     height: Dp = 52.dp,
     /** New words fade in over the old ones and the button glides to its new width, instead of switching at once. */
     softText: Boolean = false,
+    /** Words too long for the room left get smaller to fit instead of being cut; words that fit keep their size. */
+    fit: Boolean = false,
 ) {
     val theme = LocalMoriviaTheme.current
+    val shrink = if (fit) androidx.compose.foundation.text.TextAutoSize.StepBased(
+        minFontSize = 12.sp,
+        maxFontSize = MoriviaText.Button.fontSize,
+        stepSize = 0.5.sp,
+    ) else null
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(50)
@@ -86,7 +93,7 @@ fun CapsuleButton(
             contentAlignment = Alignment.Center,
         ) {
             androidx.compose.animation.Crossfade(text, animationSpec = railMotion(), label = "buttonText") { shown ->
-                BasicText(shown, style = MoriviaText.Button.copy(color = ink, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(shown, style = MoriviaText.Button.copy(color = ink, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = shrink)
             }
         }
         return
@@ -100,7 +107,7 @@ fun CapsuleButton(
             .padding(horizontal = 28.dp),
         contentAlignment = Alignment.Center,
     ) {
-        BasicText(text, style = MoriviaText.Button.copy(color = ink, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        BasicText(text, style = MoriviaText.Button.copy(color = ink, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = shrink)
     }
 }
 

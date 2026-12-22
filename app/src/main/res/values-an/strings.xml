@@ -29,11 +29,12 @@
     <string name="pin_choose">Tría un PIN de 4 cifras</string>
     <string name="pin_confirm">Escribe o PIN atra vegada</string>
     <string name="pin_wrong">PIN incorrecto. Torna a prebar.</string>
+    <string name="pin_blocked">Masiaus intentos erronios. Torna a intentar-lo en %1$s</string>
     <string name="pin_mismatch">Os PIN no coinciden. Tría un PIN atra vegada.</string>
     <string name="pin_cancel">Cancelar</string>
     <string name="pin_delete">Borrar cifra</string>
     <string name="editor_copy_settings">Copiar achustes</string>
-    <string name="editor_copy_settings_sub">Opcions de TV en directo y seguimiento; o resto ya se comparte</string>
+    <string name="editor_copy_settings_sub">Achustes, TV en directo y opcions de seguimiento</string>
     <string name="editor_copy_keys">Copiar claus API</string>
     <string name="editor_copy_keys_sub">Usar as claus API d’atro perfil</string>
     <string name="editor_copy_keys_none">No copiar</string>
@@ -85,6 +86,9 @@
     <string name="type_channels">Canals</string>
     <string name="addons_title">Complementos</string>
     <string name="addons_intro">Os complementos traen catalogos, detalles, fuents y subtítols. Inicio amuestra os suyos catalogos en iste orden.</string>
+    <string name="addons_own">Complementos propios</string>
+    <string name="addons_own_off">Desactivau: fa servir os complementos de %1$s</string>
+    <string name="addons_own_on">Nomás os complementos d’iste perfil</string>
     <string name="addons_install">Instalar complemento</string>
     <string name="addons_install_sub">Escribe u apega l’adreza d’o complemento</string>
     <string name="addons_install_message">Escribe l’adreza d’o manifiesto d’o complemento. Os vinclos que empecipian con stremio:// tamién funcionan.</string>
@@ -269,7 +273,8 @@
     <string name="advanced_hardware_images">Decodificación d’imachens por hardware</string>
     <string name="advanced_hardware_images_sub">Mantiene as imachens en a memoria grafica. Fa efecto a siguient vegada que s’encete Morivia.</string>
     <string name="appearance_splash">Pantalla de carga a l’inicio</string>
-    <string name="appearance_splash_sub">Amuestra Morivia un momento quan s’ubre l’app</string>
+
+    <string name="appearance_splash_sub_profile">Amuestra Morivia mientres se prepara un perfil. Desactivau: dreito a Inicio</string>
     <string name="sync_sub_line">Sincronizar con una linia</string>
     <string name="sync_sub_line_sub">Preta quan sientas una linia, y dimpués tría-la</string>
     <string name="sync_sub_line_title">Qué linia has sentiu?</string>
@@ -818,6 +823,28 @@
     <string name="account_wrong">Correu u clau incorrectos.</string>
     <string name="account_signup_refused">O servidor no ha acceptau ixa cuenta. Talment ya existe.</string>
     <string name="account_failed">No s’ha puesto contactar con o servidor de cuentas. Torna a prebar.</string>
+
+    <string name="account_connected_title">Cuenta connectada</string>
+
+    <string name="account_connected_new">Cuenta creada</string>
+
+    <string name="account_connected_body">A tuya cuenta ye connectada en ista televisión. Os tuyos complementos, plugins, a Biblioteca y Seguir mirando plegan dende a tuya cuenta.</string>
+
+    <string name="account_continue">Continar</string>
+
+    <string name="account_connected_in_progress">En curso</string>
+
+    <string name="experience_addons_title">Configurar complementos</string>
+
+    <string name="experience_addons_sub">Os complementos traen películas, series y an veyer-las. Adhibe uno por a suya adreza u dende o telefono.</string>
+
+    <string name="experience_addons_address">Adhibir por adreza</string>
+
+    <string name="experience_addons_phone">Adhibir dende o telefono</string>
+
+    <string name="experience_addons_later">Continar por agora</string>
+
+    <string name="experience_addons_count">Complementos: %d</string>
     <string name="account_not_configured">No bi ha garra servidor de cuentas configurau en ista versión.</string>
     <string name="signin_headline">As tuyas películas y series,\nen un solo puesto</string>
     <string name="signin_subline">Inicia sesión ta trayer a tuya cuenta a ista TV, u empecipia sin cuenta.</string>
@@ -1170,4 +1197,23 @@
     <string name="account_key_refused">O suyo servicio ha refusau una clau alzada en morivia.app</string>
     <string name="settings_search_history_clear">Borrar l’historial de busqueda</string>
     <string name="account_sign_out_title">Zarrar a sesión d’ista cuenta en ista TV?</string>
+    <string name="pin_forgot">Has ixuplidau o PIN? Puetz restablir-lo en morivia.app</string>
+    <string name="profile_delete_body">Con ell s’eliminan a suya Biblioteca, l’historial y o progreso de reproducción, os achustes, os complementos propios, os plugins, as Coleccions, os servidors multimedia y as claus API, y os suyos inicios de sesión en Trakt, Simkl y MDBList.</string>
+    <string name="profile_delete_first">O que comparten totz os perfils se mantiene, con o siguient perfil.</string>
+    <string name="profile_pin_saved">PIN alzau</string>
+    <string name="profile_pin_changed">PIN cambiau</string>
+    <string name="profile_pin_removed">Bloqueyo con PIN sacau</string>
+    <string name="profile_settings_copied">Achustes copiaus</string>
+    <string name="profile_keys_copied">Claus API copiadas</string>
+    <string name="plugins_own">Plugins propios</string>
+    <string name="plugins_own_off">Desactivau: fa servir os plugins de %1$s</string>
+    <string name="plugins_own_on">Nomás os plugins d’iste perfil</string>
+    <string name="collections_own">Coleccions propias</string>
+    <string name="collections_own_off">Desactivau: fa servir as Coleccions de %1$s</string>
+    <string name="collections_own_on">Nomás as Coleccions d’iste perfil</string>
+    <string name="media_own">Servidors multimedia propios</string>
+    <string name="media_own_off">Desactivau: fa servir os servidors multimedia de %1$s</string>
+    <string name="media_own_on">Nomás os servidors multimedia d’iste perfil</string>
+    <string name="editor_your_picture">A tuya imachen</string>
+    <string name="editor_picture_on_site">Adhibe una imachen propia en morivia.app</string>
 </resources>

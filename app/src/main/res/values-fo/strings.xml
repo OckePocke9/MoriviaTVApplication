@@ -26,11 +26,12 @@
     <string name="pin_choose">Vel ein 4-tøls PIN-kotu</string>
     <string name="pin_confirm">Skriva PIN-kotuna aftur</string>
     <string name="pin_wrong">Skeiv PIN-kota. Royn aftur.</string>
+    <string name="pin_blocked">Ov nógvar skeivar royndir. Royn aftur um %1$s</string>
     <string name="pin_mismatch">PIN-koturnar vóru ikki eins. Vel ein PIN-kotu aftur.</string>
     <string name="pin_cancel">Angra</string>
     <string name="pin_delete">Strika tal</string>
     <string name="editor_copy_settings">Avrita stillingar</string>
-    <string name="editor_copy_settings_sub">Beinleiðis sjónvarp og sporingarval; restin er felags</string>
+    <string name="editor_copy_settings_sub">Stillingar, beinleiðis sjónvarp og sporingarval</string>
     <string name="editor_copy_keys">Avrita API-lyklar</string>
     <string name="editor_copy_keys_sub">Nýt API-lyklar hjá øðrum vanga</string>
     <string name="editor_copy_keys_none">Ikki avrita</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Rásir</string>
     <string name="addons_title">Ískoyti</string>
     <string name="addons_intro">Ískoyti geva skrásetingar, upplýsingar, streymar og undirtekstir. Heim vísir teirra skrásetingar í hesi raðfylgju.</string>
+    <string name="addons_own">Egin ískoyti</string>
+    <string name="addons_own_off">Sløkt: brúkar ískoyti hjá %1$s</string>
+    <string name="addons_own_on">Bert ískoyti hjá hesum vanga</string>
     <string name="addons_install">Innset ískoyti</string>
     <string name="addons_install_sub">Skriva ella set inn bústaðin hjá ískoytinum</string>
     <string name="addons_install_message">Skriva bústaðin til manifest hjá ískoytinum. Leinki sum byrja við stremio:// virka eisini.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Tólbúnaðarafkoting av myndum</string>
     <string name="advanced_hardware_images_sub">Goymir myndir í grafikkminninum. Virkar næstu ferð Morivia verður byrjað.</string>
     <string name="appearance_splash">Heintingarskíggi við byrjan</string>
-    <string name="appearance_splash_sub">Vísir Morivia eina lítla løtu, tá ið appið letur upp</string>
+
+    <string name="appearance_splash_sub_profile">Vísir Morivia meðan ein vangi verður gjørdur klárur. Sløkt: beint til Heim</string>
     <string name="sync_sub_line">Samstilla við eina linju</string>
     <string name="sync_sub_line_sub">Trýst, tá ið tú hoyrir eina linju, og vel hana síðan</string>
     <string name="sync_sub_line_title">Hvørja linju hoyrdi tú?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Skeivur teldupostur ella loyniorð.</string>
     <string name="account_signup_refused">Ambætarin tók ikki ímóti hesi kontu. Kanska er hon longu til.</string>
     <string name="account_failed">Kundi ikki røkka kontuambætaranum. Royn aftur.</string>
+
+    <string name="account_connected_title">Konta tengd</string>
+
+    <string name="account_connected_new">Konta stovnað</string>
+
+    <string name="account_connected_body">Kontan hjá tær er tengd á hesum sjónvarpi. Tíni ískoyti, viðbøtur, Savn og Hygg víðari koma við frá kontuni.</string>
+
+    <string name="account_continue">Halt fram</string>
+
+    <string name="account_connected_in_progress">Í gongd</string>
+
+    <string name="experience_addons_title">Set ískoyti upp</string>
+
+    <string name="experience_addons_sub">Ískoyti geva filmar, røðir og hvar tú kanst hyggja at teimum. Legg eitt afturat við adressu ella úr telefonini.</string>
+
+    <string name="experience_addons_address">Legg afturat við adressu</string>
+
+    <string name="experience_addons_phone">Legg afturat úr telefonini</string>
+
+    <string name="experience_addons_later">Halt fram fyri nú</string>
+
+    <string name="experience_addons_count">Ískoyti: %d</string>
     <string name="account_not_configured">Eingin kontuambætari er settur upp í hesi útgávu.</string>
     <string name="signin_headline">Tínir filmar og røðir,\ná einum staði</string>
     <string name="signin_subline">Rita inn fyri at hava kontu tína við á hetta sjónvarp, ella byrja uttan.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">Ein lykil goymdur á morivia.app varð avvístur av tænastuni</string>
     <string name="settings_search_history_clear">Strika leitisøgu</string>
     <string name="account_sign_out_title">Rita út av kontuni á hesum sjónvarpinum?</string>
+    <string name="pin_forgot">Gloymt PIN-kotuna? Tú kanst nullstilla PIN á morivia.app</string>
+    <string name="profile_delete_body">Savnið, hyggisøgan og framgongdin, stillingarnar, egnu ískoytini, viðbøturnar, Søvnini, miðlaambætararnir og API-lyklarnir hjá vanganum og innritanirnar hjá Trakt, Simkl og MDBList verða strikað saman við honum.</string>
+    <string name="profile_delete_first">Tað, sum allir vangar deila, verður verandi hjá næsta vanga.</string>
+    <string name="profile_pin_saved">PIN-kota goymd</string>
+    <string name="profile_pin_changed">PIN-kota broytt</string>
+    <string name="profile_pin_removed">PIN-lás tikin burtur</string>
+    <string name="profile_settings_copied">Stillingar avritaðar</string>
+    <string name="profile_keys_copied">API-lyklar avritaðir</string>
+    <string name="plugins_own">Egnar viðbøtur</string>
+    <string name="plugins_own_off">Sløkt: brúkar viðbøtur hjá %1$s</string>
+    <string name="plugins_own_on">Bert viðbøtur hjá hesum vanga</string>
+    <string name="collections_own">Egin Søvn</string>
+    <string name="collections_own_off">Sløkt: brúkar Søvn hjá %1$s</string>
+    <string name="collections_own_on">Bert Søvn hjá hesum vanga</string>
+    <string name="media_own">Egnir miðlaambætarar</string>
+    <string name="media_own_off">Sløkt: brúkar miðlaambætarar hjá %1$s</string>
+    <string name="media_own_on">Bert miðlaambætarar hjá hesum vanga</string>
+    <string name="editor_your_picture">Tín mynd</string>
+    <string name="editor_picture_on_site">Legg tína egnu mynd afturat á morivia.app</string>
 </resources>

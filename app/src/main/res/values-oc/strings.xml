@@ -26,11 +26,12 @@
     <string name="pin_choose">Causissètz un PIN de 4 chifras</string>
     <string name="pin_confirm">Picatz lo PIN tornamai</string>
     <string name="pin_wrong">PIN incorrècte. Tornatz ensajar.</string>
+    <string name="pin_blocked">Tròp d\'ensages falses. Tornatz ensajar dins %1$s</string>
     <string name="pin_mismatch">Los PIN correspondon pas. Causissètz un PIN tornamai.</string>
     <string name="pin_cancel">Anullar</string>
     <string name="pin_delete">Escafar la chifra</string>
     <string name="editor_copy_settings">Copiar los paramètres</string>
-    <string name="editor_copy_settings_sub">Causidas de TV en dirècte e de seguiment; la rèsta es partejada</string>
+    <string name="editor_copy_settings_sub">Paramètres, TV en dirècte e causidas de seguiment</string>
     <string name="editor_copy_keys">Copiar las claus API</string>
     <string name="editor_copy_keys_sub">Utilizar las claus API d’un autre perfil</string>
     <string name="editor_copy_keys_none">Copiar pas</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Cadenas</string>
     <string name="addons_title">Extensions</string>
     <string name="addons_intro">Las extensions provesisson catalògs, detalhs, fluxes e sostítols. L’Acuèlh mòstra lors catalògs dins aqueste òrdre.</string>
+    <string name="addons_own">Extensions pròprias</string>
+    <string name="addons_own_off">Desactivat: utiliza las extensions de %1$s</string>
+    <string name="addons_own_on">Sonque las extensions d’aqueste perfil</string>
     <string name="addons_install">Installar una extension</string>
     <string name="addons_install_sub">Picatz o pegatz l’adreça de l’extension</string>
     <string name="addons_install_message">Picatz l’adreça del manifèst de l’extension. Los ligams que començan per stremio:// foncionan tanben.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Descodatge material dels imatges</string>
     <string name="advanced_hardware_images_sub">Garda los imatges dins la memòria grafica. Pren efièch a l’aviada venenta de Morivia.</string>
     <string name="appearance_splash">Ecran de cargament a l’aviada</string>
-    <string name="appearance_splash_sub">Mòstra Morivia un moment quand l’aplicacion s’obrís</string>
+
+    <string name="appearance_splash_sub_profile">Mòstra Morivia pendent que un perfil se prepara. Desactivat: dirèctament a Acuèlh</string>
     <string name="sync_sub_line">Sincronizar sus una replica</string>
     <string name="sync_sub_line_sub">Quichatz quand ausissètz una replica, puèi causissètz-la</string>
     <string name="sync_sub_line_title">Quina replica avètz ausida?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Corrièl o senhal incorrècte.</string>
     <string name="account_signup_refused">Lo servidor a pas acceptat aqueste compte. Benlèu qu’existís ja.</string>
     <string name="account_failed">Impossible de jónher lo servidor de comptes. Tornatz ensajar.</string>
+
+    <string name="account_connected_title">Compte connectat</string>
+
+    <string name="account_connected_new">Compte creat</string>
+
+    <string name="account_connected_body">Vòstre compte es connectat sus aquesta television. Vòstras extensions, empeutons, la Bibliotèca e lo seguit de lectura venon de vòstre compte.</string>
+
+    <string name="account_continue">Contunhar</string>
+
+    <string name="account_connected_in_progress">En cors</string>
+
+    <string name="experience_addons_title">Configurar las extensions</string>
+
+    <string name="experience_addons_sub">Las extensions pòrtan filmes, serias e ont los agachar. Apondètz-ne una per son adreça o dempuèi lo telefòn.</string>
+
+    <string name="experience_addons_address">Apondre per adreça</string>
+
+    <string name="experience_addons_phone">Apondre dempuèi lo telefòn</string>
+
+    <string name="experience_addons_later">Contunhar per ara</string>
+
+    <string name="experience_addons_count">Extensions: %d</string>
     <string name="account_not_configured">Cap de servidor de comptes es pas configurat dins aquesta version.</string>
     <string name="signin_headline">Vòstres filmes e series,\nen un sol luòc</string>
     <string name="signin_subline">Connectatz-vos per portar vòstre compte sus aquesta TV, o començatz sens compte.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">Una clau enregistrada sus morivia.app es estada refusada per son servici</string>
     <string name="settings_search_history_clear">Escafar l’istoric de recèrca</string>
     <string name="account_sign_out_title">Se desconnectar d’aqueste compte sus aquesta TV?</string>
+    <string name="pin_forgot">Avètz doblidat lo PIN? Lo podètz reïnicializar sus morivia.app</string>
+    <string name="profile_delete_body">Sa Bibliotèca, l’istoric e la progression de visionatge, los paramètres, las extensions pròprias, los empeutons, las Colleccions, los servidors multimèdia e las claus API, e sas connexions Trakt, Simkl e MDBList son suprimits amb el.</string>
+    <string name="profile_delete_first">Çò que totes los perfils partejan demòra, amb lo perfil seguent.</string>
+    <string name="profile_pin_saved">PIN enregistrat</string>
+    <string name="profile_pin_changed">PIN cambiat</string>
+    <string name="profile_pin_removed">Verrolhatge per PIN levat</string>
+    <string name="profile_settings_copied">Paramètres copiats</string>
+    <string name="profile_keys_copied">Claus API copiadas</string>
+    <string name="plugins_own">Empeutons pròpris</string>
+    <string name="plugins_own_off">Desactivat: utiliza los empeutons de %1$s</string>
+    <string name="plugins_own_on">Sonque los empeutons d’aqueste perfil</string>
+    <string name="collections_own">Colleccions pròprias</string>
+    <string name="collections_own_off">Desactivat: utiliza las Colleccions de %1$s</string>
+    <string name="collections_own_on">Sonque las Colleccions d’aqueste perfil</string>
+    <string name="media_own">Servidors multimèdia pròpris</string>
+    <string name="media_own_off">Desactivat: utiliza los servidors multimèdia de %1$s</string>
+    <string name="media_own_on">Sonque los servidors multimèdia d’aqueste perfil</string>
+    <string name="editor_your_picture">Vòstre imatge</string>
+    <string name="editor_picture_on_site">Apondètz un imatge vòstre sus morivia.app</string>
 </resources>

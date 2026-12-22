@@ -26,11 +26,12 @@
     <string name="pin_choose">Vali 4-kohaline PIN-kood</string>
     <string name="pin_confirm">Sisesta PIN-kood uuesti</string>
     <string name="pin_wrong">Vale PIN-kood. Proovi uuesti.</string>
+    <string name="pin_blocked">Liiga palju valesid katseid. Proovi uuesti %1$s pärast</string>
     <string name="pin_mismatch">PIN-koodid ei kattunud. Vali PIN-kood uuesti.</string>
     <string name="pin_cancel">Tühista</string>
     <string name="pin_delete">Kustuta number</string>
     <string name="editor_copy_settings">Kopeeri seaded</string>
-    <string name="editor_copy_settings_sub">Otse-TV ja jälgimisvalikud; ülejäänu on juba ühine</string>
+    <string name="editor_copy_settings_sub">Seaded, otse-TV ja jälgimisvalikud</string>
     <string name="editor_copy_keys">Kopeeri API-võtmed</string>
     <string name="editor_copy_keys_sub">Kasuta teise profiili API-võtmeid</string>
     <string name="editor_copy_keys_none">Ära kopeeri</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Kanalid</string>
     <string name="addons_title">Lisandmoodulid</string>
     <string name="addons_intro">Lisandmoodulid toovad katalooge, üksikasju, vooge ja subtiitreid. Avaleht näitab nende katalooge selles järjekorras.</string>
+    <string name="addons_own">Oma lisandmoodulid</string>
+    <string name="addons_own_off">Väljas: kasutab profiili %1$s lisandmooduleid</string>
+    <string name="addons_own_on">Ainult selle profiili lisandmoodulid</string>
     <string name="addons_install">Paigalda lisandmoodul</string>
     <string name="addons_install_sub">Sisesta või kleebi lisandmooduli aadress</string>
     <string name="addons_install_message">Sisesta lisandmooduli manifesti aadress. Ka stremio:// algavad lingid töötavad.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Piltide riistvaraline dekodeerimine</string>
     <string name="advanced_hardware_images_sub">Hoiab pilte graafikamälus. Jõustub Morivia järgmisel käivitamisel.</string>
     <string name="appearance_splash">Laadimiskuva käivitamisel</string>
-    <string name="appearance_splash_sub">Näitab rakenduse avamisel hetkeks Moriviat</string>
+
+    <string name="appearance_splash_sub_profile">Morivia kuvatakse, kuni profiil valmib. Väljas: otse Avalehele</string>
     <string name="sync_sub_line">Sünkrooni repliigiga</string>
     <string name="sync_sub_line_sub">Vajuta, kui kuuled repliiki, ja vali see siis</string>
     <string name="sync_sub_line_title">Millist repliiki sa kuulsid?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Vale e-post või parool.</string>
     <string name="account_signup_refused">Server ei võtnud seda kontot vastu. Võib-olla on see juba olemas.</string>
     <string name="account_failed">Kontoserverit ei õnnestunud tabada. Proovi uuesti.</string>
+
+    <string name="account_connected_title">Konto ühendatud</string>
+
+    <string name="account_connected_new">Konto loodud</string>
+
+    <string name="account_connected_body">Sinu konto on selles teleris ühendatud. Sinu lisandmoodulid, pluginad, Kogu ja Jätka vaatamist tulevad sinu kontolt kaasa.</string>
+
+    <string name="account_continue">Jätka</string>
+
+    <string name="account_connected_in_progress">Pooleli</string>
+
+    <string name="experience_addons_title">Seadista lisandmoodulid</string>
+
+    <string name="experience_addons_sub">Lisandmoodulid toovad filme, sarju ja koha, kus neid vaadata. Lisa üks aadressi kaudu või telefonist.</string>
+
+    <string name="experience_addons_address">Lisa aadressi kaudu</string>
+
+    <string name="experience_addons_phone">Lisa telefonist</string>
+
+    <string name="experience_addons_later">Jätka praegu</string>
+
+    <string name="experience_addons_count">Lisandmoodulid: %d</string>
     <string name="account_not_configured">Selles versioonis pole kontoserverit seadistatud.</string>
     <string name="signin_headline">Sinu filmid ja sarjad,\nühes kohas</string>
     <string name="signin_subline">Logi sisse, et tuua oma konto sellesse telerisse, või alusta ilma.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">Teenus lükkas tagasi morivia.app-is salvestatud võtme</string>
     <string name="settings_search_history_clear">Tühjenda otsinguajalugu</string>
     <string name="account_sign_out_title">Kas logida selles teleris kontolt välja?</string>
+    <string name="pin_forgot">Unustasid PIN-koodi? Saad selle lähtestada aadressil morivia.app</string>
+    <string name="profile_delete_body">Koos sellega kustutatakse selle kogu, vaatamisajalugu ja edenemine, seaded, oma lisandmoodulid, pluginad, Kollektsioonid, meediaserverid ja API-võtmed ning Trakti, Simkli ja MDBListi sisselogimised.</string>
+    <string name="profile_delete_first">See, mida kõik profiilid jagavad, jääb alles järgmise profiili juurde.</string>
+    <string name="profile_pin_saved">PIN-kood salvestatud</string>
+    <string name="profile_pin_changed">PIN-kood muudetud</string>
+    <string name="profile_pin_removed">PIN-lukk eemaldatud</string>
+    <string name="profile_settings_copied">Seaded kopeeritud</string>
+    <string name="profile_keys_copied">API-võtmed kopeeritud</string>
+    <string name="plugins_own">Oma pluginad</string>
+    <string name="plugins_own_off">Väljas: kasutab profiili %1$s pluginaid</string>
+    <string name="plugins_own_on">Ainult selle profiili pluginad</string>
+    <string name="collections_own">Oma Kollektsioonid</string>
+    <string name="collections_own_off">Väljas: kasutab profiili %1$s Kollektsioone</string>
+    <string name="collections_own_on">Ainult selle profiili Kollektsioonid</string>
+    <string name="media_own">Oma meediaserverid</string>
+    <string name="media_own_off">Väljas: kasutab profiili %1$s meediaservereid</string>
+    <string name="media_own_on">Ainult selle profiili meediaserverid</string>
+    <string name="editor_your_picture">Sinu pilt</string>
+    <string name="editor_picture_on_site">Lisa oma pilt aadressil morivia.app</string>
 </resources>

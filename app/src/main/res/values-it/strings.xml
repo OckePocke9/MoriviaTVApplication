@@ -26,11 +26,12 @@
     <string name="pin_choose">Scegli un PIN di 4 cifre</string>
     <string name="pin_confirm">Reinserisci il PIN</string>
     <string name="pin_wrong">PIN errato. Riprova.</string>
+    <string name="pin_blocked">Troppi tentativi errati. Riprova tra %1$s</string>
     <string name="pin_mismatch">I PIN non coincidevano. Scegli di nuovo un PIN.</string>
     <string name="pin_cancel">Annulla</string>
     <string name="pin_delete">Cancella cifra</string>
     <string name="editor_copy_settings">Copia impostazioni</string>
-    <string name="editor_copy_settings_sub">TV in diretta e scelte di tracking; il resto è condiviso</string>
+    <string name="editor_copy_settings_sub">Impostazioni, TV in diretta e scelte di tracking</string>
     <string name="editor_copy_keys">Copia chiavi API</string>
     <string name="editor_copy_keys_sub">Usa le chiavi API di un altro profilo</string>
     <string name="editor_copy_keys_none">Non copiare</string>
@@ -80,6 +81,9 @@
     <string name="type_channels">Canali</string>
     <string name="addons_title">Add-on</string>
     <string name="addons_intro">Gli add-on forniscono cataloghi, dettagli, flussi e sottotitoli. La Home mostra i loro cataloghi in quest’ordine.</string>
+    <string name="addons_own">Add-on propri</string>
+    <string name="addons_own_off">Disattivato: usa gli add-on di %1$s</string>
+    <string name="addons_own_on">Solo gli add-on di questo profilo</string>
     <string name="addons_install">Installa add-on</string>
     <string name="addons_install_sub">Scrivi o incolla l’indirizzo dell’add-on</string>
     <string name="addons_install_message">Inserisci l’indirizzo del manifest dell’add-on. Vanno bene anche i link che iniziano con stremio://.</string>
@@ -587,7 +591,8 @@
     <string name="advanced_hardware_images">Decodifica hardware delle immagini</string>
     <string name="advanced_hardware_images_sub">Tiene le immagini nella memoria grafica. Vale dal prossimo avvio di Morivia.</string>
     <string name="appearance_splash">Schermata di caricamento all\’avvio</string>
-    <string name="appearance_splash_sub">Mostra Morivia per un momento all\’apertura</string>
+
+    <string name="appearance_splash_sub_profile">Mostra Morivia mentre un profilo si prepara. Disattivato: direttamente alla Home</string>
     <string name="sync_sub_line">Sincronizza su una battuta</string>
     <string name="sync_sub_line_sub">Premi quando senti una battuta, poi sceglila</string>
     <string name="sync_sub_line_title">Quale battuta hai sentito?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Email o password errati.</string>
     <string name="account_signup_refused">Il server non ha accettato l’account. Forse esiste già.</string>
     <string name="account_failed">Impossibile raggiungere il server account. Riprova.</string>
+
+    <string name="account_connected_title">Account collegato</string>
+
+    <string name="account_connected_new">Account creato</string>
+
+    <string name="account_connected_body">Il tuo account è collegato su questa TV. I tuoi add-on, plugin, la Libreria e Continua a guardare arrivano dal tuo account.</string>
+
+    <string name="account_continue">Continua</string>
+
+    <string name="account_connected_in_progress">In corso</string>
+
+    <string name="experience_addons_title">Configura gli add-on</string>
+
+    <string name="experience_addons_sub">Gli add-on portano film, serie e dove guardarli. Aggiungine uno tramite indirizzo o dal telefono.</string>
+
+    <string name="experience_addons_address">Aggiungi tramite indirizzo</string>
+
+    <string name="experience_addons_phone">Aggiungi dal telefono</string>
+
+    <string name="experience_addons_later">Continua per ora</string>
+
+    <string name="experience_addons_count">Add-on: %d</string>
     <string name="account_not_configured">In questa versione non è impostato alcun server account.</string>
     <string name="signin_headline">I tuoi film e serie,\nin un unico posto</string>
     <string name="signin_subline">Accedi per portare il tuo account su questa TV, o inizia senza.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">Il servizio ha rifiutato una chiave salvata su morivia.app</string>
     <string name="settings_search_history_clear">Cancella cronologia ricerche</string>
     <string name="account_sign_out_title">Uscire da questo account su questo televisore?</string>
+    <string name="pin_forgot">Hai dimenticato il PIN? Puoi reimpostarlo su morivia.app</string>
+    <string name="profile_delete_body">Insieme al profilo vengono eliminati la sua Libreria, la cronologia e i progressi di visione, le impostazioni, gli add-on propri, i plugin, le Raccolte, i server multimediali e le chiavi API, oltre agli accessi a Trakt, Simkl e MDBList.</string>
+    <string name="profile_delete_first">Ciò che è condiviso da tutti i profili resta, con il profilo successivo.</string>
+    <string name="profile_pin_saved">PIN salvato</string>
+    <string name="profile_pin_changed">PIN modificato</string>
+    <string name="profile_pin_removed">Blocco con PIN rimosso</string>
+    <string name="profile_settings_copied">Impostazioni copiate</string>
+    <string name="profile_keys_copied">Chiavi API copiate</string>
+    <string name="plugins_own">Plugin propri</string>
+    <string name="plugins_own_off">Disattivato: usa i plugin di %1$s</string>
+    <string name="plugins_own_on">Solo i plugin di questo profilo</string>
+    <string name="collections_own">Raccolte proprie</string>
+    <string name="collections_own_off">Disattivato: usa le Raccolte di %1$s</string>
+    <string name="collections_own_on">Solo le Raccolte di questo profilo</string>
+    <string name="media_own">Server multimediali propri</string>
+    <string name="media_own_off">Disattivato: usa i server multimediali di %1$s</string>
+    <string name="media_own_on">Solo i server multimediali di questo profilo</string>
+    <string name="editor_your_picture">La tua immagine</string>
+    <string name="editor_picture_on_site">Aggiungi una tua immagine su morivia.app</string>
 </resources>

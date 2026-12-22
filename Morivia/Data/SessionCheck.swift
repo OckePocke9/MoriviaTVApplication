@@ -1,8 +1,7 @@
 import Foundation
 
 /**
- * Whether the account server still knows this TV's session, from its answer to `/auth/v1/user` (Android build 376,
- * as Nuvio TV checks it): the answer must be this account, with an email. Only a clear answer ends a session; no
+ * Whether the account server still knows this TV's session, from its answer to `/auth/v1/user` (Android build 376): the answer must be this account, with an email. Only a clear answer ends a session; no
  * answer, a timeout or a server fault keeps it.
  */
 enum SessionCheck {
@@ -22,7 +21,7 @@ enum SessionCheck {
     }
 }
 
-/// Which failures of a sign-in call are asked once more at once (Nuvio TV's one retry on a fallback address; we have one server).
+/// Which failures of a sign-in call are asked once more at once (one retry; Morivia has one server).
 enum AuthRetry {
     static func status(_ code: Int) -> Bool {
         code == 408 || (500...504).contains(code) || (520...526).contains(code) || code == 530

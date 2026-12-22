@@ -26,11 +26,12 @@
     <string name="pin_choose">Pasirinkite 4 skaitmenų PIN</string>
     <string name="pin_confirm">Įveskite PIN dar kartą</string>
     <string name="pin_wrong">Neteisingas PIN. Bandykite dar kartą.</string>
+    <string name="pin_blocked">Per daug neteisingų bandymų. Bandykite dar kartą po %1$s</string>
     <string name="pin_mismatch">PIN nesutapo. Pasirinkite PIN iš naujo.</string>
     <string name="pin_cancel">Atšaukti</string>
     <string name="pin_delete">Ištrinti skaitmenį</string>
     <string name="editor_copy_settings">Kopijuoti nustatymus</string>
-    <string name="editor_copy_settings_sub">Tiesioginė TV ir sekimo pasirinkimai; kita jau bendra</string>
+    <string name="editor_copy_settings_sub">Nustatymai, tiesioginė TV ir sekimo pasirinkimai</string>
     <string name="editor_copy_keys">Kopijuoti API raktus</string>
     <string name="editor_copy_keys_sub">Naudoti kito profilio API raktus</string>
     <string name="editor_copy_keys_none">Nekopijuoti</string>
@@ -80,6 +81,9 @@
     <string name="type_channels">Kanalai</string>
     <string name="addons_title">Priedai</string>
     <string name="addons_intro">Priedai teikia katalogus, informaciją, srautus ir subtitrus. Pradžioje jų katalogai rodomi šia tvarka.</string>
+    <string name="addons_own">Savi priedai</string>
+    <string name="addons_own_off">Išjungta: naudoja %1$s priedus</string>
+    <string name="addons_own_on">Tik šio profilio priedai</string>
     <string name="addons_install">Įdiegti priedą</string>
     <string name="addons_install_sub">Įrašykite arba įklijuokite priedo adresą</string>
     <string name="addons_install_message">Įveskite priedo manifesto adresą. Veikia ir nuorodos, prasidedančios stremio://.</string>
@@ -595,7 +599,8 @@
     <string name="advanced_hardware_images">Aparatinis paveikslų dekodavimas</string>
     <string name="advanced_hardware_images_sub">Laiko paveikslus grafikos atmintyje. Įsigalioja kitą kartą paleidus Morivia.</string>
     <string name="appearance_splash">Įkėlimo ekranas paleidžiant</string>
-    <string name="appearance_splash_sub">Atidarant programą trumpam parodo Morivia</string>
+
+    <string name="appearance_splash_sub_profile">Morivia rodoma, kol ruošiamas profilis. Išjungta: tiesiai į Pradžią</string>
     <string name="sync_sub_line">Suderinti pagal repliką</string>
     <string name="sync_sub_line_sub">Paspauskite, kai išgirsite repliką, tada ją pasirinkite</string>
     <string name="sync_sub_line_title">Kurią repliką girdėjote?</string>
@@ -818,6 +823,28 @@
     <string name="account_wrong">Neteisingas el. paštas arba slaptažodis.</string>
     <string name="account_signup_refused">Serveris nepriėmė paskyros. Galbūt ji jau yra.</string>
     <string name="account_failed">Nepavyko pasiekti paskyrų serverio. Bandykite dar kartą.</string>
+
+    <string name="account_connected_title">Paskyra prijungta</string>
+
+    <string name="account_connected_new">Paskyra sukurta</string>
+
+    <string name="account_connected_body">Jūsų paskyra prijungta šiame televizoriuje. Jūsų priedai, įskiepiai, Biblioteka ir Tęsti žiūrėjimą ateina iš jūsų paskyros.</string>
+
+    <string name="account_continue">Tęsti</string>
+
+    <string name="account_connected_in_progress">Žiūrima</string>
+
+    <string name="experience_addons_title">Nustatyti priedus</string>
+
+    <string name="experience_addons_sub">Priedai suteikia filmų, serialų ir vietų, kur juos žiūrėti. Pridėkite pagal adresą arba iš telefono.</string>
+
+    <string name="experience_addons_address">Pridėti pagal adresą</string>
+
+    <string name="experience_addons_phone">Pridėti iš telefono</string>
+
+    <string name="experience_addons_later">Kol kas tęsti</string>
+
+    <string name="experience_addons_count">Priedai: %d</string>
     <string name="account_not_configured">Šioje versijoje paskyrų serveris nenustatytas.</string>
     <string name="signin_headline">Jūsų filmai ir serialai\nvienoje vietoje</string>
     <string name="signin_subline">Prisijunkite, kad perkeltumėte paskyrą į televizorių, arba pradėkite be jos.</string>
@@ -1170,4 +1197,23 @@
     <string name="account_key_refused">Paslauga atmetė morivia.app išsaugotą raktą</string>
     <string name="settings_search_history_clear">Išvalyti paieškos istoriją</string>
     <string name="account_sign_out_title">Atsijungti nuo šios paskyros šiame televizoriuje?</string>
+    <string name="pin_forgot">Pamiršote PIN? Jį galite nustatyti iš naujo svetainėje morivia.app</string>
+    <string name="profile_delete_body">Kartu ištrinama jo Biblioteka, žiūrėjimo istorija ir eiga, nustatymai, savi priedai, įskiepiai, Kolekcijos, medijos serveriai ir API raktai, taip pat Trakt, Simkl ir MDBList prisijungimai.</string>
+    <string name="profile_delete_first">Tai, kas bendra visiems profiliams, lieka prie kito profilio.</string>
+    <string name="profile_pin_saved">PIN išsaugotas</string>
+    <string name="profile_pin_changed">PIN pakeistas</string>
+    <string name="profile_pin_removed">PIN užraktas pašalintas</string>
+    <string name="profile_settings_copied">Nustatymai nukopijuoti</string>
+    <string name="profile_keys_copied">API raktai nukopijuoti</string>
+    <string name="plugins_own">Savi įskiepiai</string>
+    <string name="plugins_own_off">Išjungta: naudoja %1$s įskiepius</string>
+    <string name="plugins_own_on">Tik šio profilio įskiepiai</string>
+    <string name="collections_own">Savos Kolekcijos</string>
+    <string name="collections_own_off">Išjungta: naudoja %1$s Kolekcijas</string>
+    <string name="collections_own_on">Tik šio profilio Kolekcijos</string>
+    <string name="media_own">Savi medijos serveriai</string>
+    <string name="media_own_off">Išjungta: naudoja %1$s medijos serverius</string>
+    <string name="media_own_on">Tik šio profilio medijos serveriai</string>
+    <string name="editor_your_picture">Jūsų paveikslėlis</string>
+    <string name="editor_picture_on_site">Pridėkite savo paveikslėlį svetainėje morivia.app</string>
 </resources>

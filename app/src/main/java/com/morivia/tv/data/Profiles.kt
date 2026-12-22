@@ -23,7 +23,14 @@ data class Profile(
     val avatar: String = "",
     /** The lock is the account's: the PIN is checked there, and [pinHash] only keeps the last PIN that was right, for when the TV is offline. */
     val accountPin: Boolean = false,
+    /** A picture of the profile's own, its https link, set on morivia.app (382); null when it has none. */
+    val pictureUrl: String? = null,
+    /** Whether [pictureUrl] is the picture shown instead of [avatar] (382). */
+    val usesPictureLink: Boolean = false,
 ) {
+    /** The own picture shown for this profile, or null: then the drawing or the initial (382). */
+    val shownLink: String? get() = pictureUrl?.takeIf { usesPictureLink && PictureLink.acceptable(it) }
+
     val initial: String get() = name.trim().firstOrNull()?.uppercase() ?: "?"
     val locked: Boolean get() = pinHash != null || accountPin
 
@@ -82,6 +89,13 @@ class ProfileStore(private val context: Context) {
     /** The primary profile, the first one made: it can never be removed, and every profile uses its settings. */
     val primaryId: String? get() = primaryKey?.takeIf { key -> profiles.any { it.id == key } } ?: profiles.firstOrNull()?.id
 
+    /** Makes [id] the first profile (379: the heir with the lowest number on the account, as on every TV). */
+    fun makePrimary(id: String) {
+        if (profiles.none { it.id == id } || id == primaryKey) return
+        primaryKey = id
+        prefs.edit { putString(KEY_PRIMARY, id) }
+    }
+
     private fun keepPrimary() {
         val id = primaryId
         if (id != primaryKey) {
@@ -101,6 +115,17 @@ class ProfileStore(private val context: Context) {
         return true
     }
 
+    /** Puts the profiles in the order of [ids]; profiles not in it keep their order after those that are (378). */
+    fun arrange(ids: List<String>) {
+        val wanted = profileOrder(profiles.map { it.id }, ids)
+        if (wanted == profiles.map { it.id }) return
+        keepPrimary()
+        val byId = profiles.associateBy { it.id }
+        profiles.clear()
+        profiles.addAll(wanted.mapNotNull { byId[it] })
+        save()
+    }
+
     /**
      * Whether a profile uses its own login for an integration instead of the first profile's.
      * The first profile's logins are the shared ones, so for it this is always false.
@@ -118,6 +143,59 @@ class ProfileStore(private val context: Context) {
         if (id == primaryId) return
         prefs.edit { putBoolean("own_${login.key}_$id", own) }
         loginChanges++
+    }
+
+    /**
+     * Whether a profile uses add-ons of its own instead of the first profile's (379). The first profile's list is the
+     * shared one, so for it this is always false.
+     */
+    fun ownsAddons(id: String): Boolean = addonChanges >= 0 && id != primaryId && prefs.getBoolean("own_addons_$id", false)
+
+    /** Whether [id] had add-ons of its own, read even after it became the first profile. */
+    fun ownedAddonsBefore(id: String): Boolean = prefs.getBoolean("own_addons_$id", false)
+
+    // Read by [ownsAddons], so the screens showing it follow a change.
+    private var addonChanges by mutableIntStateOf(0)
+
+    fun setOwnAddons(id: String, own: Boolean) {
+        if (id == primaryId || prefs.getBoolean("own_addons_$id", false) == own) return
+        prefs.edit { putBoolean("own_addons_$id", own) }
+        addonChanges++
+    }
+
+    /**
+     * Whether a profile keeps its own plugins, Collections or media servers instead of the first profile's (382). As
+     * with add-ons, the first profile's are the shared ones, so for it this is always false; a profile that never chose
+     * uses the first profile's, as every profile did before 382.
+     */
+    fun ownsData(id: String, kind: OwnData): Boolean = dataChanges >= 0 && id != primaryId && prefs.getBoolean(kind.prefKey(id), false)
+
+    /** Whether [id] kept its own [kind], read even after it became the first profile. */
+    fun ownedDataBefore(id: String, kind: OwnData): Boolean = prefs.getBoolean(kind.prefKey(id), false)
+
+    // Read by [ownsData], so the screens showing it follow a change.
+    private var dataChanges by mutableIntStateOf(0)
+
+    fun setOwnData(id: String, kind: OwnData, own: Boolean) {
+        if (id == primaryId || prefs.getBoolean(kind.prefKey(id), false) == own) return
+        prefs.edit { putBoolean(kind.prefKey(id), own) }
+        dataChanges++
+    }
+
+    /** True the first time a profile takes its own [kind]: it then starts empty, nothing copied. */
+    fun startsOwnData(id: String, kind: OwnData): Boolean {
+        val key = "own_started_${kind.key}_$id"
+        if (prefs.getBoolean(key, false)) return false
+        prefs.edit { putBoolean(key, true) }
+        return true
+    }
+
+    /** True the first time a profile takes add-ons of its own: its list then starts empty. */
+    fun startsOwnAddons(id: String): Boolean {
+        val key = "own_started_addons_$id"
+        if (prefs.getBoolean(key, false)) return false
+        prefs.edit { putBoolean(key, true) }
+        return true
     }
 
     /** True the first time a profile takes a login of its own for [login]: it then starts empty. */
@@ -145,6 +223,8 @@ class ProfileStore(private val context: Context) {
                 pinHash = o.optString("pin").takeIf { it.isNotBlank() },
                 avatar = o.optString("avatar"),
                 accountPin = o.optBoolean("apin"),
+                pictureUrl = o.optString("purl").takeIf { it.isNotBlank() },
+                usesPictureLink = o.optBoolean("plink"),
             )
         }
         activeId = prefs.getString(KEY_LAST_ID, null)?.takeIf { id -> profiles.any { it.id == id } }
@@ -190,7 +270,9 @@ class ProfileStore(private val context: Context) {
                 JSONObject().put("id", p.id).put("name", p.name).put("theme", p.theme.key)
                     .put("pin", p.pinHash ?: "")
                     .put("avatar", p.avatar)
-                    .put("apin", p.accountPin),
+                    .put("apin", p.accountPin)
+                    .put("purl", p.pictureUrl ?: "")
+                    .put("plink", p.usesPictureLink),
             )
         }
         prefs.edit { putString(KEY_LIST, array.toString()) }
@@ -209,6 +291,19 @@ class ProfileStore(private val context: Context) {
 enum class SharedLogin(val key: String) { DEBRID("debrid"), TMDB("tmdb"), SKIP_TIMES("skip"), MDBLIST_KEY("mdblist_key") }
 
 /** How this TV is used: not chosen yet, without an account, or signed in to a Morivia account. */
+/** [current] in the order of [wanted]: those in [wanted] first, in its order, then the rest in their own order. */
+fun profileOrder(current: List<String>, wanted: List<String>): List<String> {
+    val first = wanted.filter { it in current }.distinct()
+    return first + current.filter { it !in first }
+}
+
+/**
+ * The account's profiles in the order they show (378): by their place (sort_order), those without one last, then by
+ * their number. Each pair is (profile number, place or null).
+ */
+fun accountOrder(rows: List<Pair<Int, Int?>>): List<Int> =
+    rows.sortedWith(compareBy<Pair<Int, Int?>>({ it.second == null }, { it.second ?: 0 }, { it.first })).map { it.first }
+
 enum class SessionMode { SIGNED_OUT, GUEST, ACCOUNT }
 
 /** Remembers [SessionMode] between starts. */

@@ -1,7 +1,7 @@
 package com.morivia.tv.data
 
 /**
- * When the account is fetched while no live channel is open, the way Nuvio TV paces its sync: everything when a
+ * When the account is fetched while no live channel is open, paced like this: everything when a
  * profile is entered; what is watched and the library when the app comes to the front or the viewer moves to another
  * page (at most every two minutes) and every fifteen minutes while the app stays in front; add-ons, profiles and
  * settings again when the app comes back after fifteen minutes; Sync now at most every half minute. Nothing while the

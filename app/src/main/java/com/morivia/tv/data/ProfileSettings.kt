@@ -14,6 +14,8 @@ class ProfileSettings(private val context: Context) {
     private var prefs: SharedPreferences? = null
     /** Where the Anime-Skip and IntroDB keys are kept: the shared settings, or a profile's own. */
     private var keyPrefs: SharedPreferences? = null
+    /** Where every profile's Live TV sources are kept: the first profile's file, as before 379. */
+    private var livePrefs: SharedPreferences? = null
 
     var blackBackground by mutableStateOf(false)
         private set
@@ -25,9 +27,10 @@ class ProfileSettings(private val context: Context) {
     var iconFollowsTheme by mutableStateOf(true)
         private set
 
-    fun loadFor(profileId: String, keysFrom: String = profileId) {
+    fun loadFor(profileId: String, keysFrom: String = profileId, liveFrom: String = profileId) {
         val p = context.getSharedPreferences("morivia_settings_$profileId", Context.MODE_PRIVATE)
         prefs = p
+        livePrefs = context.getSharedPreferences("morivia_settings_$liveFrom", Context.MODE_PRIVATE)
         blackBackground = p.getBoolean(KEY_BLACK_BACKGROUND, false)
         blackCards = p.getBoolean(KEY_BLACK_CARDS, false)
         largeText = p.getBoolean("large_text", false)
@@ -466,10 +469,10 @@ class ProfileSettings(private val context: Context) {
     }
 
     /** A profile's live TV sources and favourite channels; kept under its own id, so profiles never share them. */
-    fun liveData(profileId: String): JSONObject = runCatching { JSONObject(prefs?.getString("live_$profileId", "{}") ?: "{}") }.getOrDefault(JSONObject())
+    fun liveData(profileId: String): JSONObject = runCatching { JSONObject(livePrefs?.getString("live_$profileId", "{}") ?: "{}") }.getOrDefault(JSONObject())
 
     fun saveLiveData(profileId: String, data: JSONObject) {
-        prefs?.edit { putString("live_$profileId", data.toString()) }
+        livePrefs?.edit { putString("live_$profileId", data.toString()) }
     }
 
     fun forgetLink(videoId: String) {

@@ -73,7 +73,7 @@ final class AccountStore {
 
     // MARK: Sign-in with a code
 
-    /// Asks the account server for a code, as Nuvio TV does: the server makes the code and says how long it lives and
+    /// Asks the account server for a code: the server makes the code and says how long it lives and
     /// how often it may be asked about. The secret (a nonce) is what lets this TV collect the approval.
     func startTvLogin() async throws -> TvLogin {
         var bytes = [UInt8](repeating: 0, count: 24)
@@ -193,7 +193,7 @@ final class AccountStore {
         var answer = await ask(access)
         // A token the server no longer takes is renewed once before the session counts as gone.
         if answer?.0 == 401, let renewed = await token(), renewed != access { answer = await ask(renewed) }
-        // As Nuvio TV: the answer must be this account, with an email.
+        // The answer must be this account, with an email.
         switch SessionCheck.verdict(code: answer?.0, body: answer?.1, userId: userId) {
         case .alive: return true
         case .gone: return false
@@ -232,7 +232,7 @@ final class AccountStore {
             guard (200..<300).contains(code) else { throw AccountError(message: serverMessage(text) ?? "http", code: code) }
             return text
         }
-        // As Nuvio TV: a sign-in call meeting a server fault or no connection is asked once more at once.
+        // A sign-in call meeting a server fault or no connection is asked once more at once.
         let signInCall = path.hasPrefix("/auth/") || path.hasPrefix("/rest/v1/rpc/tv_")
         do {
             return try await call()

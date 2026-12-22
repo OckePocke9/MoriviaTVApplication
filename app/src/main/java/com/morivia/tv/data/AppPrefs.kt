@@ -11,7 +11,7 @@ import androidx.core.content.edit
 object AppPrefs {
     private var prefs: SharedPreferences? = null
 
-    /** Whether the loading screen stays up for a moment when the app opens. */
+    /** Whether the loading screen shows when the app opens and when a profile is chosen (383); this TV only. */
     var startupSplash by mutableStateOf(true)
         private set
     /** Whether pictures may live in graphics memory. Read when the app starts. */
@@ -60,6 +60,9 @@ object AppPrefs {
         betaUpdates = value
         prefs?.edit { putBoolean("beta_updates", value) }
     }
+
+    /** True while no language was ever picked on this TV, not even the device's own (383). */
+    fun languageNeverChosen(): Boolean = prefs?.contains("app_language") == false
 
     fun changeLanguage(tag: String) {
         language = tag

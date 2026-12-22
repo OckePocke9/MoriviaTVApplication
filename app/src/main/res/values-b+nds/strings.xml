@@ -26,11 +26,12 @@
     <string name="pin_choose">Söök en PIN mit 4 Tallen ut</string>
     <string name="pin_confirm">PIN nochmal ingeven</string>
     <string name="pin_wrong">Verkehrte PIN. Versöök dat nochmal.</string>
+    <string name="pin_blocked">To vele verkehrte Versöök. Versöök dat in %1$s noch mal</string>
     <string name="pin_mismatch">De PINs passen nich tosamen. Söök nochmal en PIN ut.</string>
     <string name="pin_cancel">Afbreken</string>
     <string name="pin_delete">Tall wegdoon</string>
     <string name="editor_copy_settings">Instellen koperen</string>
-    <string name="editor_copy_settings_sub">Live-TV un Verfolgen; de Rest warrt deelt</string>
+    <string name="editor_copy_settings_sub">Instellen, Live-TV un Verfolgen</string>
     <string name="editor_copy_keys">API-Slötels koperen</string>
     <string name="editor_copy_keys_sub">API-Slötels vun en anner Profil bruken</string>
     <string name="editor_copy_keys_none">Nich koperen</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Kanälen</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Add-ons bringt Kataloog, Details, Streams un Ünnertitels. Start wiest ehr Kataloog in disse Reeg.</string>
+    <string name="addons_own">Egen Add-ons</string>
+    <string name="addons_own_off">Ut: bruukt de Add-ons vun %1$s</string>
+    <string name="addons_own_on">Blots de Add-ons vun dit Profil</string>
     <string name="addons_install">Add-on installeren</string>
     <string name="addons_install_sub">Adress vun dat Add-on tippen oder infögen</string>
     <string name="addons_install_message">Giff de Adress vun dat Add-on-Manifest in. Links, de mit stremio:// anfangt, gaht ok.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Hardware-Bilddecoderen</string>
     <string name="advanced_hardware_images_sub">Höllt Biller in’n Grafikspieker. Warrt bi’n nächsten Start vun Morivia wirksam.</string>
     <string name="appearance_splash">Laadschirm bi’n Start</string>
-    <string name="appearance_splash_sub">Wiest Morivia en Ogenblick, wenn de App opgeiht</string>
+
+    <string name="appearance_splash_sub_profile">Wiest Morivia, wieldes en Profil praat maakt warrt. Ut: liek na Start</string>
     <string name="sync_sub_line">An en Reeg anpassen</string>
     <string name="sync_sub_line_sub">Drück, wenn du en Satz höörst, un söök em denn ut</string>
     <string name="sync_sub_line_title">Welken Satz hest du höört?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Verkehrte E-Mail oder verkehrt Passwoort.</string>
     <string name="account_signup_refused">De Server hett dat Konto nich annahmen. Villicht gifft dat dat al.</string>
     <string name="account_failed">De Konto-Server weer nich to kriegen. Versöök dat nochmal.</string>
+
+    <string name="account_connected_title">Konto verbunnen</string>
+
+    <string name="account_connected_new">Konto anleggt</string>
+
+    <string name="account_connected_body">Dien Konto is op dissen Fernseher verbunnen. Dien Add-ons, Plugins, Bibliothek un Wiederkieken kaamt ut dien Konto mit.</string>
+
+    <string name="account_continue">Wieder</string>
+
+    <string name="account_connected_in_progress">Bi to kieken</string>
+
+    <string name="experience_addons_title">Add-ons inrichten</string>
+
+    <string name="experience_addons_sub">Add-ons bringt Films, Serien un wo du se kieken kannst. Föög een över de Adress oder vun dien Telefon to.</string>
+
+    <string name="experience_addons_address">Över Adress tofögen</string>
+
+    <string name="experience_addons_phone">Vun dien Telefon tofögen</string>
+
+    <string name="experience_addons_later">Eerst mal wieder</string>
+
+    <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">In dissen Build is keen Konto-Server inricht.</string>
     <string name="signin_headline">Dien Films un Serien,\nan een Steed</string>
     <string name="signin_subline">Mell di an, üm dien Konto op dissen TV to bringen, oder fang ahn een an.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">En Slötel, de op morivia.app spiekert is, is vun sien Deenst afwiest worrn</string>
     <string name="settings_search_history_clear">Söökverloop leddig maken</string>
     <string name="account_sign_out_title">Op dissen TV vun dit Konto afmellen?</string>
+    <string name="pin_forgot">PIN vergeten? Du kannst ehr op morivia.app torüchsetten</string>
+    <string name="profile_delete_body">Dormit warrt ok sien Bibliothek, Kiekverloop un Stand, Instellen, egen Add-ons, Plugins, Sammlungen, Medienservers un API-Slötels un sien Anmellen bi Trakt, Simkl un MDBList wegdaan.</string>
+    <string name="profile_delete_first">Wat all Profilen tohoop bruukt, blifft, bi dat nächste Profil.</string>
+    <string name="profile_pin_saved">PIN spiekert</string>
+    <string name="profile_pin_changed">PIN ännert</string>
+    <string name="profile_pin_removed">PIN-Sperr wegnahmen</string>
+    <string name="profile_settings_copied">Instellen kopeert</string>
+    <string name="profile_keys_copied">API-Slötels kopeert</string>
+    <string name="plugins_own">Egen Plugins</string>
+    <string name="plugins_own_off">Ut: bruukt de Plugins vun %1$s</string>
+    <string name="plugins_own_on">Blots de Plugins vun dit Profil</string>
+    <string name="collections_own">Egen Sammlungen</string>
+    <string name="collections_own_off">Ut: bruukt de Sammlungen vun %1$s</string>
+    <string name="collections_own_on">Blots de Sammlungen vun dit Profil</string>
+    <string name="media_own">Egen Medienservers</string>
+    <string name="media_own_off">Ut: bruukt de Medienservers vun %1$s</string>
+    <string name="media_own_on">Blots de Medienservers vun dit Profil</string>
+    <string name="editor_your_picture">Dien Bild</string>
+    <string name="editor_picture_on_site">Föög op morivia.app en egen Bild to</string>
 </resources>

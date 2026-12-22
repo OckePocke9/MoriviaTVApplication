@@ -166,6 +166,7 @@ fun SignInPages() {
                     Screen.SignInQr -> SignInQrScreen(signUp = false)
                     Screen.SignUpQr -> SignInQrScreen(signUp = true)
                     is Screen.SignInEmail -> EmailSignInScreen(page.signUp)
+                    is Screen.SignInConnected -> ConnectedScreen(page.signUp)
                     else -> SignInMenuScreen()
                 }
             }
@@ -175,7 +176,7 @@ fun SignInPages() {
 }
 
 /**
- * "You were signed out", as Nuvio TV says it, when the account went without the viewer choosing it (deleted, or this
+ * "You were signed out" when the account went without the viewer choosing it (deleted, or this
  * TV removed on morivia.app): once the start menu has faded in and settled, a glass pill fades in at the bottom for a
  * few seconds and fades out. It lies over the page and takes no room, so nothing on the menu moves.
  */

@@ -26,11 +26,12 @@
     <string name="pin_choose">Kees ’ne PIN van 4 cijfers</string>
     <string name="pin_confirm">Gef de PIN nog ins in</string>
     <string name="pin_wrong">Verkeerde PIN. Perbeer ’t opnuuj.</string>
+    <string name="pin_blocked">Te väöl verkieërde pogings. Perbeer \'t euver %1$s opnuuj</string>
     <string name="pin_mismatch">De PINs kómme neet euverein. Kees opnuuj ’ne PIN.</string>
     <string name="pin_cancel">Aafbraeke</string>
     <string name="pin_delete">Cijfer wisse</string>
     <string name="editor_copy_settings">Instellinge kopiëre</string>
-    <string name="editor_copy_settings_sub">Live TV en volg-keuzes; de rest weurt gedeild</string>
+    <string name="editor_copy_settings_sub">Instellinge, live TV en volg-keuzes</string>
     <string name="editor_copy_keys">API-sleutels kopiëre</string>
     <string name="editor_copy_keys_sub">Gebroek de API-sleutels van e angder perfiel</string>
     <string name="editor_copy_keys_none">Neet kopiëre</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Kanale</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Add-ons bringe catalogi, details, streams en óndertitels. Begin tuunt hun catalogi in dees volgorde.</string>
+    <string name="addons_own">Eige add-ons</string>
+    <string name="addons_own_off">Oet: gebroek de add-ons van %1$s</string>
+    <string name="addons_own_on">Allein de add-ons van dit perfiel</string>
     <string name="addons_install">Add-on installere</string>
     <string name="addons_install_sub">Tik of plak ’t adres van de add-on</string>
     <string name="addons_install_message">Gef ’t adres van ’t manifest van de add-on in. Links die mit stremio:// beginne, wirke auch.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Hardware-beelddecodering</string>
     <string name="advanced_hardware_images_sub">Hèlt plaetjes in ’t grafisch geheuge. Wirk zoe gauw Morivia opnuuj start.</string>
     <string name="appearance_splash">Laadsjerm bie ’t starte</string>
-    <string name="appearance_splash_sub">Tuint Morivia eve wen de app äöpent</string>
+
+    <string name="appearance_splash_sub_profile">Tuint Morivia wiel e perfiel klaargemaak wuuertj. Oet: drek nao Begin</string>
     <string name="sync_sub_line">Synchronisere op ’n zin</string>
     <string name="sync_sub_line_sub">Drök wens se ’n zin huurs, en kees häöm dan</string>
     <string name="sync_sub_line_title">Welke zin höbs se gehuurd?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Verkeerd e-mailadres of wachwaord.</string>
     <string name="account_signup_refused">De server haet dat account neet aangenome. Mesjiens besteit ’t al.</string>
     <string name="account_failed">De accountserver waor neet bereikbaar. Perbeer ’t opnuuj.</string>
+
+    <string name="account_connected_title">Account verbónje</string>
+
+    <string name="account_connected_new">Account aangemaak</string>
+
+    <string name="account_connected_body">Dien account is verbónje op dees tv. Dien add-ons, plugins, Bibliotheek en Wiejer kieke koume mit van dien account.</string>
+
+    <string name="account_continue">Wiejer</string>
+
+    <string name="account_connected_in_progress">Bezig</string>
+
+    <string name="experience_addons_title">Add-ons insjtèlle</string>
+
+    <string name="experience_addons_sub">Add-ons bringe films, series en wo se te zien zien. Doon eine biej via adres of vanaaf dien telefoon.</string>
+
+    <string name="experience_addons_address">Biejdoon via adres</string>
+
+    <string name="experience_addons_phone">Biejdoon vanaaf telefoon</string>
+
+    <string name="experience_addons_later">Veur noe wiejer</string>
+
+    <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">D’r is gein accountserver ingesteld in dees build.</string>
     <string name="signin_headline">Dien films en series,\nop ein plaots</string>
     <string name="signin_subline">Meld dich aan um dien account nao dees TV te bringe, of begin zónger.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">’ne Sleutel opgeslage op morivia.app is door zien dèns geweigerd</string>
     <string name="settings_search_history_clear">Zeukgeschiedenis wisse</string>
     <string name="account_sign_out_title">Aafmelde van dit account op dees TV?</string>
+    <string name="pin_forgot">PIN vergaete? Doe kins häöm opnuuj instelle op morivia.app</string>
+    <string name="profile_delete_body">De Bibliotheek, kiekgeschiedenis en veurtgank, instellinge, eige add-ons, plugins, Collecties, mediaservers en API-sleutels, en de aanmeldinge bie Trakt, Simkl en MDBList weure mitgewis.</string>
+    <string name="profile_delete_first">Wat alle perfiele deile blief, bie ’t volgende perfiel.</string>
+    <string name="profile_pin_saved">PIN opgeslage</string>
+    <string name="profile_pin_changed">PIN veranderd</string>
+    <string name="profile_pin_removed">PIN-slot eweggehaold</string>
+    <string name="profile_settings_copied">Instellinge gekopieerd</string>
+    <string name="profile_keys_copied">API-sleutels gekopieerd</string>
+    <string name="plugins_own">Eige plugins</string>
+    <string name="plugins_own_off">Oet: gebroek de plugins van %1$s</string>
+    <string name="plugins_own_on">Allein de plugins van dit perfiel</string>
+    <string name="collections_own">Eige Collecties</string>
+    <string name="collections_own_off">Oet: gebroek de Collecties van %1$s</string>
+    <string name="collections_own_on">Allein de Collecties van dit perfiel</string>
+    <string name="media_own">Eige mediaservers</string>
+    <string name="media_own_off">Oet: gebroek de mediaservers van %1$s</string>
+    <string name="media_own_on">Allein de mediaservers van dit perfiel</string>
+    <string name="editor_your_picture">Dien foto</string>
+    <string name="editor_picture_on_site">Veug ’n eige foto toe op morivia.app</string>
 </resources>

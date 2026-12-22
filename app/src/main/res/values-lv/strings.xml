@@ -26,11 +26,12 @@
     <string name="pin_choose">Izvēlies 4 ciparu PIN kodu</string>
     <string name="pin_confirm">Ievadi PIN kodu vēlreiz</string>
     <string name="pin_wrong">Nepareizs PIN kods. Mēģini vēlreiz.</string>
+    <string name="pin_blocked">Pārāk daudz nepareizu mēģinājumu. Mēģiniet vēlreiz pēc %1$s</string>
     <string name="pin_mismatch">PIN kodi nesakrita. Izvēlies PIN kodu vēlreiz.</string>
     <string name="pin_cancel">Atcelt</string>
     <string name="pin_delete">Dzēst ciparu</string>
     <string name="editor_copy_settings">Kopēt iestatījumus</string>
-    <string name="editor_copy_settings_sub">Tiešraides TV un izsekošanas izvēles; pārējais jau ir kopīgs</string>
+    <string name="editor_copy_settings_sub">Iestatījumi, tiešraides TV un izsekošanas izvēles</string>
     <string name="editor_copy_keys">Kopēt API atslēgas</string>
     <string name="editor_copy_keys_sub">Izmantot cita profila API atslēgas</string>
     <string name="editor_copy_keys_none">Nekopēt</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Kanāli</string>
     <string name="addons_title">Papildinājumi</string>
     <string name="addons_intro">Papildinājumi sniedz katalogus, informāciju, straumes un subtitrus. Sākums rāda to katalogus šādā secībā.</string>
+    <string name="addons_own">Savi papildinājumi</string>
+    <string name="addons_own_off">Izslēgts: izmanto %1$s papildinājumus</string>
+    <string name="addons_own_on">Tikai šī profila papildinājumi</string>
     <string name="addons_install">Instalēt papildinājumu</string>
     <string name="addons_install_sub">Ieraksti vai ielīmē papildinājuma adresi</string>
     <string name="addons_install_message">Ievadi papildinājuma manifesta adresi. Darbojas arī saites, kas sākas ar stremio://.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Attēlu aparatūras dekodēšana</string>
     <string name="advanced_hardware_images_sub">Glabā attēlus grafikas atmiņā. Stājas spēkā nākamajā Morivia palaišanā.</string>
     <string name="appearance_splash">Ielādes ekrāns startējot</string>
-    <string name="appearance_splash_sub">Brīdi rāda Morivia, kad lietotne atveras</string>
+
+    <string name="appearance_splash_sub_profile">Morivia tiek rādīta, kamēr profils tiek sagatavots. Izslēgts: uzreiz uz Sākumu</string>
     <string name="sync_sub_line">Sinhronizēt ar repliku</string>
     <string name="sync_sub_line_sub">Nospied, kad dzirdi repliku, un tad izvēlies to</string>
     <string name="sync_sub_line_title">Kuru repliku tu dzirdēji?</string>
@@ -815,6 +820,28 @@
     <string name="account_wrong">Nepareizs e-pasts vai parole.</string>
     <string name="account_signup_refused">Serveris nepieņēma šo kontu. Varbūt tas jau pastāv.</string>
     <string name="account_failed">Neizdevās sasniegt kontu serveri. Mēģini vēlreiz.</string>
+
+    <string name="account_connected_title">Konts pievienots</string>
+
+    <string name="account_connected_new">Konts izveidots</string>
+
+    <string name="account_connected_body">Jūsu konts ir pievienots šajā televizorā. Jūsu papildinājumi, spraudņi, Bibliotēka un Turpināt skatīties nāk no jūsu konta.</string>
+
+    <string name="account_continue">Turpināt</string>
+
+    <string name="account_connected_in_progress">Procesā</string>
+
+    <string name="experience_addons_title">Iestatīt papildinājumus</string>
+
+    <string name="experience_addons_sub">Papildinājumi sniedz filmas, seriālus un vietu, kur tos skatīties. Pievienojiet pēc adreses vai no tālruņa.</string>
+
+    <string name="experience_addons_address">Pievienot pēc adreses</string>
+
+    <string name="experience_addons_phone">Pievienot no tālruņa</string>
+
+    <string name="experience_addons_later">Pagaidām turpināt</string>
+
+    <string name="experience_addons_count">Papildinājumi: %d</string>
     <string name="account_not_configured">Šajā versijā nav iestatīts kontu serveris.</string>
     <string name="signin_headline">Tavas filmas un seriāli,\nvienuviet</string>
     <string name="signin_subline">Pierakstieties, lai atnestu savu kontu uz šo televizoru, vai sāc bez tā.</string>
@@ -1167,4 +1194,23 @@
     <string name="account_key_refused">Pakalpojums noraidīja morivia.app saglabātu atslēgu</string>
     <string name="settings_search_history_clear">Notīrīt meklēšanas vēsturi</string>
     <string name="account_sign_out_title">Izrakstīties no šī konta šajā televizorā?</string>
+    <string name="pin_forgot">Aizmirsāt PIN kodu? To var atiestatīt vietnē morivia.app</string>
+    <string name="profile_delete_body">Kopā ar to tiek dzēsta tā Bibliotēka, skatīšanās vēsture un progress, iestatījumi, savi papildinājumi, spraudņi, Kolekcijas, multivides serveri un API atslēgas, kā arī Trakt, Simkl un MDBList pierakstīšanās.</string>
+    <string name="profile_delete_first">Viss, kas kopīgs visiem profiliem, saglabājas pie nākamā profila.</string>
+    <string name="profile_pin_saved">PIN kods saglabāts</string>
+    <string name="profile_pin_changed">PIN kods mainīts</string>
+    <string name="profile_pin_removed">PIN bloķēšana noņemta</string>
+    <string name="profile_settings_copied">Iestatījumi nokopēti</string>
+    <string name="profile_keys_copied">API atslēgas nokopētas</string>
+    <string name="plugins_own">Savi spraudņi</string>
+    <string name="plugins_own_off">Izslēgts: izmanto %1$s spraudņus</string>
+    <string name="plugins_own_on">Tikai šī profila spraudņi</string>
+    <string name="collections_own">Savas Kolekcijas</string>
+    <string name="collections_own_off">Izslēgts: izmanto %1$s Kolekcijas</string>
+    <string name="collections_own_on">Tikai šī profila Kolekcijas</string>
+    <string name="media_own">Savi multivides serveri</string>
+    <string name="media_own_off">Izslēgts: izmanto %1$s multivides serverus</string>
+    <string name="media_own_on">Tikai šī profila multivides serveri</string>
+    <string name="editor_your_picture">Jūsu attēls</string>
+    <string name="editor_picture_on_site">Pievienojiet savu attēlu vietnē morivia.app</string>
 </resources>

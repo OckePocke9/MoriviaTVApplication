@@ -26,11 +26,12 @@
     <string name="pin_choose">Tscherna in PIN da 4 cifras</string>
     <string name="pin_confirm">Endatescha il PIN anc ina giada</string>
     <string name="pin_wrong">PIN fauss. Emprova anc ina giada.</string>
+    <string name="pin_blocked">Memia blers sbagls. Empruvai danovamain en %1$s</string>
     <string name="pin_mismatch">Ils PIN na correspundevan betg. Tscherna anc ina giada in PIN.</string>
     <string name="pin_cancel">Interrumper</string>
     <string name="pin_delete">Stizzar ina cifra</string>
     <string name="editor_copy_settings">Copiar parameters</string>
-    <string name="editor_copy_settings_sub">TV live e tscherna da tracking; il rest è cuminaivel</string>
+    <string name="editor_copy_settings_sub">Parameters, TV live e tscherna da tracking</string>
     <string name="editor_copy_keys">Copiar clavs API</string>
     <string name="editor_copy_keys_sub">Utilisar las clavs API d’in auter profil</string>
     <string name="editor_copy_keys_none">Betg copiar</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Chanals</string>
     <string name="addons_title">Supplements</string>
     <string name="addons_intro">Ils supplements portan catalogs, detagls, fluxs e suttitels. La Pagina iniziala mussa lur catalogs en quest urden.</string>
+    <string name="addons_own">Agens supplements</string>
+    <string name="addons_own_off">Deactivà: utilisescha ils supplements da %1$s</string>
+    <string name="addons_own_on">Mo ils supplements da quest profil</string>
     <string name="addons_install">Installar in supplement</string>
     <string name="addons_install_sub">Tippa u encolla l’adressa d’in supplement</string>
     <string name="addons_install_message">Endatescha l’adressa dal manifest d’in supplement. Era colliaziuns che cumenzan cun stremio:// funcziunan.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Decodaziun da maletgs cun hardware</string>
     <string name="advanced_hardware_images_sub">Tegna ils maletgs en la memoria grafica. Vala a partir da la proxima aviada da Morivia.</string>
     <string name="appearance_splash">Visur da chargiar a l’aviada</string>
-    <string name="appearance_splash_sub">Mussa Morivia in mument cur che l’app s’avra</string>
+
+    <string name="appearance_splash_sub_profile">Mussa Morivia durant che in profil vegn preparà. Deactivà: directamain a Pagina iniziala</string>
     <string name="sync_sub_line">Sincronisar cun ina frasa</string>
     <string name="sync_sub_line_sub">Smatga cur che ti audas ina frasa e tscherna lura quella</string>
     <string name="sync_sub_line_title">Tge frasa has ti udì?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">E-mail u pled-clav fauss.</string>
     <string name="account_signup_refused">Il server n’ha betg acceptà quest conto. Forsa exista el gia.</string>
     <string name="account_failed">Il server da contos n’era betg cuntanschibel. Emprova anc ina giada.</string>
+
+    <string name="account_connected_title">Conto collià</string>
+
+    <string name="account_connected_new">Conto creà</string>
+
+    <string name="account_connected_body">Tes conto è collià sin questa televisiun. Tes supplements, plugins, la Biblioteca e Cuntinuar a guardar vegnan da tes conto.</string>
+
+    <string name="account_continue">Cuntinuar</string>
+
+    <string name="account_connected_in_progress">En lavur</string>
+
+    <string name="experience_addons_title">Configurar supplements</string>
+
+    <string name="experience_addons_sub">Supplements portan films, serias e nua che ti als pos guardar. Agiunta in tras sia adressa u dal telefon.</string>
+
+    <string name="experience_addons_address">Agiuntar tras adressa</string>
+
+    <string name="experience_addons_phone">Agiuntar dal telefon</string>
+
+    <string name="experience_addons_later">Cuntinuar per ussa</string>
+
+    <string name="experience_addons_count">Supplements: %d</string>
     <string name="account_not_configured">En questa versiun n’è nagin server da contos configurà.</string>
     <string name="signin_headline">Tes films e serias,\nen in lieu</string>
     <string name="signin_subline">T’annunzia per purtar tes conto sin quest televisur, u cumenza senza.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">In clav memorisà sin morivia.app è vegnì refusà dal servetsch</string>
     <string name="settings_search_history_clear">Stizzar la cronologia da tschertga</string>
     <string name="account_sign_out_title">Sortir da quest conto sin quest televisur?</string>
+    <string name="pin_forgot">Emblidà il PIN? Vus pudais al redefinir sin morivia.app</string>
+    <string name="profile_delete_body">Sia Biblioteca, l’istorgia e il progress da guardar, ils parameters, ils agens supplements, ils plugins, las Collecziuns, ils servers da medias e las clavs API ed sias annunzias tar Trakt, Simkl e MDBList vegnan stizzads cun el.</string>
+    <string name="profile_delete_first">Quai che tut ils profils partan resta, cun il proxim profil.</string>
+    <string name="profile_pin_saved">PIN memorisà</string>
+    <string name="profile_pin_changed">PIN midà</string>
+    <string name="profile_pin_removed">Bloccaziun cun PIN allontanada</string>
+    <string name="profile_settings_copied">Parameters copiads</string>
+    <string name="profile_keys_copied">Clavs API copiadas</string>
+    <string name="plugins_own">Agens plugins</string>
+    <string name="plugins_own_off">Deactivà: utilisescha ils plugins da %1$s</string>
+    <string name="plugins_own_on">Mo ils plugins da quest profil</string>
+    <string name="collections_own">Agnas Collecziuns</string>
+    <string name="collections_own_off">Deactivà: utilisescha las Collecziuns da %1$s</string>
+    <string name="collections_own_on">Mo las Collecziuns da quest profil</string>
+    <string name="media_own">Agens servers da medias</string>
+    <string name="media_own_off">Deactivà: utilisescha ils servers da medias da %1$s</string>
+    <string name="media_own_on">Mo ils servers da medias da quest profil</string>
+    <string name="editor_your_picture">Voss maletg</string>
+    <string name="editor_picture_on_site">Agiuntai in agen maletg sin morivia.app</string>
 </resources>

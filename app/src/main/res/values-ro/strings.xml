@@ -26,11 +26,12 @@
     <string name="pin_choose">Alege un PIN de 4 cifre</string>
     <string name="pin_confirm">Introdu din nou PIN-ul</string>
     <string name="pin_wrong">PIN greșit. Încearcă din nou.</string>
+    <string name="pin_blocked">Prea multe încercări greșite. Încearcă din nou peste %1$s</string>
     <string name="pin_mismatch">PIN-urile nu au coincis. Alege din nou un PIN.</string>
     <string name="pin_cancel">Anulează</string>
     <string name="pin_delete">Șterge cifra</string>
     <string name="editor_copy_settings">Copiază setările</string>
-    <string name="editor_copy_settings_sub">TV live și opțiuni de urmărire; restul e deja comun</string>
+    <string name="editor_copy_settings_sub">Setări, TV live și opțiuni de urmărire</string>
     <string name="editor_copy_keys">Copiază cheile API</string>
     <string name="editor_copy_keys_sub">Folosește cheile API ale altui profil</string>
     <string name="editor_copy_keys_none">Nu copia</string>
@@ -80,6 +81,9 @@
     <string name="type_channels">Canale</string>
     <string name="addons_title">Suplimente</string>
     <string name="addons_intro">Suplimentele aduc cataloage, detalii, fluxuri și subtitrări. Acasă afișează cataloagele lor în această ordine.</string>
+    <string name="addons_own">Suplimente proprii</string>
+    <string name="addons_own_off">Dezactivat: folosește suplimentele lui %1$s</string>
+    <string name="addons_own_on">Doar suplimentele acestui profil</string>
     <string name="addons_install">Instalează supliment</string>
     <string name="addons_install_sub">Scrie sau lipește adresa suplimentului</string>
     <string name="addons_install_message">Introdu adresa manifestului suplimentului. Funcționează și linkurile care încep cu stremio://.</string>
@@ -592,7 +596,8 @@
     <string name="advanced_hardware_images">Decodare hardware a imaginilor</string>
     <string name="advanced_hardware_images_sub">Păstrează imaginile în memoria grafică. Se aplică la următoarea pornire Morivia.</string>
     <string name="appearance_splash">Ecran de încărcare la pornire</string>
-    <string name="appearance_splash_sub">Arată Morivia pentru o clipă la deschiderea aplicației</string>
+
+    <string name="appearance_splash_sub_profile">Afișează Morivia cât timp se pregătește un profil. Oprit: direct la Acasă</string>
     <string name="sync_sub_line">Potrivește după o replică</string>
     <string name="sync_sub_line_sub">Apasă când auzi o replică, apoi alege-o</string>
     <string name="sync_sub_line_title">Ce replică ai auzit?</string>
@@ -815,6 +820,28 @@
     <string name="account_wrong">E-mail sau parolă greșită.</string>
     <string name="account_signup_refused">Serverul nu a acceptat contul. Poate există deja.</string>
     <string name="account_failed">Serverul de conturi nu poate fi accesat. Încearcă din nou.</string>
+
+    <string name="account_connected_title">Cont conectat</string>
+
+    <string name="account_connected_new">Cont creat</string>
+
+    <string name="account_connected_body">Contul tău este conectat pe acest televizor. Suplimentele, pluginurile, Biblioteca și Continuă vizionarea vin din contul tău.</string>
+
+    <string name="account_continue">Continuă</string>
+
+    <string name="account_connected_in_progress">În curs</string>
+
+    <string name="experience_addons_title">Configurează suplimentele</string>
+
+    <string name="experience_addons_sub">Suplimentele aduc filme, seriale și unde să le vezi. Adaugă unul după adresă sau de pe telefon.</string>
+
+    <string name="experience_addons_address">Adaugă după adresă</string>
+
+    <string name="experience_addons_phone">Adaugă de pe telefon</string>
+
+    <string name="experience_addons_later">Continuă deocamdată</string>
+
+    <string name="experience_addons_count">Suplimente: %d</string>
     <string name="account_not_configured">În această versiune nu e setat un server de conturi.</string>
     <string name="signin_headline">Filmele și serialele tale,\nîntr-un singur loc</string>
     <string name="signin_subline">Conectează-te ca să aduci contul pe televizor sau începe fără el.</string>
@@ -1167,4 +1194,23 @@
     <string name="account_key_refused">Serviciul a respins o cheie salvată pe morivia.app</string>
     <string name="settings_search_history_clear">Șterge istoricul căutărilor</string>
     <string name="account_sign_out_title">Te deconectezi de la acest cont pe acest televizor?</string>
+    <string name="pin_forgot">Ai uitat PIN-ul? Îl poți reseta pe morivia.app</string>
+    <string name="profile_delete_body">Biblioteca, istoricul și progresul vizionărilor, setările, suplimentele proprii, pluginurile, Colecțiile, serverele media și cheile API, precum și conectările Trakt, Simkl și MDBList ale acestui profil se șterg odată cu el.</string>
+    <string name="profile_delete_first">Ce au în comun toate profilurile rămâne, la profilul următor.</string>
+    <string name="profile_pin_saved">PIN salvat</string>
+    <string name="profile_pin_changed">PIN schimbat</string>
+    <string name="profile_pin_removed">Blocarea cu PIN a fost eliminată</string>
+    <string name="profile_settings_copied">Setări copiate</string>
+    <string name="profile_keys_copied">Chei API copiate</string>
+    <string name="plugins_own">Pluginuri proprii</string>
+    <string name="plugins_own_off">Dezactivat: folosește pluginurile lui %1$s</string>
+    <string name="plugins_own_on">Doar pluginurile acestui profil</string>
+    <string name="collections_own">Colecții proprii</string>
+    <string name="collections_own_off">Dezactivat: folosește Colecțiile lui %1$s</string>
+    <string name="collections_own_on">Doar Colecțiile acestui profil</string>
+    <string name="media_own">Servere media proprii</string>
+    <string name="media_own_off">Dezactivat: folosește serverele media ale lui %1$s</string>
+    <string name="media_own_on">Doar serverele media ale acestui profil</string>
+    <string name="editor_your_picture">Imaginea ta</string>
+    <string name="editor_picture_on_site">Adaugă o imagine proprie pe morivia.app</string>
 </resources>

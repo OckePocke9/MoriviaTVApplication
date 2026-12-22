@@ -1,8 +1,8 @@
 package com.morivia.tv.data
 
 /**
- * Server trouble on a sign-in call is asked once more at once, as Nuvio TV does (it asks its second address; Morivia
- * has one server, so it asks that one again): a gateway or server error, or a connection that could not be made.
+ * Server trouble on a sign-in call is asked once more at once (Morivia has one
+ * server, so it asks that one again): a gateway or server error, or a connection that could not be made.
  * A plain timeout and any other answer are not asked again here.
  */
 object AuthRetry {

@@ -26,11 +26,12 @@
     <string name="pin_choose">Veldu 4 stafa PIN-númer</string>
     <string name="pin_confirm">Sláðu inn PIN-númerið aftur</string>
     <string name="pin_wrong">Rangt PIN-númer. Reyndu aftur.</string>
+    <string name="pin_blocked">Of margar rangar tilraunir. Reyndu aftur eftir %1$s</string>
     <string name="pin_mismatch">PIN-númerin pössuðu ekki saman. Veldu PIN-númer aftur.</string>
     <string name="pin_cancel">Hætta við</string>
     <string name="pin_delete">Eyða tölustaf</string>
     <string name="editor_copy_settings">Afrita stillingar</string>
-    <string name="editor_copy_settings_sub">Bein útsending og rakningarval; hitt er sameiginlegt</string>
+    <string name="editor_copy_settings_sub">Stillingar, bein útsending og rakningarval</string>
     <string name="editor_copy_keys">Afrita API-lykla</string>
     <string name="editor_copy_keys_sub">Nota API-lykla annars prófíls</string>
     <string name="editor_copy_keys_none">Ekki afrita</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Rásir</string>
     <string name="addons_title">Viðbætur</string>
     <string name="addons_intro">Viðbætur koma með efnisskrár, upplýsingar, strauma og texta. Heim sýnir efnisskrár þeirra í þessari röð.</string>
+    <string name="addons_own">Eigin viðbætur</string>
+    <string name="addons_own_off">Af: notar viðbætur %1$s</string>
+    <string name="addons_own_on">Aðeins viðbætur þessa prófíls</string>
     <string name="addons_install">Setja upp viðbót</string>
     <string name="addons_install_sub">Sláðu inn eða límdu slóð viðbótarinnar</string>
     <string name="addons_install_message">Sláðu inn slóð að manifest-skrá viðbótarinnar. Tenglar sem byrja á stremio:// virka líka.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Vélbúnaðarafkóðun mynda</string>
     <string name="advanced_hardware_images_sub">Geymir myndir í grafíkminni. Tekur gildi næst þegar Morivia er ræst.</string>
     <string name="appearance_splash">Hleðsluskjár við ræsingu</string>
-    <string name="appearance_splash_sub">Sýnir Morivia í smástund þegar forritið opnast</string>
+
+    <string name="appearance_splash_sub_profile">Sýnir Morivia meðan prófíll er undirbúinn. Slökkt: beint á Heim</string>
     <string name="sync_sub_line">Samstilla við línu</string>
     <string name="sync_sub_line_sub">Ýttu þegar þú heyrir línu og veldu hana svo</string>
     <string name="sync_sub_line_title">Hvaða línu heyrðir þú?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Rangt netfang eða lykilorð.</string>
     <string name="account_signup_refused">Þjónninn tók ekki við þessum reikningi. Kannski er hann þegar til.</string>
     <string name="account_failed">Ekki náðist í reikningsþjóninn. Reyndu aftur.</string>
+
+    <string name="account_connected_title">Aðgangur tengdur</string>
+
+    <string name="account_connected_new">Aðgangur stofnaður</string>
+
+    <string name="account_connected_body">Aðgangurinn þinn er tengdur á þessu sjónvarpi. Viðbætur, viðbótakerfi, Safn og Halda áfram að horfa fylgja aðganginum þínum.</string>
+
+    <string name="account_continue">Halda áfram</string>
+
+    <string name="account_connected_in_progress">Í gangi</string>
+
+    <string name="experience_addons_title">Setja upp viðbætur</string>
+
+    <string name="experience_addons_sub">Viðbætur færa myndir, þætti og hvar má horfa á þá. Bættu við eftir vefslóð eða úr símanum.</string>
+
+    <string name="experience_addons_address">Bæta við eftir vefslóð</string>
+
+    <string name="experience_addons_phone">Bæta við úr síma</string>
+
+    <string name="experience_addons_later">Halda áfram í bili</string>
+
+    <string name="experience_addons_count">Viðbætur: %d</string>
     <string name="account_not_configured">Enginn reikningsþjónn er settur upp í þessari útgáfu.</string>
     <string name="signin_headline">Kvikmyndirnar og þáttaraðirnar þínar,\ná einum stað</string>
     <string name="signin_subline">Skráðu þig inn til að fá reikninginn þinn á þetta sjónvarp, eða byrjaðu án hans.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">Þjónustan hafnaði lykli sem var vistaður á morivia.app</string>
     <string name="settings_search_history_clear">Hreinsa leitarferil</string>
     <string name="account_sign_out_title">Skrá út af reikningnum í þessu sjónvarpi?</string>
+    <string name="pin_forgot">Gleymdirðu PIN-númerinu? Þú getur endurstillt það á morivia.app</string>
+    <string name="profile_delete_body">Safn hans, áhorfsferill og framvinda, stillingar, eigin viðbætur, viðbótakerfi, Söfn, miðlunarþjónar og API-lyklar, ásamt Trakt-, Simkl- og MDBList-innskráningum, eyðast með honum.</string>
+    <string name="profile_delete_first">Það sem allir prófílar deila helst, hjá næsta prófíl.</string>
+    <string name="profile_pin_saved">PIN-númer vistað</string>
+    <string name="profile_pin_changed">PIN-númeri breytt</string>
+    <string name="profile_pin_removed">PIN-lás fjarlægður</string>
+    <string name="profile_settings_copied">Stillingar afritaðar</string>
+    <string name="profile_keys_copied">API-lyklar afritaðir</string>
+    <string name="plugins_own">Eigin viðbótakerfi</string>
+    <string name="plugins_own_off">Af: notar viðbótakerfi %1$s</string>
+    <string name="plugins_own_on">Aðeins viðbótakerfi þessa prófíls</string>
+    <string name="collections_own">Eigin Söfn</string>
+    <string name="collections_own_off">Af: notar Söfn %1$s</string>
+    <string name="collections_own_on">Aðeins Söfn þessa prófíls</string>
+    <string name="media_own">Eigin miðlunarþjónar</string>
+    <string name="media_own_off">Af: notar miðlunarþjóna %1$s</string>
+    <string name="media_own_on">Aðeins miðlunarþjónar þessa prófíls</string>
+    <string name="editor_your_picture">Myndin þín</string>
+    <string name="editor_picture_on_site">Bættu við þinni eigin mynd á morivia.app</string>
 </resources>

@@ -37,6 +37,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.findRootCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.alpha
@@ -170,6 +173,8 @@ fun SettingRow(
     softSubtitle: Boolean = false,
     trailing: @Composable (focused: Boolean) -> Unit = {},
 ) {
+    // In a section being built row by row, the row waits for its frame.
+    val staged = paneRow() ?: return
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val surfaces = LocalMoriviaSurfaces.current
@@ -179,6 +184,7 @@ fun SettingRow(
     val rest = restColor ?: surfaces.cardRest
     Row(
         modifier
+            .then(staged)
             .settingsFocus(title)
             .fillMaxWidth()
             .heightIn(min = 64.dp)
@@ -277,8 +283,22 @@ fun PinPad(
     ignoreHeldKey: Boolean = false,
     /** False when the screen behind dims itself, so a dialog before the pad and the pad share one dim that never blinks. */
     scrim: Boolean = true,
+    /** Until when (wall clock, ms) the PIN takes no tries after too many wrong ones: the pad counts down meanwhile (378). */
+    blockedUntil: Long = 0L,
+    /** A quiet line under the keys, such as where a forgotten PIN is reset (382); none when null. */
+    note: String? = null,
 ) {
     val padFocused = remember { booleanArrayOf(false) }
+    // The lockout's countdown, once a second; the digits take no presses until it ends.
+    var clock by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(blockedUntil) {
+        clock = System.currentTimeMillis()
+        while (blockedUntil > clock) {
+            kotlinx.coroutines.delay(((blockedUntil - clock) % 1000L).let { if (it == 0L) 1000L else it })
+            clock = System.currentTimeMillis()
+        }
+    }
+    val blocked = blockedUntil > clock
     var digits by remember(resetKey) { mutableStateOf("") }
     // The last digit's dot is let grow in fully before the pad answers: the next step (confirm, or a wrong PIN) then
     // clears every dot and changes the words together, instead of the last dot flicking in and out at once.
@@ -306,7 +326,7 @@ fun PinPad(
     val scope = androidx.compose.runtime.rememberCoroutineScope()
 
     fun press(d: Char) {
-        if (!open || answering || digits.length >= length) return
+        if (!open || answering || blocked || digits.length >= length) return
         digits += d
         if (digits.length == length) {
             val typed = digits
@@ -401,13 +421,29 @@ fun PinPad(
                 }
             }
             Spacer(Modifier.height(12.dp))
-            // A wrong PIN's message fades in and out instead of switching.
-            androidx.compose.animation.Crossfade(error ?: " ", animationSpec = railMotion(), label = "pinError") { message ->
-                BasicText(
-                    message,
-                    style = MoriviaText.Small.copy(color = Color(0xFFFF8A8A), textAlign = TextAlign.Center),
-                    modifier = Modifier.fillMaxWidth(),
-                )
+            // A wrong PIN's message fades in and out instead of switching; the lockout's line counts down in its place,
+            // its seconds changing without a fade.
+            val waitLeft = ((blockedUntil - clock + 999L) / 1000L).coerceAtLeast(0L)
+            val waitText = stringResource(com.morivia.tv.R.string.pin_blocked, "%d:%02d".format(waitLeft / 60, waitLeft % 60))
+            // Even-width digits, so the countdown does not shift as it counts (382); the line keeps the room of the
+            // longest message it can show, unseen beneath it, so nothing below moves when one wraps.
+            val errorStyle = MoriviaText.Small.copy(color = Color(0xFFFF8A8A), textAlign = TextAlign.Center, fontFeatureSettings = "tnum")
+            Box(Modifier.fillMaxWidth()) {
+                listOfNotNull(
+                    stringResource(com.morivia.tv.R.string.pin_blocked, "0:00"),
+                    stringResource(com.morivia.tv.R.string.pin_wrong),
+                    stringResource(com.morivia.tv.R.string.pin_mismatch),
+                    error,
+                ).forEach { room ->
+                    BasicText(room, style = errorStyle, modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = 0f })
+                }
+                androidx.compose.animation.Crossfade(if (blocked) BLOCKED_LINE else error ?: " ", animationSpec = railMotion(), label = "pinError") { message ->
+                    BasicText(
+                        if (message == BLOCKED_LINE) waitText else message,
+                        style = errorStyle,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
             Spacer(Modifier.height(12.dp))
             val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "cancel", "0", "back")
@@ -428,6 +464,13 @@ fun PinPad(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
+            }
+            if (note != null) {
+                BasicText(
+                    note,
+                    style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary, textAlign = TextAlign.Center),
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                )
             }
         }
     }
@@ -844,6 +887,8 @@ private val NUMBER_KEYS = listOf(
  */
 @Composable
 fun Reveal(visible: Boolean, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    // In a section being built row by row, it waits for its frame like a row (see PaneBuild).
+    if (paneRow() == null) return
     androidx.compose.animation.AnimatedVisibility(
         visible = visible,
         enter = androidx.compose.animation.expandVertically(railMotion(), expandFrom = Alignment.Top) +
@@ -857,6 +902,8 @@ fun Reveal(visible: Boolean, content: @Composable androidx.compose.foundation.la
 
 /** Frames the PIN pad is drawn unseen before it starts to open. */
 private const val PAD_DRAWN_FRAMES = 2
+/** Marks the lockout's countdown line in the PIN pad's message place. */
+private const val BLOCKED_LINE = "\u0000blocked"
 
 /** The PIN pad's strength while it is drawn unseen: too faint to see, but drawn. */
 private const val PAD_UNSEEN = 0.002f
@@ -870,3 +917,63 @@ private const val DIALOG_DRAWN_FRAMES = 2
  */
 internal fun isFreshPress(down: Boolean, repeatCount: Int, downTime: Long, openedAt: Long): Boolean =
     down && repeatCount == 0 && downTime >= openedAt
+
+/**
+ * Builds a Settings section a few rows a frame while it is still unseen (faded out, or under the still picture of
+ * the screen left), so no single frame lays out a whole section and the Streamer never stalls on it. Rows come in
+ * from the top, so what is on screen is whole before the section shows; the rest is added below the bottom edge.
+ */
+@androidx.compose.runtime.Stable
+class PaneBuild {
+    /** Rows numbered below this are built. */
+    internal var limit by androidx.compose.runtime.mutableIntStateOf(PANE_FIRST_ROWS)
+        private set
+    internal var next = 0
+    private var done by mutableStateOf(false)
+    /** The rows built reach the bottom of the screen. */
+    internal var filled by mutableStateOf(false)
+    /** What can be seen of the section is whole: it may show. */
+    val ready: Boolean get() = done || filled
+
+    /** Adds rows each frame until every row is built. */
+    suspend fun run() {
+        while (true) {
+            androidx.compose.runtime.withFrameNanos { }
+            if (limit >= next) {
+                limit = Int.MAX_VALUE
+                done = true
+                return
+            }
+            limit += PANE_ROWS_PER_FRAME
+        }
+    }
+}
+
+/** The section being built row by row; null where everything is built at once. */
+val LocalPaneBuild = androidx.compose.runtime.staticCompositionLocalOf<PaneBuild?> { null }
+
+/**
+ * A row of a section built by [PaneBuild]: null while it waits for its frame, else a modifier for the row (it tells
+ * the build once the rows reach the bottom of the screen). Outside such a build, always built.
+ */
+@Composable
+fun paneRow(): Modifier? {
+    val build = LocalPaneBuild.current ?: return Modifier
+    val index = remember(build) { build.next++ }
+    val built by remember(build) { androidx.compose.runtime.derivedStateOf { index < build.limit } }
+    if (!built) return null
+    return Modifier.onGloballyPositioned { c ->
+        if (!build.filled && c.positionInRoot().y + c.size.height >= c.findRootCoordinates().size.height) build.filled = true
+    }
+}
+
+/** A larger piece of a section, such as a card: it takes two rows' places in [PaneBuild], so it gets more of a frame. */
+@Composable
+fun paneCard(): Boolean {
+    val first = paneRow()
+    val second = paneRow()
+    return first != null && second != null
+}
+
+private const val PANE_FIRST_ROWS = 3
+private const val PANE_ROWS_PER_FRAME = 2

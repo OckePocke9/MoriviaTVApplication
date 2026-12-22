@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ExternalPlayer.launcher = { externalPlayer.launch(it) }
+        AppGraph.recreateScreen = { recreate() }
         // Only a fresh opening follows a link; coming back from Recents does not repeat it.
         if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) takeLink(intent)
         // Opened again after it was left, while it still ran: it starts as a cold start would.
@@ -108,6 +109,8 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         takeLink(intent)
+        // Debug builds only: walks the after-sign-in pages again with the session already here (383 test aid).
+        if (BuildConfig.DEBUG && intent.getBooleanExtra("morivia_debug_replay_sign_in", false)) AppGraph.debugReplaySignIn()
         // Back from the TV home screen through the app tile: with two or more profiles the app opens on
         // Who is watching, as it does at a fresh start; with one profile it carries on where it was, and so it
         // does with "Open last profile at start" on.
@@ -227,7 +230,7 @@ private fun MoriviaRoot() {
             if (AppPrefs.startupSplash) delay((LOADING_MIN_MS - (System.currentTimeMillis() - started)).coerceAtLeast(0))
             // The page after it is built (its first frames are heavy) only once the line has finished its sweep and
             // stands empty: built while the segment moves, they stopped it for a moment.
-            com.morivia.tv.design.LoadingSweep.awaitEnd()
+            com.morivia.tv.design.LoadingSweep.finish()
             val next = graph.screenAfterLoading()
             // Straight into Home (one profile): as after choosing a profile on Who's watching, the loading screen
             // stays until Home is built and its big picture drawn unseen, and only then fades into it.
@@ -259,7 +262,7 @@ private fun MoriviaRoot() {
                 if (wanted == shown) return@LaunchedEffect
                 val crossing = (wanted == Screen.SignInMenu) != (shown == Screen.SignInMenu)
                 // A picture of the loading screen is taken only once its line has finished its sweep.
-                if (crossing && shown == Screen.Loading) com.morivia.tv.design.LoadingSweep.awaitEnd()
+                if (crossing && shown == Screen.Loading) com.morivia.tv.design.LoadingSweep.finish()
                 val bitmap = if (crossing && !graph.settings.reduceMotion) runCatching { rootPicture.toImageBitmap() }.getOrNull() else null
                 if (bitmap == null) {
                     coverCut = false
@@ -366,9 +369,9 @@ private fun MoriviaRoot() {
                         // The picture is drawn (and sent to the graphics chip) unseen once or twice before the fade.
                         repeat(PICTURE_DRAWN_FRAMES) { androidx.compose.runtime.withFrameNanos { } }
                     }
-                    // Out of the loading screen only once its line has finished its sweep: never with the segment
-                    // half-way, and no new sweep in the fade.
-                    if (from == Screen.Loading) com.morivia.tv.design.LoadingSweep.awaitEnd()
+                    // Out of the loading screen as soon as what comes next is ready: its sweep runs on to the end
+                    // first, sped up (383), so the unseen frames and the fade pass under a still, empty line.
+                    if (from == Screen.Loading) com.morivia.tv.design.LoadingSweep.finish()
                     // The profile editor is built a few sections a frame, unseen: it fades in only once it is whole.
                     if (to is Screen.ProfileEditor) com.morivia.tv.profiles.EditorBuild.awaitWhole()
                 },
@@ -379,7 +382,9 @@ private fun MoriviaRoot() {
                 onFadeStart = { com.morivia.tv.design.RootFade.started(it) },
                 motion = { from, to ->
                     if ((from == Screen.Main) != (to == Screen.Main) && stageOrMain(from) && stageOrMain(to) && !graph.settings.reduceMotion) {
-                        androidx.compose.animation.core.tween(MAIN_STAGE_FADE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                        // Loading into Home fades in the splash time (380); the other changes keep theirs.
+                        val ms = if (from == Screen.Loading) LOADING_OUT_MS else MAIN_STAGE_FADE_MS
+                        androidx.compose.animation.core.tween(ms, easing = androidx.compose.animation.core.FastOutSlowInEasing)
                     } else {
                         null
                     }
@@ -388,7 +393,7 @@ private fun MoriviaRoot() {
               CompositionLocalProvider(com.morivia.tv.design.LocalSharedStage provides screen.takeIf { it == Screen.Loading || it == Screen.WhoIsWatching || it is Screen.ProfileEditor }) {
                 when (screen) {
                     Screen.Loading -> LoadingScreen(graph.profiles.lastTheme)
-                    Screen.SignInMenu, Screen.SignInQr, Screen.SignUpQr, is Screen.SignInEmail -> com.morivia.tv.start.SignInPages()
+                    Screen.SignInMenu, Screen.SignInQr, Screen.SignUpQr, is Screen.SignInEmail, is Screen.SignInConnected -> com.morivia.tv.start.SignInPages()
                     Screen.WhoIsWatching -> WhoIsWatchingScreen()
                     is Screen.ProfileEditor -> ProfileEditorScreen(screen.profileId, screen.fromSettings)
                     Screen.Main -> MainShell()
@@ -435,6 +440,8 @@ private const val MAIN_IN_WAIT_MS = 2500L
 private const val PICTURE_DRAWN_FRAMES = 2
 /** The eased fade between Main and the stage (Settings to a profile, a profile to Home). */
 private const val MAIN_STAGE_FADE_MS = 460
+/** The loading screen fades into Home in this long (380; was [MAIN_STAGE_FADE_MS]). */
+private const val LOADING_OUT_MS = 400
 
 /** The stage's screens and Main: the changes among them are the root fade's own, never the sign-in pages'. */
 private fun stageOrMain(screen: Screen): Boolean =

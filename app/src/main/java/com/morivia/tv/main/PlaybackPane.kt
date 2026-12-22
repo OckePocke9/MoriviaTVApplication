@@ -428,9 +428,11 @@ internal fun PlaybackPane() {
 
 @Composable
 internal fun Heading(text: String) {
+    // In a section being built row by row, it waits for its frame like a row (see PaneBuild).
+    val staged = com.morivia.tv.design.paneRow() ?: return
     BasicText(
         text,
-        modifier = Modifier.padding(top = 10.dp, bottom = 2.dp),
+        modifier = staged.padding(top = 10.dp, bottom = 2.dp),
         style = MoriviaText.RowTitle.copy(color = Color.White),
     )
 }

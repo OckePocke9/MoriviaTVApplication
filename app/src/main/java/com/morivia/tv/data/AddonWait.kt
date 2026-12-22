@@ -3,7 +3,7 @@ package com.morivia.tv.data
 /**
  * How long the loading screen waits for the account's add-on list before Home is built.
  *
- * As Nuvio TV, entering a profile does not wait for the account: a TV that already has the account's list builds
+ * Entering a profile does not wait for the account: a TV that already has the account's list builds
  * Home from it at once, and the fetch that follows rebuilds Home only if the list really changed. Only the first
  * entry on this TV (just signed in or signed up, a new TV) waits a moment for it, so Home does not first open empty.
  */

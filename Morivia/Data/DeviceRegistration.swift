@@ -2,7 +2,7 @@ import Foundation
 import UIKit
 
 /**
- * Tells the account which TVs use it (`device_register`, as Nuvio TV does): right after a sign-in, at a signed-in
+ * Tells the account which TVs use it (`device_register`): right after a sign-in, at a signed-in
  * start, and when the app comes back to front at most every fifteen minutes. The list itself is on morivia.app.
  * Never for a guest; a failure is silent and tried again next time.
  */

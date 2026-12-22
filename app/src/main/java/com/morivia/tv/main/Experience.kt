@@ -43,6 +43,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.morivia.tv.AppGraph
+import kotlinx.coroutines.launch
 import com.morivia.tv.R
 import com.morivia.tv.data.ExperienceStore
 import com.morivia.tv.data.Languages
@@ -84,7 +85,7 @@ private fun Tick(focused: Boolean) {
 }
 
 /**
- * Shown once, before Home, until an experience is chosen: only Essential or Advanced, as Nuvio TV asks (Oscar, build
+ * Shown once, before Home, until an experience is chosen: only Essential or Advanced (Oscar, build
  * 376). Either choice goes on to Home. Playback and languages keep their defaults (show the source list, next episode
  * on, torrents off, English subtitles and sound) and are changed in Settings > Playback.
  */
@@ -97,12 +98,95 @@ fun ExperienceSetup() {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            ChooseStep(
-                onEssential = { AppGraph.experience.choose(ExperienceStore.ESSENTIAL) },
-                onAdvanced = { AppGraph.experience.choose(ExperienceStore.ADVANCED) },
-            )
+            // Essential for a profile without any add-on leads to setting one up first (383).
+            var addonStep by remember { mutableStateOf(false) }
+            androidx.compose.animation.Crossfade(addonStep, animationSpec = com.morivia.tv.design.railMotion(), label = "experienceStep") { addons ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (addons) {
+                        AddonStep(onDone = { AppGraph.experience.choose(ExperienceStore.ESSENTIAL) })
+                    } else {
+                        ChooseStep(
+                            onEssential = {
+                                if (AppGraph.addons.addons.isEmpty()) addonStep = true
+                                else AppGraph.experience.choose(ExperienceStore.ESSENTIAL)
+                            },
+                            onAdvanced = { AppGraph.experience.choose(ExperienceStore.ADVANCED) },
+                        )
+                    }
+                }
+            }
         }
     }
+}
+
+/**
+ * Set up add-ons (383): a profile without any add-on adds one by its address or from a phone, or goes on for now. No
+ * add-on is suggested or put in by the app.
+ */
+@Composable
+private fun AddonStep(onDone: () -> Unit) {
+    val store = AppGraph.addons
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var typing by remember { mutableStateOf(false) }
+    var phone by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val failed = stringResource(R.string.addons_install_failed)
+    val first = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    BackHandler(enabled = !typing && !phone) { onDone() }
+    StepHeading(stringResource(R.string.experience_addons_title), stringResource(R.string.experience_addons_sub))
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        CapsuleButton(
+            stringResource(R.string.experience_addons_address),
+            onClick = { error = null; typing = true },
+            modifier = Modifier.width(360.dp).focusRequester(first),
+            height = 48.dp,
+        )
+        CapsuleButton(stringResource(R.string.experience_addons_phone), onClick = { phone = true }, modifier = Modifier.width(360.dp), height = 48.dp)
+        // Once an add-on is here, the last button simply goes on.
+        CapsuleButton(
+            stringResource(if (store.addons.isEmpty()) R.string.experience_addons_later else R.string.account_continue),
+            onClick = onDone,
+            modifier = Modifier.width(360.dp),
+            height = 48.dp,
+            softText = true,
+        )
+    }
+    Spacer(Modifier.height(16.dp))
+    // Room kept for the count, so nothing moves when the first add-on comes.
+    androidx.compose.animation.Crossfade(store.addons.size, animationSpec = com.morivia.tv.design.railMotion(), label = "addonCount") { n ->
+        BasicText(
+            if (n > 0) stringResource(R.string.experience_addons_count, n) else " ",
+            style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary, textAlign = TextAlign.Center),
+        )
+    }
+    if (typing) {
+        com.morivia.tv.design.TextEntryDialog(
+            title = stringResource(R.string.addons_install),
+            message = stringResource(R.string.addons_install_message),
+            hint = stringResource(R.string.addons_install_hint),
+            confirmLabel = stringResource(R.string.addons_install_button),
+            busy = busy,
+            error = error,
+            onConfirm = { url ->
+                busy = true
+                error = null
+                scope.launch {
+                    val result = runCatching { store.install(url, byUser = true) }
+                    busy = false
+                    if (result.isSuccess) {
+                        typing = false
+                        AppGraph.showNotice(R.string.addons_installed)
+                    } else {
+                        error = failed
+                    }
+                }
+            },
+            onDismiss = { typing = false },
+        )
+    }
+    if (phone) PhoneDialog { phone = false }
 }
 
 @Composable
@@ -116,7 +200,10 @@ private fun StepHeading(title: String, subtitle: String) {
 @Composable
 private fun ChooseStep(onEssential: () -> Unit, onAdvanced: () -> Unit) {
     val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
+    val second = remember { FocusRequester() }
+    // A choice the profile has already is the one in focus (383).
+    val advanced = remember { AppGraph.experience.mode == ExperienceStore.ADVANCED }
+    LaunchedEffect(Unit) { runCatching { (if (advanced) second else first).requestFocus() } }
     StepHeading(stringResource(R.string.experience_title), stringResource(R.string.experience_subtitle))
     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
         ChoiceCard(
@@ -125,7 +212,7 @@ private fun ChooseStep(onEssential: () -> Unit, onAdvanced: () -> Unit) {
             Modifier.focusRequester(first),
             onEssential,
         )
-        ChoiceCard(stringResource(R.string.experience_advanced), stringResource(R.string.experience_advanced_sub), Modifier, onAdvanced)
+        ChoiceCard(stringResource(R.string.experience_advanced), stringResource(R.string.experience_advanced_sub), Modifier.focusRequester(second), onAdvanced)
     }
 }
 

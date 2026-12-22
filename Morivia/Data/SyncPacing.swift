@@ -1,7 +1,7 @@
 import Foundation
 
 /**
- * When the account is fetched, the way Nuvio TV paces its sync (no open live channel): everything when a profile is
+ * When the account is fetched (no open live channel): everything when a profile is
  * entered; what is watched and the library when the app comes to the front (at most every two minutes) and every
  * fifteen minutes while the app stays in front; everything again when the app comes back after fifteen minutes;
  * Sync now at most every half minute. Nothing while the app is in the background, nothing on its own while something

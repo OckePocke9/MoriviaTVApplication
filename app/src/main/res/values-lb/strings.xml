@@ -26,11 +26,12 @@
     <string name="pin_choose">Wiel e 4-stellege PIN</string>
     <string name="pin_confirm">Gëff de PIN nach eng Kéier an</string>
     <string name="pin_wrong">Falsche PIN. Probéier nach eng Kéier.</string>
+    <string name="pin_blocked">Ze vill falsch Versich. Probéiert et an %1$s nach eng Kéier</string>
     <string name="pin_mismatch">D’PINen hunn net iwwereneegestëmmt. Wiel nach eng Kéier e PIN.</string>
     <string name="pin_cancel">Ofbriechen</string>
     <string name="pin_delete">Ziffer läschen</string>
     <string name="editor_copy_settings">Astellunge kopéieren</string>
-    <string name="editor_copy_settings_sub">Live-TV an Tracking-Auswiel; de Rescht ass gedeelt</string>
+    <string name="editor_copy_settings_sub">Astellungen, Live-TV an Tracking-Auswiel</string>
     <string name="editor_copy_keys">API-Schlësselen kopéieren</string>
     <string name="editor_copy_keys_sub">API-Schlësselen vun engem anere Profil benotzen</string>
     <string name="editor_copy_keys_none">Net kopéieren</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Kanäl</string>
     <string name="addons_title">Erweiderungen</string>
     <string name="addons_intro">Erweiderunge bréngen Kataloge, Detailer, Streamen an Ënnertitelen. Doheem weist hir Kataloge an dëser Reiefolleg.</string>
+    <string name="addons_own">Eege Erweiderungen</string>
+    <string name="addons_own_off">Aus: benotzt d’Erweiderunge vu(n) %1$s</string>
+    <string name="addons_own_on">Nëmmen d’Erweiderunge vun dësem Profil</string>
     <string name="addons_install">Erweiderung installéieren</string>
     <string name="addons_install_sub">Tipp oder pech d’Adress vun der Erweiderung</string>
     <string name="addons_install_message">Gëff d’Adress vum Manifest vun der Erweiderung an. Linken, déi mat stremio:// ufänken, funktionéieren och.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Hardware-Dekodéierung vu Biller</string>
     <string name="advanced_hardware_images_sub">Hält Biller am Grafikspäicher. Gëllt, wann Morivia déi nächst Kéier gestart gëtt.</string>
     <string name="appearance_splash">Luedbildschierm beim Start</string>
-    <string name="appearance_splash_sub">Weist Morivia e Moment, wann d’App opgeet</string>
+
+    <string name="appearance_splash_sub_profile">Weist Morivia, während e Profil virbereet gëtt. Aus: direkt op Doheem</string>
     <string name="sync_sub_line">Mat enger Zeil synchroniséieren</string>
     <string name="sync_sub_line_sub">Dréck, wann s du eng Zeil héiers, a wiel se dann</string>
     <string name="sync_sub_line_title">Wéi eng Zeil hues du héieren?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Falsch E-Mail oder falscht Passwuert.</string>
     <string name="account_signup_refused">De Server huet dee Kont net ugeholl. Vläicht gëtt et en schonn.</string>
     <string name="account_failed">De Kontserver war net z’areechen. Probéier nach eng Kéier.</string>
+
+    <string name="account_connected_title">Kont verbonnen</string>
+
+    <string name="account_connected_new">Kont erstallt</string>
+
+    <string name="account_connected_body">Däi Kont ass op dësem Fernseh verbonnen. Deng Erweiderungen, Plugins, Bibliothéik a Weiderkucken kommen aus dengem Kont mat.</string>
+
+    <string name="account_continue">Weider</string>
+
+    <string name="account_connected_in_progress">Am Gaang</string>
+
+    <string name="experience_addons_title">Erweiderungen ariichten</string>
+
+    <string name="experience_addons_sub">Erweiderunge bréngen Filmer, Serien a wou een se kucke kann. Füügt eng iwwer Adress oder vum Handy derbäi.</string>
+
+    <string name="experience_addons_address">Iwwer Adress derbäisetzen</string>
+
+    <string name="experience_addons_phone">Vum Handy derbäisetzen</string>
+
+    <string name="experience_addons_later">Fir de Moment weider</string>
+
+    <string name="experience_addons_count">Erweiderungen: %d</string>
     <string name="account_not_configured">An dëser Versioun ass kee Kontserver ageriicht.</string>
     <string name="signin_headline">Deng Filmer a Serien,\nan enger Plaz</string>
     <string name="signin_subline">Mell dech un fir däi Kont op dëse Fernseh ze bréngen, oder fänk ouni een un.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">E Schlëssel, deen op morivia.app gespäichert ass, gouf vum Service refuséiert</string>
     <string name="settings_search_history_clear">Sichverlaf läschen</string>
     <string name="account_sign_out_title">Op dësem Fernseh vum Kont ofmellen?</string>
+    <string name="pin_forgot">PIN vergiess? Du kanns en op morivia.app zrécksetzen</string>
+    <string name="profile_delete_body">Seng Bibliothéik, de Kuckverlaf a Fortschrëtt, d’Astellungen, eegen Erweiderungen, Plugins, Kollektiounen, Medieserveren an API-Schlësselen, souwéi seng Umeldunge bei Trakt, Simkl an MDBList ginn domat geläscht.</string>
+    <string name="profile_delete_first">Wat all Profiler sech deelen, bleift, beim nächste Profil.</string>
+    <string name="profile_pin_saved">PIN gespäichert</string>
+    <string name="profile_pin_changed">PIN geännert</string>
+    <string name="profile_pin_removed">PIN-Spär ewechgeholl</string>
+    <string name="profile_settings_copied">Astellunge kopéiert</string>
+    <string name="profile_keys_copied">API-Schlëssele kopéiert</string>
+    <string name="plugins_own">Eege Plugins</string>
+    <string name="plugins_own_off">Aus: benotzt d’Pluginne vu(n) %1$s</string>
+    <string name="plugins_own_on">Nëmmen d’Pluginne vun dësem Profil</string>
+    <string name="collections_own">Eege Kollektiounen</string>
+    <string name="collections_own_off">Aus: benotzt d’Kollektioune vu(n) %1$s</string>
+    <string name="collections_own_on">Nëmmen d’Kollektioune vun dësem Profil</string>
+    <string name="media_own">Eege Medieserveren</string>
+    <string name="media_own_off">Aus: benotzt d’Medieservere vu(n) %1$s</string>
+    <string name="media_own_on">Nëmmen d’Medieservere vun dësem Profil</string>
+    <string name="editor_your_picture">Däi Bild</string>
+    <string name="editor_picture_on_site">Setz en eegent Bild op morivia.app derbäi</string>
 </resources>

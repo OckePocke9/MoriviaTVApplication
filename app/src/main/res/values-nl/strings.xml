@@ -26,11 +26,12 @@
     <string name="pin_choose">Kies een pincode van 4 cijfers</string>
     <string name="pin_confirm">Voer de pincode nog eens in</string>
     <string name="pin_wrong">Verkeerde pincode. Probeer opnieuw.</string>
+    <string name="pin_blocked">Te veel verkeerde pogingen. Probeer het over %1$s opnieuw</string>
     <string name="pin_mismatch">De pincodes kwamen niet overeen. Kies opnieuw een pincode.</string>
     <string name="pin_cancel">Annuleren</string>
     <string name="pin_delete">Cijfer wissen</string>
     <string name="editor_copy_settings">Instellingen kopiëren</string>
-    <string name="editor_copy_settings_sub">Live-tv en trackingkeuzes; de rest wordt al gedeeld</string>
+    <string name="editor_copy_settings_sub">Instellingen, live-tv en trackingkeuzes</string>
     <string name="editor_copy_keys">API-sleutels kopiëren</string>
     <string name="editor_copy_keys_sub">API-sleutels van een ander profiel gebruiken</string>
     <string name="editor_copy_keys_none">Niet kopiëren</string>
@@ -80,6 +81,9 @@
     <string name="type_channels">Zenders</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Add-ons leveren catalogi, details, streams en ondertitels. Start toont hun catalogi in deze volgorde.</string>
+    <string name="addons_own">Eigen add-ons</string>
+    <string name="addons_own_off">Uit: gebruikt de add-ons van %1$s</string>
+    <string name="addons_own_on">Alleen de add-ons van dit profiel</string>
     <string name="addons_install">Add-on installeren</string>
     <string name="addons_install_sub">Typ of plak het adres van de add-on</string>
     <string name="addons_install_message">Voer het adres van het manifest van de add-on in. Links met stremio:// werken ook.</string>
@@ -587,7 +591,8 @@
     <string name="advanced_hardware_images">Afbeeldingen hardwarematig decoderen</string>
     <string name="advanced_hardware_images_sub">Houdt afbeeldingen in het grafisch geheugen. Geldt vanaf de volgende start van Morivia.</string>
     <string name="appearance_splash">Laadscherm bij het openen</string>
-    <string name="appearance_splash_sub">Toont Morivia even als de app opent</string>
+
+    <string name="appearance_splash_sub_profile">Toont Morivia terwijl een profiel klaargezet wordt. Uit: direct naar Start</string>
     <string name="sync_sub_line">Op een regel afstemmen</string>
     <string name="sync_sub_line_sub">Druk wanneer je een regel hoort en kies die daarna</string>
     <string name="sync_sub_line_title">Welke regel hoorde je?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Verkeerd e-mailadres of wachtwoord.</string>
     <string name="account_signup_refused">De server accepteerde het account niet. Misschien bestaat het al.</string>
     <string name="account_failed">De accountserver is niet bereikbaar. Probeer opnieuw.</string>
+
+    <string name="account_connected_title">Account gekoppeld</string>
+
+    <string name="account_connected_new">Account aangemaakt</string>
+
+    <string name="account_connected_body">Je account is gekoppeld op deze tv. Je add-ons, plug-ins, Bibliotheek en Verder kijken komen mee vanuit je account.</string>
+
+    <string name="account_continue">Doorgaan</string>
+
+    <string name="account_connected_in_progress">Bezig</string>
+
+    <string name="experience_addons_title">Add-ons instellen</string>
+
+    <string name="experience_addons_sub">Add-ons leveren films, series en waar je ze kunt kijken. Voeg er een toe via het adres of vanaf je telefoon.</string>
+
+    <string name="experience_addons_address">Toevoegen via adres</string>
+
+    <string name="experience_addons_phone">Toevoegen vanaf telefoon</string>
+
+    <string name="experience_addons_later">Nu doorgaan</string>
+
+    <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">In deze versie is geen accountserver ingesteld.</string>
     <string name="signin_headline">Je films en series,\nop één plek</string>
     <string name="signin_subline">Log in om je account naar deze tv te halen, of begin zonder.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">Een sleutel die op morivia.app is opgeslagen, is door de dienst geweigerd</string>
     <string name="settings_search_history_clear">Zoekgeschiedenis wissen</string>
     <string name="account_sign_out_title">Afmelden bij dit account op deze tv?</string>
+    <string name="pin_forgot">Pincode vergeten? Je kunt hem opnieuw instellen op morivia.app</string>
+    <string name="profile_delete_body">De bibliotheek, kijkgeschiedenis en voortgang, instellingen, eigen add-ons, plug-ins, Collecties, mediaservers en API-sleutels, en de aanmeldingen bij Trakt, Simkl en MDBList worden mee verwijderd.</string>
+    <string name="profile_delete_first">Wat alle profielen delen blijft, bij het volgende profiel.</string>
+    <string name="profile_pin_saved">Pincode opgeslagen</string>
+    <string name="profile_pin_changed">Pincode gewijzigd</string>
+    <string name="profile_pin_removed">Pincodeslot verwijderd</string>
+    <string name="profile_settings_copied">Instellingen gekopieerd</string>
+    <string name="profile_keys_copied">API-sleutels gekopieerd</string>
+    <string name="plugins_own">Eigen plug-ins</string>
+    <string name="plugins_own_off">Uit: gebruikt de plug-ins van %1$s</string>
+    <string name="plugins_own_on">Alleen de plug-ins van dit profiel</string>
+    <string name="collections_own">Eigen Collecties</string>
+    <string name="collections_own_off">Uit: gebruikt de Collecties van %1$s</string>
+    <string name="collections_own_on">Alleen de Collecties van dit profiel</string>
+    <string name="media_own">Eigen mediaservers</string>
+    <string name="media_own_off">Uit: gebruikt de mediaservers van %1$s</string>
+    <string name="media_own_on">Alleen de mediaservers van dit profiel</string>
+    <string name="editor_your_picture">Jouw afbeelding</string>
+    <string name="editor_picture_on_site">Voeg een eigen afbeelding toe op morivia.app</string>
 </resources>

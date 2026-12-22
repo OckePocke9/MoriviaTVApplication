@@ -26,11 +26,12 @@
     <string name="pin_choose">Tagh PIN 4-àireamh</string>
     <string name="pin_confirm">Cuir a-steach am PIN a-rithist</string>
     <string name="pin_wrong">PIN ceàrr. Feuch ris a-rithist.</string>
+    <string name="pin_blocked">Cus oidhirpean ceàrr. Feuch ris a-rithist an ceann %1$s</string>
     <string name="pin_mismatch">Cha robh na PINean co-ionnann. Tagh PIN a-rithist.</string>
     <string name="pin_cancel">Sguir dheth</string>
     <string name="pin_delete">Sguab às àireamh</string>
     <string name="editor_copy_settings">Dèan lethbhreac de roghainnean</string>
-    <string name="editor_copy_settings_sub">TBh beò is roghainnean tracadh; tha an còrr co-roinnte</string>
+    <string name="editor_copy_settings_sub">Roghainnean, TBh beò is roghainnean tracadh</string>
     <string name="editor_copy_keys">Dèan lethbhreac de dh’iuchraichean API</string>
     <string name="editor_copy_keys_sub">Cleachd iuchraichean API pròifil eile</string>
     <string name="editor_copy_keys_none">Na dèan lethbhreac</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Seanailean</string>
     <string name="addons_title">Tuilleadain</string>
     <string name="addons_intro">Bheir tuilleadain catalogan, mion-fhiosrachadh, sruthan is fo-thiotalan. Seallaidh an Dachaigh na catalogan aca san òrdugh seo.</string>
+    <string name="addons_own">Tuilleadain fhèin</string>
+    <string name="addons_own_off">Dheth: cleachdaidh e tuilleadain %1$s</string>
+    <string name="addons_own_on">Tuilleadain na pròifil seo a-mhàin</string>
     <string name="addons_install">Stàlaich tuilleadan</string>
     <string name="addons_install_sub">Sgrìobh no cuir a-steach seòladh an tuilleadain</string>
     <string name="addons_install_message">Cuir a-steach seòladh manifest an tuilleadain. Obraichidh ceanglaichean a thòisicheas le stremio:// cuideachd.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Dì-chòdachadh dhealbhan le bathar-cruaidh</string>
     <string name="advanced_hardware_images_sub">Cumaidh e dealbhan ann an cuimhne grafaigeachd. Thig e gu buil an ath thuras a thòisichear Morivia.</string>
     <string name="appearance_splash">Sgrìn luchdaidh aig an toiseach</string>
-    <string name="appearance_splash_sub">Seallaidh e Morivia car tamaill nuair a dh’fhosglas an aplaid</string>
+
+    <string name="appearance_splash_sub_profile">Seallaidh e Morivia fhad is a tha pròifil ga deasachadh. Dheth: dìreach gu Dachaigh</string>
     <string name="sync_sub_line">Sioncronaich ri loidhne</string>
     <string name="sync_sub_line_sub">Brùth nuair a chluinneas tu loidhne, an uair sin tagh i</string>
     <string name="sync_sub_line_title">Dè an loidhne a chuala tu?</string>
@@ -818,6 +823,28 @@
     <string name="account_wrong">Post-d no facal-faire ceàrr.</string>
     <string name="account_signup_refused">Cha do ghabh am frithealaiche ris a’ chunntas sin. Dh’fhaoidte gu bheil e ann mu thràth.</string>
     <string name="account_failed">Cha b’ urrainn dhuinn frithealaiche nan cunntas a ruigsinn. Feuch ris a-rithist.</string>
+
+    <string name="account_connected_title">Cunntas ceangailte</string>
+
+    <string name="account_connected_new">Cunntas cruthaichte</string>
+
+    <string name="account_connected_body">Tha do chunntas ceangailte air an TBh seo. Thig na tuilleadain, plugain, Leabharlann agus an eachdraidh coimhid agad on chunntas agad.</string>
+
+    <string name="account_continue">Lean air adhart</string>
+
+    <string name="account_connected_in_progress">Gun chrìochnachadh</string>
+
+    <string name="experience_addons_title">Suidhich tuilleadain</string>
+
+    <string name="experience_addons_sub">Bheir tuilleadain dhut filmichean, sreathan agus àite airson coimhead orra. Cuir fear ris le seòladh no on fhòn.</string>
+
+    <string name="experience_addons_address">Cuir ris le seòladh</string>
+
+    <string name="experience_addons_phone">Cuir ris on fhòn</string>
+
+    <string name="experience_addons_later">Lean air adhart an-dràsta</string>
+
+    <string name="experience_addons_count">Tuilleadain: %d</string>
     <string name="account_not_configured">Chan eil frithealaiche chunntasan air a shuidheachadh san tionndadh seo.</string>
     <string name="signin_headline">Na filmichean is na sreathan agad,\nann an aon àite</string>
     <string name="signin_subline">Clàraich a-steach gus an cunntas agad a thoirt dhan TBh seo, no tòisich às aonais.</string>
@@ -1170,4 +1197,23 @@
     <string name="account_key_refused">Dhiùlt an t-seirbheis iuchair a chaidh a shàbhaladh air morivia.app</string>
     <string name="settings_search_history_clear">Falamhaich eachdraidh nan lorg</string>
     <string name="account_sign_out_title">Clàraich a-mach às a’ chunntas seo air an TBh seo?</string>
+    <string name="pin_forgot">An do dhìochuimhnich thu am PIN? ’S urrainn dhut ath-shuidheachadh aig morivia.app</string>
+    <string name="profile_delete_body">Thèid an leabharlann, eachdraidh agus adhartas na coimhid, na roghainnean, na tuilleadain fhèin, na plugain, na Cruinneachaidhean, na frithealaichean meadhain agus na h-iuchraichean API aice, agus na clàraidhean a-steach Trakt, Simkl is MDBList aice, a sguabadh às còmhla rithe.</string>
+    <string name="profile_delete_first">Fuirichidh na tha co-roinnte aig a h-uile pròifil, leis an ath phròifil.</string>
+    <string name="profile_pin_saved">Chaidh am PIN a shàbhaladh</string>
+    <string name="profile_pin_changed">Chaidh am PIN atharrachadh</string>
+    <string name="profile_pin_removed">Chaidh an glas PIN a thoirt air falbh</string>
+    <string name="profile_settings_copied">Chaidh lethbhreac dhe na roghainnean a dhèanamh</string>
+    <string name="profile_keys_copied">Chaidh lethbhreac dhe na h-iuchraichean API a dhèanamh</string>
+    <string name="plugins_own">Plugain fhèin</string>
+    <string name="plugins_own_off">Dheth: cleachdaidh e plugain %1$s</string>
+    <string name="plugins_own_on">Plugain na pròifil seo a-mhàin</string>
+    <string name="collections_own">Cruinneachaidhean fhèin</string>
+    <string name="collections_own_off">Dheth: cleachdaidh e Cruinneachaidhean %1$s</string>
+    <string name="collections_own_on">Cruinneachaidhean na pròifil seo a-mhàin</string>
+    <string name="media_own">Frithealaichean meadhain fhèin</string>
+    <string name="media_own_off">Dheth: cleachdaidh e frithealaichean meadhain %1$s</string>
+    <string name="media_own_on">Frithealaichean meadhain na pròifil seo a-mhàin</string>
+    <string name="editor_your_picture">An dealbh agad</string>
+    <string name="editor_picture_on_site">Cuir dealbh dhe do chuid fhèin ris aig morivia.app</string>
 </resources>

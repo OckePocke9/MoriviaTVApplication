@@ -10,7 +10,7 @@ import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
 /**
- * Tells the account which TVs it is signed in on, as Nuvio TV does: right after every sign-in (and at a start already
+ * Tells the account which TVs it is signed in on: right after every sign-in (and at a start already
  * signed in), and again when the app comes to the front, at most every fifteen minutes. The list itself is shown on
  * morivia.app only. Never for a guest; a failure is silent and holds nothing up.
  */

@@ -40,7 +40,9 @@ object MoriviaHttp {
             read(response.body?.byteStream() ?: error("empty answer"))
         }
 
-    suspend fun getJson(url: String): JSONObject = JSONObject(getText(url))
+    // Read off the screen's thread (380): a catalog's answer is large, and read there it held the loading screen's
+    // fade into a profile for a fifth of a second on the Streamer.
+    suspend fun getJson(url: String): JSONObject = withContext(Dispatchers.IO) { JSONObject(getText(url)) }
 }
 
 

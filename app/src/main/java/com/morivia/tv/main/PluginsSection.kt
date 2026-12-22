@@ -59,6 +59,7 @@ internal fun PluginsSection() {
     Spacer(Modifier.height(14.dp))
     BasicText(stringResource(R.string.plugins_title), style = MoriviaText.RowTitle.copy(color = Color.White))
     BasicText(stringResource(R.string.plugins_intro), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
+    OwnDataToggle(com.morivia.tv.data.OwnData.PLUGINS, R.string.plugins_own, R.string.plugins_own_on, R.string.plugins_own_off)
     Reveal(store.repositories.isNotEmpty()) {
         SettingToggle(stringResource(R.string.plugins_use), default = true, checked = store.enabled, onChange = store::changeEnabled)
     }
@@ -176,6 +177,8 @@ internal fun PluginsSection() {
             add(Choice("remove", stringResource(R.string.plugins_remove), repository.url))
         },
         "",
+        // Refresh shows "Refreshing…" and then any error in place, so the menu stays open for it.
+        stays = setOf("refresh"),
         onPick = { picked ->
             when {
                 picked.startsWith("p:") -> openProvider = picked.removePrefix("p:")

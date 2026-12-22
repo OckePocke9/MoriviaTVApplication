@@ -96,6 +96,8 @@ fun ChoiceDialog(
     onOpening: (() -> Unit)? = null,
     /** Choices that act in place: picking one leaves the dialog open, so its new name shows at once. */
     stays: Set<String> = emptySet(),
+    /** A few quiet lines under the title, such as what a deletion takes with it (382); none when null. */
+    message: String? = null,
 ) {
     val start = choices.indexOfFirst { it.key == selected }.coerceAtLeast(0)
     val list = rememberLazyListState(initialFirstVisibleItemIndex = (start - 2).coerceAtLeast(0))
@@ -115,6 +117,10 @@ fun ChoiceDialog(
         LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
         val close = LocalDialogClose.current
         BasicText(title, style = MoriviaText.Title.copy(color = Color.White))
+        if (message != null) {
+            Spacer(Modifier.height(10.dp))
+            BasicText(message, style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
+        }
         Spacer(Modifier.height(18.dp))
         LazyColumn(
             state = list,

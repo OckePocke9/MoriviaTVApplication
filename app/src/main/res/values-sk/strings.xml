@@ -26,11 +26,12 @@
     <string name="pin_choose">Zvoľte 4-miestny PIN</string>
     <string name="pin_confirm">Zadajte PIN znova</string>
     <string name="pin_wrong">Nesprávny PIN. Skúste znova.</string>
+    <string name="pin_blocked">Príliš veľa nesprávnych pokusov. Skúste to znova o %1$s</string>
     <string name="pin_mismatch">PINy sa nezhodovali. Zvoľte PIN znova.</string>
     <string name="pin_cancel">Zrušiť</string>
     <string name="pin_delete">Vymazať číslicu</string>
     <string name="editor_copy_settings">Kopírovať nastavenia</string>
-    <string name="editor_copy_settings_sub">Živá TV a voľby sledovania; zvyšok je spoločný</string>
+    <string name="editor_copy_settings_sub">Nastavenia, živá TV a voľby sledovania</string>
     <string name="editor_copy_keys">Kopírovať kľúče API</string>
     <string name="editor_copy_keys_sub">Použiť kľúče API iného profilu</string>
     <string name="editor_copy_keys_none">Nekopírovať</string>
@@ -80,6 +81,9 @@
     <string name="type_channels">Kanály</string>
     <string name="addons_title">Doplnky</string>
     <string name="addons_intro">Doplnky prinášajú katalógy, podrobnosti, streamy a titulky. Domov zobrazuje ich katalógy v tomto poradí.</string>
+    <string name="addons_own">Vlastné doplnky</string>
+    <string name="addons_own_off">Vypnuté: používa doplnky profilu %1$s</string>
+    <string name="addons_own_on">Iba doplnky tohto profilu</string>
     <string name="addons_install">Nainštalovať doplnok</string>
     <string name="addons_install_sub">Napíšte alebo vložte adresu doplnku</string>
     <string name="addons_install_message">Zadajte adresu manifestu doplnku. Fungujú aj odkazy začínajúce stremio://.</string>
@@ -595,7 +599,8 @@
     <string name="advanced_hardware_images">Hardvérové dekódovanie obrázkov</string>
     <string name="advanced_hardware_images_sub">Drží obrázky v grafickej pamäti. Platí od ďalšieho spustenia Morivie.</string>
     <string name="appearance_splash">Načítacia obrazovka pri spustení</string>
-    <string name="appearance_splash_sub">Po otvorení aplikácie nakrátko zobrazí Moriviu</string>
+
+    <string name="appearance_splash_sub_profile">Morivia sa zobrazí, kým sa profil pripraví. Vypnuté: rovno na Domov</string>
     <string name="sync_sub_line">Zarovnať podľa repliky</string>
     <string name="sync_sub_line_sub">Stlačte, keď počujete repliku, a potom ju vyberte</string>
     <string name="sync_sub_line_title">Ktorú repliku ste počuli?</string>
@@ -818,6 +823,28 @@
     <string name="account_wrong">Nesprávny e-mail alebo heslo.</string>
     <string name="account_signup_refused">Server účet neprijal. Možno už existuje.</string>
     <string name="account_failed">Server účtov je nedostupný. Skúste znova.</string>
+
+    <string name="account_connected_title">Účet pripojený</string>
+
+    <string name="account_connected_new">Účet vytvorený</string>
+
+    <string name="account_connected_body">Váš účet je pripojený v tomto televízore. Vaše doplnky, pluginy, Knižnica a Pokračovať v sledovaní prídu z vášho účtu.</string>
+
+    <string name="account_continue">Pokračovať</string>
+
+    <string name="account_connected_in_progress">Rozpozerané</string>
+
+    <string name="experience_addons_title">Nastaviť doplnky</string>
+
+    <string name="experience_addons_sub">Doplnky prinášajú filmy, seriály a kde ich sledovať. Pridajte jeden podľa adresy alebo z telefónu.</string>
+
+    <string name="experience_addons_address">Pridať podľa adresy</string>
+
+    <string name="experience_addons_phone">Pridať z telefónu</string>
+
+    <string name="experience_addons_later">Zatiaľ pokračovať</string>
+
+    <string name="experience_addons_count">Doplnky: %d</string>
     <string name="account_not_configured">V tejto verzii nie je nastavený server účtov.</string>
     <string name="signin_headline">Vaše filmy a seriály\nna jednom mieste</string>
     <string name="signin_subline">Prihláste sa a preneste účet do televízora, alebo začnite bez neho.</string>
@@ -1170,4 +1197,23 @@
     <string name="account_key_refused">Služba odmietla kľúč uložený na morivia.app</string>
     <string name="settings_search_history_clear">Vymazať históriu vyhľadávania</string>
     <string name="account_sign_out_title">Odhlásiť sa z tohto účtu na tomto televízore?</string>
+    <string name="pin_forgot">Zabudli ste PIN? Môžete ho obnoviť na morivia.app</string>
+    <string name="profile_delete_body">Spolu s ním sa odstráni jeho Knižnica, história a priebeh pozerania, nastavenia, vlastné doplnky, pluginy, Kolekcie, mediálne servery a kľúče API, ako aj prihlásenia do Trakt, Simkl a MDBList.</string>
+    <string name="profile_delete_first">To, čo zdieľajú všetky profily, zostane pri ďalšom profile.</string>
+    <string name="profile_pin_saved">PIN uložený</string>
+    <string name="profile_pin_changed">PIN zmenený</string>
+    <string name="profile_pin_removed">Zámok PIN odstránený</string>
+    <string name="profile_settings_copied">Nastavenia skopírované</string>
+    <string name="profile_keys_copied">Kľúče API skopírované</string>
+    <string name="plugins_own">Vlastné pluginy</string>
+    <string name="plugins_own_off">Vypnuté: používa pluginy profilu %1$s</string>
+    <string name="plugins_own_on">Iba pluginy tohto profilu</string>
+    <string name="collections_own">Vlastné Kolekcie</string>
+    <string name="collections_own_off">Vypnuté: používa Kolekcie profilu %1$s</string>
+    <string name="collections_own_on">Iba Kolekcie tohto profilu</string>
+    <string name="media_own">Vlastné mediálne servery</string>
+    <string name="media_own_off">Vypnuté: používa mediálne servery profilu %1$s</string>
+    <string name="media_own_on">Iba mediálne servery tohto profilu</string>
+    <string name="editor_your_picture">Váš obrázok</string>
+    <string name="editor_picture_on_site">Pridajte si vlastný obrázok na morivia.app</string>
 </resources>

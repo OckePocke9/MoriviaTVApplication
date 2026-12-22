@@ -26,11 +26,12 @@
     <string name="pin_choose">Tchoezixhoz on PIN di 4 chifes</string>
     <string name="pin_confirm">Ritapez l’ PIN</string>
     <string name="pin_wrong">PIN nén bon. Rissayîz.</string>
+    <string name="pin_blocked">Di trop d\' sayaedjes måvas. Rissayîz dins %1$s</string>
     <string name="pin_mismatch">Les PINs n’ estént nén les minmes. Tchoezixhoz on PIN co ene feye.</string>
     <string name="pin_cancel">Rinoncî</string>
     <string name="pin_delete">Disfacer on chife</string>
     <string name="editor_copy_settings">Copyî les apontiaedjes</string>
-    <string name="editor_copy_settings_sub">TV en direct eyet tchoes di shuvaedje; l’ resse est pårtaedjî</string>
+    <string name="editor_copy_settings_sub">Apontiaedjes, TV en direct eyet tchoes di shuvaedje</string>
     <string name="editor_copy_keys">Copyî les clés API</string>
     <string name="editor_copy_keys_sub">Eployî les clés API d’ èn ôte profil</string>
     <string name="editor_copy_keys_none">Nén copyî</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Tchinnes</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Les add-ons apoirtèt des catalogues, des detays, des streams eyet des sos-tites. L’ Måjhon mostere leus catalogues dins ç’ ôre chal.</string>
+    <string name="addons_own">Ses prôpes add-ons</string>
+    <string name="addons_own_off">Dischandî: eploye les add-ons di %1$s</string>
+    <string name="addons_own_on">Rén ki les add-ons di ç’ profil ci</string>
     <string name="addons_install">Astaler èn add-on</string>
     <string name="addons_install_sub">Tapez ou aclapez l’ adresse di l’ add-on</string>
     <string name="addons_install_message">Tapez l’ adresse do manifesse di l’ add-on. Les loyéns ki cmincèt avou stremio:// rotèt eto.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Dicôdaedje des imådjes pa l’ éndjolreye</string>
     <string name="advanced_hardware_images_sub">Wåde les imådjes dins l’ memwere grafike. Prind efet å prochin enondaedje di Morivia.</string>
     <string name="appearance_splash">Waitroûle di tcherdjaedje a l’ enondaedje</string>
-    <string name="appearance_splash_sub">Mostere Morivia on momint cwand l’ programe si drove</string>
+
+    <string name="appearance_splash_sub_profile">Mostere Morivia tins ki on profil est apontyî. Dismetou: direk a Måjhon</string>
     <string name="sync_sub_line">Mete al hôteu d’ ene roye</string>
     <string name="sync_sub_line_sub">Tchoukîz cwand vos ôyoz ene roye, pwis tchoezixhoz-le</string>
     <string name="sync_sub_line_title">Kéne roye avoz-ve oyou?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Emile ou sicret nén bon.</string>
     <string name="account_signup_refused">Li sierveu n’ a nén accepté ç’ conte la. Ptchete k’ il egzistêye ddja.</string>
     <string name="account_failed">Dji n’ a nén polu djonde li sierveu des contes. Rissayîz.</string>
+
+    <string name="account_connected_title">Conte raloyî</string>
+
+    <string name="account_connected_new">Conte ahivé</string>
+
+    <string name="account_connected_body">Vosse conte est raloyî so cisse televuzion. Vos add-ons, tchôkes-divins, Bibliotecke et Continuwer a rwaitî vegnèt avou vosse conte.</string>
+
+    <string name="account_continue">Continuwer</string>
+
+    <string name="account_connected_in_progress">En alaedje</string>
+
+    <string name="experience_addons_title">Apontyî les add-ons</string>
+
+    <string name="experience_addons_sub">Les add-ons apoirtèt des films, des feuyetons et wice les rwaitî. Radjoutez ene pa si adresse ou dispoy vosse telefone.</string>
+
+    <string name="experience_addons_address">Radjouter pa adresse</string>
+
+    <string name="experience_addons_phone">Radjouter dispoy le telefone</string>
+
+    <string name="experience_addons_later">Continuwer po râte</string>
+
+    <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">Nou sierveu di contes n’ est apontyî dins cisse modêye chal.</string>
     <string name="signin_headline">Vos films eyet vos séreyes,\nal minme plaece</string>
     <string name="signin_subline">Raloyîz-ve po amoenner vosse conte so cisse TV chal, ou cmincîz sins conte.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">Ene clé schapêye so morivia.app a stî rfuzêye pa s’ siervice</string>
     <string name="settings_search_history_clear">Netyî l’ istwere des cweraedjes</string>
     <string name="account_sign_out_title">Si disraloyî di ç’ conte chal so cisse TV chal?</string>
+    <string name="pin_forgot">Vos avoz rovyî l’ PIN? Vos l’ poloz rimete a noû so morivia.app</string>
+    <string name="profile_delete_body">Si Bibliotecke, l’ istwere et l’ avançmint di rwaitaedje, les apontiaedjes, ses prôpes add-ons, les tchôkes-divins, les Ramexhnêyes, les sierveus multimedia eyet les clés API, avou ses raloyaedjes Trakt, Simkl et MDBList sont disfacés avou lu.</string>
+    <string name="profile_delete_first">Çou ki tos les profils pårtixhnut dimeure, avou l’ profil shuvant.</string>
+    <string name="profile_pin_saved">PIN schapé</string>
+    <string name="profile_pin_changed">PIN candjî</string>
+    <string name="profile_pin_removed">Eclawaedje pa PIN oisté</string>
+    <string name="profile_settings_copied">Apontiaedjes copyîs</string>
+    <string name="profile_keys_copied">Clés API copyîes</string>
+    <string name="plugins_own">Ses prôpes tchôkes-divins</string>
+    <string name="plugins_own_off">Dischandî: eploye les tchôkes-divins di %1$s</string>
+    <string name="plugins_own_on">Rén ki les tchôkes-divins di ç’ profil ci</string>
+    <string name="collections_own">Ses prôpès Ramexhnêyes</string>
+    <string name="collections_own_off">Dischandî: eploye les Ramexhnêyes di %1$s</string>
+    <string name="collections_own_on">Rén ki les Ramexhnêyes di ç’ profil ci</string>
+    <string name="media_own">Ses prôpes sierveus multimedia</string>
+    <string name="media_own_off">Dischandî: eploye les sierveus multimedia di %1$s</string>
+    <string name="media_own_on">Rén ki les sierveus multimedia di ç’ profil ci</string>
+    <string name="editor_your_picture">Vosse imådje</string>
+    <string name="editor_picture_on_site">Radjoutez ene imådje da vosse so morivia.app</string>
 </resources>

@@ -26,11 +26,12 @@
     <string name="pin_choose">Wybierz 4-cyfrowy PIN</string>
     <string name="pin_confirm">Wpisz PIN ponownie</string>
     <string name="pin_wrong">Błędny PIN. Spróbuj ponownie.</string>
+    <string name="pin_blocked">Zbyt wiele błędnych prób. Spróbuj ponownie za %1$s</string>
     <string name="pin_mismatch">Kody PIN nie były zgodne. Wybierz PIN ponownie.</string>
     <string name="pin_cancel">Anuluj</string>
     <string name="pin_delete">Usuń cyfrę</string>
     <string name="editor_copy_settings">Kopiuj ustawienia</string>
-    <string name="editor_copy_settings_sub">Telewizja na żywo i wybór śledzenia; reszta jest wspólna</string>
+    <string name="editor_copy_settings_sub">Ustawienia, telewizja na żywo i wybór śledzenia</string>
     <string name="editor_copy_keys">Kopiuj klucze API</string>
     <string name="editor_copy_keys_sub">Użyj kluczy API innego profilu</string>
     <string name="editor_copy_keys_none">Nie kopiuj</string>
@@ -80,6 +81,9 @@
     <string name="type_channels">Kanały</string>
     <string name="addons_title">Dodatki</string>
     <string name="addons_intro">Dodatki dostarczają katalogi, szczegóły, strumienie i napisy. Strona główna pokazuje ich katalogi w tej kolejności.</string>
+    <string name="addons_own">Własne dodatki</string>
+    <string name="addons_own_off">Wył.: używa dodatków profilu %1$s</string>
+    <string name="addons_own_on">Tylko dodatki tego profilu</string>
     <string name="addons_install">Zainstaluj dodatek</string>
     <string name="addons_install_sub">Wpisz lub wklej adres dodatku</string>
     <string name="addons_install_message">Wpisz adres manifestu dodatku. Linki zaczynające się od stremio:// też działają.</string>
@@ -595,7 +599,8 @@
     <string name="advanced_hardware_images">Sprzętowe dekodowanie obrazów</string>
     <string name="advanced_hardware_images_sub">Trzyma obrazy w pamięci graficznej. Działa od następnego uruchomienia Morivii.</string>
     <string name="appearance_splash">Ekran ładowania przy starcie</string>
-    <string name="appearance_splash_sub">Pokazuje Morivię przez chwilę po otwarciu aplikacji</string>
+
+    <string name="appearance_splash_sub_profile">Morivia wyświetla się, gdy profil jest przygotowywany. Wył.: od razu do Strony głównej</string>
     <string name="sync_sub_line">Dopasuj do kwestii</string>
     <string name="sync_sub_line_sub">Naciśnij, gdy usłyszysz kwestię, a potem ją wybierz</string>
     <string name="sync_sub_line_title">Którą kwestię słyszysz?</string>
@@ -818,6 +823,28 @@
     <string name="account_wrong">Błędny e-mail lub hasło.</string>
     <string name="account_signup_refused">Serwer nie przyjął konta. Być może już istnieje.</string>
     <string name="account_failed">Nie można połączyć się z serwerem kont. Spróbuj ponownie.</string>
+
+    <string name="account_connected_title">Konto połączone</string>
+
+    <string name="account_connected_new">Konto utworzone</string>
+
+    <string name="account_connected_body">Twoje konto jest połączone z tym telewizorem. Twoje dodatki, wtyczki, Biblioteka i Oglądaj dalej przychodzą z Twojego konta.</string>
+
+    <string name="account_continue">Dalej</string>
+
+    <string name="account_connected_in_progress">W trakcie</string>
+
+    <string name="experience_addons_title">Skonfiguruj dodatki</string>
+
+    <string name="experience_addons_sub">Dodatki dostarczają filmy, seriale i miejsca, gdzie je oglądać. Dodaj jeden po adresie lub z telefonu.</string>
+
+    <string name="experience_addons_address">Dodaj po adresie</string>
+
+    <string name="experience_addons_phone">Dodaj z telefonu</string>
+
+    <string name="experience_addons_later">Na razie dalej</string>
+
+    <string name="experience_addons_count">Dodatki: %d</string>
     <string name="account_not_configured">W tej wersji nie ustawiono serwera kont.</string>
     <string name="signin_headline">Twoje filmy i seriale\nw jednym miejscu</string>
     <string name="signin_subline">Zaloguj się, aby przenieść konto na ten telewizor, lub zacznij bez niego.</string>
@@ -1170,4 +1197,23 @@
     <string name="account_key_refused">Usługa odrzuciła klucz zapisany na morivia.app</string>
     <string name="settings_search_history_clear">Wyczyść historię wyszukiwania</string>
     <string name="account_sign_out_title">Wylogować się z tego konta na tym telewizorze?</string>
+    <string name="pin_forgot">Nie pamiętasz PIN-u? Możesz go zresetować na morivia.app</string>
+    <string name="profile_delete_body">Razem z nim zostaną usunięte jego Biblioteka, historia i postęp oglądania, ustawienia, własne dodatki, wtyczki, Kolekcje, serwery multimediów i klucze API oraz logowania do Trakt, Simkl i MDBList.</string>
+    <string name="profile_delete_first">To, co wspólne dla wszystkich profili, zostaje przy następnym profilu.</string>
+    <string name="profile_pin_saved">PIN zapisany</string>
+    <string name="profile_pin_changed">PIN zmieniony</string>
+    <string name="profile_pin_removed">Usunięto blokadę PIN</string>
+    <string name="profile_settings_copied">Skopiowano ustawienia</string>
+    <string name="profile_keys_copied">Skopiowano klucze API</string>
+    <string name="plugins_own">Własne wtyczki</string>
+    <string name="plugins_own_off">Wył.: używa wtyczek profilu %1$s</string>
+    <string name="plugins_own_on">Tylko wtyczki tego profilu</string>
+    <string name="collections_own">Własne Kolekcje</string>
+    <string name="collections_own_off">Wył.: używa Kolekcji profilu %1$s</string>
+    <string name="collections_own_on">Tylko Kolekcje tego profilu</string>
+    <string name="media_own">Własne serwery multimediów</string>
+    <string name="media_own_off">Wył.: używa serwerów multimediów profilu %1$s</string>
+    <string name="media_own_on">Tylko serwery multimediów tego profilu</string>
+    <string name="editor_your_picture">Twoje zdjęcie</string>
+    <string name="editor_picture_on_site">Dodaj własne zdjęcie na morivia.app</string>
 </resources>

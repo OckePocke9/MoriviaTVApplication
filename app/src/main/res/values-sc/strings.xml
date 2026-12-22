@@ -26,11 +26,12 @@
     <string name="pin_choose">Sèbera unu PIN de 4 tzifras</string>
     <string name="pin_confirm">Inserta torra su PIN</string>
     <string name="pin_wrong">PIN isballiadu. Torra a proare.</string>
+    <string name="pin_blocked">Tropu tentativos isballiados. Torra a proare intro de %1$s</string>
     <string name="pin_mismatch">Sos PIN no currispondent. Sèbera torra unu PIN.</string>
     <string name="pin_cancel">Annulla</string>
     <string name="pin_delete">Cantzella tzifra</string>
     <string name="editor_copy_settings">Còpia cunfiguratziones</string>
-    <string name="editor_copy_settings_sub">Sèberos de TV in direta e de sighidura; su restu est cumpartzidu</string>
+    <string name="editor_copy_settings_sub">Cunfiguratziones, TV in direta e sèberos de sighidura</string>
     <string name="editor_copy_keys">Còpia craes API</string>
     <string name="editor_copy_keys_sub">Imprea sas craes API de un’àteru profilu</string>
     <string name="editor_copy_keys_none">Non copies</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Canales</string>
     <string name="addons_title">Add-on</string>
     <string name="addons_intro">Sos add-on giughent catàlogos, detàllios, flussos e sutatìtulos. S’Incumintzu ammustrat sos catàlogos issoro in custu òrdine.</string>
+    <string name="addons_own">Add-on pròpios</string>
+    <string name="addons_own_off">Disativadu: impreat sos add-on de %1$s</string>
+    <string name="addons_own_on">Isceti sos add-on de custu profilu</string>
     <string name="addons_install">Installa add-on</string>
     <string name="addons_install_sub">Iscrie o incolla s’indiritzu de s’add-on</string>
     <string name="addons_install_message">Inserta s’indiritzu de su manifest de s’add-on. Funtzionant puru sos ligòngios chi incumintzant cun stremio://.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Decodìfica hardware de sas immàgines</string>
     <string name="advanced_hardware_images_sub">Mantenet sas immàgines in sa memòria gràfica. Tenet efetu a s’imbeniente aviu de Morivia.</string>
     <string name="appearance_splash">Ischermu de càrriga a s’aviu</string>
-    <string name="appearance_splash_sub">Ammustrat Morivia pro un’istante cando s’aplicatzione s’aberit</string>
+
+    <string name="appearance_splash_sub_profile">Ammustrat Morivia mentras unu profilu si prontat. Istudadu: deretu a Incumintzu</string>
     <string name="sync_sub_line">Sincroniza cun una battuta</string>
     <string name="sync_sub_line_sub">Incarca cando intendes una battuta, pustis sèbera·la</string>
     <string name="sync_sub_line_title">Cale battuta as intesu?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Posta eletrònica o crae de atzessu isballiadas.</string>
     <string name="account_signup_refused">Su serbidore no at atzetadu cussu contu. Forsis esistit giai.</string>
     <string name="account_failed">Impossìbile cuntatare su serbidore de sos contos. Torra a proare.</string>
+
+    <string name="account_connected_title">Contu connètidu</string>
+
+    <string name="account_connected_new">Contu creadu</string>
+
+    <string name="account_connected_body">Su contu tuo est connètidu in custa televisione. Sos add-on, plugin, sa Biblioteca e Sighi a abbaidare benint dae su contu tuo.</string>
+
+    <string name="account_continue">Sighi</string>
+
+    <string name="account_connected_in_progress">In cursu</string>
+
+    <string name="experience_addons_title">Cunfigura sos add-on</string>
+
+    <string name="experience_addons_sub">Sos add-on giughent films, sèries e ue los abbaidare. Agiunghe unu cun su indiritzu o dae su telèfonu.</string>
+
+    <string name="experience_addons_address">Agiunghe cun indiritzu</string>
+
+    <string name="experience_addons_phone">Agiunghe dae su telèfonu</string>
+
+    <string name="experience_addons_later">Sighi pro immoe</string>
+
+    <string name="experience_addons_count">Add-on: %d</string>
     <string name="account_not_configured">Perunu serbidore de contos est cunfiguradu in custa versione.</string>
     <string name="signin_headline">Sas pellìculas e sas series tuas,\nin unu logu ebbia</string>
     <string name="signin_subline">Intra pro giùghere su contu tuo a custa TV, o cumintza sena contu.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">Una crae sarvada in morivia.app est istada refudada dae su servìtziu suo</string>
     <string name="settings_search_history_clear">Isbòida sa cronologia de chirca</string>
     <string name="account_sign_out_title">Bessire dae custu contu in custa TV?</string>
+    <string name="pin_forgot">As iscaressidu su PIN? Lu podes torrare a impostare in morivia.app</string>
+    <string name="profile_delete_body">Sa Biblioteca, sa cronologia e s’avantzamentu de visione, sas cunfiguratziones, sos add-on pròpios, sos plugin, sas Colletziones, sos serbidores multimediales e sas craes API, e sos atzessos a Trakt, Simkl e MDBList de custu profilu benint cantzellados cun issu.</string>
+    <string name="profile_delete_first">Su chi totu sos profilos cumpartzint abarrat, cun su profilu imbeniente.</string>
+    <string name="profile_pin_saved">PIN sarvadu</string>
+    <string name="profile_pin_changed">PIN cambiadu</string>
+    <string name="profile_pin_removed">Blocu cun PIN bogadu</string>
+    <string name="profile_settings_copied">Cunfiguratziones copiadas</string>
+    <string name="profile_keys_copied">Craes API copiadas</string>
+    <string name="plugins_own">Plugin pròpios</string>
+    <string name="plugins_own_off">Disativadu: impreat sos plugin de %1$s</string>
+    <string name="plugins_own_on">Isceti sos plugin de custu profilu</string>
+    <string name="collections_own">Colletziones pròpias</string>
+    <string name="collections_own_off">Disativadu: impreat sas Colletziones de %1$s</string>
+    <string name="collections_own_on">Isceti sas Colletziones de custu profilu</string>
+    <string name="media_own">Serbidores multimediales pròpios</string>
+    <string name="media_own_off">Disativadu: impreat sos serbidores multimediales de %1$s</string>
+    <string name="media_own_on">Isceti sos serbidores multimediales de custu profilu</string>
+    <string name="editor_your_picture">S’immàgine tua</string>
+    <string name="editor_picture_on_site">Annanghe un’immàgine tua in morivia.app</string>
 </resources>

@@ -26,11 +26,12 @@
     <string name="pin_choose">Válassz 4 jegyű PIN-kódot</string>
     <string name="pin_confirm">Add meg újra a PIN-kódot</string>
     <string name="pin_wrong">Hibás PIN-kód. Próbáld újra.</string>
+    <string name="pin_blocked">Túl sok hibás próbálkozás. Próbáld újra %1$s múlva</string>
     <string name="pin_mismatch">A PIN-kódok nem egyeztek. Válassz újra.</string>
     <string name="pin_cancel">Mégse</string>
     <string name="pin_delete">Számjegy törlése</string>
     <string name="editor_copy_settings">Beállítások másolása</string>
-    <string name="editor_copy_settings_sub">Élő TV és követési választások; a többi már közös</string>
+    <string name="editor_copy_settings_sub">Beállítások, élő TV és követési választások</string>
     <string name="editor_copy_keys">API-kulcsok másolása</string>
     <string name="editor_copy_keys_sub">Egy másik profil API-kulcsainak használata</string>
     <string name="editor_copy_keys_none">Ne másolja</string>
@@ -80,6 +81,9 @@
     <string name="type_channels">Csatornák</string>
     <string name="addons_title">Bővítmények</string>
     <string name="addons_intro">A bővítmények katalógusokat, adatlapokat, streameket és feliratokat adnak. A kezdőlap ebben a sorrendben mutatja a katalógusaikat.</string>
+    <string name="addons_own">Saját bővítmények</string>
+    <string name="addons_own_off">Ki: %1$s bővítményeit használja</string>
+    <string name="addons_own_on">Csak ennek a profilnak a bővítményei</string>
     <string name="addons_install">Bővítmény telepítése</string>
     <string name="addons_install_sub">Írd be vagy illeszd be a bővítmény címét</string>
     <string name="addons_install_message">Add meg a bővítmény manifestjének címét. A stremio:// kezdetű linkek is működnek.</string>
@@ -589,7 +593,8 @@
     <string name="advanced_hardware_images">Hardveres képdekódolás</string>
     <string name="advanced_hardware_images_sub">A képeket a grafikus memóriában tartja. A Morivia következő indításától érvényes.</string>
     <string name="appearance_splash">Töltőképernyő induláskor</string>
-    <string name="appearance_splash_sub">Egy pillanatra megmutatja a Moriviát az alkalmazás megnyitásakor</string>
+
+    <string name="appearance_splash_sub_profile">Morivia látható, amíg egy profil elkészül. Ki: egyenesen a Kezdőlapra</string>
     <string name="sync_sub_line">Igazítás egy mondathoz</string>
     <string name="sync_sub_line_sub">Nyomd meg, amikor hallasz egy mondatot, majd válaszd ki</string>
     <string name="sync_sub_line_title">Melyik mondatot hallottad?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Hibás e-mail vagy jelszó.</string>
     <string name="account_signup_refused">A szerver nem fogadta el a fiókot. Talán már létezik.</string>
     <string name="account_failed">Nem érhető el a fiókszerver. Próbáld újra.</string>
+
+    <string name="account_connected_title">Fiók csatlakoztatva</string>
+
+    <string name="account_connected_new">Fiók létrehozva</string>
+
+    <string name="account_connected_body">A fiókod csatlakoztatva van ezen a tévén. A bővítményeid, beépülőid, a Könyvtár és a Folytatás a fiókodból érkeznek.</string>
+
+    <string name="account_continue">Folytatás</string>
+
+    <string name="account_connected_in_progress">Folyamatban</string>
+
+    <string name="experience_addons_title">Bővítmények beállítása</string>
+
+    <string name="experience_addons_sub">A bővítmények filmeket, sorozatokat és megtekintési helyeket hoznak. Adj hozzá egyet cím alapján vagy telefonról.</string>
+
+    <string name="experience_addons_address">Hozzáadás cím alapján</string>
+
+    <string name="experience_addons_phone">Hozzáadás telefonról</string>
+
+    <string name="experience_addons_later">Folytatás egyelőre</string>
+
+    <string name="experience_addons_count">Bővítmények: %d</string>
     <string name="account_not_configured">Ebben a verzióban nincs fiókszerver beállítva.</string>
     <string name="signin_headline">Filmjeid és sorozataid\negy helyen</string>
     <string name="signin_subline">Jelentkezz be, hogy a fiókod a tévére kerüljön, vagy kezdd nélküle.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">A szolgáltatás elutasított egy morivia.app-on mentett kulcsot</string>
     <string name="settings_search_history_clear">Keresési előzmények törlése</string>
     <string name="account_sign_out_title">Kijelentkezel ebből a fiókból ezen a tévén?</string>
+    <string name="pin_forgot">Elfelejtetted a PIN-kódot? A morivia.app oldalon visszaállíthatod</string>
+    <string name="profile_delete_body">A hozzá tartozó Könyvtár, megtekintési előzmények és haladás, beállítások, saját bővítmények, beépülők, Gyűjtemények, médiaszerverek és API-kulcsok, valamint a Trakt-, Simkl- és MDBList-bejelentkezések is törlődnek.</string>
+    <string name="profile_delete_first">A minden profil által közösen használt elemek megmaradnak a következő profilnál.</string>
+    <string name="profile_pin_saved">PIN-kód mentve</string>
+    <string name="profile_pin_changed">PIN-kód módosítva</string>
+    <string name="profile_pin_removed">PIN-zár eltávolítva</string>
+    <string name="profile_settings_copied">Beállítások átmásolva</string>
+    <string name="profile_keys_copied">API-kulcsok átmásolva</string>
+    <string name="plugins_own">Saját beépülők</string>
+    <string name="plugins_own_off">Ki: %1$s beépülőit használja</string>
+    <string name="plugins_own_on">Csak ennek a profilnak a beépülői</string>
+    <string name="collections_own">Saját Gyűjtemények</string>
+    <string name="collections_own_off">Ki: %1$s Gyűjteményeit használja</string>
+    <string name="collections_own_on">Csak ennek a profilnak a Gyűjteményei</string>
+    <string name="media_own">Saját médiaszerverek</string>
+    <string name="media_own_off">Ki: %1$s médiaszervereit használja</string>
+    <string name="media_own_on">Csak ennek a profilnak a médiaszerverei</string>
+    <string name="editor_your_picture">A te képed</string>
+    <string name="editor_picture_on_site">Saját kép hozzáadása a morivia.app oldalon</string>
 </resources>

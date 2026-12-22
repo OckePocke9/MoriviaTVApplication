@@ -26,11 +26,12 @@
     <string name="pin_choose">აირჩიეთ 4-ციფრიანი PIN</string>
     <string name="pin_confirm">შეიყვანეთ PIN ხელახლა</string>
     <string name="pin_wrong">არასწორი PIN. სცადეთ ხელახლა.</string>
+    <string name="pin_blocked">ძალიან ბევრი არასწორი მცდელობა. სცადეთ ხელახლა %1$s-ში</string>
     <string name="pin_mismatch">PIN-ები არ ემთხვევა. აირჩიეთ PIN ხელახლა.</string>
     <string name="pin_cancel">გაუქმება</string>
     <string name="pin_delete">ციფრის წაშლა</string>
     <string name="editor_copy_settings">პარამეტრების კოპირება</string>
-    <string name="editor_copy_settings_sub">ლაივ ტელევიზია და თვალყურის დევნების არჩევანი; დანარჩენი საერთოა</string>
+    <string name="editor_copy_settings_sub">პარამეტრები, ლაივ ტელევიზია და თვალყურის დევნების არჩევანი</string>
     <string name="editor_copy_keys">API გასაღებების კოპირება</string>
     <string name="editor_copy_keys_sub">სხვა პროფილის API გასაღებების გამოყენება</string>
     <string name="editor_copy_keys_none">არ დაკოპირდეს</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">არხები</string>
     <string name="addons_title">დამატებები</string>
     <string name="addons_intro">დამატებებს მოაქვს კატალოგები, დეტალები, ნაკადები და სუბტიტრები. მთავარი მათ კატალოგებს ამ თანმიმდევრობით აჩვენებს.</string>
+    <string name="addons_own">საკუთარი დამატებები</string>
+    <string name="addons_own_off">გამორთულია: იყენებს %1$s-ის დამატებებს</string>
+    <string name="addons_own_on">მხოლოდ ამ პროფილის დამატებები</string>
     <string name="addons_install">დამატების ინსტალაცია</string>
     <string name="addons_install_sub">აკრიფეთ ან ჩასვით დამატების მისამართი</string>
     <string name="addons_install_message">შეიყვანეთ დამატების მანიფესტის მისამართი. stremio://-ით დაწყებული ბმულებიც მუშაობს.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">სურათების აპარატული დეკოდირება</string>
     <string name="advanced_hardware_images_sub">სურათებს გრაფიკულ მეხსიერებაში ინახავს. ძალაში შედის Morivia-ს შემდეგი გაშვებისას.</string>
     <string name="appearance_splash">ჩატვირთვის ეკრანი გაშვებისას</string>
-    <string name="appearance_splash_sub">აპის გახსნისას წამით აჩვენებს Morivia-ს</string>
+
+    <string name="appearance_splash_sub_profile">Morivia ჩანს, სანამ პროფილი მზადდება. გამორთული: პირდაპირ მთავარზე</string>
     <string name="sync_sub_line">ფრაზაზე სინქრონიზაცია</string>
     <string name="sync_sub_line_sub">დააჭირეთ, როცა ფრაზას გაიგებთ, შემდეგ აირჩიეთ ის</string>
     <string name="sync_sub_line_title">რომელი ფრაზა გაიგეთ?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">არასწორი ელფოსტა ან პაროლი.</string>
     <string name="account_signup_refused">სერვერმა ეს ანგარიში არ მიიღო. შესაძლოა უკვე არსებობს.</string>
     <string name="account_failed">ანგარიშების სერვერთან დაკავშირება ვერ მოხერხდა. სცადეთ ხელახლა.</string>
+
+    <string name="account_connected_title">ანგარიში დაკავშირებულია</string>
+
+    <string name="account_connected_new">ანგარიში შეიქმნა</string>
+
+    <string name="account_connected_body">თქვენი ანგარიში დაკავშირებულია ამ ტელევიზორზე. თქვენი დამატებები, პლაგინები, ბიბლიოთეკა და ყურების გაგრძელება მოდის თქვენი ანგარიშიდან.</string>
+
+    <string name="account_continue">გაგრძელება</string>
+
+    <string name="account_connected_in_progress">მიმდინარე</string>
+
+    <string name="experience_addons_title">დამატებების დაყენება</string>
+
+    <string name="experience_addons_sub">დამატებებს მოაქვს ფილმები, სერიალები და სად ვუყუროთ მათ. დაამატეთ მისამართით ან ტელეფონიდან.</string>
+
+    <string name="experience_addons_address">დამატება მისამართით</string>
+
+    <string name="experience_addons_phone">დამატება ტელეფონიდან</string>
+
+    <string name="experience_addons_later">ჯერჯერობით გაგრძელება</string>
+
+    <string name="experience_addons_count">დამატებები: %d</string>
     <string name="account_not_configured">ამ ვერსიაში ანგარიშების სერვერი არ არის გამართული.</string>
     <string name="signin_headline">თქვენი ფილმები და სერიალები\nერთ ადგილას</string>
     <string name="signin_subline">შედით, რომ ანგარიში ამ ტელევიზორზე გადმოიტანოთ, ან დაიწყეთ მის გარეშე.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">morivia.app-ზე შენახული გასაღები მისმა სერვისმა უარყო</string>
     <string name="settings_search_history_clear">ძიების ისტორიის გასუფთავება</string>
     <string name="account_sign_out_title">გახვალთ ამ ანგარიშიდან ამ ტელევიზორზე?</string>
+    <string name="pin_forgot">დაგავიწყდათ PIN? მისი აღდგენა შეგიძლიათ morivia.app-ზე</string>
+    <string name="profile_delete_body">მასთან ერთად წაიშლება მისი ბიბლიოთეკა, ნახვის ისტორია და პროგრესი, პარამეტრები, საკუთარი დამატებები, პლაგინები, კოლექციები, მედიასერვერები და API გასაღებები, ასევე Trakt-ის, Simkl-ის და MDBList-ის ანგარიშებში შესვლა.</string>
+    <string name="profile_delete_first">რაც ყველა პროფილისთვის საერთოა, რჩება შემდეგ პროფილთან.</string>
+    <string name="profile_pin_saved">PIN შენახულია</string>
+    <string name="profile_pin_changed">PIN შეიცვალა</string>
+    <string name="profile_pin_removed">PIN დაბლოკვა მოიხსნა</string>
+    <string name="profile_settings_copied">პარამეტრები დაკოპირდა</string>
+    <string name="profile_keys_copied">API გასაღებები დაკოპირდა</string>
+    <string name="plugins_own">საკუთარი პლაგინები</string>
+    <string name="plugins_own_off">გამორთულია: იყენებს %1$s-ის პლაგინებს</string>
+    <string name="plugins_own_on">მხოლოდ ამ პროფილის პლაგინები</string>
+    <string name="collections_own">საკუთარი კოლექციები</string>
+    <string name="collections_own_off">გამორთულია: იყენებს %1$s-ის კოლექციებს</string>
+    <string name="collections_own_on">მხოლოდ ამ პროფილის კოლექციები</string>
+    <string name="media_own">საკუთარი მედიასერვერები</string>
+    <string name="media_own_off">გამორთულია: იყენებს %1$s-ის მედიასერვერებს</string>
+    <string name="media_own_on">მხოლოდ ამ პროფილის მედიასერვერები</string>
+    <string name="editor_your_picture">თქვენი სურათი</string>
+    <string name="editor_picture_on_site">დაამატეთ საკუთარი სურათი morivia.app-ზე</string>
 </resources>

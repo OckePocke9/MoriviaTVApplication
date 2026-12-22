@@ -26,11 +26,12 @@
     <string name="pin_choose">Izberite 4-mestni PIN</string>
     <string name="pin_confirm">Znova vnesite PIN</string>
     <string name="pin_wrong">Napačen PIN. Poskusite znova.</string>
+    <string name="pin_blocked">Preveč napačnih poskusov. Poskusite znova čez %1$s</string>
     <string name="pin_mismatch">PIN-a se nista ujemala. Znova izberite PIN.</string>
     <string name="pin_cancel">Prekliči</string>
     <string name="pin_delete">Izbriši števko</string>
     <string name="editor_copy_settings">Kopiraj nastavitve</string>
-    <string name="editor_copy_settings_sub">TV v živo in izbire sledenja; ostalo je skupno</string>
+    <string name="editor_copy_settings_sub">Nastavitve, TV v živo in izbire sledenja</string>
     <string name="editor_copy_keys">Kopiraj ključe API</string>
     <string name="editor_copy_keys_sub">Uporabi ključe API drugega profila</string>
     <string name="editor_copy_keys_none">Ne kopiraj</string>
@@ -80,6 +81,9 @@
     <string name="type_channels">Kanali</string>
     <string name="addons_title">Dodatki</string>
     <string name="addons_intro">Dodatki prinašajo kataloge, podrobnosti, pretoke in podnapise. Domov prikazuje njihove kataloge v tem vrstnem redu.</string>
+    <string name="addons_own">Lastni dodatki</string>
+    <string name="addons_own_off">Izklopljeno: uporablja dodatke profila %1$s</string>
+    <string name="addons_own_on">Samo dodatki tega profila</string>
     <string name="addons_install">Namesti dodatek</string>
     <string name="addons_install_sub">Vpišite ali prilepite naslov dodatka</string>
     <string name="addons_install_message">Vnesite naslov manifesta dodatka. Delujejo tudi povezave, ki se začnejo s stremio://.</string>
@@ -595,7 +599,8 @@
     <string name="advanced_hardware_images">Strojno dekodiranje slik</string>
     <string name="advanced_hardware_images_sub">Slike hrani v grafičnem pomnilniku. Velja od naslednjega zagona Morivie.</string>
     <string name="appearance_splash">Nalagalni zaslon ob zagonu</string>
-    <string name="appearance_splash_sub">Ob odprtju aplikacije za trenutek pokaže Morivio</string>
+
+    <string name="appearance_splash_sub_profile">Morivia se prikaže, medtem ko se profil pripravlja. Izklop: naravnost na Domov</string>
     <string name="sync_sub_line">Uskladi z repliko</string>
     <string name="sync_sub_line_sub">Pritisnite, ko slišite repliko, in jo nato izberite</string>
     <string name="sync_sub_line_title">Katero repliko ste slišali?</string>
@@ -818,6 +823,28 @@
     <string name="account_wrong">Napačna e-pošta ali geslo.</string>
     <string name="account_signup_refused">Strežnik računa ni sprejel. Morda že obstaja.</string>
     <string name="account_failed">Strežnik računov ni dosegljiv. Poskusite znova.</string>
+
+    <string name="account_connected_title">Račun povezan</string>
+
+    <string name="account_connected_new">Račun ustvarjen</string>
+
+    <string name="account_connected_body">Vaš račun je povezan v tem televizorju. Vaši dodatki, vtičniki, Knjižnica in Nadaljuj gledanje pridejo iz vašega računa.</string>
+
+    <string name="account_continue">Nadaljuj</string>
+
+    <string name="account_connected_in_progress">V teku</string>
+
+    <string name="experience_addons_title">Nastavi dodatke</string>
+
+    <string name="experience_addons_sub">Dodatki prinašajo filme, serije in kje jih gledati. Dodajte enega prek naslova ali s telefona.</string>
+
+    <string name="experience_addons_address">Dodaj prek naslova</string>
+
+    <string name="experience_addons_phone">Dodaj s telefona</string>
+
+    <string name="experience_addons_later">Za zdaj nadaljuj</string>
+
+    <string name="experience_addons_count">Dodatki: %d</string>
     <string name="account_not_configured">V tej različici strežnik računov ni nastavljen.</string>
     <string name="signin_headline">Vaši filmi in serije\nna enem mestu</string>
     <string name="signin_subline">Prijavite se, da prenesete račun na televizor, ali začnite brez njega.</string>
@@ -1170,4 +1197,23 @@
     <string name="account_key_refused">Storitev je zavrnila ključ, shranjen na morivia.app</string>
     <string name="settings_search_history_clear">Počisti zgodovino iskanja</string>
     <string name="account_sign_out_title">Se odjavim iz tega računa na tem televizorju?</string>
+    <string name="pin_forgot">Ste pozabili PIN? Ponastavite ga lahko na morivia.app</string>
+    <string name="profile_delete_body">Z njim se izbrišejo njegova Knjižnica, zgodovina in napredek ogledov, nastavitve, lastni dodatki, vtičniki, Zbirke, predstavnostni strežniki in ključi API ter prijave v Trakt, Simkl in MDBList.</string>
+    <string name="profile_delete_first">Kar je skupno vsem profilom, ostane pri naslednjem profilu.</string>
+    <string name="profile_pin_saved">PIN shranjen</string>
+    <string name="profile_pin_changed">PIN spremenjen</string>
+    <string name="profile_pin_removed">Zaklep s PIN odstranjen</string>
+    <string name="profile_settings_copied">Nastavitve kopirane</string>
+    <string name="profile_keys_copied">Ključi API kopirani</string>
+    <string name="plugins_own">Lastni vtičniki</string>
+    <string name="plugins_own_off">Izklopljeno: uporablja vtičnike profila %1$s</string>
+    <string name="plugins_own_on">Samo vtičniki tega profila</string>
+    <string name="collections_own">Lastne Zbirke</string>
+    <string name="collections_own_off">Izklopljeno: uporablja Zbirke profila %1$s</string>
+    <string name="collections_own_on">Samo Zbirke tega profila</string>
+    <string name="media_own">Lastni predstavnostni strežniki</string>
+    <string name="media_own_off">Izklopljeno: uporablja predstavnostne strežnike profila %1$s</string>
+    <string name="media_own_on">Samo predstavnostni strežniki tega profila</string>
+    <string name="editor_your_picture">Vaša slika</string>
+    <string name="editor_picture_on_site">Dodajte svojo sliko na morivia.app</string>
 </resources>

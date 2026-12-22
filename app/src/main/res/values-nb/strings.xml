@@ -26,11 +26,12 @@
     <string name="pin_choose">Velg en 4-sifret PIN-kode</string>
     <string name="pin_confirm">Skriv inn PIN-koden igjen</string>
     <string name="pin_wrong">Feil PIN-kode. Prøv igjen.</string>
+    <string name="pin_blocked">For mange feil forsøk. Prøv igjen om %1$s</string>
     <string name="pin_mismatch">PIN-kodene var ikke like. Velg en PIN-kode igjen.</string>
     <string name="pin_cancel">Avbryt</string>
     <string name="pin_delete">Slett siffer</string>
     <string name="editor_copy_settings">Kopier innstillinger</string>
-    <string name="editor_copy_settings_sub">Direkte-TV og sporingsvalg; resten deles allerede</string>
+    <string name="editor_copy_settings_sub">Innstillinger, direkte-TV og sporingsvalg</string>
     <string name="editor_copy_keys">Kopier API-nøkler</string>
     <string name="editor_copy_keys_sub">Bruk en annen profils API-nøkler</string>
     <string name="editor_copy_keys_none">Ikke kopier</string>
@@ -80,6 +81,9 @@
     <string name="type_channels">Kanaler</string>
     <string name="addons_title">Tillegg</string>
     <string name="addons_intro">Tillegg gir kataloger, detaljer, strømmer og undertekster. Hjem viser katalogene i denne rekkefølgen.</string>
+    <string name="addons_own">Egne tillegg</string>
+    <string name="addons_own_off">Av: bruker tilleggene til %1$s</string>
+    <string name="addons_own_on">Bare denne profilens tillegg</string>
     <string name="addons_install">Installer tillegg</string>
     <string name="addons_install_sub">Skriv eller lim inn adressen til tillegget</string>
     <string name="addons_install_message">Skriv inn adressen til tilleggets manifest. Lenker som begynner med stremio:// virker også.</string>
@@ -587,7 +591,8 @@
     <string name="advanced_hardware_images">Maskinvaredekoding av bilder</string>
     <string name="advanced_hardware_images_sub">Holder bilder i grafikkminnet. Gjelder neste gang Morivia startes.</string>
     <string name="appearance_splash">Lasteskjerm ved oppstart</string>
-    <string name="appearance_splash_sub">Viser Morivia et øyeblikk når appen åpnes</string>
+
+    <string name="appearance_splash_sub_profile">Viser Morivia mens en profil gjøres klar. Av: rett til Hjem</string>
     <string name="sync_sub_line">Synkroniser til en replikk</string>
     <string name="sync_sub_line_sub">Trykk når du hører en replikk, og velg den deretter</string>
     <string name="sync_sub_line_title">Hvilken replikk hørte du?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Feil e-post eller passord.</string>
     <string name="account_signup_refused">Serveren godtok ikke kontoen. Kanskje den finnes fra før.</string>
     <string name="account_failed">Fikk ikke kontakt med kontoserveren. Prøv igjen.</string>
+
+    <string name="account_connected_title">Konto tilkoblet</string>
+
+    <string name="account_connected_new">Konto opprettet</string>
+
+    <string name="account_connected_body">Kontoen din er tilkoblet på denne TV-en. Tilleggene, programtilleggene, Bibliotek og Fortsett å se følger med fra kontoen din.</string>
+
+    <string name="account_continue">Fortsett</string>
+
+    <string name="account_connected_in_progress">Påbegynt</string>
+
+    <string name="experience_addons_title">Sett opp tillegg</string>
+
+    <string name="experience_addons_sub">Tillegg gir filmer, serier og hvor du kan se dem. Legg til ett via adresse eller fra telefonen.</string>
+
+    <string name="experience_addons_address">Legg til via adresse</string>
+
+    <string name="experience_addons_phone">Legg til fra telefonen</string>
+
+    <string name="experience_addons_later">Fortsett inntil videre</string>
+
+    <string name="experience_addons_count">Tillegg: %d</string>
     <string name="account_not_configured">Ingen kontoserver er satt opp i denne versjonen.</string>
     <string name="signin_headline">Filmene og seriene dine,\npå ett sted</string>
     <string name="signin_subline">Logg inn for å hente kontoen til TV-en, eller start uten.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">En nøkkel lagret på morivia.app ble avvist av tjenesten</string>
     <string name="settings_search_history_clear">Tøm søkehistorikk</string>
     <string name="account_sign_out_title">Logge ut av kontoen på denne TV-en?</string>
+    <string name="pin_forgot">Glemt PIN-koden? Du kan tilbakestille den på morivia.app</string>
+    <string name="profile_delete_body">Biblioteket, seerhistorikken og fremdriften, innstillingene, egne tillegg, programtillegg, Samlinger, medieservere og API-nøkler, samt innloggingene til Trakt, Simkl og MDBList, slettes sammen med profilen.</string>
+    <string name="profile_delete_first">Det alle profiler deler, blir værende hos den neste profilen.</string>
+    <string name="profile_pin_saved">PIN-koden er lagret</string>
+    <string name="profile_pin_changed">PIN-koden er endret</string>
+    <string name="profile_pin_removed">PIN-låsen er fjernet</string>
+    <string name="profile_settings_copied">Innstillingene er kopiert</string>
+    <string name="profile_keys_copied">API-nøklene er kopiert</string>
+    <string name="plugins_own">Egne programtillegg</string>
+    <string name="plugins_own_off">Av: bruker programtilleggene til %1$s</string>
+    <string name="plugins_own_on">Bare denne profilens programtillegg</string>
+    <string name="collections_own">Egne Samlinger</string>
+    <string name="collections_own_off">Av: bruker Samlingene til %1$s</string>
+    <string name="collections_own_on">Bare denne profilens Samlinger</string>
+    <string name="media_own">Egne medieservere</string>
+    <string name="media_own_off">Av: bruker medieserverne til %1$s</string>
+    <string name="media_own_on">Bare denne profilens medieservere</string>
+    <string name="editor_your_picture">Bildet ditt</string>
+    <string name="editor_picture_on_site">Legg til ditt eget bilde på morivia.app</string>
 </resources>

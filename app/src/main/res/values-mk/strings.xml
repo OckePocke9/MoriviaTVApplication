@@ -26,11 +26,12 @@
     <string name="pin_choose">Изберете PIN-код со 4 цифри</string>
     <string name="pin_confirm">Внесете го PIN-кодот повторно</string>
     <string name="pin_wrong">Погрешен PIN-код. Обидете се повторно.</string>
+    <string name="pin_blocked">Премногу погрешни обиди. Обидете се повторно за %1$s</string>
     <string name="pin_mismatch">PIN-кодовите не се совпаѓаа. Изберете PIN-код повторно.</string>
     <string name="pin_cancel">Откажи</string>
     <string name="pin_delete">Избриши цифра</string>
     <string name="editor_copy_settings">Копирај поставки</string>
-    <string name="editor_copy_settings_sub">ТВ во живо и избор на следење; останатото е заедничко</string>
+    <string name="editor_copy_settings_sub">Поставки, ТВ во живо и избор на следење</string>
     <string name="editor_copy_keys">Копирај API клучеви</string>
     <string name="editor_copy_keys_sub">Користи API клучеви од друг профил</string>
     <string name="editor_copy_keys_none">Не копирај</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Канали</string>
     <string name="addons_title">Додатоци</string>
     <string name="addons_intro">Додатоците носат каталози, детали, преноси и преводи. Почетна ги прикажува нивните каталози по овој редослед.</string>
+    <string name="addons_own">Сопствени додатоци</string>
+    <string name="addons_own_off">Исклучено: ги користи додатоците на %1$s</string>
+    <string name="addons_own_on">Само додатоците на овој профил</string>
     <string name="addons_install">Инсталирај додаток</string>
     <string name="addons_install_sub">Внесете или залепете ја адресата на додатокот</string>
     <string name="addons_install_message">Внесете ја адресата на манифестот на додатокот. Работат и врските што почнуваат со stremio://.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Хардверско декодирање на слики</string>
     <string name="advanced_hardware_images_sub">Ги чува сликите во графичката меморија. Важи при следното стартување на Morivia.</string>
     <string name="appearance_splash">Екран за вчитување при стартување</string>
-    <string name="appearance_splash_sub">Го прикажува Morivia за момент кога ќе се отвори апликацијата</string>
+
+    <string name="appearance_splash_sub_profile">Morivia се прикажува додека се подготвува профил. Исклучено: директно на Почетна</string>
     <string name="sync_sub_line">Синхронизирај со реплика</string>
     <string name="sync_sub_line_sub">Притиснете кога ќе слушнете реплика, а потоа изберете ја</string>
     <string name="sync_sub_line_title">Која реплика ја слушнавте?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Погрешна е-пошта или лозинка.</string>
     <string name="account_signup_refused">Серверот не ја прифати таа сметка. Можеби веќе постои.</string>
     <string name="account_failed">Серверот за сметки не беше достапен. Обидете се повторно.</string>
+
+    <string name="account_connected_title">Сметката е поврзана</string>
+
+    <string name="account_connected_new">Сметката е создадена</string>
+
+    <string name="account_connected_body">Вашата сметка е поврзана на овој телевизор. Вашите додатоци, приклучоци, Библиотека и Продолжи со гледање доаѓаат од вашата сметка.</string>
+
+    <string name="account_continue">Продолжи</string>
+
+    <string name="account_connected_in_progress">Во тек</string>
+
+    <string name="experience_addons_title">Постави додатоци</string>
+
+    <string name="experience_addons_sub">Додатоците носат филмови, серии и каде да ги гледате. Додајте еден преку адреса или од телефон.</string>
+
+    <string name="experience_addons_address">Додај преку адреса</string>
+
+    <string name="experience_addons_phone">Додај од телефон</string>
+
+    <string name="experience_addons_later">Продолжи засега</string>
+
+    <string name="experience_addons_count">Додатоци: %d</string>
     <string name="account_not_configured">Во оваа верзија не е поставен сервер за сметки.</string>
     <string name="signin_headline">Вашите филмови и серии,\nна едно место</string>
     <string name="signin_subline">Најавете се за да ја донесете вашата сметка на овој телевизор, или почнете без неа.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">Услугата го одби клучот зачуван на morivia.app</string>
     <string name="settings_search_history_clear">Исчисти историја на пребарување</string>
     <string name="account_sign_out_title">Да се одјавите од оваа сметка на овој телевизор?</string>
+    <string name="pin_forgot">Го заборавивте PIN-кодот? Можете да го ресетирате на morivia.app</string>
+    <string name="profile_delete_body">Заедно со него се бришат неговата Библиотека, историјата и напредокот на гледање, поставките, сопствените додатоци, приклучоците, Колекциите, медиумските сервери и API клучевите, како и најавите на Trakt, Simkl и MDBList.</string>
+    <string name="profile_delete_first">Она што го делат сите профили останува, кај следниот профил.</string>
+    <string name="profile_pin_saved">PIN-кодот е зачуван</string>
+    <string name="profile_pin_changed">PIN-кодот е сменет</string>
+    <string name="profile_pin_removed">PIN-заклучувањето е отстрането</string>
+    <string name="profile_settings_copied">Поставките се копирани</string>
+    <string name="profile_keys_copied">API клучевите се копирани</string>
+    <string name="plugins_own">Сопствени приклучоци</string>
+    <string name="plugins_own_off">Исклучено: ги користи приклучоците на %1$s</string>
+    <string name="plugins_own_on">Само приклучоците на овој профил</string>
+    <string name="collections_own">Сопствени Колекции</string>
+    <string name="collections_own_off">Исклучено: ги користи Колекциите на %1$s</string>
+    <string name="collections_own_on">Само Колекциите на овој профил</string>
+    <string name="media_own">Сопствени медиумски сервери</string>
+    <string name="media_own_off">Исклучено: ги користи медиумските сервери на %1$s</string>
+    <string name="media_own_on">Само медиумските сервери на овој профил</string>
+    <string name="editor_your_picture">Вашата слика</string>
+    <string name="editor_picture_on_site">Додајте своја слика на morivia.app</string>
 </resources>

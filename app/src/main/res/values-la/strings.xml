@@ -26,11 +26,12 @@
     <string name="pin_choose">Elige PIN quattuor numerorum</string>
     <string name="pin_confirm">Inscribe PIN iterum</string>
     <string name="pin_wrong">PIN falsum. Iterum conare.</string>
+    <string name="pin_blocked">Nimis multi conatus errati. Rursus conare post %1$s</string>
     <string name="pin_mismatch">PIN non congruebant. Elige PIN iterum.</string>
     <string name="pin_cancel">Abroga</string>
     <string name="pin_delete">Dele numerum</string>
     <string name="editor_copy_settings">Exscribe optiones</string>
-    <string name="editor_copy_settings_sub">TV directa et optiones vestigandi; cetera communia sunt</string>
+    <string name="editor_copy_settings_sub">Optiones, TV directa et optiones vestigandi</string>
     <string name="editor_copy_keys">Exscribe claves API</string>
     <string name="editor_copy_keys_sub">Utere clavibus API alterius profili</string>
     <string name="editor_copy_keys_none">Noli exscribere</string>
@@ -81,6 +82,9 @@
     <string name="type_channels">Canales</string>
     <string name="addons_title">Additamenta</string>
     <string name="addons_intro">Additamenta catalogos, singula, rivos et subtitulos afferunt. Domus catalogos eorum hoc ordine monstrat.</string>
+    <string name="addons_own">Additamenta propria</string>
+    <string name="addons_own_off">Inactivum: additamenta %1$s adhibet</string>
+    <string name="addons_own_on">Sola additamenta huius profili</string>
     <string name="addons_install">Institue additamentum</string>
     <string name="addons_install_sub">Inscribe vel insere inscriptionem additamenti</string>
     <string name="addons_install_message">Inscribe inscriptionem manifesti additamenti. Nexus qui a stremio:// incipiunt quoque funguntur.</string>
@@ -263,7 +267,8 @@
     <string name="advanced_hardware_images">Decodificatio imaginum per machinamentum</string>
     <string name="advanced_hardware_images_sub">Imagines in memoria graphica servat. Valet cum Morivia proxime incipitur.</string>
     <string name="appearance_splash">Pagina onerandi initio</string>
-    <string name="appearance_splash_sub">Moriviam momento monstrat cum applicatio aperitur</string>
+
+    <string name="appearance_splash_sub_profile">Morivia monstratur dum profilum paratur. Inactivum: recta ad Domum</string>
     <string name="sync_sub_line">Ad versum accommoda</string>
     <string name="sync_sub_line_sub">Preme cum versum audis, deinde eum elige</string>
     <string name="sync_sub_line_title">Quem versum audivisti?</string>
@@ -812,6 +817,28 @@
     <string name="account_wrong">Inscriptio electronica vel tessera falsa.</string>
     <string name="account_signup_refused">Servitrum illam rationem non accepit. Fortasse iam exstat.</string>
     <string name="account_failed">Servitrum rationum attingi non potuit. Iterum conare.</string>
+
+    <string name="account_connected_title">Ratio coniuncta</string>
+
+    <string name="account_connected_new">Ratio creata</string>
+
+    <string name="account_connected_body">Ratio tua in hac televisione coniuncta est. Additamenta tua, plugins, Bibliotheca et Perge spectare ex ratione tua veniunt.</string>
+
+    <string name="account_continue">Perge</string>
+
+    <string name="account_connected_in_progress">In cursu</string>
+
+    <string name="experience_addons_title">Additamenta constitue</string>
+
+    <string name="experience_addons_sub">Additamenta pelliculas, series et ubi spectentur afferunt. Adde unum per inscriptionem vel ex telephono.</string>
+
+    <string name="experience_addons_address">Adde per inscriptionem</string>
+
+    <string name="experience_addons_phone">Adde ex telephono</string>
+
+    <string name="experience_addons_later">Perge nunc</string>
+
+    <string name="experience_addons_count">Additamenta: %d</string>
     <string name="account_not_configured">Nullum servitrum rationum in hac aedificatione paratum est.</string>
     <string name="signin_headline">Pelliculae et series tuae,\nuno in loco</string>
     <string name="signin_subline">Ini ut rationem tuam ad hoc televisorium afferas, vel sine ea incipe.</string>
@@ -1164,4 +1191,23 @@
     <string name="account_key_refused">Clavis in morivia.app servata a servitio suo recusata est</string>
     <string name="settings_search_history_clear">Purga historiam quaestionum</string>
     <string name="account_sign_out_title">Ex hac ratione in hoc televisorio exire?</string>
+    <string name="pin_forgot">Oblitusne es PIN? Id in morivia.app restituere potes</string>
+    <string name="profile_delete_body">Cum eo delentur eius Bibliotheca, historia et progressus spectandi, optiones, additamenta propria, plugins, Collectiones, servitra mediorum et claves API, necnon aditus Trakt, Simkl et MDBList.</string>
+    <string name="profile_delete_first">Quae omnibus profilis communia sunt manent, apud proximum profilum.</string>
+    <string name="profile_pin_saved">PIN servatum</string>
+    <string name="profile_pin_changed">PIN mutatum</string>
+    <string name="profile_pin_removed">Sera PIN remota</string>
+    <string name="profile_settings_copied">Optiones exscriptae</string>
+    <string name="profile_keys_copied">Claves API exscriptae</string>
+    <string name="plugins_own">Plugins propria</string>
+    <string name="plugins_own_off">Inactivum: plugins %1$s adhibet</string>
+    <string name="plugins_own_on">Sola plugins huius profili</string>
+    <string name="collections_own">Collectiones propriae</string>
+    <string name="collections_own_off">Inactivum: Collectiones %1$s adhibet</string>
+    <string name="collections_own_on">Solae Collectiones huius profili</string>
+    <string name="media_own">Servitra mediorum propria</string>
+    <string name="media_own_off">Inactivum: servitra mediorum %1$s adhibet</string>
+    <string name="media_own_on">Sola servitra mediorum huius profili</string>
+    <string name="editor_your_picture">Imago tua</string>
+    <string name="editor_picture_on_site">Adde imaginem tuam in morivia.app</string>
 </resources>
