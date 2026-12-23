@@ -29,6 +29,21 @@ import java.util.TimeZone
 /** One list of a tracking service, such as a watchlist. */
 data class TrackList(val id: String, val name: String)
 
+/** A title on a service's lists, with when it was put there; null when the service tells no time (389). */
+data class ServiceTitle(val title: MetaPreview, val listedAt: Long?)
+
+/**
+ * A service's whole library, read in one go (389); [skipped] rows had no id the Library can use; [requests] is how
+ * many calls the read took.
+ */
+data class ServiceLibrary(val titles: List<ServiceTitle>, val skipped: Int = 0, val requests: Int = 0)
+
+/** A service answered with an error status (389); [retryAfterSeconds] is what it asked for in Retry-After, if anything. */
+class ServiceRefused(val status: Int, val retryAfterSeconds: Long?) : Exception("HTTP $status")
+
+/** Reads Retry-After in seconds (the date form is not used by these services); null when missing or unreadable. */
+internal fun retryAfterOf(value: String?): Long? = value?.trim()?.toLongOrNull()?.takeIf { it >= 0 }
+
 /** What [TraktStore.duplicates] found: all plays, repeats at the same moment, and later repeats. */
 data class TraktDuplicates(val plays: Int, val sameTime: List<Long>, val later: List<Long>)
 
@@ -80,6 +95,14 @@ private suspend fun send(request: Request): Pair<Int, String> = withContext(Disp
     MoriviaHttp.client.newCall(request).execute().use { it.code to (it.body?.string().orEmpty()) }
 }
 
+/** As [send], and throws [ServiceRefused] (with Retry-After) for any status outside 200–299. */
+private suspend fun sendOk(request: Request): String = withContext(Dispatchers.IO) {
+    MoriviaHttp.client.newCall(request).execute().use {
+        if (it.code !in 200..299) throw ServiceRefused(it.code, retryAfterOf(it.header("Retry-After")))
+        it.body?.string().orEmpty()
+    }
+}
+
 private fun JSONObject.asBody() = toString().toRequestBody("application/json".toMediaType())
 
 internal fun isoMillis(text: String): Long = runCatching {
@@ -128,10 +151,14 @@ class TraktStore(private val context: Context, private val scope: CoroutineScope
         }
     }
 
+    /** Told when the viewer disconnects this service (390), so a new connection copies its history once more. */
+    var onDisconnect: (() -> Unit)? = null
+
     fun disconnect() {
         token = null
         userName = ""
         profileId?.let { prefs(it).edit { clear() } }
+        onDisconnect?.invoke()
     }
 
     /** Asks Trakt for the account's name once it is not known yet. */
@@ -184,7 +211,7 @@ class TraktStore(private val context: Context, private val scope: CoroutineScope
     }
 
     private suspend fun auth(path: String, body: JSONObject) = send(
-        Request.Builder().url("https://auth.trakt.tv/$path")
+        Request.Builder().url("${ServiceHosts.traktAuth}/$path")
             .header("User-Agent", MoriviaHttp.USER_AGENT)
             .post(body.asBody())
             .build(),
@@ -217,7 +244,7 @@ class TraktStore(private val context: Context, private val scope: CoroutineScope
     }
 
     private suspend fun call(path: String, body: JSONObject? = null, method: String? = null): String {
-        fun request(bearer: String) = Request.Builder().url("https://api.trakt.tv/$path")
+        fun request(bearer: String) = Request.Builder().url("${ServiceHosts.trakt}/$path")
             .header("User-Agent", MoriviaHttp.USER_AGENT)
             .header("trakt-api-version", "2")
             .header("trakt-api-key", BuildConfig.TRAKT_ID)
@@ -226,12 +253,18 @@ class TraktStore(private val context: Context, private val scope: CoroutineScope
                 if (method != null) method(method, body?.asBody()) else if (body != null) post(body.asBody())
             }
             .build()
-        var (status, text) = send(request(access()))
-        // A token Trakt no longer takes is renewed once and the call made again.
-        if (status == 401) send(request(access(force = true))).let { status = it.first; text = it.second }
-        if (status == 401) expired = true
-        if (status !in 200..299) error("HTTP $status")
-        return text
+        return try {
+            sendOk(request(access()))
+        } catch (e: ServiceRefused) {
+            if (e.status != 401) throw e
+            // A token Trakt no longer takes is renewed once and the call made again.
+            try {
+                sendOk(request(access(force = true)))
+            } catch (again: ServiceRefused) {
+                if (again.status == 401) expired = true
+                throw again
+            }
+        }
     }
 
     /** Deletes the title's paused positions, so Continue Watching does not bring it back. */
@@ -291,6 +324,55 @@ class TraktStore(private val context: Context, private val scope: CoroutineScope
         val entry = JSONArray().put(JSONObject().put("ids", JSONObject().put("imdb", title.id)))
         val body = JSONObject().put(if (title.type == "movie") "movies" else "shows", entry)
         call(if (add) "sync/watchlist" else "sync/watchlist/remove", body)
+    }
+
+    /**
+     * Everything in the viewer's Trakt library, read only (389): the Watchlist and every list of their own, as the
+     * Library page reads them, each title with when it was listed. Rows without an IMDb id are left out and counted.
+     * Any failed request fails the whole read, so a half-read library never counts.
+     */
+    suspend fun libraryTitles(): ServiceLibrary {
+        val lists = array("users/me/lists").mapNotNull { o -> o.optJSONObject("ids")?.optString("trakt")?.takeIf { it.isNotBlank() } }
+        val rows = array("sync/watchlist/movies?extended=full") + array("sync/watchlist/shows?extended=full") +
+            lists.flatMap { id -> array("users/me/lists/$id/items/movie,show?extended=full") }
+        var skipped = 0
+        val titles = rows.mapNotNull { row ->
+            val title = title(row) ?: return@mapNotNull null.also { if (row.has("movie") || row.has("show")) skipped++ }
+            ServiceTitle(title, isoMillis(row.optString("listed_at")).takeIf { it > 0 })
+        }
+        return ServiceLibrary(titles, skipped, requests = 3 + lists.size)
+    }
+
+    /**
+     * Every film and episode the viewer has watched on Trakt, read only (389), with its running time in minutes where
+     * Trakt gives one (a film's own; for an episode the series' usual one); null where it gives none.
+     */
+    suspend fun watchedMinutes(): Map<String, Int?> {
+        val found = HashMap<String, Int?>()
+        fun minutes(o: JSONObject?) = o?.optInt("runtime", 0)?.takeIf { it > 0 }
+        allPages("sync/watched/movies?extended=full").forEach { o ->
+            val movie = o.optJSONObject("movie")
+            title(o)?.let { found[it.id] = minutes(movie) }
+        }
+        val shows = allPages("sync/watched/shows?extended=full")
+        shows.forEach { o ->
+            val show = title(o) ?: return@forEach
+            val runtime = minutes(o.optJSONObject("show"))
+            o.optJSONArray("seasons").objectList().forEach { season ->
+                season.optJSONArray("episodes").objectList().forEach {
+                    found["${show.id}:${season.optInt("number")}:${it.optInt("number")}"] = runtime
+                }
+            }
+        }
+        if (shows.isNotEmpty() && shows.none { it.has("seasons") }) {
+            allPages("sync/history/episodes?extended=full").forEach { row ->
+                val show = row.optJSONObject("show")?.optJSONObject("ids")?.optString("imdb")?.takeIf { it.startsWith("tt") } ?: return@forEach
+                val episode = row.optJSONObject("episode") ?: return@forEach
+                val key = "$show:${episode.optInt("season")}:${episode.optInt("number")}"
+                found[key] = found[key] ?: minutes(episode) ?: minutes(row.optJSONObject("show"))
+            }
+        }
+        return found
     }
 
     /** Gives the title a score from 1 to 10, or takes the score away. */
@@ -616,11 +698,15 @@ class MdblistStore(private val context: Context, private val scope: CoroutineSco
     }
 
     /** Signs the account out; the API key stays. */
+    /** Told when the viewer disconnects this service (390), so a new connection copies its history once more. */
+    var onDisconnect: (() -> Unit)? = null
+
     fun disconnect() {
         token = null
         userName = ""
         ratingCache.clear()
         profileId?.let { prefs(it).edit { remove("token").remove("refresh").remove("until").remove("name") } }
+        onDisconnect?.invoke()
     }
 
     fun removeKey() {
@@ -644,7 +730,7 @@ class MdblistStore(private val context: Context, private val scope: CoroutineSco
 
     suspend fun startCode(): MdblistCode {
         val form = FormBody.Builder().add("client_id", BuildConfig.MDBLIST_ID).add("scope", "write").build()
-        val (status, text) = send(request("https://api.mdblist.com/oauth/device-authorization/".toHttpUrl()).post(form).build())
+        val (status, text) = send(request("${ServiceHosts.mdblist}/oauth/device-authorization/".toHttpUrl()).post(form).build())
         if (status != 200) error("HTTP $status")
         val o = JSONObject(text)
         val page = o.optString("verification_uri").ifBlank { "https://mdblist.com/oauth/device/" }
@@ -682,7 +768,7 @@ class MdblistStore(private val context: Context, private val scope: CoroutineSco
     }
 
     private suspend fun token(form: FormBody.Builder) = send(
-        request("https://api.mdblist.com/oauth/token/".toHttpUrl())
+        request("${ServiceHosts.mdblist}/oauth/token/".toHttpUrl())
             .post(form.add("client_id", BuildConfig.MDBLIST_ID).build())
             .build(),
     )
@@ -715,13 +801,9 @@ class MdblistStore(private val context: Context, private val scope: CoroutineSco
     private fun nameIn(text: String) = JSONObject(text).let { it.optString("username").ifBlank { it.optString("name") } }
 
     private fun address(path: String, apiKey: String) =
-        "https://api.mdblist.com/$path".toHttpUrl().newBuilder().addQueryParameter("apikey", apiKey).build()
+        "${ServiceHosts.mdblist}/$path".toHttpUrl().newBuilder().addQueryParameter("apikey", apiKey).build()
 
-    private suspend fun answer(request: Request): String {
-        val (status, text) = send(request)
-        if (status !in 200..299) error("HTTP $status")
-        return text
-    }
+    private suspend fun answer(request: Request): String = sendOk(request)
 
     /** Sends the viewer's score for a title, or takes it away when [stars] is null. */
     suspend fun rate(title: MetaPreview, stars: Int?) {
@@ -733,7 +815,7 @@ class MdblistStore(private val context: Context, private val scope: CoroutineSco
 
     /** A call made as the signed-in account. */
     private suspend fun call(path: String, body: JSONObject? = null): String = answer(
-        request("https://api.mdblist.com/$path".toHttpUrl())
+        request("${ServiceHosts.mdblist}/$path".toHttpUrl())
             .header("Authorization", "Bearer ${access()}")
             .apply { if (body != null) post(body.asBody()) }
             .build(),
@@ -761,6 +843,68 @@ class MdblistStore(private val context: Context, private val scope: CoroutineSco
             if (!imdb.startsWith("tt")) null else trackedTitle(imdb, movie, item.optString("title"), item.optInt("release_year"))
         }
         return (read("movies", true) + read("shows", false)).distinctBy { it.id }
+    }
+
+    /**
+     * What the Library page shows from MDBList, read only (389): the Watchlist and the lists not hidden, each title
+     * with when it was listed where MDBList tells it. Any failed request fails the whole read.
+     */
+    suspend fun libraryTitles(): ServiceLibrary {
+        var skipped = 0
+        val lists = lists()
+        val titles = lists.flatMap { list ->
+            val o = JSONObject(call(if (list.id == WATCHLIST) "watchlist/items" else "lists/${list.id}/items"))
+            fun read(name: String, movie: Boolean) = o.optJSONArray(name).objectList().mapNotNull { item ->
+                val imdb = item.optString("imdb_id").ifBlank { item.optJSONObject("ids")?.optString("imdb").orEmpty() }
+                if (!imdb.startsWith("tt")) return@mapNotNull null.also { skipped++ }
+                val at = listOf("listed_at", "watchlist_at", "added_at").firstNotNullOfOrNull { k ->
+                    item.optString(k).takeIf { it.isNotBlank() && it != "null" }?.let(::isoMillis)?.takeIf { it > 0 }
+                }
+                ServiceTitle(trackedTitle(imdb, movie, item.optString("title"), item.optInt("release_year")), at)
+            }
+            read("movies", true) + read("shows", false)
+        }
+        return ServiceLibrary(titles, skipped, requests = 1 + lists.size)
+    }
+
+    /** Every film and episode watched on MDBList, read only (389), with minutes where MDBList gives them. */
+    suspend fun watchedMinutes(): Map<String, Int?> {
+        val found = HashMap<String, Int?>()
+        fun imdbOf(o: JSONObject?) = o?.optJSONObject("ids")?.optString("imdb")?.takeIf { it.startsWith("tt") }
+        fun minutes(o: JSONObject?) = o?.optInt("runtime", 0)?.takeIf { it > 0 }
+        var query: String? = "limit=1000"
+        var pages = 0
+        while (query != null && pages++ < 50) {
+            val page = JSONObject(call("sync/watched?$query"))
+            page.optJSONArray("movies").objectList().forEach { row ->
+                val movie = row.optJSONObject("movie")
+                imdbOf(movie)?.let { found[it] = minutes(movie) ?: minutes(row) }
+            }
+            page.optJSONArray("shows").objectList().forEach { row ->
+                val show = imdbOf(row.optJSONObject("show")) ?: return@forEach
+                val runtime = minutes(row.optJSONObject("show"))
+                row.optJSONArray("seasons").objectList().forEach { season ->
+                    val number = season.optInt("number", -1)
+                    if (number < 0) return@forEach
+                    season.optJSONArray("episodes").objectList().forEach { e -> found["$show:$number:${e.optInt("number")}"] = minutes(e) ?: runtime }
+                }
+            }
+            page.optJSONArray("episodes").objectList().forEach { row ->
+                val episode = row.optJSONObject("episode") ?: return@forEach
+                val show = imdbOf(row.optJSONObject("show") ?: episode.optJSONObject("show")) ?: return@forEach
+                val season = episode.optInt("season", -1)
+                val number = episode.optInt("number", episode.optInt("episode", 0))
+                if (season >= 0 && number > 0) found["$show:$season:$number"] = minutes(episode) ?: minutes(row)
+            }
+            val paging = page.optJSONObject("pagination") ?: page
+            val cursor = paging.optString("next_cursor").takeIf { it.isNotBlank() && it != "null" }
+            query = when {
+                cursor != null -> "limit=1000&cursor=" + java.net.URLEncoder.encode(cursor, "UTF-8")
+                paging.optBoolean("has_more") -> "limit=1000&offset=${paging.optInt("offset") + paging.optInt("limit", 1000)}"
+                else -> null
+            }
+        }
+        return found
     }
 
     override suspend fun watchlist(title: MetaPreview, add: Boolean) {

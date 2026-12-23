@@ -241,9 +241,12 @@ fun MainShell() {
         com.morivia.tv.design.ScreenLeave.pageLayer = pagePicture
         com.morivia.tv.design.ScreenLeave.scope = leaveScope
         onDispose {
-            com.morivia.tv.design.ScreenLeave.layer = null
-            com.morivia.tv.design.ScreenLeave.pageLayer = null
-            com.morivia.tv.design.ScreenLeave.scope = null
+            // Only its own: a shell going away after the next one came (another profile) leaves the new one's be (388).
+            if (com.morivia.tv.design.ScreenLeave.layer === picture) {
+                com.morivia.tv.design.ScreenLeave.layer = null
+                com.morivia.tv.design.ScreenLeave.pageLayer = null
+                com.morivia.tv.design.ScreenLeave.scope = null
+            }
         }
     }
 
@@ -257,7 +260,11 @@ fun MainShell() {
               .focusRequester(pageRequester).focusRestorer().onFocusChanged { pageFocused = it.hasFocus }.focusGroup(),
       ) {
         if ((AppGraph.experience.mode == null || AppGraph.experience.askOnce) && !playing) {
-            ExperienceSetup()
+            // A profile's first-time pages (385): its numbers (with an account), then Essential or Advanced. The Home
+            // layout choice will come after them, once Home's looks are built; nothing is shown for it yet.
+            androidx.compose.animation.Crossfade(AppGraph.showsNumbers, animationSpec = com.morivia.tv.design.railMotion(), label = "firstTime") { numbers ->
+                if (numbers) ProfileNumbers() else ExperienceSetup()
+            }
         } else {
             // The player's video shows through the window, so nothing may be drawn under it, not even for a moment.
             com.morivia.tv.design.CoverLayer(covered = page != null || sourcesOn || playing, fadeIn = false, hideAtOnce = playing) {

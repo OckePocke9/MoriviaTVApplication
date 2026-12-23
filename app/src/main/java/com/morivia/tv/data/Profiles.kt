@@ -347,10 +347,10 @@ class SessionStore(context: Context) {
 }
 
 /** Where the app starts: the start menu only until it has been left once; after that, signed out is used without an account. */
-/** The profile the app makes by itself without an account: always this name, in every language (Oscar). */
+/** The profile the app makes by itself without an account: always this name, in every language (the owner's choice). */
 const val GUEST_PROFILE_NAME = "Profile 1"
 
-/** The theme the app shows with no profile chosen: an account's first profile's on Who's watching, else Original (Oscar). */
+/** The theme the app shows with no profile chosen: an account's first profile's on Who's watching, else Original (the owner's choice). */
 fun themeWithoutProfile(mode: SessionMode, signingOut: Boolean, firstProfile: MoriviaTheme?): MoriviaTheme =
     if (mode == SessionMode.ACCOUNT && !signingOut && firstProfile != null) firstProfile else MoriviaTheme.ORIGINAL
 

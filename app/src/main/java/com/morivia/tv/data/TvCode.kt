@@ -11,6 +11,14 @@ import org.json.JSONObject
 object TvCode {
     /** Never asked about more often than this, whatever the server says. */
     const val POLL_FLOOR_MS = 2_000L
+
+    /**
+     * Whether the server answered that the function asked for does not exist in that form (386): PostgREST's 404 with
+     * its code PGRST202. Then the code is asked for in the older form.
+     */
+    fun noSuchFunction(status: Int, body: String?): Boolean =
+        status == 404 && (body.isNullOrBlank() || runCatching { org.json.JSONObject(body).optString("code") }.getOrNull().let { it == null || it.isEmpty() || it == "PGRST202" })
+
     /** The longest a code can live (the server keeps one for ten minutes). */
     const val LONGEST_MS = 10 * 60_000L
 

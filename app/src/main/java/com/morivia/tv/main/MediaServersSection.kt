@@ -55,7 +55,6 @@ internal fun MediaServersSection() {
 
     Heading(stringResource(R.string.media_title))
     BasicText(stringResource(R.string.media_intro), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
-    OwnDataToggle(com.morivia.tv.data.OwnData.MEDIA, R.string.media_own, R.string.media_own_on, R.string.media_own_off)
     media.servers.forEach { server ->
         val on = server.libraries.count { it.enabled }
         SettingRow(

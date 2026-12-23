@@ -22,6 +22,7 @@
     <string name="retry">Saiatu berriro</string>
     <string name="settings_switch_profile">Aldatu profila</string>
     <string name="settings_version">%1$s bertsioa (%2$d)</string>
+    <string name="settings_version_name">%1$s bertsioa</string>
     <string name="pin_enter_for">Idatzi %1$s profilaren PINa</string>
     <string name="pin_choose">Aukeratu 4 digituko PIN bat</string>
     <string name="pin_confirm">Idatzi PINa berriro</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Kanalak</string>
     <string name="addons_title">Gehigarriak</string>
     <string name="addons_intro">Gehigarriek katalogoak, xehetasunak, jarioak eta azpitituluak ekartzen dituzte. Hasierak haien katalogoak ordena honetan erakusten ditu.</string>
-    <string name="addons_own">Gehigarri propioak</string>
-    <string name="addons_own_off">Desaktibatuta: %1$s profilaren gehigarriak erabiltzen ditu</string>
-    <string name="addons_own_on">Profil honen gehigarriak soilik</string>
     <string name="addons_install">Instalatu gehigarria</string>
     <string name="addons_install_sub">Idatzi edo itsatsi gehigarri baten helbidea</string>
     <string name="addons_install_message">Idatzi gehigarri baten manifestuaren helbidea. stremio:// bidez hasten diren estekek ere funtzionatzen dute.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Inportatu bildumak (JSON)</string>
     <string name="phone_page_send">Bidali telebistara</string>
     <string name="phone_page_sent">Bidalita. Orain berretsi telebistan.</string>
+    <string name="phone_page_stale">Orri hau zaharkituta dago. Ireki berriro telebistatik.</string>
     <string name="advanced_network">Sarea</string>
     <string name="advanced_speed">Abiadura-proba</string>
     <string name="advanced_speed_sub">Gailu honek zein azkar deskargatzen duen neurtzen du</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Nolakoa nahi duzu Morivia?</string>
     <string name="experience_subtitle">Edozein unetan alda dezakezu Ezarpenetan.</string>
     <string name="experience_essential">Funtsezkoa</string>
-    <string name="experience_essential_sub">Gehigarriak, erreprodukzioaren oinarriak eta Trakt</string>
+    <string name="experience_essential_sub">Gehigarriak, itxura, erreprodukzioaren oinarriak eta jarraipena</string>
     <string name="experience_advanced">Aurreratua</string>
     <string name="experience_advanced_sub">Ezarpen guztiak</string>
+    <string name="experience_essential_card">Aukera erraza. Gehienek behar dituzten ezarpenak soilik: gehigarriak, itxura, oinarrizko erreprodukzioa eta jarraipena.</string>
+    <string name="experience_advanced_card">Kontrol osoa. Morivia-ren ezarpen guztiak, erreprodukzioaren eta diseinuaren xehetasun finenak barne.</string>
     <string name="experience_pane_intro">Aldatzeak orriak ezkutatu edo erakutsi baino ez ditu egiten. Zure ezarpenak dauden bezala geratzen dira.</string>
     <string name="phone_page_plugins">Plugin-biltegiak</string>
     <string name="more_audio_delay">Audioaren atzerapena  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">Kodea baliozkoa da %1$s</string>
     <string name="account_qr_expired">Kodea iraungi da. Lortu berri bat.</string>
     <string name="account_signed_out_notice">Saioa itxi zaizu.</string>
-    <string name="account_qr_approved">Onartuta. Saioa hasten…</string>
     <string name="account_qr_new">Kode berria</string>
     <string name="account_use_email">Posta eta pasahitza</string>
     <string name="account_email_title">Hasi saioa postarekin</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Jarraitu</string>
 
     <string name="account_connected_in_progress">Abian</string>
+    <string name="account_total">Guztira</string>
+    <string name="account_too_many">Saiakera gehiegi. Itxaron une bat eta saiatu berriro.</string>
+    <string name="account_no_network">Ez dago Interneteko konexiorik. Egiaztatu sarea eta saiatu berriro.</string>
+    <string name="account_timed_out">Konexioaren denbora agortu da. Saiatu berriro.</string>
+    <string name="account_not_confirmed">Berretsi lehenik helbide elektronikoa eta gero hasi saioa.</string>
+    <string name="account_exists">Badago kontu bat helbide honekin. Hasi saioa.</string>
+    <string name="account_weak_password">Pasahitz hau ahulegia da. Aukeratu sendoago bat.</string>
+    <string name="account_signup_closed">Orain ezin da kontu berririk sortu.</string>
+    <string name="account_sign_out_body">Telebista honetan berriro sinkronizatzeko, saioa berriro hasi beharko duzu.</string>
+    <string name="account_sign_in_hint">Eskaneatu kode bat telefonoarekin eta amaitu saio-hasiera han.</string>
 
-    <string name="experience_addons_title">Konfiguratu gehigarriak</string>
 
-    <string name="experience_addons_sub">Gehigarriek filmak, telesailak eta non ikusi ekartzen dituzte. Gehitu bat helbidearen bidez edo telefonotik.</string>
 
-    <string name="experience_addons_address">Gehitu helbidearen bidez</string>
 
     <string name="experience_addons_phone">Gehitu telefonotik</string>
 
-    <string name="experience_addons_later">Jarraitu oraingoz</string>
 
     <string name="experience_addons_count">Gehigarriak: %d</string>
     <string name="account_not_configured">Ez dago kontu-zerbitzaririk konfiguratuta bertsio honetan.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">PIN blokeoa kendu da</string>
     <string name="profile_settings_copied">Ezarpenak kopiatu dira</string>
     <string name="profile_keys_copied">API gakoak kopiatu dira</string>
-    <string name="plugins_own">Plugin propioak</string>
-    <string name="plugins_own_off">Desaktibatuta: %1$s profilaren pluginak erabiltzen ditu</string>
-    <string name="plugins_own_on">Profil honen pluginak soilik</string>
-    <string name="collections_own">Bilduma propioak</string>
-    <string name="collections_own_off">Desaktibatuta: %1$s profilaren Bildumak erabiltzen ditu</string>
-    <string name="collections_own_on">Profil honen Bildumak soilik</string>
-    <string name="media_own">Multimedia-zerbitzari propioak</string>
-    <string name="media_own_off">Desaktibatuta: %1$s profilaren multimedia-zerbitzariak erabiltzen ditu</string>
-    <string name="media_own_on">Profil honen multimedia-zerbitzariak soilik</string>
     <string name="editor_your_picture">Zure irudia</string>
     <string name="editor_picture_on_site">Gehitu zeure irudi bat morivia.app-en</string>
+    <string name="addons_web_where">Eskaneatu kodea, edo joan %1$s helbidera telefonoan edo ordenagailuan eta aukeratu %2$s.</string>
+    <string name="addons_web_account">Hasi saioa han kontu berarekin. Telebista honek bere kabuz jasotzen ditu gehigarri berriak.</string>
+    <string name="addons_tv_page_title">Gehitu gehigarri bat</string>
+    <string name="addons_tv_page_here">Orri hau zure telebistan dago. Telefonoak Wi-Fi berean egon behar du.</string>
+    <string name="addons_tv_page_account">Kontu batekin, dena kudea daiteke morivia.app-en.</string>
+    <string name="addons_tv_page_added">Gehituta: %1$s</string>
+    <string name="home_layout_title">Nolakoa izan behar du Hasierak?</string>
+    <string name="home_layout_sub">Profil honen Hasiera irekitzeko diseinua.</string>
+    <string name="home_layout_spotlight">Nabarmena</string>
+    <string name="home_layout_spotlight_sub">Titulu nabarmendu handi bat goian, eta gero film eta telesail errenkadak</string>
+    <string name="numbers_hours_watched">Ikusitako orduak</string>
 </resources>

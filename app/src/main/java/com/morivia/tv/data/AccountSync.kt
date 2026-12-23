@@ -158,6 +158,34 @@ class AccountSync(
         }
     }
 
+    /**
+     * The profile's number on the account (1 to 6) whose add-ons the profile in use reads, for the add-ons page on
+     * morivia.app; null without an account or before the profile has reached it.
+     */
+    fun addonPageNumber(): Int? = if (active) addonOwner()?.let(::numberOf) else null
+
+    /**
+     * Reads only the add-on list of the profile in use from the account, as while the add-ons page on morivia.app is
+     * open on a phone (388). Never waits behind a running sync: then that sync brings the list anyway.
+     */
+    suspend fun refreshAddons() {
+        if (!active) return
+        val profile = profiles.activeId ?: return
+        if (!lock.tryLock()) return
+        try {
+            if (profiles.activeId != profile) return
+            val owner = addonOwner() ?: return
+            val n = numberOf(owner) ?: return
+            syncAddons(n, owner)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("MoriviaSync", "Add-on list not read: ${e.javaClass.simpleName}")
+        } finally {
+            lock.unlock()
+        }
+    }
+
     fun numberOf(id: String?): Int? {
         if (id == null) return null
         return prefs.getInt("number_$id", 0).takeIf { it > 0 }
@@ -182,6 +210,7 @@ class AccountSync(
 
     /** Signed out here: what this TV remembered of the account goes, so a later sign-in starts afresh. */
     fun forgetAccount() {
+        synchronized(entryFetch) { entryFetch.forget() }
         val client = clientId
         prefs.edit { clear().putString("client", client) }
         positions.clear()
@@ -190,15 +219,32 @@ class AccountSync(
 
     // ---- Fetching ----
 
-    /** Fetches the account's copy. Without [force], not more often than every few minutes. */
+    /** When entering a profile fetches everything (385, [EntryFetch]). */
+    private val entryFetch = EntryFetch()
+
+    /** The account and profile a full fetch is for. */
+    private fun fetchKey(profile: String) = (account.userId ?: "") + "|" + profile
+
+    /**
+     * Fetches the account's copy. Without [force] (a profile was entered) it is skipped only when a full fetch of the
+     * same profile succeeded less than half a minute ago, and while one runs no second one starts ([EntryFetch]).
+     * With [force] (Sync now, a sign-in), at most every half minute ([SyncPacing]).
+     */
     fun pull(force: Boolean = false): Boolean {
         if (!active) return false
         val profile = profiles.activeId ?: return false
         showProfile()
-        if (!force && System.currentTimeMillis() - lastSynced < PULL_EVERY_MS) return false
-        if (!LIVE_SYNC && !(if (force) pacing.forced(profile, upNow()) else pacing.entry(profile, upNow()))) return false
+        val key = fetchKey(profile)
+        if (force) {
+            if (!LIVE_SYNC && !pacing.forced(profile, upNow())) return false
+            synchronized(entryFetch) { entryFetch.started(key) }
+        } else {
+            val answer = synchronized(entryFetch) { entryFetch.ask(key, upNow()) }
+            if (answer != EntryFetch.Answer.START) return false
+            if (!LIVE_SYNC) pacing.entry(profile, upNow())
+        }
         addonsPending = true
-        pullEverything(profile)
+        pullEverything(profile, key)
         return true
     }
 
@@ -222,47 +268,79 @@ class AccountSync(
     var addonRounds by mutableIntStateOf(0)
         private set
 
-    private fun pullEverything(profile: String) {
+    /**
+     * Fetches everything for [profile]. [full]: a profile was entered or Sync now was chosen, which also read the whole
+     * history ([WHOLE_HISTORY_ON_FULL_FETCH]); the other fetches (back after fifteen minutes, a heard change) read
+     * only its changes.
+     */
+    private fun pullEverything(profile: String, key: String, full: Boolean = true) {
+        synchronized(entryFetch) { entryFetch.started(key) }
         scope.launch {
-            lock.withLock {
-                if (profiles.activeId != profile) {
-                    addonsPending = false
-                    addonRounds++
-                    return@withLock
-                }
-                syncing = true
-                failed = false
-                var addonsOver = false
-                try {
-                    followAccount()
-                    pullProfiles()
-                    val n = number()
-                    if (n != null) {
-                        // Add-ons follow the first profile's on the account, or the profile's own when it has them (379).
-                        addonOwner()?.let { owner -> numberOf(owner)?.let { syncAddons(it, owner) } }
-                        addonsOver = true
+            var ok = false
+            try {
+                lock.withLock {
+                    if (profiles.activeId != profile) {
                         addonsPending = false
                         addonRounds++
-                        syncLibrary(n, profile)
-                        libraryAt = System.currentTimeMillis()
-                        pullHistory(n, profile)
-                        if (profile == profiles.primaryId) carryGuest()
-                        changed()
+                        return@withLock
                     }
-                    alsoPull()
-                    if (profiles.activeId == profile) {
-                        lastSynced = System.currentTimeMillis()
-                        prefs.edit { putLong("at_$profile", lastSynced) }
-                    }
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    failed = true
-                    android.util.Log.w("MoriviaSync", "Account sync failed: ${e.message}")
-                } finally {
-                    if (!addonsOver) { addonsPending = false; addonRounds++ }
+                    syncing = true
+                    failed = false
+                    var addonsOver = false
+                    try {
+                        // The profile list first: when it cannot be had the whole fetch is tried again, three times,
+                        // three seconds apart, unless the profile in use changed or the account is gone (385).
+                        val listed = tryWhole(PROFILE_TRIES, PROFILE_RETRY_MS, keepOn = { active && profiles.activeId == profile },
+                            failedTry = { attempt, e -> android.util.Log.w("MoriviaSync", "Account sync failed (try $attempt): ${e.message}") }) {
+                            followAccount()
+                            pullProfiles()
+                        }
+                        if (!listed) {
+                            failed = true
+                            return@withLock
+                        }
+                        ok = true
+                        // Every other part fails on its own: what this TV has stays, and the parts after it still run.
+                        val parts = FetchParts { name, e -> android.util.Log.w("MoriviaSync", "$name not fetched: ${e.message}") }
 
-                    syncing = false
+                        val n = number()
+                        if (n != null) {
+                            // Add-ons follow the first profile's on the account, or the profile's own when it has them (379).
+                            parts.run("Add-ons") { addonOwner()?.let { owner -> numberOf(owner)?.let { syncAddons(it, owner) } } }
+                            addonsOver = true
+                            addonsPending = false
+                            addonRounds++
+                            parts.run("Library") {
+                                syncLibrary(n, profile)
+                                libraryAt = System.currentTimeMillis()
+                            }
+                            parts.run("History") { pullHistory(n, profile, full = full) }
+                            if (profile == profiles.primaryId) parts.run("Guest use") { carryGuest() }
+                            changed()
+                        }
+                        parts.run("Settings") { alsoPull() }
+                        if (profiles.activeId == profile) {
+                            lastSynced = System.currentTimeMillis()
+                            prefs.edit { putLong("at_$profile", lastSynced) }
+                        }
+                        failed = parts.failed
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        failed = true
+                        android.util.Log.w("MoriviaSync", "Account sync failed: ${e.message}")
+                    } finally {
+                        if (!addonsOver) { addonsPending = false; addonRounds++ }
+
+                        syncing = false
+                    }
+                }
+            } finally {
+                val next = synchronized(entryFetch) { entryFetch.ended(key, ok, upNow()) }
+                // One more after it, when it failed or was for another profile than the one entered since.
+                if (next != null) {
+                    addonsPending = true
+                    pullEverything(next.substringAfterLast('|'), next)
                 }
             }
         }
@@ -329,11 +407,21 @@ class AccountSync(
             val local = profiles.profiles.firstOrNull { numberOf(it.id) == n } ?: continue
             if (prefs.getBoolean(OWN_ADDONS_PENDING + local.id, false)) continue
             val own = !row.optBoolean("uses_primary_addons", true)
-            if (profiles.ownsAddons(local.id) == own) continue
-            profiles.setOwnAddons(local.id, own)
-            ownAddonsChanged(local.id)
+            if (own) {
+                if (profiles.ownsAddons(local.id)) continue
+                profiles.setOwnAddons(local.id, true)
+                ownAddonsChanged(local.id)
+                continue
+            }
+            // Shared on the account (385: lists are no longer shared): this TV keeps, or once makes, the profile's own
+            // list and tells the account so.
+            sharedOnAccount(local.id)
+            prefs.edit { putBoolean(OWN_ADDONS_PENDING + local.id, true) }
         }
     }
+
+    /** Called when the account says a profile here uses the first profile's lists (385): it is given its own. */
+    var sharedOnAccount: (String) -> Unit = {}
 
     /**
      * The choice of own add-ons made on this TV (a new profile, or the row in Settings > Add-ons) goes to the account,
@@ -394,8 +482,14 @@ class AccountSync(
                 val local = profiles.profiles.firstOrNull { numberOf(it.id) == n } ?: continue
                 if (prefs.getBoolean(ownDataPending(kind, local.id), false)) continue
                 val own = !row.optBoolean(kind.accountFlag, true)
-                if (profiles.ownsData(local.id, kind) == own) continue
-                profiles.setOwnData(local.id, kind, own)
+                if (!own) {
+                    // Shared on the account (385): kept, or once made, the profile's own, and the account is told.
+                    sharedOnAccount(local.id)
+                    prefs.edit { putBoolean(ownDataPending(kind, local.id), true) }
+                    continue
+                }
+                if (profiles.ownsData(local.id, kind)) continue
+                profiles.setOwnData(local.id, kind, true)
                 ownDataChanged(local.id, kind)
             }
         }
@@ -603,7 +697,7 @@ class AccountSync(
         if (!active) return null
         val n = numberOf(profile.id) ?: return null
         return runCatching {
-            // The account counts wrong tries too: five lock the profile's PIN there for five minutes (378).
+            // The account counts wrong tries too: five lock the profile's PIN there for three minutes (386).
             pinCheck(account.userRpc("profile_pin_check", JSONObject().put("p_profile_id", n).put("p_pin", pin)))
         }.getOrNull()
     }
@@ -906,13 +1000,14 @@ class AccountSync(
     /**
      * Brings watched marks and Continue Watching in step with the account (383): only what changed since
      * the last fetch is read, from the account's change lists. The whole history is read instead when this profile has
-     * no place in those lists yet, the last whole read is more than six hours old, or the change lists cannot be read;
+     * no place in those lists yet, the fetch is a full one ([WHOLE_HISTORY_ON_FULL_FETCH], 385), the last whole read is more
+     * than six hours old, or the change lists cannot be read;
      * the places are taken BEFORE such a read, so a change made during it comes again as a change.
      */
-    private suspend fun pullHistory(n: Int, profile: String) {
+    private suspend fun pullHistory(n: Int, profile: String, full: Boolean = false) {
         val now = System.currentTimeMillis()
         val haveCursors = prefs.contains(watchedCursorKey(profile)) && prefs.contains(progressCursorKey(profile))
-        if (haveCursors && now - prefs.getLong(historyFullKey(profile), 0L) < FULL_HISTORY_EVERY_MS) {
+        if (changesOnly(full, WHOLE_HISTORY_ON_FULL_FETCH, haveCursors, now - prefs.getLong(historyFullKey(profile), 0L))) {
             val done = try {
                 pullHistoryChanges(n, profile)
             } catch (e: CancellationException) {
@@ -1112,8 +1207,8 @@ class AccountSync(
         val waiting = history.pendingLibrary()
         if (waiting.profileId != profile || (waiting.saved.isEmpty() && waiting.removed.isEmpty())) return
         waiting.saved.chunked(LIBRARY_PAGE).forEach { batch ->
-            val items = JSONArray()
-            batch.forEach { items.put(libraryRow(it)) }
+            // Built off the main thread: a big Library sends thousands of rows (389).
+            val items = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { JSONArray().also { a -> batch.forEach { a.put(libraryRow(it)) } } }
             OwnWrites.around { account.userRpc("sync_push_library_items", JSONObject().put("p_items", items).put("p_profile_id", n).put("p_origin_client_id", clientId)) }
         }
         waiting.removed.chunked(LIBRARY_PAGE).forEach { batch ->
@@ -1224,7 +1319,7 @@ class AccountSync(
                 nudge?.cancel()
                 nudge = scope.launch {
                     delay(SyncPacing.ACTIVITY_DELAY_MS)
-                    if (profiles.activeId == profile) pullEverything(profile)
+                    if (profiles.activeId == profile) pullEverything(profile, fetchKey(profile), full = false)
                 }
             } else {
                 nudgeLibrary()
@@ -1279,7 +1374,7 @@ class AccountSync(
                 val startAt = android.os.SystemClock.uptimeMillis()
                 android.util.Log.i("MoriviaSync", "Heard change: putting in after ${startAt - heardAt} ms, last key ${startAt - lastInputAt()} ms ago")
                 addonsPending = true
-                pullEverything(profile)
+                pullEverything(profile, fetchKey(profile), full = false)
                 android.util.Log.i("MoriviaSync", "Heard change: put in, ${android.os.SystemClock.uptimeMillis() - startAt} ms")
             }
         }
@@ -1552,7 +1647,6 @@ class AccountSync(
         /** Whether a profile shows its own picture, chosen here and not on the account yet (382). */
         const val PICTURE_PENDING = "picture_pending_"
         const val PROFILE_RETRY_MS = 3_000L
-        private const val PULL_EVERY_MS = 5 * 60_000L
         private const val NUDGE_EVERY_MS = 2 * 60_000L
         private const val NUDGE_AFTER_MS = 2_500L
         private const val TICK_EVERY_MS = 15 * 60_000L
@@ -1572,6 +1666,17 @@ class AccountSync(
         private const val MAX_LOOKUPS = 30
         /** The whole watch history is read again at least this often; in between only the changes (383). */
         private const val FULL_HISTORY_EVERY_MS = 6L * 60 * 60 * 1000
+
+        /**
+         * Entering a profile and Sync now read the whole watched and progress lists (the places in the change lists
+         * first, then everything), as the reference does; the looks in between read only the changes (385).
+         * False: they read only the changes too, the whole lists at most every six hours (383).
+         */
+        const val WHOLE_HISTORY_ON_FULL_FETCH = true
+
+        /** Whether a fetch of the history reads only the changes since the last one ([full]: entry or Sync now). */
+        internal fun changesOnly(full: Boolean, wholeOnFull: Boolean, haveCursors: Boolean, sinceWholeMs: Long): Boolean =
+            haveCursors && !(full && wholeOnFull) && sinceWholeMs < FULL_HISTORY_EVERY_MS
         private const val HISTORY_CHANGES_PAGE = 900
     }
 }

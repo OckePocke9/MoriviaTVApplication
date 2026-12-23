@@ -22,6 +22,7 @@
     <string name="retry">נאָך אַ מאָל</string>
     <string name="settings_switch_profile">בייַטן פּראָפֿיל</string>
     <string name="settings_version">ווערסיע %1$s (%2$d)</string>
+    <string name="settings_version_name">ווערסיע %1$s</string>
     <string name="pin_enter_for">אַרייַנשרייַבן דעם PIN פֿאַר %1$s</string>
     <string name="pin_choose">קלייַבט אַ 4-ציפֿערדיקן PIN</string>
     <string name="pin_confirm">שרייַבט אַרייַן דעם PIN נאָך אַ מאָל</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">קאַנאַלן</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Add-ons ברענגען קאַטאַלאָגן, פּרטים, סטרימען און אונטערטיטלען. היים ווייַזט זייערע קאַטאַלאָגן אין דעם סדר.</string>
-    <string name="addons_own">אייגענע Add-ons</string>
-    <string name="addons_own_off">אויס: ניצט די Add-ons פֿון %1$s</string>
-    <string name="addons_own_on">נאָר די Add-ons פֿון דעם פּראָפֿיל</string>
     <string name="addons_install">אינסטאַלירן אַן add-on</string>
     <string name="addons_install_sub">שרייַבט אָדער קלעפּט אַרייַן דעם add-on-ס אַדרעס</string>
     <string name="addons_install_message">שרייַבט אַרייַן דעם אַדרעס פֿונעם add-on-ס מאַניפֿעסט. לינקען וואָס הייבן זיך אָן מיט stremio:// אַרבעטן אויך.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">אימפּאָרטירן זאַמלונגען (JSON)</string>
     <string name="phone_page_send">שיקן צו דער TV</string>
     <string name="phone_page_sent">געשיקט. איצט באַשטעטיקט אויף דער TV.</string>
+    <string name="phone_page_stale">דער בלאַט איז פֿאַרעלטערט. עפֿנט אים ווידער פֿון דער TV.</string>
     <string name="advanced_network">נעץ</string>
     <string name="advanced_speed">גיכקייט־פּרוּוו</string>
     <string name="advanced_speed_sub">מעסט ווי גיך דער מכשיר לאָדט אַראָפּ</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">ווי ווילט איר Morivia?</string>
     <string name="experience_subtitle">איר קענט בייַטן ווען איר ווילט אין באַשטימונגען.</string>
     <string name="experience_essential">יסודותדיק</string>
-    <string name="experience_essential_sub">Add-ons, די יסודות פֿון אָפּשפּילן און Trakt</string>
+    <string name="experience_essential_sub">Add-ons, אויסזען, די יסודות פֿון אָפּשפּילן און נאָכפֿאָלגן</string>
     <string name="experience_advanced">אַוואַנסירט</string>
     <string name="experience_advanced_sub">יעדע באַשטימונג</string>
+    <string name="experience_essential_card">די פּשוטע ברירה. נאָר די באַשטימונגען וואָס רובֿ מענטשן דאַרפֿן: Add-ons, אויסזען, יסודותדיק אָפּשפּילן און נאָכפֿאָלגן.</string>
+    <string name="experience_advanced_card">פֿולע קאָנטראָל. יעדע באַשטימונג אין Morivia, אַרײַנגערעכנט די פֿײַנע פּרטים פֿון אָפּשפּילן און אויסלייג.</string>
     <string name="experience_pane_intro">בייַטן באַהאַלט אָדער ווייַזט נאָר זייַטן. אייַערע באַשטימונגען בלייַבן ווי זיי זענען.</string>
     <string name="phone_page_plugins">פּלאַגין־רעפּאָזיטאָריעס</string>
     <string name="more_audio_delay">קלאַנג־פֿאַרהאַלטונג  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">דער קאָד גילט %1$s</string>
     <string name="account_qr_expired">דער קאָד איז אויסגעגאַנגען. נעמט אַ נייַעם.</string>
     <string name="account_signed_out_notice">מען האָט דיך אַרויסגעלאָגט.</string>
-    <string name="account_qr_approved">דערלויבט. מע לאָגירט אייַן…</string>
     <string name="account_qr_new">נייַער קאָד</string>
     <string name="account_use_email">בליצפּאָסט און פּאַראָל</string>
     <string name="account_email_title">אייַנלאָגירן מיט בליצפּאָסט</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">ווייַטער</string>
 
     <string name="account_connected_in_progress">אין גאַנג</string>
+    <string name="account_total">סך הכּל</string>
+    <string name="account_too_many">צו פֿיל פּרוּוון. וואַרט אַ רגע און פּרוּווט נאָכאַמאָל.</string>
+    <string name="account_no_network">קיין אינטערנעץ־פֿאַרבינדונג. קאָנטראָלירט דאָס נעץ און פּרוּווט נאָכאַמאָל.</string>
+    <string name="account_timed_out">די פֿאַרבינדונג האָט געדויערט צו לאַנג. פּרוּווט נאָכאַמאָל.</string>
+    <string name="account_not_confirmed">באַשטעטיקט קודם אײַער בליצפּאָסט־אַדרעס, דערנאָך לאָגט זיך אַרײַן.</string>
+    <string name="account_exists">אַ חשבון מיט דעם בליצפּאָסט עקזיסטירט שוין. לאָגט זיך אַרײַן.</string>
+    <string name="account_weak_password">דאָס פּאַראָל איז צו שוואַך. קלײַבט אויס אַ שטאַרקערס.</string>
+    <string name="account_signup_closed">מע קען יעצט נישט שאַפֿן נײַע חשבונות.</string>
+    <string name="account_sign_out_body">כּדי ווידער צו סינכראָניזירן אויף דער טעלעוויזיע, וועט איר דאַרפֿן זיך ווידער אַרײַנלאָגירן.</string>
+    <string name="account_sign_in_hint">סקענט אַ קאָד מיטן טעלעפֿאָן און ענדיקט דאָרט דאָס אַרײַנלאָגירן.</string>
 
-    <string name="experience_addons_title">אײַנשטעלן add-ons</string>
 
-    <string name="experience_addons_sub">Add-ons ברענגען פֿילמען, סעריעס און וווּ זיי צו קוקן. לייגט צו איינעם לויט אַדרעס אָדער פֿונעם טעלעפֿאָן.</string>
 
-    <string name="experience_addons_address">צולייגן לויט אַדרעס</string>
 
     <string name="experience_addons_phone">צולייגן פֿונעם טעלעפֿאָן</string>
 
-    <string name="experience_addons_later">ווייַטער דערווייַל</string>
 
     <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">קיין קאָנטע־סערווער איז נישט אייַנגעשטעלט אין דער ווערסיע.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">PIN-שלאָס אַוועקגענומען</string>
     <string name="profile_settings_copied">באַשטימונגען קאָפּירט</string>
     <string name="profile_keys_copied">API-שליסלען קאָפּירט</string>
-    <string name="plugins_own">אייגענע פּלאַגינס</string>
-    <string name="plugins_own_off">אויס: ניצט די פּלאַגינס פֿון %1$s</string>
-    <string name="plugins_own_on">נאָר די פּלאַגינס פֿון דעם פּראָפֿיל</string>
-    <string name="collections_own">אייגענע זאַמלונגען</string>
-    <string name="collections_own_off">אויס: ניצט די זאַמלונגען פֿון %1$s</string>
-    <string name="collections_own_on">נאָר די זאַמלונגען פֿון דעם פּראָפֿיל</string>
-    <string name="media_own">אייגענע מעדיע־סערווערס</string>
-    <string name="media_own_off">אויס: ניצט די מעדיע־סערווערס פֿון %1$s</string>
-    <string name="media_own_on">נאָר די מעדיע־סערווערס פֿון דעם פּראָפֿיל</string>
     <string name="editor_your_picture">אייַער בילד</string>
     <string name="editor_picture_on_site">לייגט צו אַן אייגן בילד אויף morivia.app</string>
+    <string name="addons_web_where">סקאַנירט דעם קאָד, אָדער גייט צו %1$s אויפֿן טעלעפֿאָן אָדער קאָמפּיוטער און קלײַבט %2$s.</string>
+    <string name="addons_web_account">לאָגט זיך דאָרט אַרײַן מיט דער זעלבער קאָנטע. די TV נעמט נײַע add-ons אַליין.</string>
+    <string name="addons_tv_page_title">צולייגן אַן add-on</string>
+    <string name="addons_tv_page_here">דער בלאַט איז אויף אײַער אייגענער TV. דער טעלעפֿאָן מוז זײַן אויפֿן זעלבן Wi-Fi.</string>
+    <string name="addons_tv_page_account">מיט אַ קאָנטע קען מען אַלץ פֿאַרוואַלטן אויף morivia.app.</string>
+    <string name="addons_tv_page_added">צוגעלייגט: %1$s</string>
+    <string name="home_layout_title">ווי זאָל היים אויסזען?</string>
+    <string name="home_layout_sub">דער אויסלייג מיט וועלכן היים פֿון דעם פּראָפֿיל עפֿנט זיך.</string>
+    <string name="home_layout_spotlight">אין פֿאָקוס</string>
+    <string name="home_layout_spotlight_sub">אַ גרויסער אויסגעצייכנטער טיטל אויבן, דערנאָך ריִען פֿילמען און סעריעס</string>
+    <string name="numbers_hours_watched">שעות געקוקט</string>
 </resources>

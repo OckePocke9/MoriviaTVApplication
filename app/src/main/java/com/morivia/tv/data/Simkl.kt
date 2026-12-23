@@ -53,13 +53,17 @@ class SimklStore(private val context: Context, private val scope: CoroutineScope
         }
     }
 
+    /** Told when the viewer disconnects this service (390), so a new connection copies its history once more. */
+    var onDisconnect: (() -> Unit)? = null
+
     fun disconnect() {
         token = null
         userName = ""
         profileId?.let {
-            prefs(it).edit { remove(KEY_TOKEN).remove(KEY_NAME).remove(KEY_ACTIVITY) }
+            prefs(it).edit { remove(KEY_TOKEN).remove(KEY_NAME).remove(KEY_ACTIVITY).remove(KEY_LIBRARY_ACTIVITY) }
             java.io.File(context.filesDir, "simkl_watched_$it.txt").delete()
         }
+        onDisconnect?.invoke()
     }
 
     /** Asks Simkl for the account's name once it is not known yet. */
@@ -220,6 +224,114 @@ class SimklStore(private val context: Context, private val scope: CoroutineScope
         TrackHistory(watched, emptyList())
     }
 
+    /**
+     * Everything on the viewer's five Simkl lists, read only (389), as the Library page shows it (anime keep the id
+     * the viewer chose), each with when it was put on the list or last watched. Any failed request fails the read.
+     */
+    suspend fun libraryTitles(): ServiceLibrary {
+        // As Simkl asks: its activities first, and the three full lists only when something changed since the last
+        // whole read (one call instead of four, and nothing taken twice).
+        val owner = profileId
+        val activity = JSONObject(call("sync/activities")).optString("all")
+        if (activity.isNotBlank() && owner != null && activity == prefs(owner).getString(KEY_LIBRARY_ACTIVITY, null)) {
+            return ServiceLibrary(emptyList(), 0, requests = 1)
+        }
+        var skipped = 0
+        val titles = listOf("movies", "shows", "anime").flatMap { kind ->
+            val text = call("sync/all-items/$kind/").trim()
+            // Simkl answers an empty list with nothing, "null", "[]" or "{}"; an object is read; anything else (a web
+            // page, a cut-off answer) fails the whole read, so nothing half-understood is brought in.
+            val rows = when {
+                text.isEmpty() || text == "null" || text == "[]" || text == "{}" -> emptyList()
+                text.startsWith("{") -> JSONObject(text).optJSONArray(kind).objectList()
+                else -> error("not JSON")
+            }
+            rows.mapNotNull { row ->
+                val item = row.optJSONObject("movie") ?: row.optJSONObject("show") ?: return@mapNotNull null
+                val ids = item.optJSONObject("ids")
+                val imdb = ids?.optString("imdb").orEmpty()
+                val id = if (kind == "anime") animeId(ids) else imdb
+                if (id.isBlank() || (id == imdb && !imdb.startsWith("tt"))) return@mapNotNull null.also { skipped++ }
+                val base = trackedTitle(id, kind == "movies", item.optString("title"), item.optInt("year"))
+                val title = if (imdb.startsWith("tt")) base.copy(poster = posterFor(imdb))
+                else base.copy(poster = item.optString("poster").takeIf { it.isNotBlank() && it != "null" }?.let { "https://simkl.in/posters/${it}_m.webp" })
+                val at = listOf("added_to_watchlist_at", "last_watched_at").firstNotNullOfOrNull { k ->
+                    row.optString(k).takeIf { it.isNotBlank() && it != "null" }?.let(::isoMillis)?.takeIf { it > 0 }
+                }
+                ServiceTitle(title, at)
+            }
+        }
+        if (owner != null && owner == profileId && activity.isNotBlank()) prefs(owner).edit { putString(KEY_LIBRARY_ACTIVITY, activity) }
+        return ServiceLibrary(titles, skipped, requests = 4)
+    }
+
+    /**
+     * Every film and episode watched on Simkl, read only (389), with the running time Simkl gives for the film or
+     * series where it gives one. Read as a stream, as [history] is.
+     */
+    suspend fun watchedMinutes(): Map<String, Int?> = withContext(Dispatchers.IO) {
+        val found = HashMap<String, Int?>()
+        for (kind in listOf("movies", "shows", "anime")) {
+            stream("sync/all-items/$kind/?extended=full") { reader ->
+                reader.beginObject()
+                while (reader.hasNext()) {
+                    if (reader.nextName() != kind || reader.peek() != android.util.JsonToken.BEGIN_ARRAY) {
+                        reader.skipValue()
+                        continue
+                    }
+                    reader.beginArray()
+                    while (reader.hasNext()) readMinutesRow(reader, kind == "movies", found)
+                    reader.endArray()
+                }
+                reader.endObject()
+            }
+        }
+        found
+    }
+
+    private fun readMinutesRow(reader: android.util.JsonReader, movie: Boolean, found: MutableMap<String, Int?>) {
+        if (reader.peek() != android.util.JsonToken.BEGIN_OBJECT) return reader.skipValue()
+        var status = ""
+        var imdb = ""
+        var runtime: Int? = null
+        val episodes = ArrayList<String>()
+        reader.beginObject()
+        while (reader.hasNext()) {
+            when (reader.nextName()) {
+                "status" -> status = reader.stringOrNull().orEmpty()
+                "runtime" -> runtime = reader.intOrNull()?.takeIf { it > 0 } ?: runtime
+                "movie", "show" -> {
+                    if (reader.peek() != android.util.JsonToken.BEGIN_OBJECT) { reader.skipValue(); continue }
+                    reader.beginObject()
+                    while (reader.hasNext()) {
+                        when (reader.nextName()) {
+                            "ids" -> {
+                                if (reader.peek() != android.util.JsonToken.BEGIN_OBJECT) { reader.skipValue(); continue }
+                                reader.beginObject()
+                                while (reader.hasNext()) {
+                                    if (reader.nextName() == "imdb") imdb = reader.stringOrNull().orEmpty() else reader.skipValue()
+                                }
+                                reader.endObject()
+                            }
+                            "runtime" -> runtime = reader.intOrNull()?.takeIf { it > 0 } ?: runtime
+                            else -> reader.skipValue()
+                        }
+                    }
+                    reader.endObject()
+                }
+                "seasons" -> readSeasons(reader, episodes)
+                else -> reader.skipValue()
+            }
+        }
+        reader.endObject()
+        if (!imdb.startsWith("tt")) return
+        if (movie) {
+            if (status == "completed") found[imdb] = runtime
+        } else {
+            episodes.forEach { found["$imdb:$it"] = runtime }
+        }
+    }
+
     /** Reads one all-items answer: {"movies"|"shows"|"anime": [ {status, movie|show: {ids: {imdb}}, seasons: [...]} ]}. */
     private fun readItems(reader: android.util.JsonReader, kind: String, watched: MutableSet<String>) {
         if (reader.peek() != android.util.JsonToken.BEGIN_OBJECT) return reader.skipValue()
@@ -335,11 +447,17 @@ class SimklStore(private val context: Context, private val scope: CoroutineScope
             .header("simkl-api-key", BuildConfig.SIMKL_ID)
             .build()
         MoriviaHttp.client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) error("HTTP ${response.code}")
+            if (!response.isSuccessful) throw ServiceRefused(response.code, retryAfterOf(response.header("Retry-After")))
             val body = response.body ?: return@use
             android.util.JsonReader(body.charStream()).use { reader ->
                 reader.isLenient = true
-                if (reader.peek() == android.util.JsonToken.BEGIN_OBJECT) read(reader)
+                // An object is read; Simkl's empty answers ("null", "[]") are nothing; anything else (a web page) fails.
+                when (reader.peek()) {
+                    android.util.JsonToken.BEGIN_OBJECT -> read(reader)
+                    android.util.JsonToken.NULL -> Unit
+                    android.util.JsonToken.BEGIN_ARRAY -> { reader.beginArray(); if (reader.hasNext()) error("not understood"); reader.endArray() }
+                    else -> error("not understood")
+                }
             }
         }
     }
@@ -442,12 +560,12 @@ class SimklStore(private val context: Context, private val scope: CoroutineScope
             .apply { if (body != null) post(body.toString().toRequestBody("application/json".toMediaType())) }
             .build()
         MoriviaHttp.client.newCall(request).execute().use { response ->
-            if (!response.isSuccessful) error("HTTP ${response.code}")
+            if (!response.isSuccessful) throw ServiceRefused(response.code, retryAfterOf(response.header("Retry-After")))
             response.body?.string().orEmpty()
         }
     }
 
-    private fun address(path: String) = "https://api.simkl.com/$path".toHttpUrl().newBuilder()
+    private fun address(path: String) = "${ServiceHosts.simkl}/$path".toHttpUrl().newBuilder()
         .addQueryParameter("client_id", BuildConfig.SIMKL_ID)
         .addQueryParameter("app-name", "Morivia")
         .addQueryParameter("app-version", BuildConfig.VERSION_NAME)
@@ -468,5 +586,7 @@ class SimklStore(private val context: Context, private val scope: CoroutineScope
         private const val END_SLACK_MS = 3_000L
         const val KEY_NAME = "simkl_name"
         const val KEY_ACTIVITY = "simkl_activity"
+        /** Simkl's activity time at the last whole library read for the import (389). */
+        const val KEY_LIBRARY_ACTIVITY = "simkl_library_activity"
     }
 }

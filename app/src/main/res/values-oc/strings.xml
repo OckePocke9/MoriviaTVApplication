@@ -22,6 +22,7 @@
     <string name="retry">Tornar ensajar</string>
     <string name="settings_switch_profile">Cambiar de perfil</string>
     <string name="settings_version">Version %1$s (%2$d)</string>
+    <string name="settings_version_name">Version %1$s</string>
     <string name="pin_enter_for">Picatz lo PIN de %1$s</string>
     <string name="pin_choose">Causissètz un PIN de 4 chifras</string>
     <string name="pin_confirm">Picatz lo PIN tornamai</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Cadenas</string>
     <string name="addons_title">Extensions</string>
     <string name="addons_intro">Las extensions provesisson catalògs, detalhs, fluxes e sostítols. L’Acuèlh mòstra lors catalògs dins aqueste òrdre.</string>
-    <string name="addons_own">Extensions pròprias</string>
-    <string name="addons_own_off">Desactivat: utiliza las extensions de %1$s</string>
-    <string name="addons_own_on">Sonque las extensions d’aqueste perfil</string>
     <string name="addons_install">Installar una extension</string>
     <string name="addons_install_sub">Picatz o pegatz l’adreça de l’extension</string>
     <string name="addons_install_message">Picatz l’adreça del manifèst de l’extension. Los ligams que començan per stremio:// foncionan tanben.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Importar de colleccions (JSON)</string>
     <string name="phone_page_send">Mandar a la TV</string>
     <string name="phone_page_sent">Mandat. Ara confirmatz sus la TV.</string>
+    <string name="phone_page_stale">Aquesta pagina es passada. Dobrissètz-la tornamai dempuèi la TV.</string>
     <string name="advanced_network">Ret</string>
     <string name="advanced_speed">Tèst de velocitat</string>
     <string name="advanced_speed_sub">Mesura la velocitat de telecargament d’aqueste aparelh</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Cossí volètz Morivia?</string>
     <string name="experience_subtitle">Podètz cambiar quand volètz dins los Paramètres.</string>
     <string name="experience_essential">Essencial</string>
-    <string name="experience_essential_sub">Extensions, las basas de la lectura e Trakt</string>
+    <string name="experience_essential_sub">Extensions, aparéncia, las basas de la lectura e seguiment</string>
     <string name="experience_advanced">Avançat</string>
     <string name="experience_advanced_sub">Totes los paramètres</string>
+    <string name="experience_essential_card">La causida simpla. Sonque los paramètres que la màger part an besonh : extensions, aparéncia, lectura de basa e seguiment.</string>
+    <string name="experience_advanced_card">Contraròtle total. Totes los paramètres de Morivia, amb los detalhs mai fins de la lectura e de la disposicion.</string>
     <string name="experience_pane_intro">Cambiar fa pas qu’amagar o mostrar de paginas. Vòstres paramètres demòran coma son.</string>
     <string name="phone_page_plugins">Depauses d’empeutons</string>
     <string name="more_audio_delay">Retard del son  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">Lo còdi es valid pendent %1$s</string>
     <string name="account_qr_expired">Lo còdi a expirat. Obtenètz-ne un novèl.</string>
     <string name="account_signed_out_notice">Sètz estat desconnectat.</string>
-    <string name="account_qr_approved">Aprovat. Connexion…</string>
     <string name="account_qr_new">Còdi novèl</string>
     <string name="account_use_email">Corrièl e senhal</string>
     <string name="account_email_title">Se connectar amb lo corrièl</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Contunhar</string>
 
     <string name="account_connected_in_progress">En cors</string>
+    <string name="account_total">Total</string>
+    <string name="account_too_many">Tròp d\'ensages. Esperatz un moment e tornatz ensajar.</string>
+    <string name="account_no_network">Pas de connexion a internet. Verificatz la ret e tornatz ensajar.</string>
+    <string name="account_timed_out">La connexion a expirat. Tornatz ensajar.</string>
+    <string name="account_not_confirmed">Confirmatz d\'en primièr vòstra adreça electronica, puèi connectatz-vos.</string>
+    <string name="account_exists">Un compte amb aquesta adreça existís ja. Connectatz-vos puslèu.</string>
+    <string name="account_weak_password">Aqueste senhal es tròp feble. Causissètz-ne un de mai fòrt.</string>
+    <string name="account_signup_closed">Pel moment se pòdon pas crear de comptes novèls.</string>
+    <string name="account_sign_out_body">Per sincronizar tornamai sus aquesta tele, vos caldrà vos tornar connectar.</string>
+    <string name="account_sign_in_hint">Escanatz un còdi amb lo telefòn e acabatz la connexion ailà.</string>
 
-    <string name="experience_addons_title">Configurar las extensions</string>
 
-    <string name="experience_addons_sub">Las extensions pòrtan filmes, serias e ont los agachar. Apondètz-ne una per son adreça o dempuèi lo telefòn.</string>
 
-    <string name="experience_addons_address">Apondre per adreça</string>
 
     <string name="experience_addons_phone">Apondre dempuèi lo telefòn</string>
 
-    <string name="experience_addons_later">Contunhar per ara</string>
 
     <string name="experience_addons_count">Extensions: %d</string>
     <string name="account_not_configured">Cap de servidor de comptes es pas configurat dins aquesta version.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">Verrolhatge per PIN levat</string>
     <string name="profile_settings_copied">Paramètres copiats</string>
     <string name="profile_keys_copied">Claus API copiadas</string>
-    <string name="plugins_own">Empeutons pròpris</string>
-    <string name="plugins_own_off">Desactivat: utiliza los empeutons de %1$s</string>
-    <string name="plugins_own_on">Sonque los empeutons d’aqueste perfil</string>
-    <string name="collections_own">Colleccions pròprias</string>
-    <string name="collections_own_off">Desactivat: utiliza las Colleccions de %1$s</string>
-    <string name="collections_own_on">Sonque las Colleccions d’aqueste perfil</string>
-    <string name="media_own">Servidors multimèdia pròpris</string>
-    <string name="media_own_off">Desactivat: utiliza los servidors multimèdia de %1$s</string>
-    <string name="media_own_on">Sonque los servidors multimèdia d’aqueste perfil</string>
     <string name="editor_your_picture">Vòstre imatge</string>
     <string name="editor_picture_on_site">Apondètz un imatge vòstre sus morivia.app</string>
+    <string name="addons_web_where">Escanejatz lo còdi, o anatz sus %1$s dempuèi lo telefòn o l’ordenador e causissètz %2$s.</string>
+    <string name="addons_web_account">Connectatz-vos-i amb lo meteis compte. Aquesta TV recep sola las extensions novèlas.</string>
+    <string name="addons_tv_page_title">Apondre una extension</string>
+    <string name="addons_tv_page_here">Aquesta pagina es sus vòstra pròpria TV. Lo telefòn deu èsser sul meteis Wi-Fi.</string>
+    <string name="addons_tv_page_account">Amb un compte, tot se pòt gerir puslèu sus morivia.app.</string>
+    <string name="addons_tv_page_added">Apondut: %1$s</string>
+    <string name="home_layout_title">Cossí deu èsser l’Acuèlh?</string>
+    <string name="home_layout_sub">La disposicion amb la quala se dobrís l’Acuèlh d’aqueste perfil.</string>
+    <string name="home_layout_spotlight">En avant</string>
+    <string name="home_layout_spotlight_sub">Un grand títol en avant en naut, puèi de rengs de filmes e de series</string>
+    <string name="numbers_hours_watched">Oras agachadas</string>
 </resources>

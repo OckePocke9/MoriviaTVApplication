@@ -70,6 +70,11 @@ class ProfileDataSync(
         scope.launch { runCatching { sync() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it } }
     }
 
+    /** A profile's own list was just copied from the first profile's (385): it goes to the account with the next sync. */
+    fun markChanged(profileId: String, kind: OwnData) {
+        state.edit { putLong(changedKey(profileId, kind), System.currentTimeMillis()) }
+    }
+
     private fun schedulePush() {
         if (!account.signedIn) return
         pushJob?.cancel()

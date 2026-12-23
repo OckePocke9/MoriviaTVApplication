@@ -97,7 +97,6 @@ internal fun CollectionsSection() {
     Spacer(Modifier.height(14.dp))
     BasicText(stringResource(R.string.collections_title), style = MoriviaText.RowTitle.copy(color = Color.White))
     BasicText(stringResource(R.string.collections_intro), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
-    OwnDataToggle(com.morivia.tv.data.OwnData.COLLECTIONS, R.string.collections_own, R.string.collections_own_on, R.string.collections_own_off)
     store.collections.forEach { c ->
         SettingRow(
             title = c.title,

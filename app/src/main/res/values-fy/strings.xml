@@ -22,6 +22,7 @@
     <string name="retry">Opnij besykje</string>
     <string name="settings_switch_profile">Fan profyl wikselje</string>
     <string name="settings_version">Ferzje %1$s (%2$d)</string>
+    <string name="settings_version_name">Ferzje %1$s</string>
     <string name="pin_enter_for">Fier de PIN foar %1$s yn</string>
     <string name="pin_choose">Kies in PIN fan 4 sifers</string>
     <string name="pin_confirm">Fier de PIN nochris yn</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Kanalen</string>
     <string name="addons_title">Tafoegings</string>
     <string name="addons_intro">Tafoegings jouwe katalogi, details, streams en ûndertitels. Thús lit harren katalogi yn dizze folchoarder sjen.</string>
-    <string name="addons_own">Eigen tafoegings</string>
-    <string name="addons_own_off">Ut: brûkt de tafoegings fan %1$s</string>
-    <string name="addons_own_on">Allinnich de tafoegings fan dit profyl</string>
     <string name="addons_install">Tafoeging ynstallearje</string>
     <string name="addons_install_sub">Typ of plak it adres fan de tafoeging</string>
     <string name="addons_install_message">Fier it adres fan it manifest fan de tafoeging yn. Keppelings dy’t mei stremio:// begjinne wurkje ek.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Kolleksjes ymportearje (JSON)</string>
     <string name="phone_page_send">Nei de TV stjoere</string>
     <string name="phone_page_sent">Ferstjoerd. Befêstigje no op de TV.</string>
+    <string name="phone_page_stale">Dizze side is ferâldere. Iepenje him opnij fan de TV út.</string>
     <string name="advanced_network">Netwurk</string>
     <string name="advanced_speed">Snelheidstest</string>
     <string name="advanced_speed_sub">Mjit hoe fluch dit apparaat downloadt</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Hoe wolst Morivia hawwe?</string>
     <string name="experience_subtitle">Do kinst op elk momint wikselje yn Ynstellingen.</string>
     <string name="experience_essential">Basis</string>
-    <string name="experience_essential_sub">Tafoegings, de basis fan ôfspyljen en Trakt</string>
+    <string name="experience_essential_sub">Tafoegings, uterlik, de basis fan ôfspyljen en folgjen</string>
     <string name="experience_advanced">Avansearre</string>
     <string name="experience_advanced_sub">Alle ynstellingen</string>
+    <string name="experience_essential_card">De ienfâldige kar. Allinnich de ynstellingen dy’t de measten nedich hawwe: tafoegings, uterlik, basis ôfspyljen en folgjen.</string>
+    <string name="experience_advanced_card">Folsleine kontrôle. Alle ynstellingen yn Morivia, ek de fine details fan ôfspyljen en yndieling.</string>
     <string name="experience_pane_intro">Wikseljen ferberget of lit allinnich siden sjen. Dyn ynstellingen bliuwe sa’t se binne.</string>
     <string name="phone_page_plugins">Plugin-repositories</string>
     <string name="more_audio_delay">Lûdfertraging  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">De koade is jildich foar %1$s</string>
     <string name="account_qr_expired">De koade is ferrûn. Freegje in nije oan.</string>
     <string name="account_signed_out_notice">Do bist ôfmeld.</string>
-    <string name="account_qr_approved">Goedkard. Oanmelde…</string>
     <string name="account_qr_new">Nije koade</string>
     <string name="account_use_email">E-mail en wachtwurd</string>
     <string name="account_email_title">Oanmelde mei e-mail</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Fierder</string>
 
     <string name="account_connected_in_progress">Dwaande</string>
+    <string name="account_total">Totaal</string>
+    <string name="account_too_many">Te folle besykjen. Wachtsje efkes en besykje it opnij.</string>
+    <string name="account_no_network">Gjin ynternetferbining. Kontrolearje it netwurk en besykje it opnij.</string>
+    <string name="account_timed_out">De ferbining hat te lang duorre. Besykje it opnij.</string>
+    <string name="account_not_confirmed">Befêstigje earst dyn e-mailadres en meld dy dan oan.</string>
+    <string name="account_exists">Der bestiet al in akkount mei dit e-mailadres. Meld dy oan.</string>
+    <string name="account_weak_password">Dit wachtwurd is te swak. Kies in sterker.</string>
+    <string name="account_signup_closed">Der kinne no gjin nije akkounts makke wurde.</string>
+    <string name="account_sign_out_body">Om op dizze tv wer te syngronisearjen, moatst dy opnij oanmelde.</string>
+    <string name="account_sign_in_hint">Scan in koade mei dyn telefoan en meld dy dêr ôf oan.</string>
 
-    <string name="experience_addons_title">Tafoegings ynstelle</string>
 
-    <string name="experience_addons_sub">Tafoegings bringe films, searjes en plakken om se te sjen. Foegje ien ta fia it adres of fan jo telefoan.</string>
 
-    <string name="experience_addons_address">Tafoegje fia adres</string>
 
     <string name="experience_addons_phone">Tafoegje fan telefoan</string>
 
-    <string name="experience_addons_later">No fierder</string>
 
     <string name="experience_addons_count">Tafoegings: %d</string>
     <string name="account_not_configured">Der is gjin akkountserver ynsteld yn dizze ferzje.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">PIN-slot fuortsmiten</string>
     <string name="profile_settings_copied">Ynstellingen kopiearre</string>
     <string name="profile_keys_copied">API-kaaien kopiearre</string>
-    <string name="plugins_own">Eigen plugins</string>
-    <string name="plugins_own_off">Ut: brûkt de plugins fan %1$s</string>
-    <string name="plugins_own_on">Allinnich de plugins fan dit profyl</string>
-    <string name="collections_own">Eigen Kolleksjes</string>
-    <string name="collections_own_off">Ut: brûkt de Kolleksjes fan %1$s</string>
-    <string name="collections_own_on">Allinnich de Kolleksjes fan dit profyl</string>
-    <string name="media_own">Eigen mediaservers</string>
-    <string name="media_own_off">Ut: brûkt de mediaservers fan %1$s</string>
-    <string name="media_own_on">Allinnich de mediaservers fan dit profyl</string>
     <string name="editor_your_picture">Dyn ôfbylding</string>
     <string name="editor_picture_on_site">Foegje in eigen ôfbylding ta op morivia.app</string>
+    <string name="addons_web_where">Scan de koade, of gean op dyn telefoan of kompjûter nei %1$s en kies %2$s.</string>
+    <string name="addons_web_account">Meld dy dêr oan mei itselde akkount. Dizze tv hellet nije tafoegings sels op.</string>
+    <string name="addons_tv_page_title">In tafoeging tafoegje</string>
+    <string name="addons_tv_page_here">Dizze side stiet op dyn eigen tv. Dyn telefoan moat op deselde wifi wêze.</string>
+    <string name="addons_tv_page_account">Mei in akkount kin alles ynstee op morivia.app beheard wurde.</string>
+    <string name="addons_tv_page_added">Tafoege: %1$s</string>
+    <string name="home_layout_title">Hoe moat Thús derút sjen?</string>
+    <string name="home_layout_sub">De yndieling wêrmei’t Thús fan dit profyl iepenet.</string>
+    <string name="home_layout_spotlight">Yn ’e skynwerper</string>
+    <string name="home_layout_spotlight_sub">In grutte útljochte titel boppe-oan, dan rigen mei films en searjes</string>
+    <string name="numbers_hours_watched">Oeren sjoen</string>
 </resources>

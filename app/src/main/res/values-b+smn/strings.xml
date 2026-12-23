@@ -25,6 +25,7 @@
 
     <string name="settings_switch_profile">Lonej profiil</string>
     <string name="settings_version">Versio %1$s (%2$d)</string>
+    <string name="settings_version_name">Versio %1$s</string>
     <string name="pin_enter_for">Čääli PIN-koodi: %1$s</string>
     <string name="pin_choose">Väljee 4-loho PIN-koodi</string>
     <string name="pin_confirm">Čääli PIN-koodi uđđâsist</string>
@@ -86,9 +87,6 @@
     <string name="type_channels">Kanaaleh</string>
     <string name="addons_title">Lasseuásih</string>
     <string name="addons_intro">Lasseuásih addeleh katalogijd, tiäđuid, kaldâid já tekstâid. Päikki čáittá sii katalogijd tán ortnegist.</string>
-    <string name="addons_own">Jieijâs lasseuásih</string>
-    <string name="addons_own_off">Jáddum: kiävttá %1$s lasseuásijd</string>
-    <string name="addons_own_on">Tuše taan profiil lasseuásih</string>
     <string name="addons_install">Asâttâ lasseuási</string>
     <string name="addons_install_sub">Čääli tâi lijmii lasseuási čujottâs</string>
     <string name="addons_install_message">Čääli lasseuási manifest-čujottâs. Liŋkah, moh älgih stremio://, meid toimâi.</string>
@@ -378,6 +376,7 @@
     <string name="phone_page_import">Tuálvu čuákkimijd siisâ (JSON)</string>
     <string name="phone_page_send">Vuolgât TV:n</string>
     <string name="phone_page_sent">Vuolgâttum. Tuhhiit tääl TV:st.</string>
+    <string name="phone_page_stale">Taat siijđo lii puárásmum. Ravvii tom uđđâsist TV:st.</string>
     <string name="advanced_network">Viermi</string>
     <string name="advanced_speed">Jotelvuotâiskâdâs</string>
     <string name="advanced_speed_sub">Miätâd, man jotelávt tát piergâs luođijt</string>
@@ -601,9 +600,11 @@
     <string name="experience_title">Maht haalah kevttiđ Moriviaid?</string>
     <string name="experience_subtitle">Puávtáh lonottiđ kuás peri Heivâttâsâin.</string>
     <string name="experience_essential">Vuáđulâš</string>
-    <string name="experience_essential_sub">Lasseuásih, čuojâttem vuáđuh já Trakt</string>
+    <string name="experience_essential_sub">Lasseuásih, olgohäämi, čuojâttem vuáđuh já čuávumâš</string>
     <string name="experience_advanced">Ovdánum</string>
     <string name="experience_advanced_sub">Puoh heivâttâsah</string>
+    <string name="experience_essential_card">Älkkee valjim. Tuše asâttâsah moid enâmus tárbâšeh: lasseuásih, olgohäämi, vuáđučuojâttem já čuávumâš.</string>
+    <string name="experience_advanced_card">Olles stivrim. Puoh Morivia asâttâsah, meiddei čuojâttem já orniimij uccâ detaljeh.</string>
     <string name="experience_pane_intro">Lonottem tuše čiegâd tâi čáittá siijđoid. Tuu heivâttâsah pásih nuuvt go láá.</string>
     <string name="phone_page_plugins">Plugin-vuorkkah</string>
     <string name="more_audio_delay">Jiena maŋedem  %1$s s</string>
@@ -811,7 +812,6 @@
     <string name="account_qr_valid">Koodi lii vuoigâdlâš %1$s</string>
     <string name="account_qr_expired">Koodi lii nuuhâm. Finnii uđđâ.</string>
     <string name="account_signed_out_notice">Tun lah olgoskirjejum.</string>
-    <string name="account_qr_approved">Tuhhiittum. Čáládâmin siisâ…</string>
     <string name="account_qr_new">Uđđâ koodi</string>
     <string name="account_use_email">E-poostâ já peittisääni</string>
     <string name="account_email_title">Čáládâ siisâ e-poostáin</string>
@@ -836,16 +836,22 @@
     <string name="account_continue">Jotkâ</string>
 
     <string name="account_connected_in_progress">Juátust</string>
+    <string name="account_total">Oleslâšâi</string>
+    <string name="account_too_many">Ennuv kiäčáluvah. Vuárdi uccáá já kiäččál uđđâsist.</string>
+    <string name="account_no_network">Ij interneetčonâstâh. Tárkkist viermi já kiäččál uđđâsist.</string>
+    <string name="account_timed_out">Čonâstâh ádjánij. Kiäččál uđđâsist.</string>
+    <string name="account_not_confirmed">Tuođâst vuosmužžân šleđgâpoostâčujottâs, já kiäčus taan maŋa siisâ.</string>
+    <string name="account_exists">Konto taan šleđgâpoostáin lii jo. Kiäčus siisâ.</string>
+    <string name="account_weak_password">Taat peittisáni lii menddo hiäju. Vällee krevviib.</string>
+    <string name="account_signup_closed">Tääl ij pyeh rähtiđ uđđâ kontoid.</string>
+    <string name="account_sign_out_body">Vâi pyehtih uđđâsist synkronistiđ taan TV:st, tun kalgah kiäčuđ siisâ uđđâsist.</string>
+    <string name="account_sign_in_hint">Skaanii koodâ telefovnáin já nuuvâ siisâkiäčušem tobbeen.</string>
 
-    <string name="experience_addons_title">Räähti lasseuásijd</string>
 
-    <string name="experience_addons_sub">Lasseuásih tuoijih filmijd, ráiđuid já kost taid kiäččâđ. Lasseet ohtâ čujottâsâin teikkâ telefovnist.</string>
 
-    <string name="experience_addons_address">Lasseet čujottâsâin</string>
 
     <string name="experience_addons_phone">Lasseet telefovnist</string>
 
-    <string name="experience_addons_later">Jotkâ tääl</string>
 
     <string name="experience_addons_count">Lasseuásih: %d</string>
     <string name="account_not_configured">Tán versiost ij lah kontuserveer heivâttum.</string>
@@ -1208,15 +1214,17 @@
     <string name="profile_pin_removed">PIN-lukkoväldđum meddâl</string>
     <string name="profile_settings_copied">Heivâttâsah koopâum</string>
     <string name="profile_keys_copied">API-čoovdah koopâum</string>
-    <string name="plugins_own">Jieijâs plugineh</string>
-    <string name="plugins_own_off">Jáddum: kiävttá %1$s plugineid</string>
-    <string name="plugins_own_on">Tuše taan profiil plugineh</string>
-    <string name="collections_own">Jieijâs Čuákkimeh</string>
-    <string name="collections_own_off">Jáddum: kiävttá %1$s Čuákkimijd</string>
-    <string name="collections_own_on">Tuše taan profiil Čuákkimeh</string>
-    <string name="media_own">Jieijâs mediaserverih</string>
-    <string name="media_own_off">Jáddum: kiävttá %1$s mediaserverijd</string>
-    <string name="media_own_on">Tuše taan profiil mediaserverih</string>
     <string name="editor_your_picture">Tuu kove</string>
     <string name="editor_picture_on_site">Lasseet jieijâd kove čujottâsâst morivia.app</string>
+    <string name="addons_web_where">Skannii koodâ, tâi mana %1$s:n telefovnáin tâi koneest já vali %2$s.</string>
+    <string name="addons_web_account">Čáládât tobbeen siämmáá kontuin. Taat TV vuážžu uđđâ lasseuásijd jieijâs.</string>
+    <string name="addons_tv_page_title">Lasseet lasseuási</string>
+    <string name="addons_tv_page_here">Taat sijđo lii tuu jieš TV:st. Telefovn kalga leđe siämmáá Wi-Fi:st.</string>
+    <string name="addons_tv_page_account">Kontuin puáttá puoh hálduššiđ morivia.app:st.</string>
+    <string name="addons_tv_page_added">Lasettum: %1$s</string>
+    <string name="home_layout_title">Maht Päikki kalga orroo?</string>
+    <string name="home_layout_sub">Hammim mainijn taan profiil Päikki rapâšuvá.</string>
+    <string name="home_layout_spotlight">Čuovâ</string>
+    <string name="home_layout_spotlight_sub">Stuorrâ oovdâstum nommâ pajeuásist, ton maŋa filmâi já raiduiguin rááiduh</string>
+    <string name="numbers_hours_watched">Keččâm tiijmeh</string>
 </resources>

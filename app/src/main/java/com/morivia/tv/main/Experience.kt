@@ -85,109 +85,53 @@ private fun Tick(focused: Boolean) {
 }
 
 /**
- * Shown once, before Home, until an experience is chosen: only Essential or Advanced (Oscar, build
- * 376). Either choice goes on to Home. Playback and languages keep their defaults (show the source list, next episode
- * on, torrents off, English subtitles and sound) and are changed in Settings > Playback.
+ * Shown once, before Home, until an experience is chosen: Essential or Advanced (the owner, build 376), then how Home
+ * looks (388). Add-ons are added in Settings by each profile (390: the Set up add-ons page is gone). Playback and languages keep their defaults
+ * (show the source list, next episode on, torrents off, English subtitles and sound) and are changed in Settings.
+ *
+ * Every page here keeps its heading in one place at the top (388): one page fades into the next around it and nothing
+ * moves, also when a keyboard comes up. The choice is kept once the last page is left, which then crosses softly into
+ * Home under a picture of it.
  */
 @Composable
 fun ExperienceSetup() {
+    var step by rememberSaveable { mutableStateOf(SetupStep.CHOOSE) }
+    var picked by rememberSaveable { mutableStateOf<String?>(null) }
+    val finish: () -> Unit = {
+        val mode = picked ?: ExperienceStore.ADVANCED
+        com.morivia.tv.design.ScreenLeave.run(cross = true) { AppGraph.experience.choose(mode) }
+    }
     // After Who's watching the pages are the app's own grey or black, without the theme's light.
-    androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 48.dp, vertical = 40.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            // Essential for a profile without any add-on leads to setting one up first (383).
-            var addonStep by remember { mutableStateOf(false) }
-            androidx.compose.animation.Crossfade(addonStep, animationSpec = com.morivia.tv.design.railMotion(), label = "experienceStep") { addons ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (addons) {
-                        AddonStep(onDone = { AppGraph.experience.choose(ExperienceStore.ESSENTIAL) })
-                    } else {
-                        ChooseStep(
-                            onEssential = {
-                                if (AppGraph.addons.addons.isEmpty()) addonStep = true
-                                else AppGraph.experience.choose(ExperienceStore.ESSENTIAL)
-                            },
-                            onAdvanced = { AppGraph.experience.choose(ExperienceStore.ADVANCED) },
-                        )
-                    }
+    Box(Modifier.fillMaxSize()) {
+        androidx.compose.animation.Crossfade(step, animationSpec = com.morivia.tv.design.railMotion(), label = "experienceStep") { shown ->
+            Column(
+                Modifier.fillMaxSize().padding(start = 48.dp, end = 48.dp, top = SETUP_TOP),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                when (shown) {
+                    SetupStep.CHOOSE -> ChooseStep(
+                        onEssential = { picked = ExperienceStore.ESSENTIAL; step = SetupStep.LAYOUT },
+                        onAdvanced = { picked = ExperienceStore.ADVANCED; step = SetupStep.LAYOUT },
+                    )
+                    SetupStep.LAYOUT -> LayoutStep(
+                        onBack = { step = SetupStep.CHOOSE },
+                        onContinue = {
+                            AppGraph.experience.chooseHomeLayout(ExperienceStore.LAYOUT_SPOTLIGHT)
+                            // The last page (390): add-ons are added in Settings, for every profile alike.
+                            finish()
+                        },
+                    )
                 }
             }
         }
     }
 }
 
-/**
- * Set up add-ons (383): a profile without any add-on adds one by its address or from a phone, or goes on for now. No
- * add-on is suggested or put in by the app.
- */
-@Composable
-private fun AddonStep(onDone: () -> Unit) {
-    val store = AppGraph.addons
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    var typing by remember { mutableStateOf(false) }
-    var phone by remember { mutableStateOf(false) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    val failed = stringResource(R.string.addons_install_failed)
-    val first = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { first.requestFocus() } }
-    BackHandler(enabled = !typing && !phone) { onDone() }
-    StepHeading(stringResource(R.string.experience_addons_title), stringResource(R.string.experience_addons_sub))
-    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        CapsuleButton(
-            stringResource(R.string.experience_addons_address),
-            onClick = { error = null; typing = true },
-            modifier = Modifier.width(360.dp).focusRequester(first),
-            height = 48.dp,
-        )
-        CapsuleButton(stringResource(R.string.experience_addons_phone), onClick = { phone = true }, modifier = Modifier.width(360.dp), height = 48.dp)
-        // Once an add-on is here, the last button simply goes on.
-        CapsuleButton(
-            stringResource(if (store.addons.isEmpty()) R.string.experience_addons_later else R.string.account_continue),
-            onClick = onDone,
-            modifier = Modifier.width(360.dp),
-            height = 48.dp,
-            softText = true,
-        )
-    }
-    Spacer(Modifier.height(16.dp))
-    // Room kept for the count, so nothing moves when the first add-on comes.
-    androidx.compose.animation.Crossfade(store.addons.size, animationSpec = com.morivia.tv.design.railMotion(), label = "addonCount") { n ->
-        BasicText(
-            if (n > 0) stringResource(R.string.experience_addons_count, n) else " ",
-            style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary, textAlign = TextAlign.Center),
-        )
-    }
-    if (typing) {
-        com.morivia.tv.design.TextEntryDialog(
-            title = stringResource(R.string.addons_install),
-            message = stringResource(R.string.addons_install_message),
-            hint = stringResource(R.string.addons_install_hint),
-            confirmLabel = stringResource(R.string.addons_install_button),
-            busy = busy,
-            error = error,
-            onConfirm = { url ->
-                busy = true
-                error = null
-                scope.launch {
-                    val result = runCatching { store.install(url, byUser = true) }
-                    busy = false
-                    if (result.isSuccess) {
-                        typing = false
-                        AppGraph.showNotice(R.string.addons_installed)
-                    } else {
-                        error = failed
-                    }
-                }
-            },
-            onDismiss = { typing = false },
-        )
-    }
-    if (phone) PhoneDialog { phone = false }
-}
+/** The pages of [ExperienceSetup], in their order. */
+private enum class SetupStep { CHOOSE, LAYOUT }
+
+/** Where every heading of the first-time pages stands, from the top of the screen (388). */
+private val SETUP_TOP = 130.dp
 
 @Composable
 private fun StepHeading(title: String, subtitle: String) {
@@ -206,35 +150,111 @@ private fun ChooseStep(onEssential: () -> Unit, onAdvanced: () -> Unit) {
     LaunchedEffect(Unit) { runCatching { (if (advanced) second else first).requestFocus() } }
     StepHeading(stringResource(R.string.experience_title), stringResource(R.string.experience_subtitle))
     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        // The two cards' own texts (390), with room for the longest language, so both keep one size and stand still.
         ChoiceCard(
             stringResource(R.string.experience_essential),
-            stringResource(R.string.experience_essential_sub),
+            stringResource(R.string.experience_essential_card),
             Modifier.focusRequester(first),
             onEssential,
+            lines = CHOICE_CARD_LINES,
         )
-        ChoiceCard(stringResource(R.string.experience_advanced), stringResource(R.string.experience_advanced_sub), Modifier.focusRequester(second), onAdvanced)
+        ChoiceCard(stringResource(R.string.experience_advanced), stringResource(R.string.experience_advanced_card), Modifier.focusRequester(second), onAdvanced, lines = CHOICE_CARD_LINES)
     }
 }
 
+/**
+ * One choice: its name and what it does, both always there and still (388). Focus only lights the card and edges it
+ * in white; no text changes its look, size or place, and the two cards' texts start on the same line.
+ */
 @Composable
-private fun ChoiceCard(title: String, text: String, modifier: Modifier, onClick: () -> Unit) {
+private fun ChoiceCard(title: String, text: String, modifier: Modifier, onClick: () -> Unit, width: androidx.compose.ui.unit.Dp = 300.dp, lines: Int = 3, leading: (@Composable () -> Unit)? = null) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(20.dp)
+    val light = com.morivia.tv.design.focusLight(focused)
     Box(
         modifier
-            .size(width = 300.dp, height = 190.dp)
+            .width(width)
             .clip(shape)
-            .background(if (focused) MoriviaColors.GlassFocus else MoriviaColors.GlassButton)
-            .border(2.dp, if (focused) Color.White else Color.Transparent, shape)
+            .background(androidx.compose.ui.graphics.lerp(MoriviaColors.GlassButton, MoriviaColors.GlassFocus, light))
+            .border(2.dp, Color.White.copy(alpha = light), shape)
             .clickable(interactionSource = interaction, indication = null, onClick = onClick)
             .padding(24.dp),
     ) {
-        Column(Modifier.align(Alignment.CenterStart)) {
-            BasicText(title, style = MoriviaText.Title.copy(color = Color.White))
-            Spacer(Modifier.height(10.dp))
-            BasicText(text, style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary))
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (leading != null) {
+                leading()
+                Spacer(Modifier.width(24.dp))
+            }
+            Column(Modifier.weight(1f)) {
+                BasicText(title, style = MoriviaText.Title.copy(color = Color.White), maxLines = 1)
+                Spacer(Modifier.height(10.dp))
+                // Room kept for the longest language, so the cards keep one height and nothing moves.
+                BasicText(text, style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary), minLines = lines, maxLines = lines)
+            }
         }
     }
 }
 
+/**
+ * How Home looks (388): one layout for now, today's Home, shown small and already chosen. More can be added as further
+ * cards beside it; the choice is kept per profile.
+ */
+@Composable
+private fun LayoutStep(onBack: () -> Unit, onContinue: () -> Unit) {
+    val card = remember { FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { card.requestFocus() } }
+    BackHandler(onBack = onBack)
+    StepHeading(stringResource(R.string.home_layout_title), stringResource(R.string.home_layout_sub))
+    ChoiceCard(
+        stringResource(R.string.home_layout_spotlight),
+        stringResource(R.string.home_layout_spotlight_sub),
+        Modifier.focusRequester(card),
+        onContinue,
+        width = 624.dp,
+        leading = { HomePreview(Modifier.size(width = 200.dp, height = 112.dp)) },
+    )
+    Spacer(Modifier.height(24.dp))
+    CapsuleButton(stringResource(R.string.account_continue), onClick = onContinue, modifier = Modifier.width(360.dp), height = 48.dp)
+}
+
+/** Today's Home in small: the side menu, a large featured title in the theme's colour, and rows of posters under it. */
+@Composable
+private fun HomePreview(modifier: Modifier) {
+    val accent = LocalMoriviaTheme.current.accent
+    androidx.compose.foundation.Canvas(modifier.clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.35f))) {
+        val w = size.width
+        val h = size.height
+        val r = androidx.compose.ui.geometry.CornerRadius(3.dp.toPx())
+        val rail = w * 0.08f
+        // The side menu: a few dots.
+        for (i in 0 until 6) drawCircle(Color.White.copy(alpha = 0.35f), radius = 2.dp.toPx(), center = androidx.compose.ui.geometry.Offset(rail / 2, h * (0.18f + i * 0.13f)))
+        // The featured title.
+        val heroTop = h * 0.08f
+        val heroH = h * 0.46f
+        drawRoundRect(
+            androidx.compose.ui.graphics.Brush.horizontalGradient(listOf(Color.White.copy(alpha = 0.06f), accent.copy(alpha = 0.55f))),
+            topLeft = androidx.compose.ui.geometry.Offset(rail, heroTop),
+            size = androidx.compose.ui.geometry.Size(w - rail - w * 0.04f, heroH),
+            cornerRadius = r,
+        )
+        drawRoundRect(Color.White.copy(alpha = 0.8f), topLeft = androidx.compose.ui.geometry.Offset(rail + w * 0.04f, heroTop + heroH * 0.32f), size = androidx.compose.ui.geometry.Size(w * 0.26f, heroH * 0.12f), cornerRadius = r)
+        drawRoundRect(Color.White.copy(alpha = 0.35f), topLeft = androidx.compose.ui.geometry.Offset(rail + w * 0.04f, heroTop + heroH * 0.52f), size = androidx.compose.ui.geometry.Size(w * 0.36f, heroH * 0.07f), cornerRadius = r)
+        drawRoundRect(Color.White, topLeft = androidx.compose.ui.geometry.Offset(rail + w * 0.04f, heroTop + heroH * 0.7f), size = androidx.compose.ui.geometry.Size(w * 0.12f, heroH * 0.14f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(heroH * 0.07f))
+        // Two rows of posters.
+        val rowTop = heroTop + heroH + h * 0.06f
+        val posterW = (w - rail - w * 0.04f) / 6.4f
+        val posterH = h * 0.16f
+        for (row in 0 until 2) for (i in 0 until 6) {
+            drawRoundRect(
+                Color.White.copy(alpha = if (row == 0) 0.22f else 0.14f),
+                topLeft = androidx.compose.ui.geometry.Offset(rail + i * posterW * 1.07f, rowTop + row * (posterH + h * 0.04f)),
+                size = androidx.compose.ui.geometry.Size(posterW, posterH),
+                cornerRadius = r,
+            )
+        }
+    }
+}
+
+/** Lines kept on the Essential and Advanced cards (390): as many as the longest language takes. */
+private const val CHOICE_CARD_LINES = 5

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The loading line's sweep (388), run by the graphics side of Android, so the segment keeps sliding on every frame
+     even while the app itself is busy building the next page. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/loading_segment">
+    <target
+        android:name="slide"
+        android:animation="@animator/loading_slide" />
+</animated-vector>

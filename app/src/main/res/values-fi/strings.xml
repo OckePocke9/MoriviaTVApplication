@@ -26,6 +26,7 @@
 
     <string name="settings_switch_profile">Vaihda profiilia</string>
     <string name="settings_version">Versio %1$s (%2$d)</string>
+    <string name="settings_version_name">Versio %1$s</string>
     <string name="pin_enter_for">Anna profiilin %1$s PIN-koodi</string>
     <string name="pin_choose">Valitse 4-numeroinen PIN-koodi</string>
     <string name="pin_confirm">Anna PIN-koodi uudelleen</string>
@@ -87,9 +88,6 @@
     <string name="type_channels">Kanavat</string>
     <string name="addons_title">Lisäosat</string>
     <string name="addons_intro">Lisäosat tuovat luettelot, tiedot, lähteet ja tekstitykset. Kotisivu näyttää niiden luettelot tässä järjestyksessä.</string>
-    <string name="addons_own">Omat lisäosat</string>
-    <string name="addons_own_off">Pois: käyttää profiilin %1$s lisäosia</string>
-    <string name="addons_own_on">Vain tämän profiilin lisäosat</string>
     <string name="addons_install">Asenna lisäosa</string>
     <string name="addons_install_sub">Kirjoita tai liitä lisäosan osoite</string>
     <string name="addons_install_message">Anna lisäosan manifestin osoite. Myös stremio://-alkuiset linkit toimivat.</string>
@@ -344,6 +342,7 @@
     <string name="phone_page_import">Tuo kokoelmia (JSON)</string>
     <string name="phone_page_send">Lähetä TV:hen</string>
     <string name="phone_page_sent">Lähetetty. Vahvista nyt TV:ssä.</string>
+    <string name="phone_page_stale">Tämä sivu on vanhentunut. Avaa se uudelleen TV:stä.</string>
     <string name="advanced_network">Verkko</string>
     <string name="advanced_speed">Nopeustesti</string>
     <string name="advanced_speed_sub">Mittaa, kuinka nopeasti tämä laite lataa</string>
@@ -564,9 +563,11 @@
     <string name="experience_title">Millaisena haluat Morivian?</string>
     <string name="experience_subtitle">Voit vaihtaa milloin tahansa asetuksissa.</string>
     <string name="experience_essential">Olennaiset</string>
-    <string name="experience_essential_sub">Lisäosat, toiston perusteet ja Trakt</string>
+    <string name="experience_essential_sub">Lisäosat, ulkoasu, toiston perusteet ja katseluseuranta</string>
     <string name="experience_advanced">Kaikki</string>
     <string name="experience_advanced_sub">Jokainen asetus</string>
+    <string name="experience_essential_card">Helppo valinta. Vain asetukset, joita useimmat tarvitsevat: lisäosat, ulkoasu, perustoisto ja katseluseuranta.</string>
+    <string name="experience_advanced_card">Täysi hallinta. Kaikki Morivian asetukset, myös toiston ja asettelun hienommat yksityiskohdat.</string>
     <string name="experience_pane_intro">Vaihto vain piilottaa tai näyttää sivuja. Asetuksesi säilyvät.</string>
     <string name="phone_page_plugins">Liitännäisten lähteet</string>
     <string name="more_audio_delay">Äänen viive  %1$s s</string>
@@ -808,7 +809,6 @@
     <string name="account_qr_valid">Koodi on voimassa %1$s</string>
     <string name="account_qr_expired">Koodi on vanhentunut. Hae uusi.</string>
     <string name="account_signed_out_notice">Sinut kirjattiin ulos.</string>
-    <string name="account_qr_approved">Hyväksytty. Kirjaudutaan…</string>
     <string name="account_qr_new">Uusi koodi</string>
     <string name="account_use_email">Sähköposti ja salasana</string>
     <string name="account_email_title">Kirjaudu sähköpostilla</string>
@@ -833,16 +833,22 @@
     <string name="account_continue">Jatka</string>
 
     <string name="account_connected_in_progress">Kesken</string>
+    <string name="account_total">Yhteensä</string>
+    <string name="account_too_many">Liian monta yritystä. Odota hetki ja yritä uudelleen.</string>
+    <string name="account_no_network">Ei internetyhteyttä. Tarkista verkko ja yritä uudelleen.</string>
+    <string name="account_timed_out">Yhteys aikakatkaistiin. Yritä uudelleen.</string>
+    <string name="account_not_confirmed">Vahvista ensin sähköpostiosoitteesi ja kirjaudu sitten sisään.</string>
+    <string name="account_exists">Tällä sähköpostilla on jo tili. Kirjaudu sisään.</string>
+    <string name="account_weak_password">Salasana on liian heikko. Valitse vahvempi.</string>
+    <string name="account_signup_closed">Uusia tilejä ei voi luoda juuri nyt.</string>
+    <string name="account_sign_out_body">Jotta voit synkronoida tällä televisiolla taas, sinun on kirjauduttava uudelleen.</string>
+    <string name="account_sign_in_hint">Skannaa koodi puhelimella ja viimeistele kirjautuminen siellä.</string>
 
-    <string name="experience_addons_title">Ota lisäosat käyttöön</string>
 
-    <string name="experience_addons_sub">Lisäosat tuovat elokuvia, sarjoja ja tiedon, missä niitä voi katsoa. Lisää osoitteella tai puhelimesta.</string>
 
-    <string name="experience_addons_address">Lisää osoitteella</string>
 
     <string name="experience_addons_phone">Lisää puhelimesta</string>
 
-    <string name="experience_addons_later">Jatka toistaiseksi</string>
 
     <string name="experience_addons_count">Lisäosat: %d</string>
     <string name="account_not_configured">Tähän versioon ei ole määritetty tilipalvelinta.</string>
@@ -1205,15 +1211,17 @@
     <string name="profile_pin_removed">PIN-lukitus poistettu</string>
     <string name="profile_settings_copied">Asetukset kopioitu</string>
     <string name="profile_keys_copied">API-avaimet kopioitu</string>
-    <string name="plugins_own">Omat lisäosat (plugins)</string>
-    <string name="plugins_own_off">Pois: käyttää profiilin %1$s lisäosia (plugins)</string>
-    <string name="plugins_own_on">Vain tämän profiilin lisäosat (plugins)</string>
-    <string name="collections_own">Omat Kokoelmat</string>
-    <string name="collections_own_off">Pois: käyttää profiilin %1$s Kokoelmia</string>
-    <string name="collections_own_on">Vain tämän profiilin Kokoelmat</string>
-    <string name="media_own">Omat mediapalvelimet</string>
-    <string name="media_own_off">Pois: käyttää profiilin %1$s mediapalvelimia</string>
-    <string name="media_own_on">Vain tämän profiilin mediapalvelimet</string>
     <string name="editor_your_picture">Oma kuvasi</string>
     <string name="editor_picture_on_site">Lisää oma kuva osoitteessa morivia.app</string>
+    <string name="addons_web_where">Skannaa koodi tai mene puhelimella tai tietokoneella osoitteeseen %1$s ja valitse %2$s.</string>
+    <string name="addons_web_account">Kirjaudu siellä samalla tilillä. Tämä TV hakee uudet lisäosat itse.</string>
+    <string name="addons_tv_page_title">Lisää lisäosa</string>
+    <string name="addons_tv_page_here">Tämä sivu on omassa TV:ssäsi. Puhelimen on oltava samassa Wi-Fi-verkossa.</string>
+    <string name="addons_tv_page_account">Tilillä kaikkea voi hallita sen sijaan osoitteessa morivia.app.</string>
+    <string name="addons_tv_page_added">Lisätty: %1$s</string>
+    <string name="home_layout_title">Miltä Kodin pitäisi näyttää?</string>
+    <string name="home_layout_sub">Asettelu, jolla tämän profiilin Koti avautuu.</string>
+    <string name="home_layout_spotlight">Valokeila</string>
+    <string name="home_layout_spotlight_sub">Iso esittelyssä oleva nimike ylhäällä, sitten elokuva- ja sarjarivejä</string>
+    <string name="numbers_hours_watched">Katsotut tunnit</string>
 </resources>

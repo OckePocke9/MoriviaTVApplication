@@ -1,6 +1,6 @@
 import Foundation
 
-/// What this Apple TV build shows. Only the parts Oscar has locked on the Google TV app (build 374) are visible:
+/// What this Apple TV build shows. Only the parts the owner has locked on the Google TV app (build 374) are visible:
 /// the sign-in pages, the profile page, the loading screen, and in Settings only Account, Profiles and
 /// "Start with last profile". Everything else stays in the code, switched off, until it is locked there too.
 enum LockedScope {

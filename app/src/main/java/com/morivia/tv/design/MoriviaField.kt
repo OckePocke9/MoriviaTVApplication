@@ -47,6 +47,8 @@ fun MoriviaField(
     enabled: Boolean = true,
     up: FocusRequester? = null,
     down: FocusRequester? = null,
+    /** The keyboard's key is Done and runs [onDone], even with a control below (the last field of a form). */
+    doneKey: Boolean = false,
     onDone: () -> Unit = {},
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
@@ -64,7 +66,7 @@ fun MoriviaField(
         visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
         keyboardOptions = KeyboardOptions(
             keyboardType = if (password) KeyboardType.Password else keyboardType,
-            imeAction = if (down != null) ImeAction.Next else ImeAction.Done,
+            imeAction = if (down != null && !doneKey) ImeAction.Next else ImeAction.Done,
             autoCorrectEnabled = false,
         ),
         keyboardActions = KeyboardActions(

@@ -22,6 +22,7 @@
     <string name="retry">Zkusit znovu</string>
     <string name="settings_switch_profile">Přepnout profil</string>
     <string name="settings_version">Verze %1$s (%2$d)</string>
+    <string name="settings_version_name">Verze %1$s</string>
     <string name="pin_enter_for">Zadejte PIN profilu %1$s</string>
     <string name="pin_choose">Zvolte 4místný PIN</string>
     <string name="pin_confirm">Zadejte PIN znovu</string>
@@ -81,9 +82,6 @@
     <string name="type_channels">Kanály</string>
     <string name="addons_title">Doplňky</string>
     <string name="addons_intro">Doplňky přinášejí katalogy, podrobnosti, streamy a titulky. Domů zobrazuje jejich katalogy v tomto pořadí.</string>
-    <string name="addons_own">Vlastní doplňky</string>
-    <string name="addons_own_off">Vypnuto: používá doplňky profilu %1$s</string>
-    <string name="addons_own_on">Jen doplňky tohoto profilu</string>
     <string name="addons_install">Nainstalovat doplněk</string>
     <string name="addons_install_sub">Napište nebo vložte adresu doplňku</string>
     <string name="addons_install_message">Zadejte adresu manifestu doplňku. Fungují i odkazy začínající stremio://.</string>
@@ -335,6 +333,7 @@
     <string name="phone_page_import">Importovat kolekce (JSON)</string>
     <string name="phone_page_send">Poslat do televize</string>
     <string name="phone_page_sent">Odesláno. Teď potvrďte na televizi.</string>
+    <string name="phone_page_stale">Tato stránka je zastaralá. Otevřete ji znovu z televize.</string>
     <string name="advanced_network">Síť</string>
     <string name="advanced_speed">Test rychlosti</string>
     <string name="advanced_speed_sub">Změří rychlost stahování zařízení</string>
@@ -542,9 +541,11 @@
     <string name="experience_title">Jakou chcete Morivii?</string>
     <string name="experience_subtitle">Kdykoli to změníte v Nastavení.</string>
     <string name="experience_essential">Základní</string>
-    <string name="experience_essential_sub">Doplňky, základy přehrávání a Trakt</string>
+    <string name="experience_essential_sub">Doplňky, vzhled, základy přehrávání a sledování pokroku</string>
     <string name="experience_advanced">Pokročilý</string>
     <string name="experience_advanced_sub">Všechna nastavení</string>
+    <string name="experience_essential_card">Jednoduchá volba. Jen nastavení, která potřebuje většina lidí: doplňky, vzhled, základní přehrávání a sledování.</string>
+    <string name="experience_advanced_card">Úplná kontrola. Všechna nastavení v Morivii, včetně jemných detailů přehrávání a rozvržení.</string>
     <string name="experience_pane_intro">Přepnutí jen zobrazí nebo skryje stránky. Nastavení zůstanou.</string>
     <string name="phone_page_plugins">Repozitáře pluginů</string>
     <string name="more_audio_delay">Zpoždění zvuku  %1$s s</string>
@@ -808,7 +809,6 @@
     <string name="account_qr_valid">Kód platí ještě %1$s</string>
     <string name="account_qr_expired">Platnost kódu vypršela. Získejte nový.</string>
     <string name="account_signed_out_notice">Byli jste odhlášeni.</string>
-    <string name="account_qr_approved">Schváleno. Přihlašování…</string>
     <string name="account_qr_new">Nový kód</string>
     <string name="account_use_email">E-mail a heslo</string>
     <string name="account_email_title">Přihlásit se e-mailem</string>
@@ -833,16 +833,22 @@
     <string name="account_continue">Pokračovat</string>
 
     <string name="account_connected_in_progress">Rozkoukané</string>
+    <string name="account_total">Celkem</string>
+    <string name="account_too_many">Příliš mnoho pokusů. Chvíli počkejte a zkuste to znovu.</string>
+    <string name="account_no_network">Žádné připojení k internetu. Zkontrolujte síť a zkuste to znovu.</string>
+    <string name="account_timed_out">Vypršel časový limit připojení. Zkuste to znovu.</string>
+    <string name="account_not_confirmed">Nejprve potvrďte svou e-mailovou adresu a pak se přihlaste.</string>
+    <string name="account_exists">Účet s tímto e-mailem už existuje. Přihlaste se.</string>
+    <string name="account_weak_password">Toto heslo je příliš slabé. Zvolte silnější.</string>
+    <string name="account_signup_closed">Nové účty teď nelze vytvořit.</string>
+    <string name="account_sign_out_body">Pro další synchronizaci na této televizi se budete muset znovu přihlásit.</string>
+    <string name="account_sign_in_hint">Naskenujte kód telefonem a dokončete přihlášení tam.</string>
 
-    <string name="experience_addons_title">Nastavit doplňky</string>
 
-    <string name="experience_addons_sub">Doplňky přinášejí filmy, seriály a kde je sledovat. Přidejte jeden podle adresy nebo z telefonu.</string>
 
-    <string name="experience_addons_address">Přidat podle adresy</string>
 
     <string name="experience_addons_phone">Přidat z telefonu</string>
 
-    <string name="experience_addons_later">Zatím pokračovat</string>
 
     <string name="experience_addons_count">Doplňky: %d</string>
     <string name="account_not_configured">V této verzi není nastaven server účtů.</string>
@@ -1205,15 +1211,17 @@
     <string name="profile_pin_removed">Zámek PIN odstraněn</string>
     <string name="profile_settings_copied">Nastavení zkopírována</string>
     <string name="profile_keys_copied">Klíče API zkopírovány</string>
-    <string name="plugins_own">Vlastní pluginy</string>
-    <string name="plugins_own_off">Vypnuto: používá pluginy profilu %1$s</string>
-    <string name="plugins_own_on">Jen pluginy tohoto profilu</string>
-    <string name="collections_own">Vlastní Kolekce</string>
-    <string name="collections_own_off">Vypnuto: používá Kolekce profilu %1$s</string>
-    <string name="collections_own_on">Jen Kolekce tohoto profilu</string>
-    <string name="media_own">Vlastní mediální servery</string>
-    <string name="media_own_off">Vypnuto: používá mediální servery profilu %1$s</string>
-    <string name="media_own_on">Jen mediální servery tohoto profilu</string>
     <string name="editor_your_picture">Váš obrázek</string>
     <string name="editor_picture_on_site">Vlastní obrázek přidáte na morivia.app</string>
+    <string name="addons_web_where">Naskenujte kód, nebo v telefonu či počítači otevřete %1$s a vyberte %2$s.</string>
+    <string name="addons_web_account">Přihlaste se tam stejným účtem. Tato TV si nové doplňky převezme sama.</string>
+    <string name="addons_tv_page_title">Přidat doplněk</string>
+    <string name="addons_tv_page_here">Tato stránka je na vaší TV. Telefon musí být ve stejné Wi-Fi.</string>
+    <string name="addons_tv_page_account">S účtem lze vše spravovat i na morivia.app.</string>
+    <string name="addons_tv_page_added">Přidáno: %1$s</string>
+    <string name="home_layout_title">Jak má vypadat Domů?</string>
+    <string name="home_layout_sub">Rozvržení, se kterým se otevře Domů tohoto profilu.</string>
+    <string name="home_layout_spotlight">Reflektor</string>
+    <string name="home_layout_spotlight_sub">Velký doporučený titul nahoře, pak řady filmů a seriálů</string>
+    <string name="numbers_hours_watched">Zhlédnuté hodiny</string>
 </resources>

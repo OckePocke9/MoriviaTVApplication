@@ -22,6 +22,7 @@
     <string name="retry">Torna à pruvà</string>
     <string name="settings_switch_profile">Cambià di prufilu</string>
     <string name="settings_version">Versione %1$s (%2$d)</string>
+    <string name="settings_version_name">Versione %1$s</string>
     <string name="pin_enter_for">Scrivite u PIN di %1$s</string>
     <string name="pin_choose">Sceglite un PIN di 4 cifre</string>
     <string name="pin_confirm">Scrivite torna u PIN</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Canali</string>
     <string name="addons_title">Estensioni</string>
     <string name="addons_intro">L’estensioni portanu cataloghi, dettagli, flussi è sottutituli. L’Accolta mostra i so cataloghi in quest’ordine.</string>
-    <string name="addons_own">Estensioni proprie</string>
-    <string name="addons_own_off">Spentu: usa l’estensioni di %1$s</string>
-    <string name="addons_own_on">Solu l’estensioni di stu prufilu</string>
     <string name="addons_install">Installà un’estensione</string>
     <string name="addons_install_sub">Scrivite o incullate l’indirizzu di l’estensione</string>
     <string name="addons_install_message">Scrivite l’indirizzu di u manifestu di l’estensione. I ligami chì cumincianu cù stremio:// funziunanu dinò.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Impurtà cullezzioni (JSON)</string>
     <string name="phone_page_send">Mandà à a TV</string>
     <string name="phone_page_sent">Mandatu. Avà cunfirmate nant’à a TV.</string>
+    <string name="phone_page_stale">Sta pagina hè vechja. Apritela torna da a TV.</string>
     <string name="advanced_network">Rete</string>
     <string name="advanced_speed">Test di vitezza</string>
     <string name="advanced_speed_sub">Misura a vitezza di scaricamentu di stu apparechju</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Cumu vulete Morivia?</string>
     <string name="experience_subtitle">Pudete cambià quandu vulete in i Parametri.</string>
     <string name="experience_essential">Essenziale</string>
-    <string name="experience_essential_sub">Estensioni, e basi di a lettura è Trakt</string>
+    <string name="experience_essential_sub">Estensioni, apparenza, e basi di a lettura è seguitu</string>
     <string name="experience_advanced">Avanzatu</string>
     <string name="experience_advanced_sub">Tutti i parametri</string>
+    <string name="experience_essential_card">A scelta simplice. Solu e preferenze chì ci volenu à a maiò parte: estensioni, apparenza, lettura di basa è seguitu.</string>
+    <string name="experience_advanced_card">Cuntrollu tutale. Tutte e preferenze di Morivia, cumpresi i detaglii più fini di a lettura è di a dispusizione.</string>
     <string name="experience_pane_intro">Cambià piatta o mostra solu pagine. I vostri parametri restanu cum’elli sò.</string>
     <string name="phone_page_plugins">Dipositi di plugin</string>
     <string name="more_audio_delay">Ritardu di u sonu  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">U codice hè validu per %1$s</string>
     <string name="account_qr_expired">U codice hè scadutu. Ottenitene unu novu.</string>
     <string name="account_signed_out_notice">Site statu scunnessu.</string>
-    <string name="account_qr_approved">Appruvatu. Cunnessione…</string>
     <string name="account_qr_new">Novu codice</string>
     <string name="account_use_email">Email è parolla d’intesa</string>
     <string name="account_email_title">Cunnettesi cù l’email</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Cuntinuà</string>
 
     <string name="account_connected_in_progress">In corsu</string>
+    <string name="account_total">Tutale</string>
+    <string name="account_too_many">Troppu tentativi. Aspettate un mumentu è pruvate torna.</string>
+    <string name="account_no_network">Nisuna cunnessione internet. Verificate a reta è pruvate torna.</string>
+    <string name="account_timed_out">A cunnessione hè scaduta. Pruvate torna.</string>
+    <string name="account_not_confirmed">Cunfirmate prima u vostru indirizzu e-mail, po intrate.</string>
+    <string name="account_exists">Un contu cù st\'e-mail esiste dighjà. Intrate piuttostu.</string>
+    <string name="account_weak_password">Sta parolla d\'intesa hè troppu debule. Sceglite ne una più forte.</string>
+    <string name="account_signup_closed">Avà ùn si ponu fà conti novi.</string>
+    <string name="account_sign_out_body">Per sincrunizà torna nant\'à sta TV, ci vulerà à intrà torna.</string>
+    <string name="account_sign_in_hint">Scanate un codice cù u telefunu è finite di intrà quallà.</string>
 
-    <string name="experience_addons_title">Cunfigurà estensioni</string>
 
-    <string name="experience_addons_sub">E estensioni portanu filmi, serie è induve fighjalli. Aghjunghjine una cù u so indirizzu o da u telefuninu.</string>
 
-    <string name="experience_addons_address">Aghjunghje cù indirizzu</string>
 
     <string name="experience_addons_phone">Aghjunghje da u telefuninu</string>
 
-    <string name="experience_addons_later">Cuntinuà per avà</string>
 
     <string name="experience_addons_count">Estensioni: %d</string>
     <string name="account_not_configured">Nisun servitore di conti hè cunfiguratu in sta versione.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">Bloccu cù PIN cacciatu</string>
     <string name="profile_settings_copied">Parametri cupiati</string>
     <string name="profile_keys_copied">Chjave API cupiate</string>
-    <string name="plugins_own">Plugin proprii</string>
-    <string name="plugins_own_off">Spentu: usa i plugin di %1$s</string>
-    <string name="plugins_own_on">Solu i plugin di stu prufilu</string>
-    <string name="collections_own">Cullezzioni proprie</string>
-    <string name="collections_own_off">Spentu: usa e Cullezzioni di %1$s</string>
-    <string name="collections_own_on">Solu e Cullezzioni di stu prufilu</string>
-    <string name="media_own">Servitori media proprii</string>
-    <string name="media_own_off">Spentu: usa i servitori media di %1$s</string>
-    <string name="media_own_on">Solu i servitori media di stu prufilu</string>
     <string name="editor_your_picture">A vostra figura</string>
     <string name="editor_picture_on_site">Aghjunghjite a vostra propia figura nant’à morivia.app</string>
+    <string name="addons_web_where">Scannate u codice, o andate nant’à %1$s da u telefuninu o l’urdinatore è sceglite %2$s.</string>
+    <string name="addons_web_account">Cunnittitevi culà cù u listessu contu. Sta TV riceve e nove estensioni da per ella.</string>
+    <string name="addons_tv_page_title">Aghjunghje un’estensione</string>
+    <string name="addons_tv_page_here">Sta pagina hè nant’à a vostra TV. U telefuninu deve esse nant’à u listessu Wi-Fi.</string>
+    <string name="addons_tv_page_account">Cù un contu, si pò gestisce tuttu nant’à morivia.app.</string>
+    <string name="addons_tv_page_added">Aghjuntu: %1$s</string>
+    <string name="home_layout_title">Cumu deve esse l’Accolta?</string>
+    <string name="home_layout_sub">A dispusizione cù a quale s’apre l’Accolta di stu prufilu.</string>
+    <string name="home_layout_spotlight">In vetrina</string>
+    <string name="home_layout_spotlight_sub">Un grande titulu in vetrina in cima, po fila di filmi è di serie</string>
+    <string name="numbers_hours_watched">Ore fighjate</string>
 </resources>

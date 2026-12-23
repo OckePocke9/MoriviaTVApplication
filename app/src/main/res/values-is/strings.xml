@@ -22,6 +22,7 @@
     <string name="retry">Reyna aftur</string>
     <string name="settings_switch_profile">Skipta um prófíl</string>
     <string name="settings_version">Útgáfa %1$s (%2$d)</string>
+    <string name="settings_version_name">Útgáfa %1$s</string>
     <string name="pin_enter_for">Sláðu inn PIN-númerið fyrir %1$s</string>
     <string name="pin_choose">Veldu 4 stafa PIN-númer</string>
     <string name="pin_confirm">Sláðu inn PIN-númerið aftur</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Rásir</string>
     <string name="addons_title">Viðbætur</string>
     <string name="addons_intro">Viðbætur koma með efnisskrár, upplýsingar, strauma og texta. Heim sýnir efnisskrár þeirra í þessari röð.</string>
-    <string name="addons_own">Eigin viðbætur</string>
-    <string name="addons_own_off">Af: notar viðbætur %1$s</string>
-    <string name="addons_own_on">Aðeins viðbætur þessa prófíls</string>
     <string name="addons_install">Setja upp viðbót</string>
     <string name="addons_install_sub">Sláðu inn eða límdu slóð viðbótarinnar</string>
     <string name="addons_install_message">Sláðu inn slóð að manifest-skrá viðbótarinnar. Tenglar sem byrja á stremio:// virka líka.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Flytja inn söfn (JSON)</string>
     <string name="phone_page_send">Senda í sjónvarp</string>
     <string name="phone_page_sent">Sent. Staðfestu nú á sjónvarpinu.</string>
+    <string name="phone_page_stale">Þessi síða er úrelt. Opnaðu hana aftur úr sjónvarpinu.</string>
     <string name="advanced_network">Net</string>
     <string name="advanced_speed">Hraðapróf</string>
     <string name="advanced_speed_sub">Mælir hversu hratt þetta tæki sækir gögn</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Hvernig viltu hafa Morivia?</string>
     <string name="experience_subtitle">Þú getur skipt hvenær sem er í Stillingum.</string>
     <string name="experience_essential">Grunnatriði</string>
-    <string name="experience_essential_sub">Viðbætur, grunnatriði spilunar og Trakt</string>
+    <string name="experience_essential_sub">Viðbætur, útlit, grunnatriði spilunar og rakning</string>
     <string name="experience_advanced">Ítarlegt</string>
     <string name="experience_advanced_sub">Allar stillingar</string>
+    <string name="experience_essential_card">Einfalda valið. Aðeins stillingarnar sem flestir þurfa: viðbætur, útlit, grunnspilun og rakning.</string>
+    <string name="experience_advanced_card">Full stjórn. Allar stillingar í Morivia, líka fínni atriði spilunar og uppsetningar.</string>
     <string name="experience_pane_intro">Að skipta felur aðeins eða sýnir síður. Stillingarnar þínar haldast eins og þær eru.</string>
     <string name="phone_page_plugins">Geymslur viðbótakerfa</string>
     <string name="more_audio_delay">Seinkun hljóðs  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">Kóðinn gildir í %1$s</string>
     <string name="account_qr_expired">Kóðinn er útrunninn. Fáðu nýjan.</string>
     <string name="account_signed_out_notice">Þú varst skráð(ur) út.</string>
-    <string name="account_qr_approved">Samþykkt. Skráir inn…</string>
     <string name="account_qr_new">Nýr kóði</string>
     <string name="account_use_email">Netfang og lykilorð</string>
     <string name="account_email_title">Skrá inn með netfangi</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Halda áfram</string>
 
     <string name="account_connected_in_progress">Í gangi</string>
+    <string name="account_total">Samtals</string>
+    <string name="account_too_many">Of margar tilraunir. Bíddu aðeins og reyndu aftur.</string>
+    <string name="account_no_network">Engin nettenging. Athugaðu netið og reyndu aftur.</string>
+    <string name="account_timed_out">Tengingin rann út á tíma. Reyndu aftur.</string>
+    <string name="account_not_confirmed">Staðfestu fyrst netfangið þitt og skráðu þig svo inn.</string>
+    <string name="account_exists">Aðgangur með þessu netfangi er þegar til. Skráðu þig frekar inn.</string>
+    <string name="account_weak_password">Þetta lykilorð er of veikt. Veldu sterkara.</string>
+    <string name="account_signup_closed">Ekki er hægt að búa til nýja aðganga núna.</string>
+    <string name="account_sign_out_body">Til að samstilla aftur í þessu sjónvarpi þarftu að skrá þig inn aftur.</string>
+    <string name="account_sign_in_hint">Skannaðu kóða með símanum og ljúktu innskráningu þar.</string>
 
-    <string name="experience_addons_title">Setja upp viðbætur</string>
 
-    <string name="experience_addons_sub">Viðbætur færa myndir, þætti og hvar má horfa á þá. Bættu við eftir vefslóð eða úr símanum.</string>
 
-    <string name="experience_addons_address">Bæta við eftir vefslóð</string>
 
     <string name="experience_addons_phone">Bæta við úr síma</string>
 
-    <string name="experience_addons_later">Halda áfram í bili</string>
 
     <string name="experience_addons_count">Viðbætur: %d</string>
     <string name="account_not_configured">Enginn reikningsþjónn er settur upp í þessari útgáfu.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">PIN-lás fjarlægður</string>
     <string name="profile_settings_copied">Stillingar afritaðar</string>
     <string name="profile_keys_copied">API-lyklar afritaðir</string>
-    <string name="plugins_own">Eigin viðbótakerfi</string>
-    <string name="plugins_own_off">Af: notar viðbótakerfi %1$s</string>
-    <string name="plugins_own_on">Aðeins viðbótakerfi þessa prófíls</string>
-    <string name="collections_own">Eigin Söfn</string>
-    <string name="collections_own_off">Af: notar Söfn %1$s</string>
-    <string name="collections_own_on">Aðeins Söfn þessa prófíls</string>
-    <string name="media_own">Eigin miðlunarþjónar</string>
-    <string name="media_own_off">Af: notar miðlunarþjóna %1$s</string>
-    <string name="media_own_on">Aðeins miðlunarþjónar þessa prófíls</string>
     <string name="editor_your_picture">Myndin þín</string>
     <string name="editor_picture_on_site">Bættu við þinni eigin mynd á morivia.app</string>
+    <string name="addons_web_where">Skannaðu kóðann, eða farðu á %1$s í síma eða tölvu og veldu %2$s.</string>
+    <string name="addons_web_account">Skráðu þig þar inn með sama reikningi. Þetta sjónvarp sækir nýjar viðbætur sjálft.</string>
+    <string name="addons_tv_page_title">Bæta við viðbót</string>
+    <string name="addons_tv_page_here">Þessi síða er á þínu eigin sjónvarpi. Síminn þarf að vera á sama Wi-Fi.</string>
+    <string name="addons_tv_page_account">Með reikningi má frekar stjórna öllu á morivia.app.</string>
+    <string name="addons_tv_page_added">Bætt við: %1$s</string>
+    <string name="home_layout_title">Hvernig á Heim að líta út?</string>
+    <string name="home_layout_sub">Uppsetningin sem Heim þessa prófíls opnast með.</string>
+    <string name="home_layout_spotlight">Kastljós</string>
+    <string name="home_layout_spotlight_sub">Stór valinn titill efst, síðan raðir af kvikmyndum og þáttaröðum</string>
+    <string name="numbers_hours_watched">Klukkustundir horft</string>
 </resources>

@@ -73,7 +73,8 @@ internal fun ReportIssueDialog(
                 text(R.string.playback_player) to text(if (mpv) R.string.playback_player_mpv else R.string.playback_player_internal),
                 text(R.string.report_position) to clock(positionMs),
                 text(R.string.report_error) to error.orEmpty(),
-                text(R.string.report_app) to "Morivia ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                // The version as the viewer sees it in Settings > About (387): the build number only where it is turned on.
+                text(R.string.report_app) to "Morivia " + com.morivia.tv.data.VersionPresses.shown(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE, com.morivia.tv.data.AppPrefs.showBuild),
                 text(R.string.advanced_model) to Diagnostics.device(),
                 text(R.string.advanced_screen) to Diagnostics.screen(context),
             ).map { (label, value) -> label to value.replace(Regex("\\s*\n\\s*"), "  ·  ") }.filter { it.second.isNotBlank() }

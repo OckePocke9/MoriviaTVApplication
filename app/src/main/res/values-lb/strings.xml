@@ -22,6 +22,7 @@
     <string name="retry">Nach eng Kéier probéieren</string>
     <string name="settings_switch_profile">Profil wiesselen</string>
     <string name="settings_version">Versioun %1$s (%2$d)</string>
+    <string name="settings_version_name">Versioun %1$s</string>
     <string name="pin_enter_for">Gëff de PIN fir %1$s an</string>
     <string name="pin_choose">Wiel e 4-stellege PIN</string>
     <string name="pin_confirm">Gëff de PIN nach eng Kéier an</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Kanäl</string>
     <string name="addons_title">Erweiderungen</string>
     <string name="addons_intro">Erweiderunge bréngen Kataloge, Detailer, Streamen an Ënnertitelen. Doheem weist hir Kataloge an dëser Reiefolleg.</string>
-    <string name="addons_own">Eege Erweiderungen</string>
-    <string name="addons_own_off">Aus: benotzt d’Erweiderunge vu(n) %1$s</string>
-    <string name="addons_own_on">Nëmmen d’Erweiderunge vun dësem Profil</string>
     <string name="addons_install">Erweiderung installéieren</string>
     <string name="addons_install_sub">Tipp oder pech d’Adress vun der Erweiderung</string>
     <string name="addons_install_message">Gëff d’Adress vum Manifest vun der Erweiderung an. Linken, déi mat stremio:// ufänken, funktionéieren och.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Kollektiounen importéieren (JSON)</string>
     <string name="phone_page_send">Un de Fernseh schécken</string>
     <string name="phone_page_sent">Geschéckt. Bestäteg elo um Fernseh.</string>
+    <string name="phone_page_stale">Dës Säit ass vereelst. Maach se nach eng Kéier vum Fernseh aus op.</string>
     <string name="advanced_network">Netzwierk</string>
     <string name="advanced_speed">Geschwindegkeetstest</string>
     <string name="advanced_speed_sub">Moosst, wéi séier dësen Apparat erofluet</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Wéi wëlls du Morivia?</string>
     <string name="experience_subtitle">Du kanns ëmmer an den Astellunge wiesselen.</string>
     <string name="experience_essential">Wesentlech</string>
-    <string name="experience_essential_sub">Erweiderungen, d’Basis vum Ofspillen an Trakt</string>
+    <string name="experience_essential_sub">Erweiderungen, Ausgesinn, d’Basis vum Ofspillen an Tracking</string>
     <string name="experience_advanced">Erweidert</string>
     <string name="experience_advanced_sub">All Astellungen</string>
+    <string name="experience_essential_card">Déi einfach Wiel. Nëmmen d’Astellungen, déi déi meescht brauchen: Erweiderungen, Ausgesinn, einfacht Ofspillen an Tracking.</string>
+    <string name="experience_advanced_card">Voll Kontroll. All Astellung a Morivia, och déi fein Detailer vum Ofspillen an vum Layout.</string>
     <string name="experience_pane_intro">Wiesselen verstoppt oder weist just Säiten. Deng Astellunge bleiwe wéi se sinn.</string>
     <string name="phone_page_plugins">Plugin-Repositoryen</string>
     <string name="more_audio_delay">Tounverspéidung  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">De Code ass gëlteg fir %1$s</string>
     <string name="account_qr_expired">De Code ass ofgelaf. Hol en neien.</string>
     <string name="account_signed_out_notice">Du goufs ofgemellt.</string>
-    <string name="account_qr_approved">Erlaabt. Gëtt ugemellt…</string>
     <string name="account_qr_new">Neie Code</string>
     <string name="account_use_email">E-Mail a Passwuert</string>
     <string name="account_email_title">Mat E-Mail umellen</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Weider</string>
 
     <string name="account_connected_in_progress">Am Gaang</string>
+    <string name="account_total">Total</string>
+    <string name="account_too_many">Ze vill Versich. Waart e Moment a probéiert et nach eng Kéier.</string>
+    <string name="account_no_network">Keng Internetverbindung. Kuckt d\'Netz no a probéiert et nach eng Kéier.</string>
+    <string name="account_timed_out">D\'Verbindung huet ze laang gedauert. Probéiert et nach eng Kéier.</string>
+    <string name="account_not_confirmed">Confirméiert fir d\'éischt Är E-Mail-Adress, a mellt Iech dann un.</string>
+    <string name="account_exists">Et gëtt schonn e Kont mat dëser E-Mail. Mellt Iech amplaz un.</string>
+    <string name="account_weak_password">Dëst Passwuert ass ze schwaach. Wielt e méi staarkt.</string>
+    <string name="account_signup_closed">Elo kënne keng nei Konte gemaach ginn.</string>
+    <string name="account_sign_out_body">Fir op dësem Fernseh erëm ze synchroniséieren, musst Dir Iech nei umellen.</string>
+    <string name="account_sign_in_hint">Scannt e Code mat Ärem Handy a schléisst d\'Umeldung do of.</string>
 
-    <string name="experience_addons_title">Erweiderungen ariichten</string>
 
-    <string name="experience_addons_sub">Erweiderunge bréngen Filmer, Serien a wou een se kucke kann. Füügt eng iwwer Adress oder vum Handy derbäi.</string>
 
-    <string name="experience_addons_address">Iwwer Adress derbäisetzen</string>
 
     <string name="experience_addons_phone">Vum Handy derbäisetzen</string>
 
-    <string name="experience_addons_later">Fir de Moment weider</string>
 
     <string name="experience_addons_count">Erweiderungen: %d</string>
     <string name="account_not_configured">An dëser Versioun ass kee Kontserver ageriicht.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">PIN-Spär ewechgeholl</string>
     <string name="profile_settings_copied">Astellunge kopéiert</string>
     <string name="profile_keys_copied">API-Schlëssele kopéiert</string>
-    <string name="plugins_own">Eege Plugins</string>
-    <string name="plugins_own_off">Aus: benotzt d’Pluginne vu(n) %1$s</string>
-    <string name="plugins_own_on">Nëmmen d’Pluginne vun dësem Profil</string>
-    <string name="collections_own">Eege Kollektiounen</string>
-    <string name="collections_own_off">Aus: benotzt d’Kollektioune vu(n) %1$s</string>
-    <string name="collections_own_on">Nëmmen d’Kollektioune vun dësem Profil</string>
-    <string name="media_own">Eege Medieserveren</string>
-    <string name="media_own_off">Aus: benotzt d’Medieservere vu(n) %1$s</string>
-    <string name="media_own_on">Nëmmen d’Medieservere vun dësem Profil</string>
     <string name="editor_your_picture">Däi Bild</string>
     <string name="editor_picture_on_site">Setz en eegent Bild op morivia.app derbäi</string>
+    <string name="addons_web_where">Scann de Code, oder géi um Handy oder Computer op %1$s a wiel %2$s.</string>
+    <string name="addons_web_account">Mell dech do mam selwechte Kont un. Dësen Tëlee hëlt nei Erweiderungen eleng.</string>
+    <string name="addons_tv_page_title">Erweiderung derbäisetzen</string>
+    <string name="addons_tv_page_here">Dës Säit ass op dengem eegenen Tëlee. Däin Handy muss am selwechte WLAN sinn.</string>
+    <string name="addons_tv_page_account">Mat engem Kont kann een amplaz alles op morivia.app verwalten.</string>
+    <string name="addons_tv_page_added">Derbäigesat: %1$s</string>
+    <string name="home_layout_title">Wéi soll Doheem ausgesinn?</string>
+    <string name="home_layout_sub">De Layout, mat deem Doheem vun dësem Profil opgeet.</string>
+    <string name="home_layout_spotlight">Spotlight</string>
+    <string name="home_layout_spotlight_sub">Uewen e groussen ausgewielten Titel, dann Reie mat Filmer a Serien</string>
+    <string name="numbers_hours_watched">Gekuckte Stonnen</string>
 </resources>

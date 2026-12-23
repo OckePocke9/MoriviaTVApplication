@@ -22,6 +22,7 @@
     <string name="retry">Reîncearcă</string>
     <string name="settings_switch_profile">Schimbă profilul</string>
     <string name="settings_version">Versiunea %1$s (%2$d)</string>
+    <string name="settings_version_name">Versiunea %1$s</string>
     <string name="pin_enter_for">Introdu PIN-ul pentru %1$s</string>
     <string name="pin_choose">Alege un PIN de 4 cifre</string>
     <string name="pin_confirm">Introdu din nou PIN-ul</string>
@@ -81,9 +82,6 @@
     <string name="type_channels">Canale</string>
     <string name="addons_title">Suplimente</string>
     <string name="addons_intro">Suplimentele aduc cataloage, detalii, fluxuri și subtitrări. Acasă afișează cataloagele lor în această ordine.</string>
-    <string name="addons_own">Suplimente proprii</string>
-    <string name="addons_own_off">Dezactivat: folosește suplimentele lui %1$s</string>
-    <string name="addons_own_on">Doar suplimentele acestui profil</string>
     <string name="addons_install">Instalează supliment</string>
     <string name="addons_install_sub">Scrie sau lipește adresa suplimentului</string>
     <string name="addons_install_message">Introdu adresa manifestului suplimentului. Funcționează și linkurile care încep cu stremio://.</string>
@@ -335,6 +333,7 @@
     <string name="phone_page_import">Importă colecții (JSON)</string>
     <string name="phone_page_send">Trimite la TV</string>
     <string name="phone_page_sent">Trimis. Confirmă acum pe televizor.</string>
+    <string name="phone_page_stale">Această pagină nu mai este actuală. Deschide-o din nou de pe televizor.</string>
     <string name="advanced_network">Rețea</string>
     <string name="advanced_speed">Test de viteză</string>
     <string name="advanced_speed_sub">Măsoară viteza de descărcare a dispozitivului</string>
@@ -542,9 +541,11 @@
     <string name="experience_title">Cum vrei Morivia?</string>
     <string name="experience_subtitle">Poți schimba oricând din Setări.</string>
     <string name="experience_essential">Esențială</string>
-    <string name="experience_essential_sub">Suplimente, bazele redării și Trakt</string>
+    <string name="experience_essential_sub">Suplimente, aspect, bazele redării și urmărire</string>
     <string name="experience_advanced">Avansată</string>
     <string name="experience_advanced_sub">Toate setările</string>
+    <string name="experience_essential_card">Alegerea simplă. Doar setările de care are nevoie majoritatea: suplimente, aspect, redare de bază și urmărire.</string>
+    <string name="experience_advanced_card">Control total. Fiecare setare din Morivia, inclusiv detaliile fine ale redării și ale aranjării.</string>
     <string name="experience_pane_intro">Schimbarea doar arată sau ascunde pagini. Setările rămân.</string>
     <string name="phone_page_plugins">Depozite de pluginuri</string>
     <string name="more_audio_delay">Întârziere sunet  %1$s s</string>
@@ -805,7 +806,6 @@
     <string name="account_qr_valid">Codul mai e valabil %1$s</string>
     <string name="account_qr_expired">Codul a expirat. Ia unul nou.</string>
     <string name="account_signed_out_notice">Ai fost deconectat.</string>
-    <string name="account_qr_approved">Aprobat. Se conectează…</string>
     <string name="account_qr_new">Cod nou</string>
     <string name="account_use_email">E-mail și parolă</string>
     <string name="account_email_title">Conectare cu e-mail</string>
@@ -830,16 +830,22 @@
     <string name="account_continue">Continuă</string>
 
     <string name="account_connected_in_progress">În curs</string>
+    <string name="account_total">Total</string>
+    <string name="account_too_many">Prea multe încercări. Așteaptă puțin și încearcă din nou.</string>
+    <string name="account_no_network">Nu există conexiune la internet. Verifică rețeaua și încearcă din nou.</string>
+    <string name="account_timed_out">Conexiunea a expirat. Încearcă din nou.</string>
+    <string name="account_not_confirmed">Confirmă mai întâi adresa de e-mail, apoi conectează-te.</string>
+    <string name="account_exists">Există deja un cont cu acest e-mail. Conectează-te în schimb.</string>
+    <string name="account_weak_password">Parola este prea slabă. Alege una mai puternică.</string>
+    <string name="account_signup_closed">Momentan nu se pot crea conturi noi.</string>
+    <string name="account_sign_out_body">Ca să sincronizezi din nou pe acest televizor, va trebui să te conectezi din nou.</string>
+    <string name="account_sign_in_hint">Scanează un cod cu telefonul și finalizează conectarea acolo.</string>
 
-    <string name="experience_addons_title">Configurează suplimentele</string>
 
-    <string name="experience_addons_sub">Suplimentele aduc filme, seriale și unde să le vezi. Adaugă unul după adresă sau de pe telefon.</string>
 
-    <string name="experience_addons_address">Adaugă după adresă</string>
 
     <string name="experience_addons_phone">Adaugă de pe telefon</string>
 
-    <string name="experience_addons_later">Continuă deocamdată</string>
 
     <string name="experience_addons_count">Suplimente: %d</string>
     <string name="account_not_configured">În această versiune nu e setat un server de conturi.</string>
@@ -1202,15 +1208,17 @@
     <string name="profile_pin_removed">Blocarea cu PIN a fost eliminată</string>
     <string name="profile_settings_copied">Setări copiate</string>
     <string name="profile_keys_copied">Chei API copiate</string>
-    <string name="plugins_own">Pluginuri proprii</string>
-    <string name="plugins_own_off">Dezactivat: folosește pluginurile lui %1$s</string>
-    <string name="plugins_own_on">Doar pluginurile acestui profil</string>
-    <string name="collections_own">Colecții proprii</string>
-    <string name="collections_own_off">Dezactivat: folosește Colecțiile lui %1$s</string>
-    <string name="collections_own_on">Doar Colecțiile acestui profil</string>
-    <string name="media_own">Servere media proprii</string>
-    <string name="media_own_off">Dezactivat: folosește serverele media ale lui %1$s</string>
-    <string name="media_own_on">Doar serverele media ale acestui profil</string>
     <string name="editor_your_picture">Imaginea ta</string>
     <string name="editor_picture_on_site">Adaugă o imagine proprie pe morivia.app</string>
+    <string name="addons_web_where">Scanează codul sau deschide %1$s pe telefon sau calculator și alege %2$s.</string>
+    <string name="addons_web_account">Conectează-te acolo cu același cont. Acest TV preia singur suplimentele noi.</string>
+    <string name="addons_tv_page_title">Adaugă un supliment</string>
+    <string name="addons_tv_page_here">Această pagină e pe propriul tău TV. Telefonul trebuie să fie în aceeași rețea Wi-Fi.</string>
+    <string name="addons_tv_page_account">Cu un cont, totul se poate gestiona în schimb pe morivia.app.</string>
+    <string name="addons_tv_page_added">Adăugat: %1$s</string>
+    <string name="home_layout_title">Cum să arate Acasă?</string>
+    <string name="home_layout_sub">Aspectul cu care se deschide Acasă pentru acest profil.</string>
+    <string name="home_layout_spotlight">În prim-plan</string>
+    <string name="home_layout_spotlight_sub">Un titlu mare recomandat sus, apoi rânduri cu filme și seriale</string>
+    <string name="numbers_hours_watched">Ore vizionate</string>
 </resources>

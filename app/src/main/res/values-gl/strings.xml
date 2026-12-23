@@ -22,6 +22,7 @@
     <string name="retry">Tentar de novo</string>
     <string name="settings_switch_profile">Cambiar de perfil</string>
     <string name="settings_version">Versión %1$s (%2$d)</string>
+    <string name="settings_version_name">Versión %1$s</string>
     <string name="pin_enter_for">Introduce o PIN de %1$s</string>
     <string name="pin_choose">Escolle un PIN de 4 díxitos</string>
     <string name="pin_confirm">Introduce o PIN de novo</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Canles</string>
     <string name="addons_title">Complementos</string>
     <string name="addons_intro">Os complementos achegan catálogos, detalles, fluxos e subtítulos. Inicio mostra os seus catálogos nesta orde.</string>
-    <string name="addons_own">Complementos propios</string>
-    <string name="addons_own_off">Desactivado: usa os complementos de %1$s</string>
-    <string name="addons_own_on">Só os complementos deste perfil</string>
     <string name="addons_install">Instalar complemento</string>
     <string name="addons_install_sub">Escribe ou pega o enderezo dun complemento</string>
     <string name="addons_install_message">Introduce o enderezo do manifesto dun complemento. Tamén funcionan as ligazóns que comezan por stremio://.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Importar coleccións (JSON)</string>
     <string name="phone_page_send">Enviar ao televisor</string>
     <string name="phone_page_sent">Enviado. Agora confírmao no televisor.</string>
+    <string name="phone_page_stale">Esta páxina está desactualizada. Ábrea de novo desde o televisor.</string>
     <string name="advanced_network">Rede</string>
     <string name="advanced_speed">Proba de velocidade</string>
     <string name="advanced_speed_sub">Mide a velocidade de descarga deste dispositivo</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Como queres Morivia?</string>
     <string name="experience_subtitle">Podes cambialo en calquera momento en Configuración.</string>
     <string name="experience_essential">Esencial</string>
-    <string name="experience_essential_sub">Complementos, conceptos básicos de reprodución e Trakt</string>
+    <string name="experience_essential_sub">Complementos, aparencia, conceptos básicos de reprodución e seguimento</string>
     <string name="experience_advanced">Avanzada</string>
     <string name="experience_advanced_sub">Toda a configuración</string>
+    <string name="experience_essential_card">A opción sinxela. Só os axustes que precisa a maioría: complementos, aparencia, reprodución básica e seguimento.</string>
+    <string name="experience_advanced_card">Control total. Todos os axustes de Morivia, incluídos os detalles máis finos da reprodución e da disposición.</string>
     <string name="experience_pane_intro">Cambiar só oculta ou mostra páxinas. A túa configuración mantense igual.</string>
     <string name="phone_page_plugins">Repositorios de engadidos</string>
     <string name="more_audio_delay">Atraso do audio  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">O código é válido %1$s</string>
     <string name="account_qr_expired">O código caducou. Obtén un novo.</string>
     <string name="account_signed_out_notice">Pechouse a túa sesión.</string>
-    <string name="account_qr_approved">Aprobado. Iniciando sesión…</string>
     <string name="account_qr_new">Código novo</string>
     <string name="account_use_email">Correo e contrasinal</string>
     <string name="account_email_title">Iniciar sesión co correo</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Continuar</string>
 
     <string name="account_connected_in_progress">En curso</string>
+    <string name="account_total">Total</string>
+    <string name="account_too_many">Demasiados intentos. Agarda un momento e téntao de novo.</string>
+    <string name="account_no_network">Non hai conexión a internet. Comproba a rede e téntao de novo.</string>
+    <string name="account_timed_out">A conexión esgotou o tempo. Téntao de novo.</string>
+    <string name="account_not_confirmed">Confirma primeiro o teu enderezo de correo e logo inicia sesión.</string>
+    <string name="account_exists">Xa existe unha conta con este correo. Inicia sesión.</string>
+    <string name="account_weak_password">Este contrasinal é demasiado feble. Escolle un máis forte.</string>
+    <string name="account_signup_closed">Agora mesmo non se poden crear contas novas.</string>
+    <string name="account_sign_out_body">Para volver sincronizar nesta tele, terás que iniciar sesión de novo.</string>
+    <string name="account_sign_in_hint">Escanea un código co teléfono e remata o inicio de sesión alí.</string>
 
-    <string name="experience_addons_title">Configurar complementos</string>
 
-    <string name="experience_addons_sub">Os complementos traen películas, series e onde velas. Engade un polo seu enderezo ou desde o teléfono.</string>
 
-    <string name="experience_addons_address">Engadir por enderezo</string>
 
     <string name="experience_addons_phone">Engadir desde o teléfono</string>
 
-    <string name="experience_addons_later">Continuar polo de agora</string>
 
     <string name="experience_addons_count">Complementos: %d</string>
     <string name="account_not_configured">Non hai servidor de contas configurado nesta versión.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">Bloqueo con PIN eliminado</string>
     <string name="profile_settings_copied">Axustes copiados</string>
     <string name="profile_keys_copied">Claves API copiadas</string>
-    <string name="plugins_own">Engadidos propios</string>
-    <string name="plugins_own_off">Desactivado: usa os engadidos de %1$s</string>
-    <string name="plugins_own_on">Só os engadidos deste perfil</string>
-    <string name="collections_own">Coleccións propias</string>
-    <string name="collections_own_off">Desactivado: usa as Coleccións de %1$s</string>
-    <string name="collections_own_on">Só as Coleccións deste perfil</string>
-    <string name="media_own">Servidores multimedia propios</string>
-    <string name="media_own_off">Desactivado: usa os servidores multimedia de %1$s</string>
-    <string name="media_own_on">Só os servidores multimedia deste perfil</string>
     <string name="editor_your_picture">A túa imaxe</string>
     <string name="editor_picture_on_site">Engade unha imaxe túa en morivia.app</string>
+    <string name="addons_web_where">Escanea o código, ou vai a %1$s no teléfono ou no ordenador e escolle %2$s.</string>
+    <string name="addons_web_account">Inicia sesión alí coa mesma conta. Esta TV recibe soa os complementos novos.</string>
+    <string name="addons_tv_page_title">Engadir un complemento</string>
+    <string name="addons_tv_page_here">Esta páxina está na túa propia TV. O teléfono debe estar na mesma Wi-Fi.</string>
+    <string name="addons_tv_page_account">Cunha conta, todo pódese xestionar en morivia.app.</string>
+    <string name="addons_tv_page_added">Engadido: %1$s</string>
+    <string name="home_layout_title">Como debe verse Inicio?</string>
+    <string name="home_layout_sub">A disposición coa que se abre o Inicio deste perfil.</string>
+    <string name="home_layout_spotlight">Destacado</string>
+    <string name="home_layout_spotlight_sub">Un gran título destacado arriba e despois filas de películas e series</string>
+    <string name="numbers_hours_watched">Horas vistas</string>
 </resources>

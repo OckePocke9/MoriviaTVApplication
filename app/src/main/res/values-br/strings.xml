@@ -22,6 +22,7 @@
     <string name="retry">Klask en-dro</string>
     <string name="settings_switch_profile">Cheñch profil</string>
     <string name="settings_version">Handelv %1$s (%2$d)</string>
+    <string name="settings_version_name">Handelv %1$s</string>
     <string name="pin_enter_for">Skrivit ar PIN evit %1$s</string>
     <string name="pin_choose">Dibabit ur PIN gant 4 sifr</string>
     <string name="pin_confirm">Skrivit ar PIN en-dro</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Chadennoù</string>
     <string name="addons_title">Askouezhioù</string>
     <string name="addons_intro">Degas a ra an askouezhioù katalogoù, munudoù, froudoù hag istitloù. An Degemer a ziskouez o c’hatalogoù en urzh-mañ.</string>
-    <string name="addons_own">Askouezhioù dezhañ e-unan</string>
-    <string name="addons_own_off">Lazhet : implijout a ra askouezhioù %1$s</string>
-    <string name="addons_own_on">Askouezhioù ar profil-mañ hepken</string>
     <string name="addons_install">Staliañ un askouezh</string>
     <string name="addons_install_sub">Skrivit pe pegit chomlec’h an askouezh</string>
     <string name="addons_install_message">Skrivit chomlec’h manifest an askouezh. Liammoù o kregiñ gant stremio:// a ya en-dro ivez.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Enporzhiañ dastumadoù (JSON)</string>
     <string name="phone_page_send">Kas d’ar skinwel</string>
     <string name="phone_page_sent">Kaset. Kadarnait bremañ war ar skinwel.</string>
+    <string name="phone_page_stale">Diamzeret eo ar bajenn-mañ. Digorit anezhi en-dro diwar ar skinwel.</string>
     <string name="advanced_network">Rouedad</string>
     <string name="advanced_speed">Prouad tizh</string>
     <string name="advanced_speed_sub">Muzuliañ a ra pegen buan e pellgarg an trevnad-mañ</string>
@@ -601,9 +600,11 @@
     <string name="experience_title">Penaos e fell deoc’h Morivia?</string>
     <string name="experience_subtitle">Gallout a rit cheñch forzh pegoulz en Arventennoù.</string>
     <string name="experience_essential">Diazez</string>
-    <string name="experience_essential_sub">Askouezhioù, diazezoù al lenn ha Trakt</string>
+    <string name="experience_essential_sub">Askouezhioù, neuz, diazezoù al lenn ha heuliañ</string>
     <string name="experience_advanced">Araokaet</string>
     <string name="experience_advanced_sub">An holl arventennoù</string>
+    <string name="experience_essential_card">An dibab eeun. An arventennoù a zo ezhomm d’an darn vrasañ hepken: askouezhioù, neuz, lenn diazez ha heuliañ.</string>
+    <string name="experience_advanced_card">Mestroniezh klok. An holl arventennoù e Morivia, en o zouez munudoù fin al lenn hag an aozadur.</string>
     <string name="experience_pane_intro">Cheñch ne ra nemet kuzhat pe diskouez pajennoù. Ho arventennoù a chom evel m’emaint.</string>
     <string name="phone_page_plugins">Kavlec’hioù enlugelladoù</string>
     <string name="more_audio_delay">Dale ar son  %1$s e</string>
@@ -811,7 +812,6 @@
     <string name="account_qr_valid">Talvoudek eo ar c’hod e-pad %1$s</string>
     <string name="account_qr_expired">Diamzeret eo ar c’hod. Tapit unan nevez.</string>
     <string name="account_signed_out_notice">Digennasket oc\'h bet.</string>
-    <string name="account_qr_approved">Aprouet. O kevreañ…</string>
     <string name="account_qr_new">Kod nevez</string>
     <string name="account_use_email">Postel ha ger-tremen</string>
     <string name="account_email_title">Kevreañ gant ar postel</string>
@@ -836,16 +836,22 @@
     <string name="account_continue">War-raok</string>
 
     <string name="account_connected_in_progress">Kroget</string>
+    <string name="account_total">Hollad</string>
+    <string name="account_too_many">Re a esaeoù. Gortozit ur pennadig hag esaeit en-dro.</string>
+    <string name="account_no_network">N\'eus kevreadenn internet ebet. Gwiriit ar rouedad hag esaeit en-dro.</string>
+    <string name="account_timed_out">Re hir eo bet ar gevreadenn. Esaeit en-dro.</string>
+    <string name="account_not_confirmed">Kadarnait ho chomlec\'h postel da gentañ, ha kevreit goude.</string>
+    <string name="account_exists">Bez\' ez eus ur gont gant ar postel-mañ dija. Kevreit kentoc\'h.</string>
+    <string name="account_weak_password">Re wan eo ar ger-tremen-mañ. Dibabit unan kreñvoc\'h.</string>
+    <string name="account_signup_closed">N\'haller ket krouiñ kontoù nevez bremañ.</string>
+    <string name="account_sign_out_body">Evit kemprennañ en-dro war ar skinwel-mañ e rankot kevreañ en-dro.</string>
+    <string name="account_sign_in_hint">Skanit ur c\'hod gant ho pellgomzer hag echuit ar gevreadenn eno.</string>
 
-    <string name="experience_addons_title">Kefluniañ an askouezhioù</string>
 
-    <string name="experience_addons_sub">An askouezhioù a zegas filmoù, heuliadoù hag an tu da sellout outo. Ouzhpennit unan dre e URL pe diouzh ho pellgomz.</string>
 
-    <string name="experience_addons_address">Ouzhpennañ dre URL</string>
 
     <string name="experience_addons_phone">Ouzhpennañ diouzh ar pellgomz</string>
 
-    <string name="experience_addons_later">War-raok evit bremañ</string>
 
     <string name="experience_addons_count">Askouezhioù: %d</string>
     <string name="account_not_configured">N’eus servijer kontoù ebet kefluniet en handelv-mañ.</string>
@@ -1208,15 +1214,17 @@
     <string name="profile_pin_removed">Prenn PIN lamet</string>
     <string name="profile_settings_copied">Arventennoù eilet</string>
     <string name="profile_keys_copied">Alc’hwezioù API eilet</string>
-    <string name="plugins_own">Enlugelladoù dezhañ e-unan</string>
-    <string name="plugins_own_off">Lazhet : implijout a ra enlugelladoù %1$s</string>
-    <string name="plugins_own_on">Enlugelladoù ar profil-mañ hepken</string>
-    <string name="collections_own">Dastumadoù dezhañ e-unan</string>
-    <string name="collections_own_off">Lazhet : implijout a ra Dastumadoù %1$s</string>
-    <string name="collections_own_on">Dastumadoù ar profil-mañ hepken</string>
-    <string name="media_own">Servijerioù media dezhañ e-unan</string>
-    <string name="media_own_off">Lazhet : implijout a ra servijerioù media %1$s</string>
-    <string name="media_own_on">Servijerioù media ar profil-mañ hepken</string>
     <string name="editor_your_picture">Ho skeudenn</string>
     <string name="editor_picture_on_site">Ouzhpennit ur skeudenn deoc’h war morivia.app</string>
+    <string name="addons_web_where">Skannit ar c’hod, pe kit da %1$s war ho pellgomz pe hoc’h urzhiataer ha dibabit %2$s.</string>
+    <string name="addons_web_account">Kevreit eno gant an hevelep kont. An tele-mañ a gav an askouezhioù nevez e-unan.</string>
+    <string name="addons_tv_page_title">Ouzhpennañ un askouezh</string>
+    <string name="addons_tv_page_here">War ho tele deoc’h ho-unan emañ ar bajenn-mañ. Ret eo d’ho pellgomz bezañ war ar memes Wi-Fi.</string>
+    <string name="addons_tv_page_account">Gant ur gont e c’haller merañ pep tra war morivia.app.</string>
+    <string name="addons_tv_page_added">Ouzhpennet: %1$s</string>
+    <string name="home_layout_title">Penaos e tlefe bezañ an Degemer?</string>
+    <string name="home_layout_sub">An aozadur ma vez digoret Degemer ar profil-mañ gantañ.</string>
+    <string name="home_layout_spotlight">Spotlamp</string>
+    <string name="home_layout_spotlight_sub">Un titl dibabet bras e laez, ha neuze renkennoù filmoù ha heuliadoù</string>
+    <string name="numbers_hours_watched">Eurioù sellet</string>
 </resources>

@@ -22,6 +22,7 @@
     <string name="retry">Empruvar anc ina giada</string>
     <string name="settings_switch_profile">Midar il profil</string>
     <string name="settings_version">Versiun %1$s (%2$d)</string>
+    <string name="settings_version_name">Versiun %1$s</string>
     <string name="pin_enter_for">Endatescha il PIN da %1$s</string>
     <string name="pin_choose">Tscherna in PIN da 4 cifras</string>
     <string name="pin_confirm">Endatescha il PIN anc ina giada</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Chanals</string>
     <string name="addons_title">Supplements</string>
     <string name="addons_intro">Ils supplements portan catalogs, detagls, fluxs e suttitels. La Pagina iniziala mussa lur catalogs en quest urden.</string>
-    <string name="addons_own">Agens supplements</string>
-    <string name="addons_own_off">Deactivà: utilisescha ils supplements da %1$s</string>
-    <string name="addons_own_on">Mo ils supplements da quest profil</string>
     <string name="addons_install">Installar in supplement</string>
     <string name="addons_install_sub">Tippa u encolla l’adressa d’in supplement</string>
     <string name="addons_install_message">Endatescha l’adressa dal manifest d’in supplement. Era colliaziuns che cumenzan cun stremio:// funcziunan.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Importar collecziuns (JSON)</string>
     <string name="phone_page_send">Trametter al televisur</string>
     <string name="phone_page_sent">Tramess. Conferma ussa sin il televisur.</string>
+    <string name="phone_page_stale">Questa pagina è veglia. Avra ella danovamain dal televisur.</string>
     <string name="advanced_network">Rait</string>
     <string name="advanced_speed">Test da sveltezza</string>
     <string name="advanced_speed_sub">Mesira quant svelt che quest apparat telechargia</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Co vuls ti Morivia?</string>
     <string name="experience_subtitle">Ti pos midar quai da tut temp en ils Parameters.</string>
     <string name="experience_essential">Essenzial</string>
-    <string name="experience_essential_sub">Supplements, basas da la reproducziun e Trakt</string>
+    <string name="experience_essential_sub">Supplements, apparientscha, basas da la reproducziun e persequitaziun</string>
     <string name="experience_advanced">Avanzà</string>
     <string name="experience_advanced_sub">Tut ils parameters</string>
+    <string name="experience_essential_card">La tscherna simpla. Mo ils parameters che la gronda part dovra: supplements, apparientscha, reproducziun da basa e persequitaziun.</string>
+    <string name="experience_advanced_card">Controlla cumpletta. Tut ils parameters da Morivia, er ils detagls fins da la reproducziun e da la disposiziun.</string>
     <string name="experience_pane_intro">La midada zuppa u mussa mo paginas. Tes parameters restan sco ch’els èn.</string>
     <string name="phone_page_plugins">Repositoris da plugins</string>
     <string name="more_audio_delay">Retard da l’audio  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">Il code è valaivel %1$s</string>
     <string name="account_qr_expired">Il code è scadì. Prenda in nov.</string>
     <string name="account_signed_out_notice">Ti es vegnì deconnectà.</string>
-    <string name="account_qr_approved">Approvà. S’annunziar…</string>
     <string name="account_qr_new">Nov code</string>
     <string name="account_use_email">E-mail e pled-clav</string>
     <string name="account_email_title">S’annunziar cun e-mail</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Cuntinuar</string>
 
     <string name="account_connected_in_progress">En lavur</string>
+    <string name="account_total">Total</string>
+    <string name="account_too_many">Memia blers emprovs. Spetga in mument ed emprova anc ina giada.</string>
+    <string name="account_no_network">Nagina connexiun d\'internet. Controllescha la rait ed emprova anc ina giada.</string>
+    <string name="account_timed_out">La connexiun ha durà memia ditg. Emprova anc ina giada.</string>
+    <string name="account_not_confirmed">Confermescha l\'emprim tia adressa dad e-mail e s\'annunzia lura.</string>
+    <string name="account_exists">I dat gia in conto cun quest e-mail. S\'annunzia empè.</string>
+    <string name="account_weak_password">Quest pled-clav è memia flaivel. Tscherna in pli ferm.</string>
+    <string name="account_signup_closed">Ussa na pon nagins contos novs vegnir fatgs.</string>
+    <string name="account_sign_out_body">Per puspè sincronisar sin quest televisiun stos ti t\'annunziar danovamain.</string>
+    <string name="account_sign_in_hint">Scanna in code cun tes telefon e finescha l\'annunzia là.</string>
 
-    <string name="experience_addons_title">Configurar supplements</string>
 
-    <string name="experience_addons_sub">Supplements portan films, serias e nua che ti als pos guardar. Agiunta in tras sia adressa u dal telefon.</string>
 
-    <string name="experience_addons_address">Agiuntar tras adressa</string>
 
     <string name="experience_addons_phone">Agiuntar dal telefon</string>
 
-    <string name="experience_addons_later">Cuntinuar per ussa</string>
 
     <string name="experience_addons_count">Supplements: %d</string>
     <string name="account_not_configured">En questa versiun n’è nagin server da contos configurà.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">Bloccaziun cun PIN allontanada</string>
     <string name="profile_settings_copied">Parameters copiads</string>
     <string name="profile_keys_copied">Clavs API copiadas</string>
-    <string name="plugins_own">Agens plugins</string>
-    <string name="plugins_own_off">Deactivà: utilisescha ils plugins da %1$s</string>
-    <string name="plugins_own_on">Mo ils plugins da quest profil</string>
-    <string name="collections_own">Agnas Collecziuns</string>
-    <string name="collections_own_off">Deactivà: utilisescha las Collecziuns da %1$s</string>
-    <string name="collections_own_on">Mo las Collecziuns da quest profil</string>
-    <string name="media_own">Agens servers da medias</string>
-    <string name="media_own_off">Deactivà: utilisescha ils servers da medias da %1$s</string>
-    <string name="media_own_on">Mo ils servers da medias da quest profil</string>
     <string name="editor_your_picture">Voss maletg</string>
     <string name="editor_picture_on_site">Agiuntai in agen maletg sin morivia.app</string>
+    <string name="addons_web_where">Scannescha il code, u va sin %1$s cun il telefon u il computer e tscherna %2$s.</string>
+    <string name="addons_web_account">T’annunzia là cun il medem conto. Quest TV prenda sez ils novs supplements.</string>
+    <string name="addons_tv_page_title">Agiuntar in supplement</string>
+    <string name="addons_tv_page_here">Questa pagina è sin tes agen TV. Il telefon sto esser en il medem Wi-Fi.</string>
+    <string name="addons_tv_page_account">Cun in conto pos ti administrar tut er sin morivia.app.</string>
+    <string name="addons_tv_page_added">Agiuntà: %1$s</string>
+    <string name="home_layout_title">Co duai la Pagina iniziala vesair ora?</string>
+    <string name="home_layout_sub">La disposiziun cun la quala la Pagina iniziala da quest profil s’avra.</string>
+    <string name="home_layout_spotlight">En la glischfuma</string>
+    <string name="home_layout_spotlight_sub">In grond titel accentuà sisum, lura retschas da films e seria</string>
+    <string name="numbers_hours_watched">Uras guardadas</string>
 </resources>

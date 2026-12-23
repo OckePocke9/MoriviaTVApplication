@@ -22,6 +22,7 @@
     <string name="retry">Retentar</string>
     <string name="settings_switch_profile">Camudar de perfil</string>
     <string name="settings_version">Versión %1$s (%2$d)</string>
+    <string name="settings_version_name">Versión %1$s</string>
     <string name="pin_enter_for">Introduz el PIN de %1$s</string>
     <string name="pin_choose">Escueyi un PIN de 4 díxitos</string>
     <string name="pin_confirm">Introduz el PIN otra vegada</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Canales</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Los add-ons traen catálogos, detalles, fluxos y sotítulos. L’Aniciu amuesa los sos catálogos nesti orde.</string>
-    <string name="addons_own">Add-ons propios</string>
-    <string name="addons_own_off">Desactiváu: usa los add-ons de %1$s</string>
-    <string name="addons_own_on">Namái los add-ons d’esti perfil</string>
     <string name="addons_install">Instalar un add-on</string>
     <string name="addons_install_sub">Escribi o apiega la direición del add-on</string>
     <string name="addons_install_message">Introduz la direición del manifiestu del add-on. Tamién funcionen los enllaces que principien por stremio://.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Importar coleiciones (JSON)</string>
     <string name="phone_page_send">Unviar a la TV</string>
     <string name="phone_page_sent">Unviáu. Agora confirma na TV.</string>
+    <string name="phone_page_stale">Esta páxina ta anticuada. Ábrela otra vegada dende la TV.</string>
     <string name="advanced_network">Rede</string>
     <string name="advanced_speed">Prueba de velocidá</string>
     <string name="advanced_speed_sub">Mide lo rápido que descarga esti preséu</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">¿Cómo quies Morivia?</string>
     <string name="experience_subtitle">Pues camudar en cualquier momentu n’Axustes.</string>
     <string name="experience_essential">Esencial</string>
-    <string name="experience_essential_sub">Add-ons, lo básico de la reproducción y Trakt</string>
+    <string name="experience_essential_sub">Add-ons, aspeutu, lo básico de la reproducción y siguimientu</string>
     <string name="experience_advanced">Avanzada</string>
     <string name="experience_advanced_sub">Tolos axustes</string>
+    <string name="experience_essential_card">La escoyeta cenciella. Namái los axustes que precisa la mayoría: add-ons, aspeutu, reproducción básica y siguimientu.</string>
+    <string name="experience_advanced_card">Control total. Tolos axustes de Morivia, incluyíos los detalles más finos de la reproducción y la disposición.</string>
     <string name="experience_pane_intro">Camudar namás anubre o amuesa páxines. Los tos axustes queden como tán.</string>
     <string name="phone_page_plugins">Repositorios de plugins</string>
     <string name="more_audio_delay">Retrasu del soníu  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">El códigu ye válidu durante %1$s</string>
     <string name="account_qr_expired">El códigu caducó. Consigui ún nuevu.</string>
     <string name="account_signed_out_notice">Zarróse la to sesión.</string>
-    <string name="account_qr_approved">Aprobáu. Aniciando sesión…</string>
     <string name="account_qr_new">Códigu nuevu</string>
     <string name="account_use_email">Corréu y contraseña</string>
     <string name="account_email_title">Aniciar sesión col corréu</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Siguir</string>
 
     <string name="account_connected_in_progress">En cursu</string>
+    <string name="account_total">Total</string>
+    <string name="account_too_many">Demasiaos intentos. Espera un momentu y vuelvi tentalo.</string>
+    <string name="account_no_network">Nun hai conexón a internet. Comprueba la rede y volvi tentalo.</string>
+    <string name="account_timed_out">La conexón tardó enforma. Volvi tentalo.</string>
+    <string name="account_not_confirmed">Confirma primero la direición de corréu y depués anicia sesión.</string>
+    <string name="account_exists">Yá esiste una cuenta con esti corréu. Anicia sesión.</string>
+    <string name="account_weak_password">Esta contraseña ye perfeble. Escueyi otra más fuerte.</string>
+    <string name="account_signup_closed">Agora nun se puen crear cuentes nueves.</string>
+    <string name="account_sign_out_body">Pa sincronizar otra vegada nesta tele, tienes d\'aniciar sesión de nueves.</string>
+    <string name="account_sign_in_hint">Escania un códigu col teléfonu y fini l\'aniciu de sesión ellí.</string>
 
-    <string name="experience_addons_title">Configurar add-ons</string>
 
-    <string name="experience_addons_sub">Los add-ons traen películes, series y ónde velos. Amiesta ún pela so direición o dende el teléfonu.</string>
 
-    <string name="experience_addons_address">Amestar pela direición</string>
 
     <string name="experience_addons_phone">Amestar dende el teléfonu</string>
 
-    <string name="experience_addons_later">Siguir agora</string>
 
     <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">Nun hai nengún sirvidor de cuentes configuráu nesta versión.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">Quitóse’l bloquéu con PIN</string>
     <string name="profile_settings_copied">Copiáronse los axustes</string>
     <string name="profile_keys_copied">Copiáronse les claves API</string>
-    <string name="plugins_own">Plugins propios</string>
-    <string name="plugins_own_off">Desactiváu: usa los plugins de %1$s</string>
-    <string name="plugins_own_on">Namái los plugins d’esti perfil</string>
-    <string name="collections_own">Coleiciones propies</string>
-    <string name="collections_own_off">Desactiváu: usa les Coleiciones de %1$s</string>
-    <string name="collections_own_on">Namái les Coleiciones d’esti perfil</string>
-    <string name="media_own">Sirvidores multimedia propios</string>
-    <string name="media_own_off">Desactiváu: usa los sirvidores multimedia de %1$s</string>
-    <string name="media_own_on">Namái los sirvidores multimedia d’esti perfil</string>
     <string name="editor_your_picture">La to imaxe</string>
     <string name="editor_picture_on_site">Amiesta una imaxe propia en morivia.app</string>
+    <string name="addons_web_where">Escania’l códigu, o vete a %1$s nel teléfonu o l’ordenador y escueyi %2$s.</string>
+    <string name="addons_web_account">Anicia sesión ellí cola mesma cuenta. Esta TV recibe los add-ons nuevos sola.</string>
+    <string name="addons_tv_page_title">Amestar un add-on</string>
+    <string name="addons_tv_page_here">Esta páxina ta na to TV. El teléfonu tien de tar na mesma Wi-Fi.</string>
+    <string name="addons_tv_page_account">Con una cuenta, too se pue xestionar en morivia.app.</string>
+    <string name="addons_tv_page_added">Amestáu: %1$s</string>
+    <string name="home_layout_title">¿Cómo tien de ser l’Aniciu?</string>
+    <string name="home_layout_sub">La disposición cola que s’abre l’Aniciu d’esti perfil.</string>
+    <string name="home_layout_spotlight">Destacáu</string>
+    <string name="home_layout_spotlight_sub">Un títulu destacáu grande arriba y darréu fileres de películes y series</string>
+    <string name="numbers_hours_watched">Hores vistes</string>
 </resources>

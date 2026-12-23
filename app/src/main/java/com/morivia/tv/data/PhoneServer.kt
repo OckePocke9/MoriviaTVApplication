@@ -28,6 +28,8 @@ data class PhonePageTexts(
     val import: String,
     val send: String,
     val sent: String,
+    /** Said instead of [sent] when the page was made for lists that have changed since (388). */
+    val stale: String = "",
     val plugins: String,
     val font: String = "",
     val fontBad: String = "",
@@ -50,6 +52,8 @@ class PhoneServer(
     private val onKey: ((String) -> KeyAnswer)? = null,
     /** Where the service shows the key, without "https://". */
     private val keyAddress: String = "",
+    /** False when a sent change is not for this page's lists: then nothing happens and the phone is told so (388). */
+    private val accepts: (PhoneChange) -> Boolean = { true },
     private val onChange: (PhoneChange) -> Unit,
 ) {
     private val token = SecureRandom().let { random -> (1..10).joinToString("") { ALPHABET[random.nextInt(ALPHABET.length)].toString() } }
@@ -114,8 +118,13 @@ class PhoneServer(
             }
             onKey == null && onFont == null && method == "POST" && length in 1..MAX_BODY -> {
                 val bytes = body(input, length) ?: return
-                onChange(parse(String(bytes, Charsets.UTF_8)))
-                "200 OK" to shell("<p>${escape(texts.sent)}</p>")
+                val change = parse(String(bytes, Charsets.UTF_8))
+                if (accepts(change)) {
+                    onChange(change)
+                    "200 OK" to shell("<p>${escape(texts.sent)}</p>")
+                } else {
+                    "200 OK" to shell("<p>${escape(texts.stale)}</p>")
+                }
             }
             else -> "400 Bad Request" to ""
         }
@@ -245,7 +254,7 @@ class PhoneServer(
         ul{list-style:none;padding:0}li{display:flex;gap:8px;align-items:center;background:#1c1c1f;border-radius:14px;padding:10px 12px;margin:8px 0}
         li span{flex:1;overflow-wrap:anywhere}button{background:#2c2c30;color:#fff;border:0;border-radius:10px;padding:9px 13px;font:inherit}
         input[type=url],input[type=text],textarea{box-sizing:border-box;background:#1c1c1f;color:#fff;border:1px solid #333;border-radius:12px;padding:11px;font:inherit;width:100%}
-        .new{display:flex;gap:8px}label{display:block;margin-top:18px}a{color:#5fd4c4}.send{display:block;width:100%;margin-top:20px;background:#12a594;padding:14px;font-weight:600}
+        .new{display:flex;gap:8px}.new input{flex:1;min-width:0}label{display:block;margin-top:18px}a{color:#5fd4c4}.send{display:block;width:100%;margin-top:20px;background:#12a594;padding:14px;font-weight:600}
         </style></head><body><h1>${escape(texts.title)}</h1>$content</body></html>
     """.trimIndent()
 

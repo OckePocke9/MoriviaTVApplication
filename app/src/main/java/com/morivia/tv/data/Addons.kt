@@ -454,7 +454,7 @@ class AddonStore(private val context: Context) {
         /** Add-ons every new profile would start with. Empty on purpose: the viewer chooses their own. */
         val DEFAULTS = emptyList<String>()
         /** What Morivia gives a profile without an account: Stremio's public Cinemeta and OpenSubtitles v3. */
-        // Oscar, build 376: "Inga färdiga addons api keys eller något åt något konto som helst". No profile, guest or
+        // The owner, build 376: no ready-made add-ons, API keys or anything else for any account. No profile, guest or
         // account, ever gets an add-on by itself; a guest starts with none, as an account does.
         val GUEST_DEFAULTS = emptyList<String>()
 

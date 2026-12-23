@@ -22,6 +22,7 @@
     <string name="retry">Réessayer</string>
     <string name="settings_switch_profile">Changer de profil</string>
     <string name="settings_version">Version %1$s (%2$d)</string>
+    <string name="settings_version_name">Version %1$s</string>
     <string name="pin_enter_for">Saisissez le code PIN de %1$s</string>
     <string name="pin_choose">Choisissez un PIN à 4 chiffres</string>
     <string name="pin_confirm">Saisissez de nouveau le PIN</string>
@@ -81,9 +82,6 @@
     <string name="type_channels">Chaînes</string>
     <string name="addons_title">Extensions</string>
     <string name="addons_intro">Les extensions apportent catalogues, détails, flux et sous-titres. L’accueil affiche leurs catalogues dans cet ordre.</string>
-    <string name="addons_own">Extensions propres</string>
-    <string name="addons_own_off">Désactivé : utilise les extensions de %1$s</string>
-    <string name="addons_own_on">Uniquement les extensions de ce profil</string>
     <string name="addons_install">Installer une extension</string>
     <string name="addons_install_sub">Saisissez ou collez l’adresse de l’extension</string>
     <string name="addons_install_message">Saisissez l’adresse du manifeste de l’extension. Les liens commençant par stremio:// fonctionnent aussi.</string>
@@ -335,6 +333,7 @@
     <string name="phone_page_import">Importer des collections (JSON)</string>
     <string name="phone_page_send">Envoyer au téléviseur</string>
     <string name="phone_page_sent">Envoyé. Confirmez maintenant sur le téléviseur.</string>
+    <string name="phone_page_stale">Cette page n’est plus à jour. Rouvrez-la depuis le téléviseur.</string>
     <string name="advanced_network">Réseau</string>
     <string name="advanced_speed">Test de débit</string>
     <string name="advanced_speed_sub">Mesure la vitesse de téléchargement de cet appareil</string>
@@ -542,9 +541,11 @@
     <string name="experience_title">Comment voulez-vous Morivia ?</string>
     <string name="experience_subtitle">Vous pouvez changer à tout moment dans les Paramètres.</string>
     <string name="experience_essential">Essentielle</string>
-    <string name="experience_essential_sub">Extensions, bases de la lecture et Trakt</string>
+    <string name="experience_essential_sub">Extensions, apparence, bases de la lecture et suivi</string>
     <string name="experience_advanced">Avancée</string>
     <string name="experience_advanced_sub">Tous les réglages</string>
+    <string name="experience_essential_card">Le choix simple. Seulement les réglages dont la plupart ont besoin : extensions, apparence, lecture de base et suivi.</string>
+    <string name="experience_advanced_card">Contrôle total. Tous les réglages de Morivia, y compris les détails les plus fins de la lecture et de la disposition.</string>
     <string name="experience_pane_intro">Changer ne fait qu’afficher ou masquer des pages. Vos réglages restent.</string>
     <string name="phone_page_plugins">Dépôts de plugins</string>
     <string name="more_audio_delay">Décalage du son  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">Le code est valable %1$s</string>
     <string name="account_qr_expired">Le code a expiré. Demandez-en un nouveau.</string>
     <string name="account_signed_out_notice">Vous avez été déconnecté.</string>
-    <string name="account_qr_approved">Approuvé. Connexion…</string>
     <string name="account_qr_new">Nouveau code</string>
     <string name="account_use_email">E-mail et mot de passe</string>
     <string name="account_email_title">Se connecter par e-mail</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Continuer</string>
 
     <string name="account_connected_in_progress">En cours</string>
+    <string name="account_total">Total</string>
+    <string name="account_too_many">Trop de tentatives. Patientez un instant, puis réessayez.</string>
+    <string name="account_no_network">Pas de connexion Internet. Vérifiez le réseau et réessayez.</string>
+    <string name="account_timed_out">La connexion a expiré. Réessayez.</string>
+    <string name="account_not_confirmed">Confirmez d’abord votre adresse e-mail, puis connectez-vous.</string>
+    <string name="account_exists">Un compte existe déjà avec cet e-mail. Connectez-vous plutôt.</string>
+    <string name="account_weak_password">Ce mot de passe est trop faible. Choisissez-en un plus solide.</string>
+    <string name="account_signup_closed">Impossible de créer de nouveaux comptes pour le moment.</string>
+    <string name="account_sign_out_body">Pour synchroniser de nouveau sur ce téléviseur, vous devrez vous reconnecter.</string>
+    <string name="account_sign_in_hint">Scannez un code avec votre téléphone et terminez la connexion là-bas.</string>
 
-    <string name="experience_addons_title">Configurer les extensions</string>
 
-    <string name="experience_addons_sub">Les extensions apportent films, séries et où les regarder. Ajoutez-en une par son adresse ou depuis votre téléphone.</string>
 
-    <string name="experience_addons_address">Ajouter par adresse</string>
 
     <string name="experience_addons_phone">Ajouter depuis le téléphone</string>
 
-    <string name="experience_addons_later">Continuer pour le moment</string>
 
     <string name="experience_addons_count">Extensions: %d</string>
     <string name="account_not_configured">Aucun serveur de comptes n’est configuré dans cette version.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">Verrouillage par PIN supprimé</string>
     <string name="profile_settings_copied">Réglages copiés</string>
     <string name="profile_keys_copied">Clés API copiées</string>
-    <string name="plugins_own">Plugins propres</string>
-    <string name="plugins_own_off">Désactivé : utilise les plugins de %1$s</string>
-    <string name="plugins_own_on">Uniquement les plugins de ce profil</string>
-    <string name="collections_own">Collections propres</string>
-    <string name="collections_own_off">Désactivé : utilise les Collections de %1$s</string>
-    <string name="collections_own_on">Uniquement les Collections de ce profil</string>
-    <string name="media_own">Serveurs multimédias propres</string>
-    <string name="media_own_off">Désactivé : utilise les serveurs multimédias de %1$s</string>
-    <string name="media_own_on">Uniquement les serveurs multimédias de ce profil</string>
     <string name="editor_your_picture">Votre image</string>
     <string name="editor_picture_on_site">Ajoutez votre propre image sur morivia.app</string>
+    <string name="addons_web_where">Scannez le code, ou allez sur %1$s depuis votre téléphone ou ordinateur et choisissez %2$s.</string>
+    <string name="addons_web_account">Connectez-vous-y avec le même compte. Ce téléviseur récupère seul les nouvelles extensions.</string>
+    <string name="addons_tv_page_title">Ajouter une extension</string>
+    <string name="addons_tv_page_here">Cette page est sur votre propre téléviseur. Le téléphone doit être sur le même Wi-Fi.</string>
+    <string name="addons_tv_page_account">Avec un compte, tout peut se gérer plutôt sur morivia.app.</string>
+    <string name="addons_tv_page_added">Ajoutée : %1$s</string>
+    <string name="home_layout_title">À quoi doit ressembler l’accueil ?</string>
+    <string name="home_layout_sub">La disposition avec laquelle s’ouvre l’accueil de ce profil.</string>
+    <string name="home_layout_spotlight">À la une</string>
+    <string name="home_layout_spotlight_sub">Un grand titre à la une en haut, puis des rangées de films et séries</string>
+    <string name="numbers_hours_watched">Heures regardées</string>
 </resources>

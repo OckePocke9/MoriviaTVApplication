@@ -14,14 +14,8 @@ class SyncPacingTest {
         assertFalse(p.activity("a", 10 * min))
         assertFalse(p.periodic("a", 10 * min))
         assertFalse(p.panel("a", 10 * min))
-        assertTrue(p.entry("a", 10 * min))
-    }
-
-    @Test fun entryOnceThenNotAgainForFiveMinutes() {
-        val p = front()
-        assertTrue(p.entry("a", 0))
-        assertFalse(p.entry("a", 4 * min))
-        assertTrue(p.entry("a", 5 * min))
+        p.entry("a", 10 * min)
+        assertTrue(p.activity("a", 12 * min))
     }
 
     @Test fun activityAtMostEveryTwoMinutes() {
@@ -72,7 +66,8 @@ class SyncPacingTest {
     @Test fun anotherProfileStartsAfresh() {
         val p = front()
         p.entry("a", 0)
-        assertTrue(p.entry("b", 1_000))
+        p.entry("b", 1_000)
+        assertTrue(p.activity("b", 1_000 + 2 * min))
         assertTrue(p.forced("a", 2_000))
     }
 }

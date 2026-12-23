@@ -59,7 +59,6 @@ internal fun PluginsSection() {
     Spacer(Modifier.height(14.dp))
     BasicText(stringResource(R.string.plugins_title), style = MoriviaText.RowTitle.copy(color = Color.White))
     BasicText(stringResource(R.string.plugins_intro), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
-    OwnDataToggle(com.morivia.tv.data.OwnData.PLUGINS, R.string.plugins_own, R.string.plugins_own_on, R.string.plugins_own_off)
     Reveal(store.repositories.isNotEmpty()) {
         SettingToggle(stringResource(R.string.plugins_use), default = true, checked = store.enabled, onChange = store::changeEnabled)
     }

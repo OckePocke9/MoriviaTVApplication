@@ -38,8 +38,14 @@ data class TvLogin(
     val pollMs: Long,
 )
 
-/** [body] is the server's answer, kept to tell a session that ended from any other refusal; never logged. */
-class AccountException(message: String, val code: Int = 0, val body: String = "") : Exception(message)
+/**
+ * [body] is the server's answer, kept to tell a session that ended from any other refusal; never logged. [retryAfter]:
+ * the answer said when to come back.
+ */
+class AccountException(message: String, val code: Int = 0, val body: String = "", val retryAfter: Boolean = false) : Exception(message) {
+    /** The server asked the TV to slow down (386): 429, or 503 that says when to come back. */
+    val tooMany: Boolean get() = AccountCooldown.limited(code, retryAfter)
+}
 
 /**
  * The Morivia account: signs in to the account server (a code approved on morivia.app, or email
@@ -49,8 +55,17 @@ class AccountStore(context: Context) {
     private val prefs = context.getSharedPreferences("morivia_account", Context.MODE_PRIVATE)
     private val refreshLock = Mutex()
 
-    /** Morivia's own account server. There is no other: the app talks to this one only. */
-    val server = AccountServer(BuildConfig.ACCOUNT_URL.trimEnd('/'), BuildConfig.ACCOUNT_KEY)
+    /**
+     * Morivia's own account server. There is no other: the app talks to this one only. Debug builds only (386 test aid):
+     * a file debug_account_url in the app's own folder points it at a local test server instead; never in a release build.
+     */
+    val server = AccountServer(debugUrl(context) ?: BuildConfig.ACCOUNT_URL.trimEnd('/'), BuildConfig.ACCOUNT_KEY)
+
+    private fun debugUrl(context: Context): String? {
+        if (!BuildConfig.DEBUG) return null
+        return runCatching { java.io.File(context.filesDir, "debug_account_url").readText().trim().trimEnd('/') }
+            .getOrNull()?.takeIf { it.startsWith("http://10.0.2.2:") }
+    }
 
     var email by mutableStateOf<String?>(null)
         private set
@@ -61,6 +76,9 @@ class AccountStore(context: Context) {
     private var refreshToken: String? = null
 
     val signedIn: Boolean get() = refreshToken != null
+
+    /** This TV's name, sent with a code request (386); set by the app from its device registration. */
+    var deviceName: () -> String = { "Android TV" }
 
     fun load() {
         accessToken = prefs.getString(KEY_ACCESS, null)
@@ -78,7 +96,14 @@ class AccountStore(context: Context) {
     suspend fun startTvLogin(): TvLogin {
         val secret = ByteArray(24).also { SecureRandom().nextBytes(it) }
             .let { Base64.encodeToString(it, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP) }
-        val text = post("/rest/v1/rpc/tv_start", JSONObject().put("p_nonce", secret))
+        // The TV says what it is (386): its name and the type "tv". A server without that form of the function is
+        // asked once more in the old form, so a code can always be had.
+        val text = try {
+            post("/rest/v1/rpc/tv_start", JSONObject().put("p_nonce", secret).put("p_device_name", deviceName()).put("p_device_type", DEVICE_TYPE))
+        } catch (e: AccountException) {
+            if (!TvCode.noSuchFunction(e.code, e.body)) throw e
+            post("/rest/v1/rpc/tv_start", JSONObject().put("p_nonce", secret))
+        }
         val started = TvCode.parseStart(text, System.currentTimeMillis()) ?: throw AccountException("no_code")
         return TvLogin(
             code = started.code,
@@ -155,6 +180,10 @@ class AccountStore(context: Context) {
         // called expired is renewed whatever the clock says.
         if (access != refused && expires != null && expires - System.currentTimeMillis() > 60_000) return@withLock access
         val refresh = refreshToken ?: return@withLock null
+        // A renewal that just failed (no answer, a server error, asked to slow down) is not tried again by every call
+        // waiting behind it: the token in hand is used until the pause is over (386).
+        val failedAt = renewFailedAt
+        if (failedAt != 0L && android.os.SystemClock.elapsedRealtime() - failedAt < RENEW_PAUSE_MS) return@withLock access
         val before = sessions
         runCatching {
             val body = post("/auth/v1/token?grant_type=refresh_token", JSONObject().put("refresh_token", refresh))
@@ -163,14 +192,19 @@ class AccountStore(context: Context) {
                 keepSession(body)
                 sessions = before
             }
+            renewFailedAt = 0L
         }.onFailure { e ->
             if (sessions != before) return@onFailure
+            renewFailedAt = android.os.SystemClock.elapsedRealtime()
             // Only an answer that says the session or its refresh token is no longer valid ends it (383);
             // any other refusal, a proxy's 403, being asked to slow down, a server error or no answer keeps it.
             if (e is AccountException && SessionCheck.refreshRefused(e.code, e.body)) clearSession()
         }
         accessToken
     }
+
+    /** When the last renewal failed without the session being refused; 0 when the last one worked or none failed. */
+    @Volatile private var renewFailedAt = 0L
 
     // ---- Requests ----
 
@@ -186,7 +220,7 @@ class AccountStore(context: Context) {
         return try {
             call(token)
         } catch (e: AccountException) {
-            if (e.code != 401) throw e
+            if (!SessionCheck.tokenRanOut(e.code, e.body)) throw e
             refused = token
             val fresh = token()
             if (fresh == null || fresh == token) throw e
@@ -216,17 +250,14 @@ class AccountStore(context: Context) {
                 .build()
             accountClient.newCall(request).execute().use { it.code to it.body?.string().orEmpty() }
         }.getOrNull()
-        val token = token() ?: return@withContext false
-        var answer = ask(token)
-        // Turned down: the token may only have run out (a clock that is behind kept it); the session itself is
-        // gone only when a renewed token is turned down too, or cannot be had.
-        if (answer?.first == 401) {
-            refused = token
-            val fresh = token() ?: return@withContext false
-            answer = if (fresh == token) answer else ask(fresh)
-        }
-        // The answer must also be this account, with an email; no answer or a server error keeps it.
-        when (SessionCheck.verdict(answer?.first, answer?.second, userId)) {
+        // A token turned down only as run out (a clock that is behind kept it) is renewed once and the question asked
+        // once more; the sign-in ends only when the server says the session, its renewal or the account is gone.
+        val verdict = SessionCheck.check(
+            token(), userId, ask = { ask(it) },
+            renew = { old -> refused = old; token() },
+            stillRefused = { android.util.Log.w("MoriviaAccount", "A renewed token was turned down as run out too; the sign-in is kept") },
+        )
+        when (verdict) {
             SessionCheck.Verdict.ALIVE -> true
             SessionCheck.Verdict.GONE -> false
             SessionCheck.Verdict.UNKNOWN -> null
@@ -241,7 +272,7 @@ class AccountStore(context: Context) {
             .header("Authorization", "Bearer $token")
             .header("Accept", "application/json")
             .build()
-        MoriviaHttp.client.newCall(request).execute().use { response ->
+        AccountCooldown.client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw AccountException("http", response.code)
             response.body?.string().orEmpty()
         }
@@ -257,7 +288,7 @@ class AccountStore(context: Context) {
             .apply { if (prefer != null) header("Prefer", prefer) }
             .method(method, body?.toRequestBody(JSON_TYPE))
             .build()
-        MoriviaHttp.client.newCall(request).execute().use { response ->
+        AccountCooldown.client.newCall(request).execute().use { response ->
             val text = response.body?.string().orEmpty()
             if (!response.isSuccessful) throw AccountException(serverMessage(text) ?: "http", response.code)
             text
@@ -276,7 +307,9 @@ class AccountStore(context: Context) {
         fun call(): String = try {
             accountClient.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()
-                if (!response.isSuccessful) throw AccountException(serverMessage(text) ?: "http", response.code, text)
+                if (!response.isSuccessful) {
+                    throw AccountException(serverMessage(text) ?: "http", response.code, text, response.header("Retry-After") != null)
+                }
                 text
             }
         } catch (e: java.io.IOException) {
@@ -285,12 +318,13 @@ class AccountStore(context: Context) {
             MoriviaHttp.client.connectionPool.evictAll()
             throw e
         }
-        // The sign-in calls are asked once more on server trouble (see [AuthRetry]).
+        // The sign-in calls are asked once more on server trouble (see [AuthRetry]), but not when the server asked the TV to
+        // slow down (386): the next request waits for the time it named instead.
         val signInCall = path.startsWith("/auth/") || path.startsWith("/rest/v1/rpc/tv_")
         try {
             call()
         } catch (e: AccountException) {
-            if (signInCall && AuthRetry.status(e.code)) call() else throw e
+            if (signInCall && !e.tooMany && AuthRetry.status(e.code)) call() else throw e
         } catch (e: java.io.IOException) {
             if (signInCall && AuthRetry.error(e)) call() else throw e
         }
@@ -299,6 +333,7 @@ class AccountStore(context: Context) {
     /** Sign-in requests answer within seconds or not at all: no half-minute waits on a dead connection. */
     private val accountClient by lazy {
         MoriviaHttp.client.newBuilder()
+            .addInterceptor(AccountCooldown)
             .connectTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
             .readTimeout(10, java.util.concurrent.TimeUnit.SECONDS)
             .callTimeout(12, java.util.concurrent.TimeUnit.SECONDS)
@@ -351,6 +386,8 @@ class AccountStore(context: Context) {
     }.getOrNull()
 
     companion object {
+        /** How long a failed renewal is not tried again (386). */
+        private const val RENEW_PAUSE_MS = 30_000L
         private val JSON_TYPE = "application/json".toMediaType()
 
         /** Where a code is approved: the site opens its "Link TV" page when the address carries a code. */
@@ -361,6 +398,8 @@ class AccountStore(context: Context) {
         internal const val CODE_LENGTH = 8
         /** How long a code shown on the TV counts down. The account server keeps it for ten minutes. */
         const val CODE_VALID_MS = 5 * 60_000L
+        /** The kind of device sent with a code request (386). */
+        internal const val DEVICE_TYPE = "tv"
         private const val KEY_ACCESS = "access"
         private const val KEY_REFRESH = "refresh"
     }

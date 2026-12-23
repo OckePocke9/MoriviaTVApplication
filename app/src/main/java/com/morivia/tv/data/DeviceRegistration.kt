@@ -46,17 +46,20 @@ class DeviceRegistration(
         }
     }
 
+    /** This TV's name as the account shows it; also sent with a sign-in code request (386). Never logged. */
+    fun name(): String = deviceName(
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+            runCatching { Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME) }.getOrNull()
+        } else {
+            null
+        },
+        Build.MANUFACTURER.orEmpty(),
+        Build.MODEL.orEmpty(),
+    )
+
     private fun params(versionName: String, versionCode: Int) = JSONObject()
         .put("p_installation_id", installationId())
-        .put("p_device_name", deviceName(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
-                runCatching { Settings.Global.getString(context.contentResolver, Settings.Global.DEVICE_NAME) }.getOrNull()
-            } else {
-                null
-            },
-            Build.MANUFACTURER.orEmpty(),
-            Build.MODEL.orEmpty(),
-        ))
+        .put("p_device_name", name())
         .put("p_platform", "Android TV " + Build.VERSION.RELEASE.orEmpty().trim().ifBlank { Build.VERSION.SDK_INT.toString() })
         .put("p_app_name", "Morivia")
         .put("p_app_version", "$versionName ($versionCode)")

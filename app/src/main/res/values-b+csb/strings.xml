@@ -22,6 +22,7 @@
     <string name="retry">Spróbùjë jesz rôz</string>
     <string name="settings_switch_profile">Zmieni profil</string>
     <string name="settings_version">Wersjô %1$s (%2$d)</string>
+    <string name="settings_version_name">Wersjô %1$s</string>
     <string name="pin_enter_for">Wpiszë PIN dlô %1$s</string>
     <string name="pin_choose">Wëbierzë 4-cyfrowi PIN</string>
     <string name="pin_confirm">Wpiszë PIN jesz rôz</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Kanałë</string>
     <string name="addons_title">Dodôwczi</string>
     <string name="addons_intro">Dodôwczi dôwają katalodżi, detale, strimë ë pòdpisë. Przódnô starna wëskrzëniwô jich katalodżi w nym pòrządkù.</string>
-    <string name="addons_own">Swòje dodôwczi</string>
-    <string name="addons_own_off">Wëłączoné: brëkùje dodôwków %1$s</string>
-    <string name="addons_own_on">Blós dodôwczi tegò profilu</string>
     <string name="addons_install">Zainstalëjë dodôwk</string>
     <string name="addons_install_sub">Wpiszë abò wklejë adresã dodôwkù</string>
     <string name="addons_install_message">Wpiszë adresã manifestu dodôwkù. Lënczi, co zaczinają sã òd stremio://, téż dzejają.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Impòrtëjë kòlekcje (JSON)</string>
     <string name="phone_page_send">Wëslë do telewizora</string>
     <string name="phone_page_sent">Wësłóné. Terô pòcwierdzë na telewizorze.</string>
+    <string name="phone_page_stale">Na starna je ju stôrô. Òtemkni jã znowa z telewizora.</string>
     <string name="advanced_network">Sec</string>
     <string name="advanced_speed">Test chùtkòscë</string>
     <string name="advanced_speed_sub">Mierzi, jak chùtkò nen ùrządzenié scygô</string>
@@ -598,9 +597,11 @@
     <string name="experience_title">Jak chcesz miec Morivia?</string>
     <string name="experience_subtitle">Mòżesz to zmienic czedë le chcesz w Nastôwach.</string>
     <string name="experience_essential">Pòdstawòwé</string>
-    <string name="experience_essential_sub">Dodôwczi, pòdstawë òdtwôrzaniô ë Trakt</string>
+    <string name="experience_essential_sub">Dodôwczi, wëzdrzatk, pòdstawë òdtwôrzaniô ë szlachòwanié</string>
     <string name="experience_advanced">Zaawansowóné</string>
     <string name="experience_advanced_sub">Wszëtczé nastôwë</string>
+    <string name="experience_essential_card">Prosti wëbiér. Blós te nastôwë, chtërne wiele lëdzy brëkùje: dodôwczi, wëzdrzatk, pòdstawòwé òdtwôrzanié ë szlachòwanié.</string>
+    <string name="experience_advanced_card">Fùl kòntrola. Wszëtczé nastôwë Morivia, téż drobné detale òdtwôrzaniô ë ùkłôdu.</string>
     <string name="experience_pane_intro">Zmiana blós skriwô abò wëskrzëniwô starnë. Twòje nastôwë òstóną jak są.</string>
     <string name="phone_page_plugins">Repòzytoria wtëczków</string>
     <string name="more_audio_delay">Òpóźnienié zwãkù  %1$s s</string>
@@ -808,7 +809,6 @@
     <string name="account_qr_valid">Kòd je wôżny jesz %1$s</string>
     <string name="account_qr_expired">Kòd stracył wôżnosc. Weznie nowi.</string>
     <string name="account_signed_out_notice">Jes wëlogòwóny.</string>
-    <string name="account_qr_approved">Zatwierdzoné. Logòwanié…</string>
     <string name="account_qr_new">Nowi kòd</string>
     <string name="account_use_email">E-mail ë parola</string>
     <string name="account_email_title">Wlogùjë sã e-mailã</string>
@@ -833,16 +833,22 @@
     <string name="account_continue">Dali</string>
 
     <string name="account_connected_in_progress">W trakce</string>
+    <string name="account_total">Razã</string>
+    <string name="account_too_many">Za wiele prób. Zaczekôj chwilkã i spróbùj jesz rôz.</string>
+    <string name="account_no_network">Felëje sécë. Sprôwdzë sécë ë spróbùj jesz rôz.</string>
+    <string name="account_timed_out">Czas łączeniô minął. Spróbùj jesz rôz.</string>
+    <string name="account_not_confirmed">Nôprzód pòcwierdzë adresã e-mail, pòtemù sã wlogùj.</string>
+    <string name="account_exists">Kònto z tim e-mailã ju je. Wlogùj sã.</string>
+    <string name="account_weak_password">To hasło je za słabé. Wëbierzë mòcniészé.</string>
+    <string name="account_signup_closed">Terô nie je mòżno zrobic nowëch kònt.</string>
+    <string name="account_sign_out_body">Żebë znowa synchronizowac na tim telewizorze, mùszisz sã znowa wlogòwac.</string>
+    <string name="account_sign_in_hint">Zeskanuj kòd telefònã ë tam skùńczë wlogòwanié.</string>
 
-    <string name="experience_addons_title">Nastôw dodôwczi</string>
 
-    <string name="experience_addons_sub">Dodôwczi dôwają filmë, serie ë gdze je òbzerac. Dodôj jeden pò adresu abò z telefónu.</string>
 
-    <string name="experience_addons_address">Dodôj pò adresu</string>
 
     <string name="experience_addons_phone">Dodôj z telefónu</string>
 
-    <string name="experience_addons_later">Dali terô</string>
 
     <string name="experience_addons_count">Dodôwczi: %d</string>
     <string name="account_not_configured">W ny wersji ni ma ùstawionégò serwera kòntów.</string>
@@ -1205,15 +1211,17 @@
     <string name="profile_pin_removed">Blokada PIN-ã rëmniãtô</string>
     <string name="profile_settings_copied">Nastôwë skòpérowóné</string>
     <string name="profile_keys_copied">Klucze API skòpérowóné</string>
-    <string name="plugins_own">Swòje wtëczczi</string>
-    <string name="plugins_own_off">Wëłączoné: brëkùje wtëczków %1$s</string>
-    <string name="plugins_own_on">Blós wtëczczi tegò profilu</string>
-    <string name="collections_own">Swòje Kòlekcje</string>
-    <string name="collections_own_off">Wëłączoné: brëkùje Kòlekcji %1$s</string>
-    <string name="collections_own_on">Blós Kòlekcje tegò profilu</string>
-    <string name="media_own">Swòje serwerë mediów</string>
-    <string name="media_own_off">Wëłączoné: brëkùje serwerów mediów %1$s</string>
-    <string name="media_own_on">Blós serwerë mediów tegò profilu</string>
     <string name="editor_your_picture">Twój òbrôzk</string>
     <string name="editor_picture_on_site">Dodôj swój òbrôzk na morivia.app</string>
+    <string name="addons_web_where">Zeskanëjë kòd abò przeńdzë na %1$s na telefónie abò kòmpùtrze ë wëbierzë %2$s.</string>
+    <string name="addons_web_account">Wlogùjë sã tam tim samim kòntã. Nen telewizor sóm przëjmie nowé dodôwczi.</string>
+    <string name="addons_tv_page_title">Dodôj dodôwk</string>
+    <string name="addons_tv_page_here">Na starna je na twòjim telewizorze. Telefón mùszi bëc w ti sami sécë Wi-Fi.</string>
+    <string name="addons_tv_page_account">Z kòntã wszëtkò mòże bëc sprawióné na morivia.app.</string>
+    <string name="addons_tv_page_added">Dodóné: %1$s</string>
+    <string name="home_layout_title">Jak mô wëzdrzec Przódnô starna?</string>
+    <string name="home_layout_sub">Ùstôw, z jaczim òtmikô sã Przódnô starna tegò profilu.</string>
+    <string name="home_layout_spotlight">Wëapartné</string>
+    <string name="home_layout_spotlight_sub">Wiôldżi wëapartny títel na górze, a pòtemù rédżi filmów ë serialów</string>
+    <string name="numbers_hours_watched">Òbzérónëch gòdzën</string>
 </resources>

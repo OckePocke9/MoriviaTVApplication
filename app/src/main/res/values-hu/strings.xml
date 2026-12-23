@@ -22,6 +22,7 @@
     <string name="retry">Újra</string>
     <string name="settings_switch_profile">Profilváltás</string>
     <string name="settings_version">%1$s verzió (%2$d)</string>
+    <string name="settings_version_name">%1$s verzió</string>
     <string name="pin_enter_for">Add meg %1$s PIN-kódját</string>
     <string name="pin_choose">Válassz 4 jegyű PIN-kódot</string>
     <string name="pin_confirm">Add meg újra a PIN-kódot</string>
@@ -81,9 +82,6 @@
     <string name="type_channels">Csatornák</string>
     <string name="addons_title">Bővítmények</string>
     <string name="addons_intro">A bővítmények katalógusokat, adatlapokat, streameket és feliratokat adnak. A kezdőlap ebben a sorrendben mutatja a katalógusaikat.</string>
-    <string name="addons_own">Saját bővítmények</string>
-    <string name="addons_own_off">Ki: %1$s bővítményeit használja</string>
-    <string name="addons_own_on">Csak ennek a profilnak a bővítményei</string>
     <string name="addons_install">Bővítmény telepítése</string>
     <string name="addons_install_sub">Írd be vagy illeszd be a bővítmény címét</string>
     <string name="addons_install_message">Add meg a bővítmény manifestjének címét. A stremio:// kezdetű linkek is működnek.</string>
@@ -335,6 +333,7 @@
     <string name="phone_page_import">Gyűjtemények importálása (JSON)</string>
     <string name="phone_page_send">Küldés a tévére</string>
     <string name="phone_page_sent">Elküldve. Most erősítsd meg a tévén.</string>
+    <string name="phone_page_stale">Ez az oldal elavult. Nyisd meg újra a tévéről.</string>
     <string name="advanced_network">Hálózat</string>
     <string name="advanced_speed">Sebességteszt</string>
     <string name="advanced_speed_sub">Megméri az eszköz letöltési sebességét</string>
@@ -542,9 +541,11 @@
     <string name="experience_title">Milyen Moriviát szeretnél?</string>
     <string name="experience_subtitle">Bármikor válthatsz a Beállításokban.</string>
     <string name="experience_essential">Alap</string>
-    <string name="experience_essential_sub">Bővítmények, a lejátszás alapjai és Trakt</string>
+    <string name="experience_essential_sub">Bővítmények, megjelenés, a lejátszás alapjai és követés</string>
     <string name="experience_advanced">Haladó</string>
     <string name="experience_advanced_sub">Minden beállítás</string>
+    <string name="experience_essential_card">Az egyszerű választás. Csak a legtöbbeknek szükséges beállítások: bővítmények, megjelenés, alap lejátszás és követés.</string>
+    <string name="experience_advanced_card">Teljes irányítás. A Morivia minden beállítása, a lejátszás és az elrendezés finom részleteivel együtt.</string>
     <string name="experience_pane_intro">A váltás csak oldalakat mutat vagy rejt. A beállításaid megmaradnak.</string>
     <string name="phone_page_plugins">Beépülőtárak</string>
     <string name="more_audio_delay">Hang késleltetése  %1$s mp</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">A kód még %1$s érvényes</string>
     <string name="account_qr_expired">A kód lejárt. Kérj újat.</string>
     <string name="account_signed_out_notice">Kijelentkeztettünk.</string>
-    <string name="account_qr_approved">Jóváhagyva. Bejelentkezés…</string>
     <string name="account_qr_new">Új kód</string>
     <string name="account_use_email">E-mail és jelszó</string>
     <string name="account_email_title">Bejelentkezés e-maillel</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Folytatás</string>
 
     <string name="account_connected_in_progress">Folyamatban</string>
+    <string name="account_total">Összesen</string>
+    <string name="account_too_many">Túl sok próbálkozás. Várj egy kicsit, és próbáld újra.</string>
+    <string name="account_no_network">Nincs internetkapcsolat. Ellenőrizd a hálózatot, és próbáld újra.</string>
+    <string name="account_timed_out">Lejárt a kapcsolat ideje. Próbáld újra.</string>
+    <string name="account_not_confirmed">Előbb erősítsd meg az e-mail-címedet, aztán jelentkezz be.</string>
+    <string name="account_exists">Ezzel az e-mail-címmel már van fiók. Jelentkezz be inkább.</string>
+    <string name="account_weak_password">Ez a jelszó túl gyenge. Válassz erősebbet.</string>
+    <string name="account_signup_closed">Most nem lehet új fiókot létrehozni.</string>
+    <string name="account_sign_out_body">Ahhoz, hogy újra szinkronizálj ezen a tévén, újra be kell jelentkezned.</string>
+    <string name="account_sign_in_hint">Olvass be egy kódot a telefonoddal, és ott fejezd be a bejelentkezést.</string>
 
-    <string name="experience_addons_title">Bővítmények beállítása</string>
 
-    <string name="experience_addons_sub">A bővítmények filmeket, sorozatokat és megtekintési helyeket hoznak. Adj hozzá egyet cím alapján vagy telefonról.</string>
 
-    <string name="experience_addons_address">Hozzáadás cím alapján</string>
 
     <string name="experience_addons_phone">Hozzáadás telefonról</string>
 
-    <string name="experience_addons_later">Folytatás egyelőre</string>
 
     <string name="experience_addons_count">Bővítmények: %d</string>
     <string name="account_not_configured">Ebben a verzióban nincs fiókszerver beállítva.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">PIN-zár eltávolítva</string>
     <string name="profile_settings_copied">Beállítások átmásolva</string>
     <string name="profile_keys_copied">API-kulcsok átmásolva</string>
-    <string name="plugins_own">Saját beépülők</string>
-    <string name="plugins_own_off">Ki: %1$s beépülőit használja</string>
-    <string name="plugins_own_on">Csak ennek a profilnak a beépülői</string>
-    <string name="collections_own">Saját Gyűjtemények</string>
-    <string name="collections_own_off">Ki: %1$s Gyűjteményeit használja</string>
-    <string name="collections_own_on">Csak ennek a profilnak a Gyűjteményei</string>
-    <string name="media_own">Saját médiaszerverek</string>
-    <string name="media_own_off">Ki: %1$s médiaszervereit használja</string>
-    <string name="media_own_on">Csak ennek a profilnak a médiaszerverei</string>
     <string name="editor_your_picture">A te képed</string>
     <string name="editor_picture_on_site">Saját kép hozzáadása a morivia.app oldalon</string>
+    <string name="addons_web_where">Olvasd be a kódot, vagy nyisd meg a(z) %1$s címet telefonon vagy gépen, és válaszd: %2$s.</string>
+    <string name="addons_web_account">Ott jelentkezz be ugyanazzal a fiókkal. Ez a TV magától átveszi az új bővítményeket.</string>
+    <string name="addons_tv_page_title">Bővítmény hozzáadása</string>
+    <string name="addons_tv_page_here">Ez az oldal a saját TV-den fut. A telefonodnak ugyanazon a Wi-Fi-n kell lennie.</string>
+    <string name="addons_tv_page_account">Fiókkal mindent kezelhetsz inkább a morivia.app oldalon.</string>
+    <string name="addons_tv_page_added">Hozzáadva: %1$s</string>
+    <string name="home_layout_title">Hogyan nézzen ki a Kezdőlap?</string>
+    <string name="home_layout_sub">Az elrendezés, amellyel e profil Kezdőlapja megnyílik.</string>
+    <string name="home_layout_spotlight">Reflektorfény</string>
+    <string name="home_layout_spotlight_sub">Fent egy nagy kiemelt cím, alatta filmek és sorozatok sorai</string>
+    <string name="numbers_hours_watched">Megnézett órák</string>
 </resources>

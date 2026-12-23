@@ -22,6 +22,7 @@
     <string name="retry">Prow reesht</string>
     <string name="settings_switch_profile">Caghlaa proaffil</string>
     <string name="settings_version">Lhieggan %1$s (%2$d)</string>
+    <string name="settings_version_name">Lhieggan %1$s</string>
     <string name="pin_enter_for">Cur stiagh yn PIN son %1$s</string>
     <string name="pin_choose">Reih PIN lesh 4 figganyn</string>
     <string name="pin_confirm">Cur stiagh yn PIN reesht</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Canaalyn</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Ta add-ons cur lhieu kataloagyn, mynphoyntyn, bunnyn as fo-screeuyn. Ta Thie soilshaghey nyn gataloagyn ayns yn order shoh.</string>
-    <string name="addons_own">Add-ons hene</string>
-    <string name="addons_own_off">Jeigt: ta ymmyd jeh add-ons %1$s</string>
-    <string name="addons_own_on">Add-ons y phroaffil shoh ynrican</string>
     <string name="addons_install">Cur add-on stiagh</string>
     <string name="addons_install_sub">Screeu ny pronnee enmys yn add-on</string>
     <string name="addons_install_message">Cur stiagh enmys manifest yn add-on. Ta kianglaghyn ta toshiaght lesh stremio:// gobbragh neesht.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Cur chymmyltyn stiagh (JSON)</string>
     <string name="phone_page_send">Cur gys y chellveeish</string>
     <string name="phone_page_sent">Currit. Shickyree eh nish er y chellveeish.</string>
+    <string name="phone_page_stale">Ta’n duillag shoh shenn. Foshil ee reesht veih’n chellveeish.</string>
     <string name="advanced_network">Lieen</string>
     <string name="advanced_speed">Prow tappeeid</string>
     <string name="advanced_speed_sub">Towse cre cha tappee as ta’n greie shoh laadey neose</string>
@@ -601,9 +600,11 @@
     <string name="experience_title">Kys bailt Morivia?</string>
     <string name="experience_subtitle">Foddee oo caghlaa traa erbee ayns Reihghyn.</string>
     <string name="experience_essential">Bunneydagh</string>
-    <string name="experience_essential_sub">Add-ons, bun-reddyn cloie as Trakt</string>
+    <string name="experience_essential_sub">Add-ons, cummey, bun-reddyn cloie as lorgaghey</string>
     <string name="experience_advanced">Ard</string>
     <string name="experience_advanced_sub">Dagh reih</string>
+    <string name="experience_essential_card">Yn reih aashagh. Agh ny reiltyn ta feme ec y chooid smoo: add-ons, cummey, cloie bunneydagh as lorgaghey.</string>
+    <string name="experience_advanced_card">Stiurey slane. Dagh reiltys ayns Morivia, marish ny mynphoyntyn jeh cloie as aght soiaghey.</string>
     <string name="experience_pane_intro">Ta caghlaa ynrican follaghey ny soilshaghey duillagyn. Ta dty reihghyn fuirraght myr t’ad.</string>
     <string name="phone_page_plugins">Stoyryn plugin</string>
     <string name="more_audio_delay">Lhiggey-shaghey sheean  %1$s s</string>
@@ -811,7 +812,6 @@
     <string name="account_qr_valid">Ta’n code jeeragh son %1$s</string>
     <string name="account_qr_expired">Ta’n code er roie magh. Fow fer noa.</string>
     <string name="account_signed_out_notice">Ve oo er dty yannoo magh.</string>
-    <string name="account_qr_approved">Lhiggit. Goll stiagh…</string>
     <string name="account_qr_new">Code noa</string>
     <string name="account_use_email">Post-l as fockle follit</string>
     <string name="account_email_title">Goll stiagh lesh post-l</string>
@@ -836,16 +836,22 @@
     <string name="account_continue">Tannaghtyn</string>
 
     <string name="account_connected_in_progress">Fo raad</string>
+    <string name="account_total">Slane</string>
+    <string name="account_too_many">Ro vooar dy phrowallyn. Fuirree tammylt as prow reesht.</string>
+    <string name="account_no_network">Cha nel coonaghey eddyr-voggyl ayn. Jeeagh er y voggyl as prow reesht.</string>
+    <string name="account_timed_out">Hie traa yn choonaghey shaghey. Prow reesht.</string>
+    <string name="account_not_confirmed">Jean shickyraghey dty enmys post-l hoshiaght, as eisht cur stiagh.</string>
+    <string name="account_exists">Ta coontey lesh y post-l shoh ayn hannah. Cur stiagh.</string>
+    <string name="account_weak_password">Ta\'n fockle follit shoh ro anvree. Reih fer s\'lajerey.</string>
+    <string name="account_signup_closed">Cha nod coontyssyn noa ve jeant nish.</string>
+    <string name="account_sign_out_body">Dy cheet ec y cheilley reesht er y çhellveeish shoh, bee ort cur stiagh reesht.</string>
+    <string name="account_sign_in_hint">Scan code lesh dty hellee as jean jerrey er cur stiagh ayns shen.</string>
 
-    <string name="experience_addons_title">Soie add-ons</string>
 
-    <string name="experience_addons_sub">Ta add-ons cur lhieu fillymyn, sraghyn as raad dy chur jeeagh orroo. Cur fer stiagh lesh enmys ny voish y çhellvane.</string>
 
-    <string name="experience_addons_address">Cur stiagh lesh enmys</string>
 
     <string name="experience_addons_phone">Cur stiagh voish y çhellvane</string>
 
-    <string name="experience_addons_later">Tannaghtyn nish</string>
 
     <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">Cha nel sherver coontey soit seose ayns y troggal shoh.</string>
@@ -1208,15 +1214,17 @@
     <string name="profile_pin_removed">Glass PIN scughit</string>
     <string name="profile_settings_copied">Coip jeant jeh ny reihghyn</string>
     <string name="profile_keys_copied">Coip jeant jeh ny oghiryn API</string>
-    <string name="plugins_own">Plugins hene</string>
-    <string name="plugins_own_off">Jeigt: ta ymmyd jeh plugins %1$s</string>
-    <string name="plugins_own_on">Plugins y phroaffil shoh ynrican</string>
-    <string name="collections_own">Chymmyltyn hene</string>
-    <string name="collections_own_off">Jeigt: ta ymmyd jeh Chymmyltyn %1$s</string>
-    <string name="collections_own_on">Chymmyltyn y phroaffil shoh ynrican</string>
-    <string name="media_own">Sherveryn meanyn hene</string>
-    <string name="media_own_off">Jeigt: ta ymmyd jeh sherveryn meanyn %1$s</string>
-    <string name="media_own_on">Sherveryn meanyn y phroaffil shoh ynrican</string>
     <string name="editor_your_picture">Dty yalloo</string>
     <string name="editor_picture_on_site">Cur jalloo dt’ayd hene stiagh ec morivia.app</string>
+    <string name="addons_web_where">Scane y code, ny immee gys %1$s er dty çhellvane ny co-earrooder as reih %2$s.</string>
+    <string name="addons_web_account">Cur stiagh ayns shen lesh yn un choontey. Ta’n TV shoh geddyn add-ons noa ny lomarcan.</string>
+    <string name="addons_tv_page_title">Cur add-on stiagh</string>
+    <string name="addons_tv_page_here">Ta’n duillag shoh er dty TV hene. Shegin da dty çhellvane ve er yn un Wi-Fi.</string>
+    <string name="addons_tv_page_account">Lesh coontey, oddys oo reaill dy chooilley nhee er morivia.app.</string>
+    <string name="addons_tv_page_added">Currit stiagh: %1$s</string>
+    <string name="home_layout_title">Kys lhisagh Thie jeeaghyn?</string>
+    <string name="home_layout_sub">Yn aghaue ta Thie y phroaffil shoh fosley lesh.</string>
+    <string name="home_layout_spotlight">Soilshey</string>
+    <string name="home_layout_spotlight_sub">Ard-ennym mooar er lheh ec y vullagh, eisht rheynyn dy filmyn as sheiraghyn</string>
+    <string name="numbers_hours_watched">Ooryn jeeaghit</string>
 </resources>

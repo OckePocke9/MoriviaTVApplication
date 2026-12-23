@@ -28,6 +28,7 @@
 
     <string name="settings_switch_profile">Switch profile</string>
     <string name="settings_version">Version %1$s (%2$d)</string>
+    <string name="settings_version_name">Version %1$s</string>
     <string name="pin_enter_for">Enter the PIN for %1$s</string>
     <string name="pin_choose">Choose a 4-digit PIN</string>
     <string name="pin_confirm">Enter the PIN again</string>
@@ -90,18 +91,6 @@
     <string name="type_channels">Channels</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Add-ons bring catalogs, details, streams and subtitles. Home shows their catalogs in this order.</string>
-    <string name="addons_own">Own add-ons</string>
-    <string name="addons_own_off">Off: uses %1$s’s add-ons</string>
-    <string name="addons_own_on">Only this profile’s add-ons</string>
-    <string name="plugins_own">Own plugins</string>
-    <string name="plugins_own_off">Off: uses %1$s’s plugins</string>
-    <string name="plugins_own_on">Only this profile’s plugins</string>
-    <string name="collections_own">Own Collections</string>
-    <string name="collections_own_off">Off: uses %1$s’s Collections</string>
-    <string name="collections_own_on">Only this profile’s Collections</string>
-    <string name="media_own">Own media servers</string>
-    <string name="media_own_off">Off: uses %1$s’s media servers</string>
-    <string name="media_own_on">Only this profile’s media servers</string>
     <string name="addons_install">Install add-on</string>
     <string name="addons_install_sub">Type or paste the add-on’s address</string>
     <string name="addons_install_message">Enter the address of the add-on’s manifest. Links that start with stremio:// work too.</string>
@@ -390,6 +379,7 @@
     <string name="phone_page_import">Import collections (JSON)</string>
     <string name="phone_page_send">Send to TV</string>
     <string name="phone_page_sent">Sent. Now confirm on the TV.</string>
+    <string name="phone_page_stale">This page is out of date. Open it again from the TV.</string>
     <string name="advanced_network">Network</string>
     <string name="advanced_speed">Speed test</string>
     <string name="advanced_speed_sub">Measures how fast this device downloads</string>
@@ -617,9 +607,21 @@
     <string name="experience_title">How do you want Morivia?</string>
     <string name="experience_subtitle">You can switch at any time in Settings.</string>
     <string name="experience_essential">Essential</string>
-    <string name="experience_essential_sub">Add-ons, the basics of playback and Trakt</string>
+    <string name="experience_essential_sub">Add-ons, looks, the basics of playback, and tracking</string>
     <string name="experience_advanced">Advanced</string>
     <string name="experience_advanced_sub">Every setting</string>
+    <string name="experience_essential_card">The simple choice. Only the settings most people need: add-ons, appearance, basic playback and tracking.</string>
+    <string name="experience_advanced_card">Full control. Every setting in Morivia, including the finer details of playback and layout.</string>
+    <string name="addons_web_where">Scan the code, or go to %1$s on your phone or computer and pick %2$s.</string>
+    <string name="addons_web_account">Sign in there with the same account. This TV picks up new add-ons by itself.</string>
+    <string name="addons_tv_page_title">Add an add-on</string>
+    <string name="addons_tv_page_here">This page is on your own TV. Your phone must be on the same Wi-Fi.</string>
+    <string name="addons_tv_page_account">With an account, everything can be managed at morivia.app instead.</string>
+    <string name="addons_tv_page_added">Added: %1$s</string>
+    <string name="home_layout_title">How should Home look?</string>
+    <string name="home_layout_sub">The layout this profile’s Home opens with.</string>
+    <string name="home_layout_spotlight">Spotlight</string>
+    <string name="home_layout_spotlight_sub">A large featured title on top, then rows of films and series</string>
     <string name="experience_pane_intro">Switching only hides or shows pages. Your settings stay as they are.</string>
     <string name="phone_page_plugins">Plugin repositories</string>
     <string name="more_audio_delay">Sound delay  %1$s s</string>
@@ -830,7 +832,6 @@
     <string name="account_qr_valid">The code is valid for %1$s</string>
     <string name="account_qr_expired">The code has expired. Get a new one.</string>
     <string name="account_signed_out_notice">You were signed out.</string>
-    <string name="account_qr_approved">Approved. Signing in…</string>
     <string name="account_qr_new">New code</string>
     <string name="account_use_email">Email and password</string>
     <string name="account_email_title">Sign in with email</string>
@@ -850,11 +851,17 @@
     <string name="account_connected_body">Your account is connected on this TV. Your add-ons, plugins, Library and Continue Watching come along from your account.</string>
     <string name="account_continue">Continue</string>
     <string name="account_connected_in_progress">In progress</string>
-    <string name="experience_addons_title">Set up add-ons</string>
-    <string name="experience_addons_sub">Add-ons bring films, series and where to watch them. Add one by its address, or from your phone.</string>
-    <string name="experience_addons_address">Add by address</string>
+    <string name="account_total">Total</string>
+    <string name="account_too_many">Too many attempts. Wait a moment and try again.</string>
+    <string name="account_no_network">No internet connection. Check the network and try again.</string>
+    <string name="account_timed_out">The connection timed out. Try again.</string>
+    <string name="account_not_confirmed">Confirm your email address first, then sign in.</string>
+    <string name="account_exists">An account with this email already exists. Sign in instead.</string>
+    <string name="account_weak_password">This password is too weak. Choose a stronger one.</string>
+    <string name="account_signup_closed">New accounts can’t be made right now.</string>
+    <string name="account_sign_out_body">To sync on this TV again, you’ll need to sign in again.</string>
+    <string name="account_sign_in_hint">Scan a code with your phone and finish signing in there.</string>
     <string name="experience_addons_phone">Add from your phone</string>
-    <string name="experience_addons_later">Continue for now</string>
     <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">No account server is set up in this build.</string>
     <string name="signin_headline">Your films and series,\nin one place</string>
@@ -1208,4 +1215,5 @@
     <string name="account_key_refused">A key saved on morivia.app was refused by its service</string>
     <string name="settings_search_history_clear">Clear search history</string>
     <string name="account_sign_out_title">Sign out of this account on this TV?</string>
+    <string name="numbers_hours_watched">Hours watched</string>
 </resources>

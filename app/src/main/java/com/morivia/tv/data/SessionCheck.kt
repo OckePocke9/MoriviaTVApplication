@@ -24,6 +24,14 @@ object SessionCheck {
     /** Whether an answer says the session, token or user does not exist. */
     fun sessionMissing(body: String?): Boolean = body.orEmpty().lowercase().let { text -> MISSING.any { it in text } }
 
+    /**
+     * Whether a refused question may only mean the token on this TV has run out (386): a 401, or a 403 whose answer
+     * says the token is bad or expired. The account server answers an expired token on its own pages with 403; a TV
+     * whose clock is behind keeps such a token, so it is renewed and the question asked once more before anything ends.
+     */
+    fun tokenRanOut(code: Int?, body: String?): Boolean =
+        code == 401 || code == 403 && body.orEmpty().lowercase().let { "bad_jwt" in it || "token is expired" in it }
+
     enum class Verdict { ALIVE, GONE, UNKNOWN }
 
     /**
@@ -48,5 +56,33 @@ object SessionCheck {
                 else -> Verdict.ALIVE
             }
         } ?: Verdict.UNKNOWN
+    }
+
+    /**
+     * The whole check at start (386). [ask] puts the question with a token and gives the answer (null: none came),
+     * [renew] marks that token as turned down and gives the token after a renewal: null when the renewal was refused
+     * as invalid (the session is then cleared), the same token when it failed in any other way.
+     * An answer that only says the token ran out never ends anything by itself: the token is renewed once and the
+     * question asked once more. Gone only when the renewal is refused as invalid, or the answer says the session or
+     * the account is gone; a renewal that fails otherwise, or a new token turned down again, keeps the sign-in.
+     */
+    suspend fun check(
+        token: String?,
+        userId: String?,
+        ask: suspend (String) -> Pair<Int, String>?,
+        renew: suspend (String) -> String?,
+        stillRefused: () -> Unit = {},
+    ): Verdict {
+        if (token == null) return Verdict.GONE
+        val answer = ask(token)
+        if (!tokenRanOut(answer?.first, answer?.second)) return verdict(answer?.first, answer?.second, userId)
+        val fresh = renew(token) ?: return Verdict.GONE
+        if (fresh == token) return Verdict.UNKNOWN
+        val again = ask(fresh)
+        if (tokenRanOut(again?.first, again?.second)) {
+            stillRefused()
+            return Verdict.UNKNOWN
+        }
+        return verdict(again?.first, again?.second, userId)
     }
 }

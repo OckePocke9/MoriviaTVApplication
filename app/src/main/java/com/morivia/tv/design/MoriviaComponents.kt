@@ -79,8 +79,11 @@ fun CapsuleButton(
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(50)
     val light = focusLight(focused)
-    val fill = androidx.compose.ui.graphics.lerp(if (primary) theme.accent else MoriviaColors.GlassButton, Color.White, light)
-    val ink = androidx.compose.ui.graphics.lerp(if (primary && theme.isLight) MoriviaColors.InkDark else Color.White, MoriviaColors.InkDark, light)
+    // The theme's colour glides with the light where the page asks for it (387).
+    val accent = themeColor(theme.accent, "buttonAccent")
+    val accentInk = themeColor(if (theme.isLight) MoriviaColors.InkDark else Color.White, "buttonInk")
+    val fill = androidx.compose.ui.graphics.lerp(if (primary) accent else MoriviaColors.GlassButton, Color.White, light)
+    val ink = androidx.compose.ui.graphics.lerp(if (primary) accentInk else Color.White, MoriviaColors.InkDark, light)
     if (softText) {
         Box(
             modifier = modifier

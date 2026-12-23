@@ -27,8 +27,8 @@ android {
         minSdk = 24
         targetSdk = 37
         // versionCode +1 per build.
-        versionCode = 383
-        versionName = "0.1.1"
+        versionCode = 390
+        versionName = "0.1"
         // The TV's processors and the emulator's.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86") }
         // The account server: Morivia's own Supabase project (public client values kept in local.properties).

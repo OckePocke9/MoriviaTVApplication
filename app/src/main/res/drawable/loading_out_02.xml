@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The loading line runs to its end (388), slid by the graphics side of Android like the sweep: one line's length in
+     450 ms, leaving at 0.112 of a line per 450 ms (one of 16 starting speeds, picked by LoadingSweep to match
+     the speed the segment has) and easing to rest. The part past the end of the line is out of sight. Made by a script. -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:drawable="@drawable/loading_out_segment">
+    <target android:name="run">
+        <aapt:attr name="android:animation">
+            <objectAnimator
+                android:propertyName="translateX"
+                android:valueFrom="0"
+                android:valueTo="231.84"
+                android:valueType="floatType"
+                android:duration="450">
+                <aapt:attr name="android:interpolator">
+                    <pathInterpolator
+                        android:controlX1="0.33333"
+                        android:controlY1="0.03733"
+                        android:controlX2="0.66667"
+                        android:controlY2="1" />
+                </aapt:attr>
+            </objectAnimator>
+        </aapt:attr>
+    </target>
+</animated-vector>

@@ -10,10 +10,10 @@ data class PinAnswer(val ok: Boolean, val blockedUntil: Long = 0L)
 /** One profile's wrong tries on this TV: [fails] in a row, and the end of a lockout (0 when none). */
 data class PinTries(val fails: Int = 0, val blockedUntil: Long = 0L)
 
-/** The PIN rule: three wrong tries in a row lock the profile's PIN for five minutes (378; three since 382, as the account). */
+/** The PIN rule: five wrong tries in a row lock the profile's PIN for three minutes (378; five tries and three minutes since 386, as the account). */
 object PinRule {
-    const val TRIES = 3
-    const val LOCK_MS = 5 * 60_000L
+    const val TRIES = 5
+    const val LOCK_MS = 3 * 60_000L
 
     fun blocked(tries: PinTries, now: Long): Boolean = tries.blockedUntil > now
 

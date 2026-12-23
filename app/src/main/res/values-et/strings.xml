@@ -22,6 +22,7 @@
     <string name="retry">Proovi uuesti</string>
     <string name="settings_switch_profile">Vaheta profiili</string>
     <string name="settings_version">Versioon %1$s (%2$d)</string>
+    <string name="settings_version_name">Versioon %1$s</string>
     <string name="pin_enter_for">Sisesta profiili %1$s PIN-kood</string>
     <string name="pin_choose">Vali 4-kohaline PIN-kood</string>
     <string name="pin_confirm">Sisesta PIN-kood uuesti</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Kanalid</string>
     <string name="addons_title">Lisandmoodulid</string>
     <string name="addons_intro">Lisandmoodulid toovad katalooge, üksikasju, vooge ja subtiitreid. Avaleht näitab nende katalooge selles järjekorras.</string>
-    <string name="addons_own">Oma lisandmoodulid</string>
-    <string name="addons_own_off">Väljas: kasutab profiili %1$s lisandmooduleid</string>
-    <string name="addons_own_on">Ainult selle profiili lisandmoodulid</string>
     <string name="addons_install">Paigalda lisandmoodul</string>
     <string name="addons_install_sub">Sisesta või kleebi lisandmooduli aadress</string>
     <string name="addons_install_message">Sisesta lisandmooduli manifesti aadress. Ka stremio:// algavad lingid töötavad.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Impordi kollektsioonid (JSON)</string>
     <string name="phone_page_send">Saada telerisse</string>
     <string name="phone_page_sent">Saadetud. Kinnita nüüd teleris.</string>
+    <string name="phone_page_stale">See leht on aegunud. Ava see teleris uuesti.</string>
     <string name="advanced_network">Võrk</string>
     <string name="advanced_speed">Kiirustest</string>
     <string name="advanced_speed_sub">Mõõdab, kui kiiresti see seade alla laadib</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Millisena soovid Moriviat?</string>
     <string name="experience_subtitle">Saad igal ajal seadetes vahetada.</string>
     <string name="experience_essential">Põhiline</string>
-    <string name="experience_essential_sub">Lisandmoodulid, taasesituse alused ja Trakt</string>
+    <string name="experience_essential_sub">Lisandmoodulid, välimus, taasesituse alused ja jälgimine</string>
     <string name="experience_advanced">Täpsem</string>
     <string name="experience_advanced_sub">Kõik seaded</string>
+    <string name="experience_essential_card">Lihtne valik. Ainult seaded, mida enamik vajab: lisandmoodulid, välimus, põhiline taasesitus ja jälgimine.</string>
+    <string name="experience_advanced_card">Täielik kontroll. Kõik Morivia seaded, sealhulgas taasesituse ja paigutuse peened üksikasjad.</string>
     <string name="experience_pane_intro">Vahetamine ainult peidab või näitab lehti. Sinu seaded jäävad samaks.</string>
     <string name="phone_page_plugins">Pluginahoidlad</string>
     <string name="more_audio_delay">Heli viivitus  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">Kood kehtib %1$s</string>
     <string name="account_qr_expired">Kood on aegunud. Hangi uus.</string>
     <string name="account_signed_out_notice">Sind logiti välja.</string>
-    <string name="account_qr_approved">Kinnitatud. Sisselogimine…</string>
     <string name="account_qr_new">Uus kood</string>
     <string name="account_use_email">E-post ja parool</string>
     <string name="account_email_title">Logi sisse e-postiga</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Jätka</string>
 
     <string name="account_connected_in_progress">Pooleli</string>
+    <string name="account_total">Kokku</string>
+    <string name="account_too_many">Liiga palju katseid. Oota hetk ja proovi uuesti.</string>
+    <string name="account_no_network">Internetiühendus puudub. Kontrolli võrku ja proovi uuesti.</string>
+    <string name="account_timed_out">Ühendus aegus. Proovi uuesti.</string>
+    <string name="account_not_confirmed">Kinnita esmalt oma e-posti aadress ja logi siis sisse.</string>
+    <string name="account_exists">Selle e-postiga konto on juba olemas. Logi selle asemel sisse.</string>
+    <string name="account_weak_password">See parool on liiga nõrk. Vali tugevam.</string>
+    <string name="account_signup_closed">Uusi kontosid ei saa praegu luua.</string>
+    <string name="account_sign_out_body">Selles teleris uuesti sünkroonimiseks pead uuesti sisse logima.</string>
+    <string name="account_sign_in_hint">Skanni kood telefoniga ja lõpeta sisselogimine seal.</string>
 
-    <string name="experience_addons_title">Seadista lisandmoodulid</string>
 
-    <string name="experience_addons_sub">Lisandmoodulid toovad filme, sarju ja koha, kus neid vaadata. Lisa üks aadressi kaudu või telefonist.</string>
 
-    <string name="experience_addons_address">Lisa aadressi kaudu</string>
 
     <string name="experience_addons_phone">Lisa telefonist</string>
 
-    <string name="experience_addons_later">Jätka praegu</string>
 
     <string name="experience_addons_count">Lisandmoodulid: %d</string>
     <string name="account_not_configured">Selles versioonis pole kontoserverit seadistatud.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">PIN-lukk eemaldatud</string>
     <string name="profile_settings_copied">Seaded kopeeritud</string>
     <string name="profile_keys_copied">API-võtmed kopeeritud</string>
-    <string name="plugins_own">Oma pluginad</string>
-    <string name="plugins_own_off">Väljas: kasutab profiili %1$s pluginaid</string>
-    <string name="plugins_own_on">Ainult selle profiili pluginad</string>
-    <string name="collections_own">Oma Kollektsioonid</string>
-    <string name="collections_own_off">Väljas: kasutab profiili %1$s Kollektsioone</string>
-    <string name="collections_own_on">Ainult selle profiili Kollektsioonid</string>
-    <string name="media_own">Oma meediaserverid</string>
-    <string name="media_own_off">Väljas: kasutab profiili %1$s meediaservereid</string>
-    <string name="media_own_on">Ainult selle profiili meediaserverid</string>
     <string name="editor_your_picture">Sinu pilt</string>
     <string name="editor_picture_on_site">Lisa oma pilt aadressil morivia.app</string>
+    <string name="addons_web_where">Skanni kood või ava telefonis või arvutis %1$s ja vali %2$s.</string>
+    <string name="addons_web_account">Logi seal sisse sama kontoga. See teler võtab uued lisandmoodulid ise vastu.</string>
+    <string name="addons_tv_page_title">Lisa lisandmoodul</string>
+    <string name="addons_tv_page_here">See leht asub sinu enda teleris. Telefon peab olema samas Wi-Fi-s.</string>
+    <string name="addons_tv_page_account">Kontoga saab kõike hallata hoopis aadressil morivia.app.</string>
+    <string name="addons_tv_page_added">Lisatud: %1$s</string>
+    <string name="home_layout_title">Milline peaks Avaleht olema?</string>
+    <string name="home_layout_sub">Paigutus, millega selle profiili Avaleht avaneb.</string>
+    <string name="home_layout_spotlight">Tähelepanu all</string>
+    <string name="home_layout_spotlight_sub">Üleval suur esiletõstetud pealkiri, siis filmide ja sarjade read</string>
+    <string name="numbers_hours_watched">Vaadatud tunnid</string>
 </resources>

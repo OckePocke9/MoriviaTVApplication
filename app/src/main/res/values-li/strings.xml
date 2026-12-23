@@ -22,6 +22,7 @@
     <string name="retry">Opnuuj perbere</string>
     <string name="settings_switch_profile">Perfiel wissele</string>
     <string name="settings_version">Versie %1$s (%2$d)</string>
+    <string name="settings_version_name">Versie %1$s</string>
     <string name="pin_enter_for">Gef de PIN in veur %1$s</string>
     <string name="pin_choose">Kees ’ne PIN van 4 cijfers</string>
     <string name="pin_confirm">Gef de PIN nog ins in</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Kanale</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Add-ons bringe catalogi, details, streams en óndertitels. Begin tuunt hun catalogi in dees volgorde.</string>
-    <string name="addons_own">Eige add-ons</string>
-    <string name="addons_own_off">Oet: gebroek de add-ons van %1$s</string>
-    <string name="addons_own_on">Allein de add-ons van dit perfiel</string>
     <string name="addons_install">Add-on installere</string>
     <string name="addons_install_sub">Tik of plak ’t adres van de add-on</string>
     <string name="addons_install_message">Gef ’t adres van ’t manifest van de add-on in. Links die mit stremio:// beginne, wirke auch.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Collecties importere (JSON)</string>
     <string name="phone_page_send">Nao TV sture</string>
     <string name="phone_page_sent">Gestuurd. Bevestig noe op de TV.</string>
+    <string name="phone_page_stale">Deze pagina is verajerd. Maak ze opnuuj aope vanaaf de TV.</string>
     <string name="advanced_network">Netwerk</string>
     <string name="advanced_speed">Snelheidstest</string>
     <string name="advanced_speed_sub">Maet wie snel dit toestel downloadt</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Wie wils se Morivia höbbe?</string>
     <string name="experience_subtitle">Doe kins altied wissele in Instellinge.</string>
     <string name="experience_essential">Basis</string>
-    <string name="experience_essential_sub">Add-ons, de basis van ’t aafspele en Trakt</string>
+    <string name="experience_essential_sub">Add-ons, oeterlik, de basis van ’t aafspele en volge</string>
     <string name="experience_advanced">Geavanceerd</string>
     <string name="experience_advanced_sub">Alle instellinge</string>
+    <string name="experience_essential_card">De einvoudige keus. Allein de instellinge die de mieste nuuedig höbbe: add-ons, oeterlik, basis aafspele en volge.</string>
+    <string name="experience_advanced_card">Volledige controle. Alle instellinge in Morivia, ouch de fijn details van ’t aafspele en de opmaak.</string>
     <string name="experience_pane_intro">Wissele verstaek of tuint allein pagina’s. Dien instellinge blieve wie ze zien.</string>
     <string name="phone_page_plugins">Plugin-repositories</string>
     <string name="more_audio_delay">Vertraging geluid  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">De code is geldig veur %1$s</string>
     <string name="account_qr_expired">De code is verloupe. Haal ’n nuuj.</string>
     <string name="account_signed_out_notice">Doe bös aafgemeld.</string>
-    <string name="account_qr_approved">Goedgekeurd. Bezig mit aanmelde…</string>
     <string name="account_qr_new">Nuuj code</string>
     <string name="account_use_email">E-mail en wachwaord</string>
     <string name="account_email_title">Aanmelde mit e-mail</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Wiejer</string>
 
     <string name="account_connected_in_progress">Bezig</string>
+    <string name="account_total">Totaal</string>
+    <string name="account_too_many">Te väöl pogings. Wach efkes en perbeer \'t opnuuj.</string>
+    <string name="account_no_network">Gein internetverbinding. Controleer \'t netwerk en perbeer \'t opnuuj.</string>
+    <string name="account_timed_out">De verbinding doorde te lang. Perbeer \'t opnuuj.</string>
+    <string name="account_not_confirmed">Bevestig ierst dien e-mailadres en meld dich dan aan.</string>
+    <string name="account_exists">Dao is al e account mit dit e-mailadres. Meld dich aan.</string>
+    <string name="account_weak_password">Dit wachwaord is te zwak. Kees e sterker.</string>
+    <string name="account_signup_closed">Noe kinne gein nuuj accounts gemaak waere.</string>
+    <string name="account_sign_out_body">Um op dees tv weer te synchronisere, mós te dich opnuuj aanmelde.</string>
+    <string name="account_sign_in_hint">Scan \'ne code mit dien telefoon en meld dich dao aan.</string>
 
-    <string name="experience_addons_title">Add-ons insjtèlle</string>
 
-    <string name="experience_addons_sub">Add-ons bringe films, series en wo se te zien zien. Doon eine biej via adres of vanaaf dien telefoon.</string>
 
-    <string name="experience_addons_address">Biejdoon via adres</string>
 
     <string name="experience_addons_phone">Biejdoon vanaaf telefoon</string>
 
-    <string name="experience_addons_later">Veur noe wiejer</string>
 
     <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">D’r is gein accountserver ingesteld in dees build.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">PIN-slot eweggehaold</string>
     <string name="profile_settings_copied">Instellinge gekopieerd</string>
     <string name="profile_keys_copied">API-sleutels gekopieerd</string>
-    <string name="plugins_own">Eige plugins</string>
-    <string name="plugins_own_off">Oet: gebroek de plugins van %1$s</string>
-    <string name="plugins_own_on">Allein de plugins van dit perfiel</string>
-    <string name="collections_own">Eige Collecties</string>
-    <string name="collections_own_off">Oet: gebroek de Collecties van %1$s</string>
-    <string name="collections_own_on">Allein de Collecties van dit perfiel</string>
-    <string name="media_own">Eige mediaservers</string>
-    <string name="media_own_off">Oet: gebroek de mediaservers van %1$s</string>
-    <string name="media_own_on">Allein de mediaservers van dit perfiel</string>
     <string name="editor_your_picture">Dien foto</string>
     <string name="editor_picture_on_site">Veug ’n eige foto toe op morivia.app</string>
+    <string name="addons_web_where">Scan de code, of gank op dien telefoon of computer nao %1$s en kees %2$s.</string>
+    <string name="addons_web_account">Meld dich dao aan mit ’t zelfde account. Dees tv haolt nui add-ons zelf op.</string>
+    <string name="addons_tv_page_title">Add-on biejdoon</string>
+    <string name="addons_tv_page_here">Dees pagina steit op dien eige tv. Dien telefoon mót op ’t zelfde wifi zitte.</string>
+    <string name="addons_tv_page_account">Mit ’n account kin alles ouch op morivia.app beheerd waere.</string>
+    <string name="addons_tv_page_added">Biejgedaon: %1$s</string>
+    <string name="home_layout_title">Wie mót Begin eruutzien?</string>
+    <string name="home_layout_sub">De indeiling woamit Begin van dit perfiel äöpent.</string>
+    <string name="home_layout_spotlight">In de sjienwerper</string>
+    <string name="home_layout_spotlight_sub">Ein groete oetgeliechte titel baovenaan, dan rieje mit films en series</string>
+    <string name="numbers_hours_watched">Oere gekeke</string>
 </resources>

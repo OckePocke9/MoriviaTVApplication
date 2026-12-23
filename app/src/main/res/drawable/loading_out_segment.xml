@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The loading line's segment for its run to the end (388): the same mask as loading_segment, on a wider canvas so it
+     can travel a whole line's length from wherever the sweep left it. The view is moved to that place first. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="400dp"
+    android:height="4dp"
+    android:viewportWidth="400"
+    android:viewportHeight="4"
+    android:autoMirrored="false">
+    <group
+        android:name="run"
+        android:translateX="0">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M2,0 L61.84,0 A2,2 0 0 1 61.84,4 L2,4 A2,2 0 0 1 2,0 Z" />
+    </group>
+</vector>

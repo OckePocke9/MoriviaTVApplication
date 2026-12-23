@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -87,7 +88,7 @@ object SettingsFocus {
     var pending by mutableStateOf<String?>(null)
 
     /**
-     * A direction pressed while the sign-in pages faded out on the way back here (Oscar, 377): it moves one step from
+     * A direction pressed while the sign-in pages faded out on the way back here (the owner, 377): it moves one step from
      * the setting that takes focus back, once that has it. Held only until [moveBy] (uptime).
      */
     var moveAfter: androidx.compose.ui.focus.FocusDirection? = null
@@ -245,8 +246,9 @@ fun MoriviaSwitch(checked: Boolean, focused: Boolean) {
     // while the thumb is still at "off". Focus changes as softly as the row behind it.
     val on by animateFloatAsState(if (checked) 1f else 0f, focusMotion(), label = "switchOn")
     val off = androidx.compose.ui.graphics.lerp(Color.White.copy(alpha = 0.18f), MoriviaColors.InkDark.copy(alpha = 0.18f), focusLight(focused))
-    val track = lerp(off, theme.accent, on)
-    val thumb = lerp(Color.White, if (theme.isLight) MoriviaColors.InkDark else Color.White, on)
+    // The theme's colour glides with the light where the page asks for it (387).
+    val track = lerp(off, themeColor(theme.accent, "switchAccent"), on)
+    val thumb = lerp(Color.White, themeColor(if (theme.isLight) MoriviaColors.InkDark else Color.White, "switchInk"), on)
     val thumbX = lerp(2.dp, 20.dp, on)
     Box(
         Modifier.size(width = 44.dp, height = 26.dp).clip(RoundedCornerShape(50)).background(track),
@@ -287,6 +289,8 @@ fun PinPad(
     blockedUntil: Long = 0L,
     /** A quiet line under the keys, such as where a forgotten PIN is reset (382); none when null. */
     note: String? = null,
+    /** False hides [note] softly but keeps its room, so a pad that goes on to other steps keeps its size (387). */
+    noteShown: Boolean = true,
 ) {
     val padFocused = remember { booleanArrayOf(false) }
     // The lockout's countdown, once a second; the digits take no presses until it ends.
@@ -404,7 +408,7 @@ fun PinPad(
                             if (shown) {
                                 BasicText(
                                     keptDigit[0].toString(),
-                                    style = MoriviaText.Heading.copy(color = Color.White),
+                                    style = heldStyle(MoriviaText.Heading, heading = true).copy(color = Color.White),
                                     modifier = Modifier.graphicsLayer { alpha = fill },
                                 )
                             } else {
@@ -427,7 +431,7 @@ fun PinPad(
             val waitText = stringResource(com.morivia.tv.R.string.pin_blocked, "%d:%02d".format(waitLeft / 60, waitLeft % 60))
             // Even-width digits, so the countdown does not shift as it counts (382); the line keeps the room of the
             // longest message it can show, unseen beneath it, so nothing below moves when one wraps.
-            val errorStyle = MoriviaText.Small.copy(color = Color(0xFFFF8A8A), textAlign = TextAlign.Center, fontFeatureSettings = "tnum")
+            val errorStyle = heldStyle(MoriviaText.Small, heading = false).copy(color = Color(0xFFFF8A8A), textAlign = TextAlign.Center, fontFeatureSettings = "tnum")
             Box(Modifier.fillMaxWidth()) {
                 listOfNotNull(
                     stringResource(com.morivia.tv.R.string.pin_blocked, "0:00"),
@@ -466,10 +470,11 @@ fun PinPad(
                 Spacer(Modifier.height(12.dp))
             }
             if (note != null) {
+                val noteAlpha by animateFloatAsState(if (noteShown) 1f else 0f, railMotion(), label = "pinNote")
                 BasicText(
                     note,
-                    style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary, textAlign = TextAlign.Center),
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    style = heldStyle(MoriviaText.Small, heading = false).copy(color = MoriviaColors.TextSecondary, textAlign = TextAlign.Center),
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp).graphicsLayer { alpha = noteAlpha },
                 )
             }
         }
@@ -479,7 +484,7 @@ fun PinPad(
 /** The pad's heading; a new one comes in with a soft fade-through (see [PinPad]). */
 @Composable
 private fun PinTitle(title: String) {
-    val style = MoriviaText.Heading.copy(color = Color.White, textAlign = TextAlign.Center)
+    val style = heldStyle(MoriviaText.Heading, heading = true).copy(color = Color.White, textAlign = TextAlign.Center)
     var current by remember { mutableStateOf(title) }
     var previous by remember { mutableStateOf<String?>(null) }
     val progress = remember { androidx.compose.animation.core.Animatable(1f) }
@@ -549,8 +554,8 @@ private fun PadKey(key: String, modifier: Modifier, onClick: () -> Unit) {
                 modifier = Modifier.size(22.dp),
                 colorFilter = ColorFilter.tint(ink),
             )
-            "cancel" -> BasicText(stringResource(R.string.pin_cancel), style = MoriviaText.Body.copy(color = ink))
-            else -> BasicText(key, style = MoriviaText.Button.copy(color = ink))
+            "cancel" -> BasicText(stringResource(R.string.pin_cancel), style = heldStyle(MoriviaText.Body, heading = false).copy(color = ink))
+            else -> BasicText(key, style = heldStyle(MoriviaText.Button, heading = false).copy(color = ink))
         }
     }
 }
@@ -580,6 +585,11 @@ fun MoriviaDialog(
     drawnFirst: Boolean = false,
     /** Called as the card starts to open (with [drawnFirst], once the window is drawn), so a page's own dim can start with it. */
     onOpening: (() -> Unit)? = null,
+    /**
+     * Where the card stands from the top, for a card with a keyboard: it stays there whether the keyboard is up or not,
+     * and moves only if the keyboard would cover it. Null: in the middle of the screen.
+     */
+    top: androidx.compose.ui.unit.Dp? = null,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val theme = LocalMoriviaTheme.current
@@ -666,15 +676,30 @@ fun MoriviaDialog(
                     // As dark as Android's dim, but fading in and out together with the card.
                     .drawBehind { if (dim == DialogDim.Soft) drawRect(Color.Black, alpha = DIALOG_DIM * opened.value) }
                     .ignoreHeldEnter(ignoreHeldKey),
-                contentAlignment = Alignment.Center,
+                contentAlignment = Alignment.TopCenter,
             ) {
+                // The card stands in the middle of the room the window has. When a keyboard comes up or goes (the
+                // window then grows or shrinks) or the card itself grows, it glides to its new middle instead of
+                // jumping there (388).
+                val room = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                val cardHeight = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
+                val topPx = top?.let { with(androidx.compose.ui.platform.LocalDensity.current) { it.roundToPx() } }
+                val middle = (if (topPx != null) minOf(topPx, room.intValue - cardHeight.intValue) else (room.intValue - cardHeight.intValue) / 2).coerceAtLeast(0)
+                val glide = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(-1f) }
+                androidx.compose.runtime.LaunchedEffect(middle, room.intValue > 0 && cardHeight.intValue > 0) {
+                    if (room.intValue == 0 || cardHeight.intValue == 0) return@LaunchedEffect
+                    if (glide.value < 0f) glide.snapTo(middle.toFloat()) else glide.animateTo(middle.toFloat(), railMotion())
+                }
+                Box(Modifier.fillMaxSize().onSizeChanged { room.intValue = it.height })
                 Column(
                     Modifier
+                        .offset { androidx.compose.ui.unit.IntOffset(0, (if (glide.value < 0f) middle.toFloat() else glide.value).toInt()) }
+                        .onSizeChanged { cardHeight.intValue = it.height }
                         .width(width)
                         .graphicsLayer {
                             val p = opened.value
                             // Unseen but drawn while the window is first built (alpha 0 would not be drawn at all).
-                            alpha = if (drawn) p else PAD_UNSEEN
+                            alpha = if (cardHeight.intValue == 0) 0f else if (drawn) p else PAD_UNSEEN
                             scaleX = 0.94f + 0.06f * p
                             scaleY = 0.94f + 0.06f * p
                         }
@@ -796,7 +821,8 @@ fun TextEntryDialog(
     val shownError = error?.takeIf { sent == null || sent == text.trim() }
     val field = remember { FocusRequester() }
     val confirm = remember { FocusRequester() }
-    MoriviaDialog(onDismiss = { if (!busy) onDismiss() }, width = 600.dp) {
+    // Near the top, where the keyboard leaves it be: nothing moves as the keyboard comes and goes (388).
+    MoriviaDialog(onDismiss = { if (!busy) onDismiss() }, width = 600.dp, top = 40.dp) {
         // Read inside the dialog: the dialog is its own window with its own focus and keyboard.
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         LaunchedEffect(Unit) {

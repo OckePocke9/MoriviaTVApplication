@@ -5,37 +5,38 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** Build 378: the PIN rule (three wrong tries since 382, five minutes), the profile order and the name length. */
+/** Build 378: the PIN rule (five wrong tries and three minutes since 386), the profile order and the name length. */
 class ProfilePageRulesTest {
     private val now = 1_000_000L
 
     private fun wrong(times: Int, start: PinTries = PinTries()): PinTries =
         (1..times).fold(start) { t, _ -> PinRule.after(t, right = false, now = now) }
 
-    @Test fun twoWrongTriesDoNotLock() {
-        val t = wrong(2)
-        assertEquals(2, t.fails)
+    @Test fun fourWrongTriesDoNotLock() {
+        val t = wrong(4)
+        assertEquals(4, t.fails)
         assertFalse(PinRule.blocked(t, now))
     }
 
-    @Test fun theThirdWrongTryLocksForFiveMinutes() {
-        val t = wrong(3)
+    @Test fun theFifthWrongTryLocksForThreeMinutes() {
+        val t = wrong(5)
         assertTrue(PinRule.blocked(t, now))
-        assertEquals(now + 5 * 60_000L, t.blockedUntil)
-        assertFalse(PinRule.blocked(t, now + 5 * 60_000L))
+        assertEquals(now + 3 * 60_000L, t.blockedUntil)
+        assertTrue(PinRule.blocked(t, now + 3 * 60_000L - 1))
+        assertFalse(PinRule.blocked(t, now + 3 * 60_000L))
     }
 
     @Test fun theRightPinIsRefusedWhileLocked() {
-        val locked = wrong(3)
+        val locked = wrong(5)
         assertEquals(locked, PinRule.after(locked, right = true, now = now + 60_000L))
     }
 
-    @Test fun aRightPinClearsTheCount() = assertEquals(PinTries(), PinRule.after(wrong(2), right = true, now = now))
+    @Test fun aRightPinClearsTheCount() = assertEquals(PinTries(), PinRule.after(wrong(4), right = true, now = now))
 
     @Test fun afterTheLockTheCountStartsAgain() {
-        val after = PinRule.after(wrong(3), right = false, now = now + 5 * 60_000L)
+        val after = PinRule.after(wrong(5), right = false, now = now + 3 * 60_000L)
         assertEquals(1, after.fails)
-        assertFalse(PinRule.blocked(after, now + 5 * 60_000L))
+        assertFalse(PinRule.blocked(after, now + 3 * 60_000L))
     }
 
     @Test fun theAccountOrderPutsPlacedProfilesFirst() =

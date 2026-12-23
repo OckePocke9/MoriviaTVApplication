@@ -22,6 +22,7 @@
     <string name="retry">Opnieuw proberen</string>
     <string name="settings_switch_profile">Van profiel wisselen</string>
     <string name="settings_version">Versie %1$s (%2$d)</string>
+    <string name="settings_version_name">Versie %1$s</string>
     <string name="pin_enter_for">Voer de pincode van %1$s in</string>
     <string name="pin_choose">Kies een pincode van 4 cijfers</string>
     <string name="pin_confirm">Voer de pincode nog eens in</string>
@@ -81,9 +82,6 @@
     <string name="type_channels">Zenders</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Add-ons leveren catalogi, details, streams en ondertitels. Start toont hun catalogi in deze volgorde.</string>
-    <string name="addons_own">Eigen add-ons</string>
-    <string name="addons_own_off">Uit: gebruikt de add-ons van %1$s</string>
-    <string name="addons_own_on">Alleen de add-ons van dit profiel</string>
     <string name="addons_install">Add-on installeren</string>
     <string name="addons_install_sub">Typ of plak het adres van de add-on</string>
     <string name="addons_install_message">Voer het adres van het manifest van de add-on in. Links met stremio:// werken ook.</string>
@@ -335,6 +333,7 @@
     <string name="phone_page_import">Collecties importeren (JSON)</string>
     <string name="phone_page_send">Naar tv sturen</string>
     <string name="phone_page_sent">Verzonden. Bevestig nu op de tv.</string>
+    <string name="phone_page_stale">Deze pagina is verouderd. Open hem opnieuw vanaf de tv.</string>
     <string name="advanced_network">Netwerk</string>
     <string name="advanced_speed">Snelheidstest</string>
     <string name="advanced_speed_sub">Meet hoe snel dit apparaat downloadt</string>
@@ -542,9 +541,11 @@
     <string name="experience_title">Hoe wil je Morivia?</string>
     <string name="experience_subtitle">Je kunt altijd wisselen in Instellingen.</string>
     <string name="experience_essential">Basis</string>
-    <string name="experience_essential_sub">Add-ons, de basis van afspelen en Trakt</string>
+    <string name="experience_essential_sub">Add-ons, uiterlijk, de basis van afspelen en bijhouden</string>
     <string name="experience_advanced">Geavanceerd</string>
     <string name="experience_advanced_sub">Alle instellingen</string>
+    <string name="experience_essential_card">De eenvoudige keuze. Alleen de instellingen die de meesten nodig hebben: add-ons, uiterlijk, basis afspelen en bijhouden.</string>
+    <string name="experience_advanced_card">Volledige controle. Elke instelling in Morivia, ook de fijne details van afspelen en indeling.</string>
     <string name="experience_pane_intro">Wisselen toont of verbergt alleen pagina’s. Je instellingen blijven.</string>
     <string name="phone_page_plugins">Plug-inrepository’s</string>
     <string name="more_audio_delay">Geluidsvertraging  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">De code is %1$s geldig</string>
     <string name="account_qr_expired">De code is verlopen. Vraag een nieuwe.</string>
     <string name="account_signed_out_notice">Je bent afgemeld.</string>
-    <string name="account_qr_approved">Goedgekeurd. Inloggen…</string>
     <string name="account_qr_new">Nieuwe code</string>
     <string name="account_use_email">E-mail en wachtwoord</string>
     <string name="account_email_title">Inloggen met e-mail</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Doorgaan</string>
 
     <string name="account_connected_in_progress">Bezig</string>
+    <string name="account_total">Totaal</string>
+    <string name="account_too_many">Te veel pogingen. Wacht even en probeer het opnieuw.</string>
+    <string name="account_no_network">Geen internetverbinding. Controleer het netwerk en probeer het opnieuw.</string>
+    <string name="account_timed_out">De verbinding duurde te lang. Probeer het opnieuw.</string>
+    <string name="account_not_confirmed">Bevestig eerst je e-mailadres en log daarna in.</string>
+    <string name="account_exists">Er bestaat al een account met dit e-mailadres. Log in plaats daarvan in.</string>
+    <string name="account_weak_password">Dit wachtwoord is te zwak. Kies een sterker wachtwoord.</string>
+    <string name="account_signup_closed">Er kunnen nu geen nieuwe accounts worden gemaakt.</string>
+    <string name="account_sign_out_body">Om op deze tv weer te synchroniseren, moet je opnieuw inloggen.</string>
+    <string name="account_sign_in_hint">Scan een code met je telefoon en rond het inloggen daar af.</string>
 
-    <string name="experience_addons_title">Add-ons instellen</string>
 
-    <string name="experience_addons_sub">Add-ons leveren films, series en waar je ze kunt kijken. Voeg er een toe via het adres of vanaf je telefoon.</string>
 
-    <string name="experience_addons_address">Toevoegen via adres</string>
 
     <string name="experience_addons_phone">Toevoegen vanaf telefoon</string>
 
-    <string name="experience_addons_later">Nu doorgaan</string>
 
     <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">In deze versie is geen accountserver ingesteld.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">Pincodeslot verwijderd</string>
     <string name="profile_settings_copied">Instellingen gekopieerd</string>
     <string name="profile_keys_copied">API-sleutels gekopieerd</string>
-    <string name="plugins_own">Eigen plug-ins</string>
-    <string name="plugins_own_off">Uit: gebruikt de plug-ins van %1$s</string>
-    <string name="plugins_own_on">Alleen de plug-ins van dit profiel</string>
-    <string name="collections_own">Eigen Collecties</string>
-    <string name="collections_own_off">Uit: gebruikt de Collecties van %1$s</string>
-    <string name="collections_own_on">Alleen de Collecties van dit profiel</string>
-    <string name="media_own">Eigen mediaservers</string>
-    <string name="media_own_off">Uit: gebruikt de mediaservers van %1$s</string>
-    <string name="media_own_on">Alleen de mediaservers van dit profiel</string>
     <string name="editor_your_picture">Jouw afbeelding</string>
     <string name="editor_picture_on_site">Voeg een eigen afbeelding toe op morivia.app</string>
+    <string name="addons_web_where">Scan de code, of ga op je telefoon of computer naar %1$s en kies %2$s.</string>
+    <string name="addons_web_account">Log daar in met hetzelfde account. Deze tv haalt nieuwe add-ons zelf op.</string>
+    <string name="addons_tv_page_title">Een add-on toevoegen</string>
+    <string name="addons_tv_page_here">Deze pagina staat op je eigen tv. Je telefoon moet op hetzelfde wifi zitten.</string>
+    <string name="addons_tv_page_account">Met een account kun je alles ook op morivia.app beheren.</string>
+    <string name="addons_tv_page_added">Toegevoegd: %1$s</string>
+    <string name="home_layout_title">Hoe moet Start eruitzien?</string>
+    <string name="home_layout_sub">De indeling waarmee Start van dit profiel opent.</string>
+    <string name="home_layout_spotlight">Spotlight</string>
+    <string name="home_layout_spotlight_sub">Een grote uitgelichte titel bovenaan, dan rijen met films en series</string>
+    <string name="numbers_hours_watched">Uren gekeken</string>
 </resources>

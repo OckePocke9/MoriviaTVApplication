@@ -22,6 +22,7 @@
     <string name="retry">Poskusi znova</string>
     <string name="settings_switch_profile">Zamenjaj profil</string>
     <string name="settings_version">Različica %1$s (%2$d)</string>
+    <string name="settings_version_name">Različica %1$s</string>
     <string name="pin_enter_for">Vnesite PIN profila %1$s</string>
     <string name="pin_choose">Izberite 4-mestni PIN</string>
     <string name="pin_confirm">Znova vnesite PIN</string>
@@ -81,9 +82,6 @@
     <string name="type_channels">Kanali</string>
     <string name="addons_title">Dodatki</string>
     <string name="addons_intro">Dodatki prinašajo kataloge, podrobnosti, pretoke in podnapise. Domov prikazuje njihove kataloge v tem vrstnem redu.</string>
-    <string name="addons_own">Lastni dodatki</string>
-    <string name="addons_own_off">Izklopljeno: uporablja dodatke profila %1$s</string>
-    <string name="addons_own_on">Samo dodatki tega profila</string>
     <string name="addons_install">Namesti dodatek</string>
     <string name="addons_install_sub">Vpišite ali prilepite naslov dodatka</string>
     <string name="addons_install_message">Vnesite naslov manifesta dodatka. Delujejo tudi povezave, ki se začnejo s stremio://.</string>
@@ -335,6 +333,7 @@
     <string name="phone_page_import">Uvozi zbirke (JSON)</string>
     <string name="phone_page_send">Pošlji na TV</string>
     <string name="phone_page_sent">Poslano. Zdaj potrdite na televizorju.</string>
+    <string name="phone_page_stale">Ta stran je zastarela. Odprite jo znova s televizorja.</string>
     <string name="advanced_network">Omrežje</string>
     <string name="advanced_speed">Preizkus hitrosti</string>
     <string name="advanced_speed_sub">Izmeri hitrost prenosa naprave</string>
@@ -542,9 +541,11 @@
     <string name="experience_title">Kakšno Morivio želite?</string>
     <string name="experience_subtitle">Kadar koli lahko spremenite v Nastavitvah.</string>
     <string name="experience_essential">Osnovni</string>
-    <string name="experience_essential_sub">Dodatki, osnove predvajanja in Trakt</string>
+    <string name="experience_essential_sub">Dodatki, videz, osnove predvajanja in sledenje</string>
     <string name="experience_advanced">Napredni</string>
     <string name="experience_advanced_sub">Vse nastavitve</string>
+    <string name="experience_essential_card">Preprosta izbira. Samo nastavitve, ki jih potrebuje večina: dodatki, videz, osnovno predvajanje in sledenje.</string>
+    <string name="experience_advanced_card">Popoln nadzor. Vse nastavitve v Moriviji, tudi fine podrobnosti predvajanja in postavitve.</string>
     <string name="experience_pane_intro">Preklop le pokaže ali skrije strani. Nastavitve ostanejo.</string>
     <string name="phone_page_plugins">Repozitoriji vtičnikov</string>
     <string name="more_audio_delay">Zamik zvoka  %1$s s</string>
@@ -808,7 +809,6 @@
     <string name="account_qr_valid">Koda velja še %1$s</string>
     <string name="account_qr_expired">Koda je potekla. Pridobite novo.</string>
     <string name="account_signed_out_notice">Odjavljeni ste bili.</string>
-    <string name="account_qr_approved">Potrjeno. Prijavljanje…</string>
     <string name="account_qr_new">Nova koda</string>
     <string name="account_use_email">E-pošta in geslo</string>
     <string name="account_email_title">Prijava z e-pošto</string>
@@ -833,16 +833,22 @@
     <string name="account_continue">Nadaljuj</string>
 
     <string name="account_connected_in_progress">V teku</string>
+    <string name="account_total">Skupaj</string>
+    <string name="account_too_many">Preveč poskusov. Malo počakajte in poskusite znova.</string>
+    <string name="account_no_network">Ni internetne povezave. Preverite omrežje in poskusite znova.</string>
+    <string name="account_timed_out">Povezava je potekla. Poskusite znova.</string>
+    <string name="account_not_confirmed">Najprej potrdite e-poštni naslov, nato se prijavite.</string>
+    <string name="account_exists">Račun s tem e-poštnim naslovom že obstaja. Raje se prijavite.</string>
+    <string name="account_weak_password">To geslo je prešibko. Izberite močnejše.</string>
+    <string name="account_signup_closed">Novih računov trenutno ni mogoče ustvariti.</string>
+    <string name="account_sign_out_body">Za ponovno sinhronizacijo na tem televizorju se boste morali znova prijaviti.</string>
+    <string name="account_sign_in_hint">Optično preberite kodo s telefonom in tam dokončajte prijavo.</string>
 
-    <string name="experience_addons_title">Nastavi dodatke</string>
 
-    <string name="experience_addons_sub">Dodatki prinašajo filme, serije in kje jih gledati. Dodajte enega prek naslova ali s telefona.</string>
 
-    <string name="experience_addons_address">Dodaj prek naslova</string>
 
     <string name="experience_addons_phone">Dodaj s telefona</string>
 
-    <string name="experience_addons_later">Za zdaj nadaljuj</string>
 
     <string name="experience_addons_count">Dodatki: %d</string>
     <string name="account_not_configured">V tej različici strežnik računov ni nastavljen.</string>
@@ -1205,15 +1211,17 @@
     <string name="profile_pin_removed">Zaklep s PIN odstranjen</string>
     <string name="profile_settings_copied">Nastavitve kopirane</string>
     <string name="profile_keys_copied">Ključi API kopirani</string>
-    <string name="plugins_own">Lastni vtičniki</string>
-    <string name="plugins_own_off">Izklopljeno: uporablja vtičnike profila %1$s</string>
-    <string name="plugins_own_on">Samo vtičniki tega profila</string>
-    <string name="collections_own">Lastne Zbirke</string>
-    <string name="collections_own_off">Izklopljeno: uporablja Zbirke profila %1$s</string>
-    <string name="collections_own_on">Samo Zbirke tega profila</string>
-    <string name="media_own">Lastni predstavnostni strežniki</string>
-    <string name="media_own_off">Izklopljeno: uporablja predstavnostne strežnike profila %1$s</string>
-    <string name="media_own_on">Samo predstavnostni strežniki tega profila</string>
     <string name="editor_your_picture">Vaša slika</string>
     <string name="editor_picture_on_site">Dodajte svojo sliko na morivia.app</string>
+    <string name="addons_web_where">Skenirajte kodo ali na telefonu ali računalniku odprite %1$s in izberite %2$s.</string>
+    <string name="addons_web_account">Tam se prijavite z istim računom. Ta TV nove dodatke prevzame sam.</string>
+    <string name="addons_tv_page_title">Dodaj dodatek</string>
+    <string name="addons_tv_page_here">Ta stran je na vašem TV-ju. Telefon mora biti v istem Wi-Fi.</string>
+    <string name="addons_tv_page_account">Z računom lahko vse upravljate na morivia.app.</string>
+    <string name="addons_tv_page_added">Dodano: %1$s</string>
+    <string name="home_layout_title">Kakšen naj bo Domov?</string>
+    <string name="home_layout_sub">Postavitev, s katero se odpre Domov tega profila.</string>
+    <string name="home_layout_spotlight">V središču</string>
+    <string name="home_layout_spotlight_sub">Velik izpostavljen naslov na vrhu, nato vrste filmov in serij</string>
+    <string name="numbers_hours_watched">Ogledane ure</string>
 </resources>

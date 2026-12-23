@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The loading line's segment as a mask (388): the line draws it in the theme's colour. Sizes in dp: the line is
+     168 by 4, the segment 38 % of it with round ends. It starts just before the line, out of sight. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="168dp"
+    android:height="4dp"
+    android:viewportWidth="168"
+    android:viewportHeight="4"
+    android:autoMirrored="false">
+    <group
+        android:name="slide"
+        android:translateX="-63.84">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M2,0 L61.84,0 A2,2 0 0 1 61.84,4 L2,4 A2,2 0 0 1 2,0 Z" />
+    </group>
+</vector>

@@ -22,6 +22,7 @@
     <string name="retry">Ceisio eto</string>
     <string name="settings_switch_profile">Newid proffil</string>
     <string name="settings_version">Fersiwn %1$s (%2$d)</string>
+    <string name="settings_version_name">Fersiwn %1$s</string>
     <string name="pin_enter_for">Rhowch y PIN ar gyfer %1$s</string>
     <string name="pin_choose">Dewiswch PIN 4 digid</string>
     <string name="pin_confirm">Rhowch y PIN eto</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Sianeli</string>
     <string name="addons_title">Ychwanegion</string>
     <string name="addons_intro">Mae ychwanegion yn dod â chatalogau, manylion, ffrydiau ac isdeitlau. Mae’r Hafan yn dangos eu catalogau yn y drefn hon.</string>
-    <string name="addons_own">Ychwanegion ei hun</string>
-    <string name="addons_own_off">I ffwrdd: yn defnyddio ychwanegion %1$s</string>
-    <string name="addons_own_on">Ychwanegion y proffil hwn yn unig</string>
     <string name="addons_install">Gosod ychwanegyn</string>
     <string name="addons_install_sub">Teipiwch neu gludwch gyfeiriad yr ychwanegyn</string>
     <string name="addons_install_message">Rhowch gyfeiriad maniffest yr ychwanegyn. Mae dolenni sy’n dechrau gyda stremio:// yn gweithio hefyd.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Mewnforio casgliadau (JSON)</string>
     <string name="phone_page_send">Anfon i’r teledu</string>
     <string name="phone_page_sent">Wedi’i anfon. Nawr cadarnhewch ar y teledu.</string>
+    <string name="phone_page_stale">Mae’r dudalen hon wedi dyddio. Agorwch hi eto o’r teledu.</string>
     <string name="advanced_network">Rhwydwaith</string>
     <string name="advanced_speed">Prawf cyflymder</string>
     <string name="advanced_speed_sub">Yn mesur pa mor gyflym mae’r ddyfais hon yn lawrlwytho</string>
@@ -604,9 +603,11 @@
     <string name="experience_title">Sut hoffech chi Morivia?</string>
     <string name="experience_subtitle">Gallwch newid unrhyw bryd yn y Gosodiadau.</string>
     <string name="experience_essential">Hanfodol</string>
-    <string name="experience_essential_sub">Ychwanegion, hanfodion chwarae a Trakt</string>
+    <string name="experience_essential_sub">Ychwanegion, golwg, hanfodion chwarae a thracio</string>
     <string name="experience_advanced">Uwch</string>
     <string name="experience_advanced_sub">Pob gosodiad</string>
+    <string name="experience_essential_card">Y dewis syml. Dim ond y gosodiadau sydd eu hangen ar y rhan fwyaf: ychwanegion, golwg, chwarae sylfaenol a thracio.</string>
+    <string name="experience_advanced_card">Rheolaeth lawn. Pob gosodiad yn Morivia, gan gynnwys manylion manylach chwarae a chynllun.</string>
     <string name="experience_pane_intro">Dim ond cuddio neu ddangos tudalennau mae newid. Mae eich gosodiadau’n aros fel y maen nhw.</string>
     <string name="phone_page_plugins">Ystorfeydd ategion</string>
     <string name="more_audio_delay">Oedi sain  %1$s e</string>
@@ -814,7 +815,6 @@
     <string name="account_qr_valid">Mae’r cod yn ddilys am %1$s</string>
     <string name="account_qr_expired">Mae’r cod wedi dod i ben. Cewch un newydd.</string>
     <string name="account_signed_out_notice">Cawsoch eich allgofnodi.</string>
-    <string name="account_qr_approved">Wedi’i gymeradwyo. Yn mewngofnodi…</string>
     <string name="account_qr_new">Cod newydd</string>
     <string name="account_use_email">E-bost a chyfrinair</string>
     <string name="account_email_title">Mewngofnodi gydag e-bost</string>
@@ -839,16 +839,22 @@
     <string name="account_continue">Parhau</string>
 
     <string name="account_connected_in_progress">Ar y gweill</string>
+    <string name="account_total">Cyfanswm</string>
+    <string name="account_too_many">Gormod o ymdrechion. Arhoswch eiliad a rhowch gynnig arall arni.</string>
+    <string name="account_no_network">Dim cysylltiad â\'r rhyngrwyd. Gwiriwch y rhwydwaith a rhowch gynnig arall arni.</string>
+    <string name="account_timed_out">Daeth y cysylltiad i ben. Rhowch gynnig arall arni.</string>
+    <string name="account_not_confirmed">Cadarnhewch eich cyfeiriad e-bost yn gyntaf, yna mewngofnodwch.</string>
+    <string name="account_exists">Mae cyfrif gyda\'r e-bost hwn yn bodoli\'n barod. Mewngofnodwch yn lle hynny.</string>
+    <string name="account_weak_password">Mae\'r cyfrinair hwn yn rhy wan. Dewiswch un cryfach.</string>
+    <string name="account_signup_closed">Does dim modd creu cyfrifon newydd ar hyn o bryd.</string>
+    <string name="account_sign_out_body">I gysoni ar y teledu hwn eto, bydd angen i chi fewngofnodi eto.</string>
+    <string name="account_sign_in_hint">Sganiwch god gyda\'ch ffôn a gorffen mewngofnodi yno.</string>
 
-    <string name="experience_addons_title">Gosod ychwanegion</string>
 
-    <string name="experience_addons_sub">Mae ychwanegion yn dod â ffilmiau, cyfresi a lle i wylio. Ychwanegwch un drwy gyfeiriad neu o ffôn.</string>
 
-    <string name="experience_addons_address">Ychwanegu drwy gyfeiriad</string>
 
     <string name="experience_addons_phone">Ychwanegu o ffôn</string>
 
-    <string name="experience_addons_later">Parhau am nawr</string>
 
     <string name="experience_addons_count">Ychwanegion: %d</string>
     <string name="account_not_configured">Does dim gweinydd cyfrifon wedi’i osod yn y fersiwn hon.</string>
@@ -1211,15 +1217,17 @@
     <string name="profile_pin_removed">Clo PIN wedi’i dynnu</string>
     <string name="profile_settings_copied">Gosodiadau wedi’u copïo</string>
     <string name="profile_keys_copied">Allweddi API wedi’u copïo</string>
-    <string name="plugins_own">Ategion ei hun</string>
-    <string name="plugins_own_off">I ffwrdd: yn defnyddio ategion %1$s</string>
-    <string name="plugins_own_on">Ategion y proffil hwn yn unig</string>
-    <string name="collections_own">Casgliadau ei hun</string>
-    <string name="collections_own_off">I ffwrdd: yn defnyddio Casgliadau %1$s</string>
-    <string name="collections_own_on">Casgliadau’r proffil hwn yn unig</string>
-    <string name="media_own">Gweinyddion cyfryngau ei hun</string>
-    <string name="media_own_off">I ffwrdd: yn defnyddio gweinyddion cyfryngau %1$s</string>
-    <string name="media_own_on">Gweinyddion cyfryngau’r proffil hwn yn unig</string>
     <string name="editor_your_picture">Eich llun</string>
     <string name="editor_picture_on_site">Ychwanegwch eich llun eich hun yn morivia.app</string>
+    <string name="addons_web_where">Sganiwch y cod, neu ewch i %1$s ar eich ffôn neu gyfrifiadur a dewis %2$s.</string>
+    <string name="addons_web_account">Mewngofnodwch yno gyda’r un cyfrif. Mae’r teledu hwn yn codi ychwanegion newydd ei hun.</string>
+    <string name="addons_tv_page_title">Ychwanegu ychwanegyn</string>
+    <string name="addons_tv_page_here">Mae’r dudalen hon ar eich teledu chi. Rhaid i’r ffôn fod ar yr un Wi-Fi.</string>
+    <string name="addons_tv_page_account">Gyda chyfrif, gellir rheoli popeth ar morivia.app yn lle hynny.</string>
+    <string name="addons_tv_page_added">Ychwanegwyd: %1$s</string>
+    <string name="home_layout_title">Sut dylai’r Hafan edrych?</string>
+    <string name="home_layout_sub">Y cynllun y mae Hafan y proffil hwn yn agor gydag ef.</string>
+    <string name="home_layout_spotlight">Sbotolau</string>
+    <string name="home_layout_spotlight_sub">Teitl dethol mawr ar y brig, yna rhesi o ffilmiau a chyfresi</string>
+    <string name="numbers_hours_watched">Oriau wedi’u gwylio</string>
 </resources>

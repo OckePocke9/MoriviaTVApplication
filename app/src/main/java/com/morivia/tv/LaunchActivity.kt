@@ -22,6 +22,8 @@ class LaunchActivity : Activity() {
         if (open.data == null) open.putExtra(MainActivity.EXTRA_FROM_TILE, true)
         // Debug builds only: the 383 test aid that walks the after-sign-in pages again.
         if (BuildConfig.DEBUG && intent.getBooleanExtra("morivia_debug_replay_sign_in", false)) open.putExtra("morivia_debug_replay_sign_in", true)
+        // Debug builds only: the 388 test aid that holds the app up once while the loading line sweeps.
+        if (BuildConfig.DEBUG && intent.hasExtra(MainActivity.EXTRA_DEBUG_BLOCK)) open.putExtra(MainActivity.EXTRA_DEBUG_BLOCK, intent.getIntExtra(MainActivity.EXTRA_DEBUG_BLOCK, 0))
         startActivity(open)
         finish()
         @Suppress("DEPRECATION")

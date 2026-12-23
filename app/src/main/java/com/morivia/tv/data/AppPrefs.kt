@@ -29,6 +29,9 @@ object AppPrefs {
     /** Whether each opening of the app goes straight to Home as the profile used last, instead of Who's watching. */
     var rememberLastProfile by mutableStateOf(false)
         private set
+    /** Whether Settings > About shows the build number beside the version (387, five presses on that row); this TV only. */
+    var showBuild by mutableStateOf(false)
+        private set
 
     fun init(context: Context) {
         val p = context.getSharedPreferences("morivia_app", Context.MODE_PRIVATE)
@@ -39,6 +42,12 @@ object AppPrefs {
         betaUpdates = p.getBoolean("beta_updates", false)
         closeFully = p.getBoolean("close_fully", false)
         rememberLastProfile = p.getBoolean("remember_last_profile", false)
+        showBuild = p.getBoolean("show_build", false)
+    }
+
+    fun changeShowBuild(value: Boolean) {
+        showBuild = value
+        prefs?.edit { putBoolean("show_build", value) }
     }
 
     fun changeRememberLastProfile(value: Boolean) {

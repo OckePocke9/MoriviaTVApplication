@@ -27,6 +27,7 @@
 
     <string name="settings_switch_profile">Профиле улӑштар</string>
     <string name="settings_version">Верси %1$s (%2$d)</string>
+    <string name="settings_version_name">Верси %1$s</string>
     <string name="pin_enter_for">%1$s валли PIN кӗртӗр</string>
     <string name="pin_choose">4 цифрӑллӑ PIN суйлӑр</string>
     <string name="pin_confirm">PIN-а тепӗр хут кӗртӗр</string>
@@ -88,9 +89,6 @@
     <string name="type_channels">Каналсем</string>
     <string name="addons_title">Хушмасем</string>
     <string name="addons_intro">Хушмасем каталогсем, информаци, юхӑмсем тата субтитрсем параҫҫӗ. Тӗп страница вӗсен каталогӗсене ҫак йӗркепе кӑтартать.</string>
-    <string name="addons_own">Хӑйӗн хушмисем</string>
-    <string name="addons_own_off">Сӳнтернӗ: %1$s хушмисемпе усӑ курать</string>
-    <string name="addons_own_on">Ҫак профилӗн хушмисем кӑна</string>
     <string name="addons_install">Хушма лартасси</string>
     <string name="addons_install_sub">Хушма адресне ҫырӑр е вырнаҫтарӑр</string>
     <string name="addons_install_message">Хушма манифесчӗн адресне кӗртӗр. stremio:// пуҫланакан каҫӑсем те ӗҫлеҫҫӗ.</string>
@@ -380,6 +378,7 @@
     <string name="phone_page_import">Пуххисене импортла (JSON)</string>
     <string name="phone_page_send">Телевизора яр</string>
     <string name="phone_page_sent">Ятӑмӑр. Халӗ телевизорта ҫирӗплетӗр.</string>
+    <string name="phone_page_stale">Ку страница кивелнӗ. Ӑна телевизортан ҫӗнӗрен уҫӑр.</string>
     <string name="advanced_network">Тетел</string>
     <string name="advanced_speed">Хӑвӑртлӑх тесчӗ</string>
     <string name="advanced_speed_sub">Ку хатӗр мӗн тери хӑвӑрт тиенине виҫет</string>
@@ -600,9 +599,11 @@
     <string name="experience_title">Morivia мӗнле пулмалла?</string>
     <string name="experience_subtitle">Ӗнерлевсенче кирек хӑҫан улӑштарма пултаратӑр.</string>
     <string name="experience_essential">Тӗп</string>
-    <string name="experience_essential_sub">Хушмасем, вылятӑвӑн никӗсӗ тата Trakt</string>
+    <string name="experience_essential_sub">Хушмасем, тулаш курӑнӑш, вылятӑвӑн никӗсӗ тата йӗрлев</string>
     <string name="experience_advanced">Анлӑрах</string>
     <string name="experience_advanced_sub">Пур ӗнерлевсем те</string>
+    <string name="experience_essential_card">Ансат суйлав. Нумайӑшне кирлӗ ӗнерлевсем кӑна: хушмасем, тулаш курӑнӑш, тӗп выляту тата йӗрлев.</string>
+    <string name="experience_advanced_card">Туллин тытӑм. Morivia-ри пур ӗнерлевсем те, выляту тата вырнаҫтару вӗтӗ пайӗсем те.</string>
     <string name="experience_pane_intro">Улӑштарни страницӑсене пытарать е кӑтартать ҫеҫ. Ӗнерлевӗрсем мӗнле пулнӑ, ҫапла юлаҫҫӗ.</string>
     <string name="phone_page_plugins">Плагин репозиторийӗсем</string>
     <string name="more_audio_delay">Сасӑ тытӑнкӑлӑхӗ  %1$s ҫ</string>
@@ -810,7 +811,6 @@
     <string name="account_qr_valid">Код %1$s хушши ӗҫлет</string>
     <string name="account_qr_expired">Кодӑн вӑхӑчӗ иртнӗ. Ҫӗннине илӗр.</string>
     <string name="account_signed_out_notice">Эсир аккаунтран тухрӑр.</string>
-    <string name="account_qr_approved">Ҫирӗплетнӗ. Кӗрет…</string>
     <string name="account_qr_new">Ҫӗнӗ код</string>
     <string name="account_use_email">Электрон почта тата пароль</string>
     <string name="account_email_title">Электрон почтапа кӗр</string>
@@ -835,16 +835,22 @@
     <string name="account_continue">Малалла</string>
 
     <string name="account_connected_in_progress">Пӑхса пыратӑр</string>
+    <string name="account_total">Пурӗ</string>
+    <string name="account_too_many">Ытла нумай хутчен. Кӑшт кӗтӗр те тепӗр хут тӑрӑшса пӑхӑр.</string>
+    <string name="account_no_network">Интернетпа ҫыхӑну ҫук. Сетьне тӗрӗслӗр те тепӗр хут тӑрӑшӑр.</string>
+    <string name="account_timed_out">Ҫыхӑну вӑхӑчӗ иртрӗ. Тепӗр хут тӑрӑшӑр.</string>
+    <string name="account_not_confirmed">Малтан электрон почта адресне ҫирӗплетӗр, унтан кӗрӗр.</string>
+    <string name="account_exists">Ҫак почтӑпа аккаунт пур ӗнтӗ. Кӗрӗр.</string>
+    <string name="account_weak_password">Ку пароль ытла вӑйсӑр. Вӑйлӑраххине суйлӑр.</string>
+    <string name="account_signup_closed">Халӗ ҫӗнӗ аккаунтсем тума май ҫук.</string>
+    <string name="account_sign_out_body">Ҫак телевизорта каллех синхронлама каллех кӗмелле пулать.</string>
+    <string name="account_sign_in_hint">Телефонпа кода сканерлӑр та кӗмелли унта вӗҫлӗр.</string>
 
-    <string name="experience_addons_title">Хушмасене ӗнерле</string>
 
-    <string name="experience_addons_sub">Хушмасем фильмсем, сериалсем тата вӗсене ӑҫта пӑхмаллине параҫҫӗ. Адрес тӑрӑх е телефонран хушӑр.</string>
 
-    <string name="experience_addons_address">Адрес тӑрӑх хуш</string>
 
     <string name="experience_addons_phone">Телефонран хуш</string>
 
-    <string name="experience_addons_later">Халлӗхе малалла</string>
 
     <string name="experience_addons_count">Хушмасем: %d</string>
     <string name="account_not_configured">Ку сборкӑра аккаунт серверӗ ӗнерлемен.</string>
@@ -1207,15 +1213,17 @@
     <string name="profile_pin_removed">PIN ҫӑрачӗ кӑларӑнчӗ</string>
     <string name="profile_settings_copied">Ӗнерлевсем копиленчӗҫ</string>
     <string name="profile_keys_copied">API ҫӑраҫҫисем копиленчӗҫ</string>
-    <string name="plugins_own">Хӑйӗн плагинӗсем</string>
-    <string name="plugins_own_off">Сӳнтернӗ: %1$s плагинӗсемпе усӑ курать</string>
-    <string name="plugins_own_on">Ҫак профилӗн плагинӗсем кӑна</string>
-    <string name="collections_own">Хӑйӗн Пуххисем</string>
-    <string name="collections_own_off">Сӳнтернӗ: %1$s Пуххисемпе усӑ курать</string>
-    <string name="collections_own_on">Ҫак профилӗн Пуххисем кӑна</string>
-    <string name="media_own">Хӑйӗн медиа серверӗсем</string>
-    <string name="media_own_off">Сӳнтернӗ: %1$s медиа серверӗсемпе усӑ курать</string>
-    <string name="media_own_on">Ҫак профилӗн медиа серверӗсем кӑна</string>
     <string name="editor_your_picture">Сирӗн ӳкерчӗк</string>
     <string name="editor_picture_on_site">Хӑвӑрӑн ӳкерчӗке morivia.app сайтра хушӑр</string>
+    <string name="addons_web_where">Кода сканерлӑр е телефонпа е компьютерпа %1$s адреса кӗрсе %2$s суйлӑр.</string>
+    <string name="addons_web_account">Унта ҫав аккаунтпах кӗрӗр. Ҫак ТВ ҫӗнӗ хушмасене хӑех илет.</string>
+    <string name="addons_tv_page_title">Хушма хуш</string>
+    <string name="addons_tv_page_here">Ку страница хӑвӑрӑн ТВ ҫинче. Телефон ҫав Wi-Fi тетелӗнчех пулмалла.</string>
+    <string name="addons_tv_page_account">Аккаунтпа пурне те morivia.app ҫинче йӗркелеме пулать.</string>
+    <string name="addons_tv_page_added">Хушрӑмӑр: %1$s</string>
+    <string name="home_layout_title">Тӗп страница мӗнле курӑнмалла?</string>
+    <string name="home_layout_sub">Ҫак профилӗн Тӗп страници уҫӑлакан макет.</string>
+    <string name="home_layout_spotlight">Куҫ умӗнче</string>
+    <string name="home_layout_spotlight_sub">Ҫӳлте пысӑк суйласа илнӗ ят, унтан фильмсемпе сериалсен ретӗсем</string>
+    <string name="numbers_hours_watched">Пӑхнӑ сехетсем</string>
 </resources>

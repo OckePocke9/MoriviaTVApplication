@@ -27,6 +27,7 @@
 
     <string name="settings_switch_profile">Профилде алмаштырыу</string>
     <string name="settings_version">Версия %1$s (%2$d)</string>
+    <string name="settings_version_name">Версия %1$s</string>
     <string name="pin_enter_for">%1$s өсөн PIN индерегеҙ</string>
     <string name="pin_choose">4 цифрлы PIN һайлағыҙ</string>
     <string name="pin_confirm">PIN-ды тағы бер тапҡыр индерегеҙ</string>
@@ -88,9 +89,6 @@
     <string name="type_channels">Каналдар</string>
     <string name="addons_title">Өҫтәмәләр</string>
     <string name="addons_intro">Өҫтәмәләр каталогтар, мәғлүмәт, ағымдар һәм субтитрҙар килтерә. Баш бит уларҙың каталогтарын ошо тәртиптә күрһәтә.</string>
-    <string name="addons_own">Үҙ өҫтәмәләре</string>
-    <string name="addons_own_off">Һүндерелгән: %1$s өҫтәмәләре ҡулланыла</string>
-    <string name="addons_own_on">Тик был профилдең өҫтәмәләре</string>
     <string name="addons_install">Өҫтәмә ҡуйыу</string>
     <string name="addons_install_sub">Өҫтәмәнең адресын яҙығыҙ йәки ҡуйығыҙ</string>
     <string name="addons_install_message">Өҫтәмә манифесының адресын индерегеҙ. stremio:// менән башланған һылтанмалар ҙа эшләй.</string>
@@ -380,6 +378,7 @@
     <string name="phone_page_import">Йыйынтыҡтарҙы импортлау (JSON)</string>
     <string name="phone_page_send">Телевизорға ебәреү</string>
     <string name="phone_page_sent">Ебәрелде. Хәҙер телевизорҙа раҫлағыҙ.</string>
+    <string name="phone_page_stale">Был бит иҫкергән. Уны телевизорҙан яңынан асығыҙ.</string>
     <string name="advanced_network">Селтәр</string>
     <string name="advanced_speed">Тиҙлек тесты</string>
     <string name="advanced_speed_sub">Был ҡоролманың күпме тиҙ йөкләгәнен үлсәй</string>
@@ -600,9 +599,11 @@
     <string name="experience_title">Morivia-ны нисек теләйһегеҙ?</string>
     <string name="experience_subtitle">Көйләүҙәрҙә теләһә ҡасан алмаштыра алаһығыҙ.</string>
     <string name="experience_essential">Төп</string>
-    <string name="experience_essential_sub">Өҫтәмәләр, уйнатыу нигеҙҙәре һәм Trakt</string>
+    <string name="experience_essential_sub">Өҫтәмәләр, тышҡы күренеш, уйнатыу нигеҙҙәре һәм күҙәтеү</string>
     <string name="experience_advanced">Киңәйтелгән</string>
     <string name="experience_advanced_sub">Бөтә көйләүҙәр</string>
+    <string name="experience_essential_card">Ябай һайлау. Күптәргә кәрәкле көйләүҙәр генә: өҫтәмәләр, тышҡы күренеш, төп уйнатыу һәм күҙәтеү.</string>
+    <string name="experience_advanced_card">Тулы идара. Morivia-ның бөтә көйләүҙәре, уйнатыуҙың һәм урынлаштырыуҙың нескә яҡтары ла.</string>
     <string name="experience_pane_intro">Алмаштырыу биттәрҙе йәшерә йәки күрһәтә генә. Көйләүҙәрегеҙ нисек бар, шулай ҡала.</string>
     <string name="phone_page_plugins">Плагин репозиторийҙары</string>
     <string name="more_audio_delay">Тауыш тотҡарлығы  %1$s с</string>
@@ -810,7 +811,6 @@
     <string name="account_qr_valid">Код %1$s ғәмәлдә</string>
     <string name="account_qr_expired">Кодтың ваҡыты сыҡты. Яңыһын алығыҙ.</string>
     <string name="account_signed_out_notice">Һеҙ системанан сығарылдығыҙ.</string>
-    <string name="account_qr_approved">Раҫланды. Инеү бара…</string>
     <string name="account_qr_new">Яңы код</string>
     <string name="account_use_email">Электрон почта һәм пароль</string>
     <string name="account_email_title">Электрон почта менән инеү</string>
@@ -835,16 +835,22 @@
     <string name="account_continue">Дауам итеү</string>
 
     <string name="account_connected_in_progress">Барышта</string>
+    <string name="account_total">Барлығы</string>
+    <string name="account_too_many">Бик күп тырышлыҡ. Бер аҙ көтөгөҙ һәм ҡабат тырышып ҡарағыҙ.</string>
+    <string name="account_no_network">Интернетҡа тоташыу юҡ. Селтәрҙе тикшерегеҙ һәм ҡабат тырышығыҙ.</string>
+    <string name="account_timed_out">Тоташыу ваҡыты үтте. Ҡабат тырышығыҙ.</string>
+    <string name="account_not_confirmed">Башта электрон почта адресығыҙҙы раҫлағыҙ, һуңынан инегеҙ.</string>
+    <string name="account_exists">Был электрон почта менән иҫәп яҙмаһы бар инде. Инегеҙ.</string>
+    <string name="account_weak_password">Был серһүҙ бик көсһөҙ. Көслөрәген һайлағыҙ.</string>
+    <string name="account_signup_closed">Хәҙер яңы иҫәп яҙмалары булдырып булмай.</string>
+    <string name="account_sign_out_body">Был телевизорҙа ҡабат синхронлау өсөн ҡабат инергә кәрәк буласаҡ.</string>
+    <string name="account_sign_in_hint">Телефон менән кодты сканерлағыҙ һәм инеүҙе шунда тамамлағыҙ.</string>
 
-    <string name="experience_addons_title">Өҫтәмәләрҙе көйләү</string>
 
-    <string name="experience_addons_sub">Өҫтәмәләр фильмдар, сериалдар һәм уларҙы ҡайҙа ҡарарға икәнен килтерә. Адрес буйынса йәки телефондан өҫтәгеҙ.</string>
 
-    <string name="experience_addons_address">Адрес буйынса өҫтәү</string>
 
     <string name="experience_addons_phone">Телефондан өҫтәү</string>
 
-    <string name="experience_addons_later">Әлегә дауам итеү</string>
 
     <string name="experience_addons_count">Өҫтәмәләр: %d</string>
     <string name="account_not_configured">Был йыйылмала иҫәп яҙмалары серверы көйләнмәгән.</string>
@@ -1207,15 +1213,17 @@
     <string name="profile_pin_removed">PIN йоҙаҡ алып ташланды</string>
     <string name="profile_settings_copied">Көйләүҙәр күсерелде</string>
     <string name="profile_keys_copied">API асҡыстары күсерелде</string>
-    <string name="plugins_own">Үҙ плагиндары</string>
-    <string name="plugins_own_off">Һүндерелгән: %1$s плагиндары ҡулланыла</string>
-    <string name="plugins_own_on">Тик был профилдең плагиндары</string>
-    <string name="collections_own">Үҙ Йыйынтыҡтары</string>
-    <string name="collections_own_off">Һүндерелгән: %1$s Йыйынтыҡтары ҡулланыла</string>
-    <string name="collections_own_on">Тик был профилдең Йыйынтыҡтары</string>
-    <string name="media_own">Үҙ медиасерверҙары</string>
-    <string name="media_own_off">Һүндерелгән: %1$s медиасерверҙары ҡулланыла</string>
-    <string name="media_own_on">Тик был профилдең медиасерверҙары</string>
     <string name="editor_your_picture">Һеҙҙең һүрәт</string>
     <string name="editor_picture_on_site">morivia.app сайтында үҙ һүрәтегеҙҙе өҫтәгеҙ</string>
+    <string name="addons_web_where">Кодты сканерлағыҙ йәки телефонда йә компьютерҙа %1$s адресына инеп, %2$s һайлағыҙ.</string>
+    <string name="addons_web_account">Унда шул уҡ иҫәп яҙмаһы менән инегеҙ. Был ТВ яңы өҫтәмәләрҙе үҙе ала.</string>
+    <string name="addons_tv_page_title">Өҫтәмә өҫтәү</string>
+    <string name="addons_tv_page_here">Был бит үҙегеҙҙең ТВ-ла. Телефон шул уҡ Wi-Fi селтәрендә булырға тейеш.</string>
+    <string name="addons_tv_page_account">Иҫәп яҙмаһы менән бөтәһен дә morivia.app-та идара итеп була.</string>
+    <string name="addons_tv_page_added">Өҫтәлде: %1$s</string>
+    <string name="home_layout_title">Баш бит нисек күренһен?</string>
+    <string name="home_layout_sub">Был профилдең Баш бите асылған макет.</string>
+    <string name="home_layout_spotlight">Иғтибар үҙәгендә</string>
+    <string name="home_layout_spotlight_sub">Өҫтә ҙур һайланған исем, унан фильмдар һәм сериалдар рәттәре</string>
+    <string name="numbers_hours_watched">Ҡаралған сәғәттәр</string>
 </resources>

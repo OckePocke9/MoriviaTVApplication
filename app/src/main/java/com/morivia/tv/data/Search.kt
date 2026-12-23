@@ -201,11 +201,11 @@ class SearchModel(
             // above leads; then the famous ones with every word searched for, by TMDB's vote count.
             val most = all.maxOfOrNull { votesOf(it) } ?: 0
             // A person named just so ("adam sandler") leads the top results with their photo.
-            // Oscar 2026-12-20: Top results are movies and series only; people have their own row.
+            // The owner, 2026-12-20: Top results are movies and series only; people have their own row.
             val tops = (listOfNotNull(top?.takeIf { it.type in order }) + all
                 .filter { it.type in order && matchesWords(q, it) && votesOf(it).let { n -> n >= FAMOUS_VOTES && n * 20 >= most } }
                 .sortedByDescending { votesOf(it) } +
-                // Oscar 2026-12-20: always up to five. The row is filled with the next movies and series that have
+                // The owner, 2026-12-20: always up to five. The row is filled with the next movies and series that have
                 // every word searched for, best known first by TMDB's vote count, then the rest in the add-ons' order.
                 all.filter { it.type in order && it.type != TmdbStore.PERSON && matchesWords(q, it) }.sortedByDescending { votesOf(it) } +
                 all.filter { it.type in order && it.type != TmdbStore.PERSON })

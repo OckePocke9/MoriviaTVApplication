@@ -22,6 +22,7 @@
     <string name="retry">Geahččal ođđasit</string>
     <string name="settings_switch_profile">Molsso profiilla</string>
     <string name="settings_version">Veršuvdna %1$s (%2$d)</string>
+    <string name="settings_version_name">Veršuvdna %1$s</string>
     <string name="pin_enter_for">Čále PIN-koda %1$s várás</string>
     <string name="pin_choose">Vállje 4-loguin PIN-koda</string>
     <string name="pin_confirm">Čále PIN-koda ođđasit</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Kanálat</string>
     <string name="addons_title">Lasáhusat</string>
     <string name="addons_intro">Lasáhusat buktet katalogaid, dieđuid, rávnnjiid ja teakstaid. Ruoktu čájeha sin katalogaid dán ortnegis.</string>
-    <string name="addons_own">Iežas lasáhusat</string>
-    <string name="addons_own_off">Jáddaduvvon: geavaha %1$s lasáhusaid</string>
-    <string name="addons_own_on">Dušše dán profiilla lasáhusat</string>
     <string name="addons_install">Sajáiduhte lasáhusa</string>
     <string name="addons_install_sub">Čále dahje lávčče lasáhusa čujuhusa</string>
     <string name="addons_install_message">Čále lasáhusa manifesta čujuhusa. Liŋkkat mat álget stremio:// leat maiddái doaibmi.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Viečča čoakkáldagaid sisa (JSON)</string>
     <string name="phone_page_send">Sádde TV:ii</string>
     <string name="phone_page_sent">Sáddejuvvon. Duođaš dál TV:s.</string>
+    <string name="phone_page_stale">Dát siidu lea boarásmuvvan. Raba dan ođđasit TV:s.</string>
     <string name="advanced_network">Fierpmádat</string>
     <string name="advanced_speed">Leaktoiskan</string>
     <string name="advanced_speed_sub">Mihtida man jođánit dát ovttadat viežžá</string>
@@ -595,9 +594,11 @@
     <string name="experience_title">Movt don háliidat Moriviaid?</string>
     <string name="experience_subtitle">Sáhtát molsut goas beare Heivehusain.</string>
     <string name="experience_essential">Vuođđo</string>
-    <string name="experience_essential_sub">Lasáhusat, čuojaheami vuođđu ja Trakt</string>
+    <string name="experience_essential_sub">Lasáhusat, hápmi, čuojaheami vuođđu ja čuovvun</string>
     <string name="experience_advanced">Viiddiduvvon</string>
     <string name="experience_advanced_sub">Buot heivehusat</string>
+    <string name="experience_essential_card">Álkes válljen. Dušše dat ásahusat maid eanaš olbmot dárbbašit: lasáhusat, hápmi, vuođđočuojaheapmi ja čuovvun.</string>
+    <string name="experience_advanced_card">Ollislaš stivren. Buot Morivia ásahusat, maiddái čuojaheami ja hábmema hárve dárkilisvuođat.</string>
     <string name="experience_pane_intro">Molsun dušše čiehká dahje čájeha siidduid. Du heivehusat bissot nugo leat.</string>
     <string name="phone_page_plugins">Lassemoduvllaid vuorkkát</string>
     <string name="more_audio_delay">Jiena maŋideapmi  %1$s s</string>
@@ -805,7 +806,6 @@
     <string name="account_qr_valid">Koda doaibmá %1$s</string>
     <string name="account_qr_expired">Koda lea nohkan. Viečča ođđa.</string>
     <string name="account_signed_out_notice">Don logget olggos.</string>
-    <string name="account_qr_approved">Dohkkehuvvon. Čálih sisa…</string>
     <string name="account_qr_new">Ođđa koda</string>
     <string name="account_use_email">E-boasta ja beassansátni</string>
     <string name="account_email_title">Čálit sisa e-boasttain</string>
@@ -830,16 +830,22 @@
     <string name="account_continue">Joatkke</string>
 
     <string name="account_connected_in_progress">Jođus</string>
+    <string name="account_total">Oktiibuot</string>
+    <string name="account_too_many">Menddo ollu geahččaleamit. Vuordde veaháš ja geahččal ođđasit.</string>
+    <string name="account_no_network">Ii interneahttaoktavuohta. Dárkkis fierpmádaga ja geahččal ođđasit.</string>
+    <string name="account_timed_out">Oktavuohta ádjánii. Geahččal ođđasit.</string>
+    <string name="account_not_confirmed">Duođaš vuos e-poastačujuhusat, ja čálit dasto sisa.</string>
+    <string name="account_exists">Konto dáinna e-poasttain gávdno juo. Čálit sisa.</string>
+    <string name="account_weak_password">Dát beassansátni lea menddo headju. Vállje gievrrat.</string>
+    <string name="account_signup_closed">Dál ii sáhte ráhkadit ođđa kontoid.</string>
+    <string name="account_sign_out_body">Vai sáhtát fas synkroniseret dán TV:s, fertet čálihit sisa ođđasit.</string>
+    <string name="account_sign_in_hint">Skánne koda telefovnnain ja loahpat sisačáliheami doppe.</string>
 
-    <string name="experience_addons_title">Heivet lasáhusaid</string>
 
-    <string name="experience_addons_sub">Lasáhusat buktet filmmaid, ráidduid ja gos daid sáhttá geahččat. Lasit ovtta čujuhusain dahje telefovnnas.</string>
 
-    <string name="experience_addons_address">Lasit čujuhusain</string>
 
     <string name="experience_addons_phone">Lasit telefovnnas</string>
 
-    <string name="experience_addons_later">Joatkke dál</string>
 
     <string name="experience_addons_count">Lasáhusat: %d</string>
     <string name="account_not_configured">Ii leat kontobálvá heivehuvvon dán veršuvnnas.</string>
@@ -1202,15 +1208,17 @@
     <string name="profile_pin_removed">PIN-lohkka váldon eret</string>
     <string name="profile_settings_copied">Heivehusat máŋgejuvvon</string>
     <string name="profile_keys_copied">API-čoavdagat máŋgejuvvon</string>
-    <string name="plugins_own">Iežas lassemoduvllat</string>
-    <string name="plugins_own_off">Jáddaduvvon: geavaha %1$s lassemoduvllaid</string>
-    <string name="plugins_own_on">Dušše dán profiilla lassemoduvllat</string>
-    <string name="collections_own">Iežas Čoakkáldagat</string>
-    <string name="collections_own_off">Jáddaduvvon: geavaha %1$s Čoakkáldagaid</string>
-    <string name="collections_own_on">Dušše dán profiilla Čoakkáldagat</string>
-    <string name="media_own">Iežas mediabálvvát</string>
-    <string name="media_own_off">Jáddaduvvon: geavaha %1$s mediabálvváid</string>
-    <string name="media_own_on">Dušše dán profiilla mediabálvvát</string>
     <string name="editor_your_picture">Du govva</string>
     <string name="editor_picture_on_site">Lasit iežat gova morivia.app:s</string>
+    <string name="addons_web_where">Skánne koda, dahje mana %1$s:ii telefovnnas dahje dihtoris ja vállje %2$s.</string>
+    <string name="addons_web_account">Čálit sisa doppe seamma kontoin. Dát TV oažžu ođđa lasáhusaid ieš.</string>
+    <string name="addons_tv_page_title">Lasit lasáhusa</string>
+    <string name="addons_tv_page_here">Dát siidu lea du iežat TV:s. Telefovdna ferte leat seamma Wi-Fi:s.</string>
+    <string name="addons_tv_page_account">Kontoin sáhttá buot baicca hálddašit morivia.app:s.</string>
+    <string name="addons_tv_page_added">Lasihuvvon: %1$s</string>
+    <string name="home_layout_title">Movt Ruoktu galgá orrut?</string>
+    <string name="home_layout_sub">Hápmi mainna dán profiilla Ruoktu rahpasa.</string>
+    <string name="home_layout_spotlight">Čuovga</string>
+    <string name="home_layout_spotlight_sub">Stuora válljejuvvon namahus bajimusas, de ráidun filmmat ja ráiddut</string>
+    <string name="numbers_hours_watched">Geahččon diimmut</string>
 </resources>

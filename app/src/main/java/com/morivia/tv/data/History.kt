@@ -54,6 +54,9 @@ class HistoryStore(private val context: Context) {
     var fromFurthest: () -> Boolean = { false }
     var showUnaired: () -> Boolean = { false }
 
+    /** Told when a film or episode is played to its end here (key, minutes); a mark set by hand is not (389). */
+    var onPlayedToEnd: (String, Int?) -> Unit = { _, _ -> }
+
     /** Continue Watching leaves out what was last played before this moment; 0 keeps everything. */
     var progressSince: () -> Long = { 0L }
 
@@ -90,6 +93,8 @@ class HistoryStore(private val context: Context) {
     private fun prefs(id: String) = context.getSharedPreferences("morivia_history_$id", Context.MODE_PRIVATE)
 
     fun loadFor(id: String) {
+        // A Library still being written is finished first, so what is read is the newest.
+        runCatching { librarySaver.submit {}.get() }
         profileId = id
         val p = prefs(id)
         library = readArray(p.getString(KEY_LIBRARY, null)) { o -> readTitle(o.getJSONObject("title"))?.let { SavedTitle(it, o.optLong("added")) } }
@@ -117,10 +122,14 @@ class HistoryStore(private val context: Context) {
             stored.keys().asSequence().associateWith { stored.optLong(it) }
         }.getOrDefault(emptyMap())
         loadLibrarySync(p)
+        broughtIn = importPrefs(id).getStringSet(KEY_BROUGHT_IN, emptySet()).orEmpty().toSet()
     }
 
     fun deleteFor(id: String) {
+        // A Library still being written would come back after the clear.
+        runCatching { librarySaver.submit {}.get() }
         prefs(id).edit { clear() }
+        importPrefs(id).edit { clear() }
         markWriter.execute {
             markFile(id, KEY_WATCHED).delete()
             markFile(id, KEY_OWN).delete()
@@ -136,6 +145,7 @@ class HistoryStore(private val context: Context) {
             pendingDeletes = emptyMap()
             libraryCursor = 0L
             libraryJoined = false
+            broughtIn = emptySet()
         }
     }
 
@@ -215,6 +225,65 @@ class HistoryStore(private val context: Context) {
         }
     }
 
+    // ---- Titles brought in from the services (389) ----
+
+    /** Library keys ("type:id") brought in once, or known from the account: never brought in again by themselves. */
+    private var broughtIn = emptySet<String>()
+
+    private fun importPrefs(id: String) = context.getSharedPreferences("morivia_import_$id", Context.MODE_PRIVATE)
+
+    fun broughtInKeys(): Set<String> = broughtIn
+
+    /** How many more titles the account takes for this profile: removals not sent yet still count there. */
+    fun libraryRoom(): Int = LibraryImport.LIMIT - library.size - pendingDeletes.size
+
+    /** The keys in the Library now ("type:id"). */
+    fun libraryKeys(): Set<String> = library.mapTo(HashSet()) { syncKey(it.title.type, it.title.id) }
+
+    /** Keys to keep as brought in (from the account, or from another TV): they never come in by themselves. */
+    fun noteBroughtIn(forProfile: String?, keys: Collection<String>) {
+        if (forProfile == null || forProfile != profileId) return
+        val fresh = keys.filter { it.isNotBlank() && it !in broughtIn }
+        if (fresh.isEmpty()) return
+        broughtIn = broughtIn + fresh
+        val keep = broughtIn; librarySaver.execute { importPrefs(forProfile).edit { putStringSet(KEY_BROUGHT_IN, keep) } }
+    }
+
+    /**
+     * Titles from the services (389), as one change: one list change, one save, one send to the account, as for what a
+     * guest brought along. What the Library has, or had brought in before, is left out; nothing is removed. Returns the
+     * keys that came in.
+     */
+    suspend fun addImported(forProfile: String?, titles: List<SavedTitle>): List<String> {
+        if (forProfile == null || forProfile != profileId || titles.isEmpty()) return emptyList()
+        // The lists are worked out off the main thread (thousands of titles); only the swap happens here. Should the
+        // Library change meanwhile, it is worked out again from the new one.
+        while (true) {
+            val base = library
+            val known = broughtIn
+            val (fresh, merged) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                val have = base.mapTo(HashSet()) { syncKey(it.title.type, it.title.id) }
+                val fresh = titles.filter { val k = syncKey(it.title.type, it.title.id); k !in have && k !in known }
+                    .distinctBy { syncKey(it.title.type, it.title.id) }
+                fresh to (base + fresh).sortedByDescending { it.addedAt }
+            }
+            if (forProfile != profileId) return emptyList()
+            if (library !== base || broughtIn !== known) continue
+            if (fresh.isEmpty()) return emptyList()
+            val keys = fresh.map { syncKey(it.title.type, it.title.id) }
+            library = merged
+            pendingUpserts = pendingUpserts + keys
+            pendingDeletes = pendingDeletes - keys.toSet()
+            libraryRevision++
+            broughtIn = broughtIn + keys
+            val keep = broughtIn; librarySaver.execute { importPrefs(forProfile).edit { putStringSet(KEY_BROUGHT_IN, keep) } }
+            saveLibrary()
+            saveLibrarySync()
+            sync?.pushLibrary()
+            return keys
+        }
+    }
+
     /** The account has what was sent; anything changed here meanwhile stays waiting. */
     fun librarySent(sent: PendingLibrary) {
         if (sent.profileId != profileId || sent.revision != libraryRevision) return
@@ -240,6 +309,8 @@ class HistoryStore(private val context: Context) {
         }
         val merged = LinkedHashMap<String, SavedTitle>()
         remote.forEach { merged[syncKey(it.title.type, it.title.id)] = keepLogo(it, local) }
+        // What the account has is known here: a service never brings it in again by itself (389).
+        noteBroughtIn(forProfile, merged.keys)
         pendingDeletes.keys.forEach(merged::remove)
         pendingUpserts.forEach { key -> local[key]?.let { merged[key] = it } }
         library = merged.values.sortedByDescending { it.addedAt }
@@ -277,6 +348,8 @@ class HistoryStore(private val context: Context) {
             if (change.saved != null) merged[key] = keepLogo(change.saved, local) else merged.remove(key)
         }
         library = merged.values.sortedByDescending { it.addedAt }
+        // Saved or removed on the account: known here, so a service never brings it back by itself (389).
+        noteBroughtIn(forProfile, changes.map { syncKey(it.type, it.id) })
         libraryCursor = maxOf(libraryCursor, changes.maxOf { it.eventId })
         saveLibrary()
         saveLibrarySync()
@@ -405,6 +478,9 @@ class HistoryStore(private val context: Context) {
             if (!isWatched(videoId) || progress.containsKey(videoId)) {
                 finish(meta, video)
                 report(meta, listOf(video), true)
+                // Played to the end in Morivia: the only way Hours watched grows after its start (389).
+                val key = if (video?.season != null && video.episode != null) "${meta.id}:${video.season}:${video.episode}" else videoId
+                onPlayedToEnd(key, (durationMs / 60_000L).toInt().takeIf { it > 0 })
             }
             return
         }
@@ -508,6 +584,23 @@ class HistoryStore(private val context: Context) {
         saveProgress()
     }
 
+    /**
+     * Titles taken out of Continue Watching on another TV of the account (389), with when: a position from before
+     * that stays out here too, one from after it (watched again) comes back as usual.
+     */
+    fun noteRemovedFromContinue(forProfile: String?, removed: Map<String, Long>) {
+        if (forProfile == null || forProfile != profileId || removed.isEmpty()) return
+        val newer = removed.filter { (title, at) -> at > (dismissed[title] ?: Long.MIN_VALUE) }
+        if (newer.isEmpty()) return
+        dismissed = dismissed + newer
+        saveDismissed()
+        val next = progress.filterValues { e -> e.updatedAt > (newer[e.title.id] ?: Long.MIN_VALUE) }
+        if (next.size != progress.size) {
+            progress = next
+            saveProgress()
+        }
+    }
+
     /** Takes a title out of Continue Watching; watched marks stay. */
     fun removeFromContinue(titleId: String) {
         val gone = progress.values.filter { it.title.id == titleId }
@@ -544,8 +637,10 @@ class HistoryStore(private val context: Context) {
     /**
      * Copies what a tracking service knows onto this device; newer positions here are kept.
      * [morivia] is true for what comes from the Morivia account, which is Morivia's own history.
+     * [toAccount] (390): a position a tracking service brings that is newer than this TV's is also kept on the account,
+     * through the same push as one watched here, so every TV signed in shows it. Nothing is sent to the services.
      */
-    fun import(history: TrackHistory, morivia: Boolean = false, rewatching: Set<String> = emptySet()) {
+    fun import(history: TrackHistory, morivia: Boolean = false, rewatching: Set<String> = emptySet(), toAccount: Boolean = false) {
         // An hourly sync of a large library mostly brings what is known already: nothing is copied or written then.
         val newMarks = history.watched.any { it !in watched }
         val newOwn = morivia && history.watched.any { it !in own }
@@ -558,7 +653,11 @@ class HistoryStore(private val context: Context) {
         history.progress.forEach { entry ->
             val here = next[entry.videoId]
             val removed = entry.updatedAt <= (dismissed[entry.title.id] ?: Long.MIN_VALUE)
-            if (!removed && (entry.videoId !in watched || entry.videoId in rewatching) && (here == null || here.updatedAt < entry.updatedAt)) next = next + (entry.videoId to entry)
+            if (!removed && (entry.videoId !in watched || entry.videoId in rewatching) && (here == null || here.updatedAt < entry.updatedAt)) {
+                next = next + (entry.videoId to entry)
+                // Finished titles and the ones taken off Continue Watching never get here; the account keeps the newest.
+                if (toAccount) sync?.progress(entry)
+            }
         }
         if (next != progress) {
             progress = next
@@ -569,12 +668,20 @@ class HistoryStore(private val context: Context) {
 
     // ---- Storage ----
 
+    /**
+     * The Library is written on a thread of its own, in order (389: with thousands of titles brought in, building the
+     * text took the main thread long enough to stop a row mid-move). [loadFor] waits for what is still being written.
+     */
     private fun saveLibrary() {
         val id = profileId ?: return
-        val array = JSONArray()
-        library.forEach { array.put(JSONObject().put("title", writeTitle(it.title)).put("added", it.addedAt)) }
-        prefs(id).edit { putString(KEY_LIBRARY, array.toString()) }
+        val titles = library
+        librarySaver.execute {
+            val array = JSONArray()
+            titles.forEach { array.put(JSONObject().put("title", writeTitle(it.title)).put("added", it.addedAt)) }
+            prefs(id).edit { putString(KEY_LIBRARY, array.toString()) }
+        }
     }
+    private val librarySaver = java.util.concurrent.Executors.newSingleThreadExecutor()
 
     private fun saveProgress() {
         val id = profileId ?: return
@@ -677,6 +784,8 @@ class HistoryStore(private val context: Context) {
         const val KEY_CURSOR = "library_cursor"
         const val KEY_JOINED = "library_joined"
         const val KEY_REVISION = "library_revision"
+        /** The brought-in library keys (389), in their own preferences file per profile. */
+        const val KEY_BROUGHT_IN = "brought_in"
         const val MIN_PROGRESS_MS = 10_000L
         const val WATCHED_AT = 0.9
         const val MAX_ENTRIES = 200

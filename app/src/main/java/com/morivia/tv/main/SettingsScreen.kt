@@ -143,6 +143,7 @@ fun SettingsScreen() {
     // The section that is going starts fading out at once, so a move always shows something happening; the
     // next one is built when the fade has ended (the list has rested that long) and fades in.
     val paneAlpha = remember { Animatable(1f) }
+    val latest by androidx.compose.runtime.rememberUpdatedState(current)
     LaunchedEffect(current) {
         if (shown != current) {
             if (graph.settings.reduceMotion) kotlinx.coroutines.delay(SECTION_SETTLE_MS)
@@ -179,6 +180,9 @@ fun SettingsScreen() {
         if (graph.settings.reduceMotion) paneAlpha.snapTo(1f) else {
             // It fades in once what can be seen of it is built.
             if (build != null) androidx.compose.runtime.snapshotFlow { build.ready }.first { it }
+            // The list moved on while this one was being built: the next section's fade-out is already running,
+            // and fading this one in would stop it, leaving the old section on screen (388).
+            if (shown != latest) return@LaunchedEffect
             paneAlpha.animateTo(1f, railMotion())
         }
     }
@@ -383,14 +387,17 @@ private fun AccountPane() {
                 stringResource(R.string.tracking_progress_source), stringResource(R.string.watched_badge),
             )
             Spacer(Modifier.height(6.dp))
-            graph.profiles.profiles.forEach { profile ->
-                val counts = overview?.get(profile.id)
+            // First a Total line (385): the sums over every profile below, in the same form and fade.
+            val total = stringResource(R.string.account_total)
+            val lines = listOf(total to overview?.let { o -> com.morivia.tv.data.FirstEntry.total(graph.profiles.profiles.mapNotNull { o[it.id] }) }) +
+                graph.profiles.profiles.map { it.name to overview?.get(it.id) }
+            lines.forEach { (name, counts) ->
                 val numbers = counts?.let { c ->
                     listOf(c.addons, c.plugins, c.library, c.progress, c.watched).zip(labels) { n, label -> "$label $n" }.joinToString("  ·  ")
                 }.orEmpty()
                 androidx.compose.foundation.layout.Row(Modifier.padding(top = 4.dp)) {
                     BasicText(
-                        profile.name,
+                        name,
                         style = MoriviaText.Body.copy(color = androidx.compose.ui.graphics.Color.White),
                         maxLines = 1,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -444,15 +451,15 @@ private fun AccountPane() {
             )
             Spacer(Modifier.height(10.dp))
         }
-        // Only the first profile signs the app out of the account (or, as a guest, into one).
-        if (graph.profiles.activeId == null || graph.profiles.activeId != graph.profiles.primaryId) return@Column
+        // Every profile of an account may sign this TV out of it (390); as a guest only the first profile signs in.
+        if (graph.profiles.activeId == null || (guest && graph.profiles.activeId != graph.profiles.primaryId)) return@Column
         // Signing out is asked first; a guest who signs out also takes everything saved on this TV along.
         var ask by remember { mutableStateOf(false) }
         // A guest here may sign in: a code is made now, so the code page opens with it (one per visit at most).
         androidx.compose.runtime.LaunchedEffect(guest) { if (guest) graph.prefetchTvLogin(active = true) }
         Reveal(guest) {
             // Straight to the code page; what is saved on this TV stays.
-            SettingRow(title = stringResource(R.string.account_sign_in), onClick = {
+            SettingRow(title = stringResource(R.string.account_sign_in), subtitle = stringResource(R.string.account_sign_in_hint), onClick = {
                 // Back on the code page comes back to this row.
                 SettingsFocus.returnTo = SettingsFocus.last
                 graph.signInFromSettings()
@@ -466,6 +473,8 @@ private fun AccountPane() {
             com.morivia.tv.design.ChoiceDialog(
                 // Signing out always asks first, so one press of OK never signs the TV out by itself.
                 title = stringResource(R.string.account_sign_out_title),
+                // What signing out means (386): one quiet line under the question.
+                message = stringResource(R.string.account_sign_out_body),
                 choices = listOf(
                     com.morivia.tv.design.Choice("cancel", stringResource(R.string.editor_cancel)),
                     com.morivia.tv.design.Choice("out", stringResource(R.string.settings_sign_out)),

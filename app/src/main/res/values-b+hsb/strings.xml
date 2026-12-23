@@ -27,6 +27,7 @@
 
     <string name="settings_switch_profile">Profil změnić</string>
     <string name="settings_version">Wersija %1$s (%2$d)</string>
+    <string name="settings_version_name">Wersija %1$s</string>
     <string name="pin_enter_for">Zapodajće PIN za %1$s</string>
     <string name="pin_choose">Wubjerće 4-městnowy PIN</string>
     <string name="pin_confirm">Zapodajće PIN hišće raz</string>
@@ -88,9 +89,6 @@
     <string name="type_channels">Kanale</string>
     <string name="addons_title">Add-ony</string>
     <string name="addons_intro">Add-ony přinošuja katalogi, podrobnosće, streamy a podtitule. Start pokazuje jich katalogi w tutym porjedźe.</string>
-    <string name="addons_own">Swójske add-ony</string>
-    <string name="addons_own_off">Wupinjene: wužiwa add-ony wot %1$s</string>
-    <string name="addons_own_on">Jenož add-ony tutoho profila</string>
     <string name="addons_install">Add-on instalować</string>
     <string name="addons_install_sub">Zapisajće abo zasadźće adresu add-ona</string>
     <string name="addons_install_message">Zapodajće adresu manifesta add-ona. Wotkazy, kotrež so ze stremio:// započinaja, tež funguja.</string>
@@ -380,6 +378,7 @@
     <string name="phone_page_import">Zběrki importować (JSON)</string>
     <string name="phone_page_send">Na telewizor pósłać</string>
     <string name="phone_page_sent">Pósłane. Nětko na telewizorje wobkrućće.</string>
+    <string name="phone_page_stale">Tuta strona je zestarjena. Wočińće ju znowa z telewizora.</string>
     <string name="advanced_network">Syć</string>
     <string name="advanced_speed">Test spěšnosće</string>
     <string name="advanced_speed_sub">Měri, kak spěšnje tutón grat sćahuje</string>
@@ -606,9 +605,11 @@
     <string name="experience_title">Kak chceće Morivia měć?</string>
     <string name="experience_subtitle">Móžeće kóždy čas w nastajenjach přepinać.</string>
     <string name="experience_essential">Zakładny</string>
-    <string name="experience_essential_sub">Add-ony, zakłady wothraća a Trakt</string>
+    <string name="experience_essential_sub">Add-ony, napohlad, zakłady wothraća a slědowanje</string>
     <string name="experience_advanced">Rozšěrjeny</string>
     <string name="experience_advanced_sub">Kóžde nastajenje</string>
+    <string name="experience_essential_card">Jednory wuběr. Jenož nastajenja, kotrež najwjace ludźi trjeba: add-ony, napohlad, zakładne wothraće a slědowanje.</string>
+    <string name="experience_advanced_card">Połna kontrola. Wšě nastajenja w Morivia, tež drobne podrobnosće wothraća a wuhotowanja.</string>
     <string name="experience_pane_intro">Přepinanje jenož strony chowa abo pokazuje. Waše nastajenja wostanu, kaž su.</string>
     <string name="phone_page_plugins">Repozitorije pluginow</string>
     <string name="more_audio_delay">Zapozdźenje zwuka  %1$s s</string>
@@ -816,7 +817,6 @@
     <string name="account_qr_valid">Kod je płaćiwy za %1$s</string>
     <string name="account_qr_expired">Kod je spadnył. Wobstarajće sej nowy.</string>
     <string name="account_signed_out_notice">Sy so wotzjewił(a).</string>
-    <string name="account_qr_approved">Dowolene. Přizjewja so…</string>
     <string name="account_qr_new">Nowy kod</string>
     <string name="account_use_email">E-mejl a hesło</string>
     <string name="account_email_title">Z e-mejlom so přizjewić</string>
@@ -841,16 +841,22 @@
     <string name="account_continue">Dale</string>
 
     <string name="account_connected_in_progress">Běži</string>
+    <string name="account_total">Hromadźe</string>
+    <string name="account_too_many">Přewjele pospytow. Počakaj wokomik a spytaj hišće raz.</string>
+    <string name="account_no_network">Žadyn internetny zwisk. Přepruwuj syć a spytaj hišće raz.</string>
+    <string name="account_timed_out">Zwisk je předołho trał. Spytaj hišće raz.</string>
+    <string name="account_not_confirmed">Wobkruć najprjedy swoju e-mejlowu adresu, potom so přizjew.</string>
+    <string name="account_exists">Konto z tutej e-mejlowej adresu hižo eksistuje. Přizjew so.</string>
+    <string name="account_weak_password">Tute hesło je přesłabe. Wubjer sylniše.</string>
+    <string name="account_signup_closed">Nowe konta njedadźa so tuchwilu wutworić.</string>
+    <string name="account_sign_out_body">Zo by zaso na tutym telewizorje synchronizował, dyrbiš so znowa přizjewić.</string>
+    <string name="account_sign_in_hint">Skenuj kod ze swojim telefonom a dokónč přizjewjenje tam.</string>
 
-    <string name="experience_addons_title">Add-ony nastajić</string>
 
-    <string name="experience_addons_sub">Add-ony přinjesu filmy, seriale a hdźe je hladać. Přidajće jedyn po adresy abo z telefona.</string>
 
-    <string name="experience_addons_address">Po adresy přidać</string>
 
     <string name="experience_addons_phone">Z telefona přidać</string>
 
-    <string name="experience_addons_later">Nětko dale</string>
 
     <string name="experience_addons_count">Add-ony: %d</string>
     <string name="account_not_configured">W tutej wersiji žadyn serwer kontow nastajeny njeje.</string>
@@ -1213,15 +1219,17 @@
     <string name="profile_pin_removed">PIN-zamknjenje wotstronjene</string>
     <string name="profile_settings_copied">Nastajenja kopěrowane</string>
     <string name="profile_keys_copied">API-kluče kopěrowane</string>
-    <string name="plugins_own">Swójske plugins</string>
-    <string name="plugins_own_off">Wupinjene: wužiwa plugins wot %1$s</string>
-    <string name="plugins_own_on">Jenož plugins tutoho profila</string>
-    <string name="collections_own">Swójske Zběrki</string>
-    <string name="collections_own_off">Wupinjene: wužiwa Zběrki wot %1$s</string>
-    <string name="collections_own_on">Jenož Zběrki tutoho profila</string>
-    <string name="media_own">Swójske medijowe serwery</string>
-    <string name="media_own_off">Wupinjene: wužiwa medijowe serwery wot %1$s</string>
-    <string name="media_own_on">Jenož medijowe serwery tutoho profila</string>
     <string name="editor_your_picture">Waš wobraz</string>
     <string name="editor_picture_on_site">Přidajće swójski wobraz na morivia.app</string>
+    <string name="addons_web_where">Skenujće kod abo dźiće na telefonje abo kompjuterje na %1$s a wubjerće %2$s.</string>
+    <string name="addons_web_account">Přizjewće so tam z samsnym kontom. Tuta TV sama nowe add-ony dóstanje.</string>
+    <string name="addons_tv_page_title">Add-on přidać</string>
+    <string name="addons_tv_page_here">Tuta strona je na wašej TV. Telefon dyrbi w samsnym Wi-Fi być.</string>
+    <string name="addons_tv_page_account">Z kontom da so wšitko na morivia.app zrjadować.</string>
+    <string name="addons_tv_page_added">Přidate: %1$s</string>
+    <string name="home_layout_title">Kak ma Start wupadać?</string>
+    <string name="home_layout_sub">Wuhotowanje, z kotrymž so Start tutoho profila wočinja.</string>
+    <string name="home_layout_spotlight">Wuzběhnjene</string>
+    <string name="home_layout_spotlight_sub">Wulki wuzběhnjeny titul horjeka, potom rjady filmow a serijow</string>
+    <string name="numbers_hours_watched">Wobhladane hodźiny</string>
 </resources>

@@ -22,6 +22,7 @@
     <string name="retry">Torra a proare</string>
     <string name="settings_switch_profile">Càmbia profilu</string>
     <string name="settings_version">Versione %1$s (%2$d)</string>
+    <string name="settings_version_name">Versione %1$s</string>
     <string name="pin_enter_for">Inserta su PIN pro %1$s</string>
     <string name="pin_choose">Sèbera unu PIN de 4 tzifras</string>
     <string name="pin_confirm">Inserta torra su PIN</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Canales</string>
     <string name="addons_title">Add-on</string>
     <string name="addons_intro">Sos add-on giughent catàlogos, detàllios, flussos e sutatìtulos. S’Incumintzu ammustrat sos catàlogos issoro in custu òrdine.</string>
-    <string name="addons_own">Add-on pròpios</string>
-    <string name="addons_own_off">Disativadu: impreat sos add-on de %1$s</string>
-    <string name="addons_own_on">Isceti sos add-on de custu profilu</string>
     <string name="addons_install">Installa add-on</string>
     <string name="addons_install_sub">Iscrie o incolla s’indiritzu de s’add-on</string>
     <string name="addons_install_message">Inserta s’indiritzu de su manifest de s’add-on. Funtzionant puru sos ligòngios chi incumintzant cun stremio://.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Importa colletziones (JSON)</string>
     <string name="phone_page_send">Imbia a sa TV</string>
     <string name="phone_page_sent">Imbiadu. Immoe cunfirma in sa TV.</string>
+    <string name="phone_page_stale">Custa pàgina est betza. Aberi·la torra dae sa TV.</string>
     <string name="advanced_network">Rete</string>
     <string name="advanced_speed">Test de velotzidade</string>
     <string name="advanced_speed_sub">Medit cantu lestru iscàrrigat custu dispositivu</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Comente cheres Morivia?</string>
     <string name="experience_subtitle">Podes cambiare cando cheres in Cunfiguratziones.</string>
     <string name="experience_essential">Essentziale</string>
-    <string name="experience_essential_sub">Add-on, sas bases de sa riprodutzione e Trakt</string>
+    <string name="experience_essential_sub">Add-on, aspetu, sas bases de sa riprodutzione e sighidura</string>
     <string name="experience_advanced">Avantzada</string>
     <string name="experience_advanced_sub">Totu sas cunfiguratziones</string>
+    <string name="experience_essential_card">S’issèberu simple. Isceti sas impostatziones chi bisòngiant a sa parte prus manna: add-on, aspetu, riprodutzione de base e sighidura.</string>
+    <string name="experience_advanced_card">Controllu totale. Totu sas impostatziones de Morivia, fintzas sos detàllios prus finos de sa riprodutzione e de sa dispositzione.</string>
     <string name="experience_pane_intro">Cambiende si cuant o s’ammustrant isceti pàginas. Sas cunfiguratziones tuas abarrant comente sunt.</string>
     <string name="phone_page_plugins">Depòsitos de plugin</string>
     <string name="more_audio_delay">Ritardu de su sonu  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">Su còdighe est vàlidu pro %1$s</string>
     <string name="account_qr_expired">Su còdighe est iscadidu. Otène·nde unu nou.</string>
     <string name="account_signed_out_notice">Ses istadu disconnètidu.</string>
-    <string name="account_qr_approved">Aprovadu. Intrende…</string>
     <string name="account_qr_new">Còdighe nou</string>
     <string name="account_use_email">Posta eletrònica e crae</string>
     <string name="account_email_title">Intra cun sa posta eletrònica</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Sighi</string>
 
     <string name="account_connected_in_progress">In cursu</string>
+    <string name="account_total">Totale</string>
+    <string name="account_too_many">Tropu tentativos. Iseta unu momentu e torra a proare.</string>
+    <string name="account_no_network">Non b\'at connessione a internet. Controlla sa rete e torra a proare.</string>
+    <string name="account_timed_out">Sa connessione est iscadida. Torra a proare.</string>
+    <string name="account_not_confirmed">In antis cunfirma s\'indiritzu de posta, a pustis intra.</string>
+    <string name="account_exists">B\'at giai unu contu cun custa posta. Intra imbetzes.</string>
+    <string name="account_weak_password">Custa crae est tropu dèbile. Sèbera·nde una prus forte.</string>
+    <string name="account_signup_closed">Immoe non si podent creare contos noos.</string>
+    <string name="account_sign_out_body">Pro sincronizare torra in custa TV, as a dèpere intrare torra.</string>
+    <string name="account_sign_in_hint">Iscansiona unu còdighe cun su telèfonu e acabba s\'intrada inie.</string>
 
-    <string name="experience_addons_title">Cunfigura sos add-on</string>
 
-    <string name="experience_addons_sub">Sos add-on giughent films, sèries e ue los abbaidare. Agiunghe unu cun su indiritzu o dae su telèfonu.</string>
 
-    <string name="experience_addons_address">Agiunghe cun indiritzu</string>
 
     <string name="experience_addons_phone">Agiunghe dae su telèfonu</string>
 
-    <string name="experience_addons_later">Sighi pro immoe</string>
 
     <string name="experience_addons_count">Add-on: %d</string>
     <string name="account_not_configured">Perunu serbidore de contos est cunfiguradu in custa versione.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">Blocu cun PIN bogadu</string>
     <string name="profile_settings_copied">Cunfiguratziones copiadas</string>
     <string name="profile_keys_copied">Craes API copiadas</string>
-    <string name="plugins_own">Plugin pròpios</string>
-    <string name="plugins_own_off">Disativadu: impreat sos plugin de %1$s</string>
-    <string name="plugins_own_on">Isceti sos plugin de custu profilu</string>
-    <string name="collections_own">Colletziones pròpias</string>
-    <string name="collections_own_off">Disativadu: impreat sas Colletziones de %1$s</string>
-    <string name="collections_own_on">Isceti sas Colletziones de custu profilu</string>
-    <string name="media_own">Serbidores multimediales pròpios</string>
-    <string name="media_own_off">Disativadu: impreat sos serbidores multimediales de %1$s</string>
-    <string name="media_own_on">Isceti sos serbidores multimediales de custu profilu</string>
     <string name="editor_your_picture">S’immàgine tua</string>
     <string name="editor_picture_on_site">Annanghe un’immàgine tua in morivia.app</string>
+    <string name="addons_web_where">Iscansiona su còdighe, o bae a %1$s dae su telèfonu o s’elaboradore e sèbera %2$s.</string>
+    <string name="addons_web_account">Intra in cue cun su matessi contu. Custa TV retzit sola sos add-on noos.</string>
+    <string name="addons_tv_page_title">Agiunghe un’add-on</string>
+    <string name="addons_tv_page_here">Custa pàgina est in sa TV tua. Su telèfonu depet èssere in sa matessi Wi-Fi.</string>
+    <string name="addons_tv_page_account">Cun unu contu, totu si podet gestire in morivia.app.</string>
+    <string name="addons_tv_page_added">Agiuntu: %1$s</string>
+    <string name="home_layout_title">Comente depet èssere s’Incumintzu?</string>
+    <string name="home_layout_sub">Sa dispositzione cun sa cale s’aberit s’Incumintzu de custu profilu.</string>
+    <string name="home_layout_spotlight">In evidèntzia</string>
+    <string name="home_layout_spotlight_sub">Unu tìtulu mannu in evidèntzia in artu, posca filas de film e sèries</string>
+    <string name="numbers_hours_watched">Oras abbaidadas</string>
 </resources>

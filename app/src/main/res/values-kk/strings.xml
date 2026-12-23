@@ -26,6 +26,7 @@
 
     <string name="settings_switch_profile">Профильді ауыстыру</string>
     <string name="settings_version">Нұсқа %1$s (%2$d)</string>
+    <string name="settings_version_name">Нұсқа %1$s</string>
     <string name="pin_enter_for">%1$s үшін PIN енгізіңіз</string>
     <string name="pin_choose">4 таңбалы PIN таңдаңыз</string>
     <string name="pin_confirm">PIN-ді қайта енгізіңіз</string>
@@ -87,9 +88,6 @@
     <string name="type_channels">Арналар</string>
     <string name="addons_title">Қосымшалар</string>
     <string name="addons_intro">Қосымшалар каталогтарды, мәліметтерді, ағындарды және субтитрлерді береді. Басты бет олардың каталогтарын осы ретпен көрсетеді.</string>
-    <string name="addons_own">Өз қосымшалары</string>
-    <string name="addons_own_off">Өшірулі: %1$s қосымшаларын пайдаланады</string>
-    <string name="addons_own_on">Тек осы профильдің қосымшалары</string>
     <string name="addons_install">Қосымша орнату</string>
     <string name="addons_install_sub">Қосымшаның мекенжайын теріңіз немесе қойыңыз</string>
     <string name="addons_install_message">Қосымша манифестінің мекенжайын енгізіңіз. stremio:// деп басталатын сілтемелер де жұмыс істейді.</string>
@@ -378,6 +376,7 @@
     <string name="phone_page_import">Жинақтарды импорттау (JSON)</string>
     <string name="phone_page_send">Теледидарға жіберу</string>
     <string name="phone_page_sent">Жіберілді. Енді теледидарда растаңыз.</string>
+    <string name="phone_page_stale">Бұл бет ескірген. Оны теледидардан қайта ашыңыз.</string>
     <string name="advanced_network">Желі</string>
     <string name="advanced_speed">Жылдамдық сынағы</string>
     <string name="advanced_speed_sub">Бұл құрылғының жүктеу жылдамдығын өлшейді</string>
@@ -598,9 +597,11 @@
     <string name="experience_title">Morivia қандай болсын?</string>
     <string name="experience_subtitle">Баптауларда кез келген уақытта ауыстыра аласыз.</string>
     <string name="experience_essential">Негізгі</string>
-    <string name="experience_essential_sub">Қосымшалар, ойнату негіздері және Trakt</string>
+    <string name="experience_essential_sub">Қосымшалар, сыртқы түрі, ойнату негіздері және бақылау</string>
     <string name="experience_advanced">Кеңейтілген</string>
     <string name="experience_advanced_sub">Барлық баптаулар</string>
+    <string name="experience_essential_card">Қарапайым таңдау. Көпшілікке керек баптаулар ғана: қосымшалар, сыртқы түрі, негізгі ойнату және бақылау.</string>
+    <string name="experience_advanced_card">Толық бақылау. Morivia-ның барлық баптаулары, ойнату мен орналасудың нәзік тұстарын қоса.</string>
     <string name="experience_pane_intro">Ауыстыру тек беттерді жасырады немесе көрсетеді. Баптауларыңыз өзгеріссіз қалады.</string>
     <string name="phone_page_plugins">Плагин репозиторийлері</string>
     <string name="more_audio_delay">Дыбыс кешігуі  %1$s с</string>
@@ -808,7 +809,6 @@
     <string name="account_qr_valid">Код %1$s жарамды</string>
     <string name="account_qr_expired">Кодтың мерзімі өтті. Жаңасын алыңыз.</string>
     <string name="account_signed_out_notice">Сіз жүйеден шықтыңыз.</string>
-    <string name="account_qr_approved">Расталды. Кіру орындалуда…</string>
     <string name="account_qr_new">Жаңа код</string>
     <string name="account_use_email">Email және құпиясөз</string>
     <string name="account_email_title">Email арқылы кіру</string>
@@ -833,16 +833,22 @@
     <string name="account_continue">Жалғастыру</string>
 
     <string name="account_connected_in_progress">Көріліп жатыр</string>
+    <string name="account_total">Барлығы</string>
+    <string name="account_too_many">Тым көп әрекет. Біраз күтіп, қайта көріңіз.</string>
+    <string name="account_no_network">Интернет байланысы жоқ. Желіні тексеріп, қайта көріңіз.</string>
+    <string name="account_timed_out">Байланыс уақыты бітті. Қайта көріңіз.</string>
+    <string name="account_not_confirmed">Алдымен электрондық пошта мекенжайын растаңыз, содан кейін кіріңіз.</string>
+    <string name="account_exists">Бұл поштамен тіркелгі бар. Оның орнына кіріңіз.</string>
+    <string name="account_weak_password">Бұл құпиясөз тым әлсіз. Күштірек біреуін таңдаңыз.</string>
+    <string name="account_signup_closed">Қазір жаңа тіркелгі жасау мүмкін емес.</string>
+    <string name="account_sign_out_body">Бұл теледидарда қайта синхрондау үшін қайта кіруіңіз керек.</string>
+    <string name="account_sign_in_hint">Телефонмен кодты сканерлеп, кіруді сонда аяқтаңыз.</string>
 
-    <string name="experience_addons_title">Қосымшаларды баптау</string>
 
-    <string name="experience_addons_sub">Қосымшалар фильмдер, сериалдар және оларды қайда көруге болатынын әкеледі. Мекенжай арқылы не телефоннан қосыңыз.</string>
 
-    <string name="experience_addons_address">Мекенжай арқылы қосу</string>
 
     <string name="experience_addons_phone">Телефоннан қосу</string>
 
-    <string name="experience_addons_later">Әзірге жалғастыру</string>
 
     <string name="experience_addons_count">Қосымшалар: %d</string>
     <string name="account_not_configured">Бұл жинақта тіркелгі сервері бапталмаған.</string>
@@ -1205,15 +1211,17 @@
     <string name="profile_pin_removed">PIN құлпы алынды</string>
     <string name="profile_settings_copied">Баптаулар көшірілді</string>
     <string name="profile_keys_copied">API кілттері көшірілді</string>
-    <string name="plugins_own">Өз плагиндері</string>
-    <string name="plugins_own_off">Өшірулі: %1$s плагиндерін пайдаланады</string>
-    <string name="plugins_own_on">Тек осы профильдің плагиндері</string>
-    <string name="collections_own">Өз Жинақтары</string>
-    <string name="collections_own_off">Өшірулі: %1$s Жинақтарын пайдаланады</string>
-    <string name="collections_own_on">Тек осы профильдің Жинақтары</string>
-    <string name="media_own">Өз медиа серверлері</string>
-    <string name="media_own_off">Өшірулі: %1$s медиа серверлерін пайдаланады</string>
-    <string name="media_own_on">Тек осы профильдің медиа серверлері</string>
     <string name="editor_your_picture">Сіздің суретіңіз</string>
     <string name="editor_picture_on_site">Өз суретіңізді morivia.app сайтында қосыңыз</string>
+    <string name="addons_web_where">Кодты сканерлеңіз немесе телефон не компьютерде %1$s ашып, %2$s таңдаңыз.</string>
+    <string name="addons_web_account">Онда сол тіркелгімен кіріңіз. Бұл теледидар жаңа қосымшаларды өзі алады.</string>
+    <string name="addons_tv_page_title">Қосымша қосу</string>
+    <string name="addons_tv_page_here">Бұл бет өз теледидарыңызда. Телефон сол Wi-Fi желісінде болуы керек.</string>
+    <string name="addons_tv_page_account">Тіркелгімен бәрін morivia.app сайтында басқаруға болады.</string>
+    <string name="addons_tv_page_added">Қосылды: %1$s</string>
+    <string name="home_layout_title">Басты бет қандай болсын?</string>
+    <string name="home_layout_sub">Осы профильдің Басты беті ашылатын орналасу.</string>
+    <string name="home_layout_spotlight">Назарда</string>
+    <string name="home_layout_spotlight_sub">Жоғарыда үлкен таңдаулы атау, содан кейін фильмдер мен сериалдар қатарлары</string>
+    <string name="numbers_hours_watched">Көрілген сағаттар</string>
 </resources>

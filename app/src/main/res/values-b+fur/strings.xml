@@ -22,6 +22,7 @@
     <string name="retry">Torne prove</string>
     <string name="settings_switch_profile">Cambie profîl</string>
     <string name="settings_version">Version %1$s (%2$d)</string>
+    <string name="settings_version_name">Version %1$s</string>
     <string name="pin_enter_for">Inserìs il PIN par %1$s</string>
     <string name="pin_choose">Sielç un PIN di 4 cifris</string>
     <string name="pin_confirm">Inserìs di gnûf il PIN</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Canâi</string>
     <string name="addons_title">Zontis</string>
     <string name="addons_intro">Lis zontis a puartin catalics, detais, flus e sottitui. L’Inizi al mostre i lôr catalics in chest ordin.</string>
-    <string name="addons_own">Zontis propriis</string>
-    <string name="addons_own_off">Distudât: al dopre lis zontis di %1$s</string>
-    <string name="addons_own_on">Dome lis zontis di chest profîl</string>
     <string name="addons_install">Instale zonte</string>
     <string name="addons_install_sub">Scrîf o tache la direzion de zonte</string>
     <string name="addons_install_message">Inserìs la direzion dal manifest de zonte. A funzionin ancje i colegaments che a scomencin cun stremio://.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Impuarte colezions (JSON)</string>
     <string name="phone_page_send">Mande ae TV</string>
     <string name="phone_page_sent">Mandât. Cumò conferme su la TV.</string>
+    <string name="phone_page_stale">Cheste pagjine e je vecje. Vierzile di gnûf de TV.</string>
     <string name="advanced_network">Rêt</string>
     <string name="advanced_speed">Prove di velocitât</string>
     <string name="advanced_speed_sub">E misure trop svelt che chest dispositîf al discjame</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Cemût vuelistu Morivia?</string>
     <string name="experience_subtitle">Tu puedis cambiâ cuant che tu vuelis tes Impostazions.</string>
     <string name="experience_essential">Essenziâl</string>
-    <string name="experience_essential_sub">Zontis, lis bases de riproduzion e Trakt</string>
+    <string name="experience_essential_sub">Zontis, aspiet, lis bases de riproduzion e tracciament</string>
     <string name="experience_advanced">Avanzade</string>
     <string name="experience_advanced_sub">Dutis lis impostazions</string>
+    <string name="experience_essential_card">La sielte semplice. Dome lis impostazions che a coventin a la plui part: zontis, aspiet, riproduzion di base e tracciament.</string>
+    <string name="experience_advanced_card">Control complet. Dutis lis impostazions di Morivia, ancje i detais plui fins de riproduzion e de disposizion.</string>
     <string name="experience_pane_intro">Cambiâ al plate o al mostre dome pagjinis. Lis tôs impostazions a restin come che a son.</string>
     <string name="phone_page_plugins">Dipuesits di plugin</string>
     <string name="more_audio_delay">Ritart dal audio  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">Il codiç al vâl par %1$s</string>
     <string name="account_qr_expired">Il codiç al è scjadût. Cjolint un gnûf.</string>
     <string name="account_signed_out_notice">Tu sês stât disconetût.</string>
-    <string name="account_qr_approved">Aprovât. Acès in cors…</string>
     <string name="account_qr_new">Gnûf codiç</string>
     <string name="account_use_email">Email e password</string>
     <string name="account_email_title">Jentre cu la email</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Continue</string>
 
     <string name="account_connected_in_progress">In cors</string>
+    <string name="account_total">Totâl</string>
+    <string name="account_too_many">Masse tentativis. Spiete un moment e torne a provâ.</string>
+    <string name="account_no_network">Nissune conession a internet. Controle la rêt e torne a provâ.</string>
+    <string name="account_timed_out">La conession e je scjadude. Torne a provâ.</string>
+    <string name="account_not_confirmed">Prime conferme la tô direzion di pueste, po jentre.</string>
+    <string name="account_exists">Un cont cun cheste pueste al esist za. Jentre invezit.</string>
+    <string name="account_weak_password">Cheste password e je masse debile. Sielç une plui fuarte.</string>
+    <string name="account_signup_closed">Cumò no si puedin fâ conts gnûfs.</string>
+    <string name="account_sign_out_body">Par sincronizâ di gnûf su cheste TV, tu varâs di jentrâ di gnûf.</string>
+    <string name="account_sign_in_hint">Scansione un codiç cul telefon e finìs di jentrâ li.</string>
 
-    <string name="experience_addons_title">Configure lis zontis</string>
 
-    <string name="experience_addons_sub">Lis zontis a puartin films, seriis e dulà cjalâju. Zonte une cu la sô direzion o dal telefon.</string>
 
-    <string name="experience_addons_address">Zonte cu la direzion</string>
 
     <string name="experience_addons_phone">Zonte dal telefon</string>
 
-    <string name="experience_addons_later">Continue par cumò</string>
 
     <string name="experience_addons_count">Zontis: %d</string>
     <string name="account_not_configured">In cheste version nol è configurât nissun server di conts.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">Bloc cun PIN gjavât</string>
     <string name="profile_settings_copied">Impostazions copiadis</string>
     <string name="profile_keys_copied">Clâfs API copiadis</string>
-    <string name="plugins_own">Plugin propris</string>
-    <string name="plugins_own_off">Distudât: al dopre i plugin di %1$s</string>
-    <string name="plugins_own_on">Dome i plugin di chest profîl</string>
-    <string name="collections_own">Colezions propriis</string>
-    <string name="collections_own_off">Distudât: al dopre lis Colezions di %1$s</string>
-    <string name="collections_own_on">Dome lis Colezions di chest profîl</string>
-    <string name="media_own">Servidôrs multimediâi propris</string>
-    <string name="media_own_off">Distudât: al dopre i servidôrs multimediâi di %1$s</string>
-    <string name="media_own_on">Dome i servidôrs multimediâi di chest profîl</string>
     <string name="editor_your_picture">La tô imagjin</string>
     <string name="editor_picture_on_site">Zonte une tô imagjin su morivia.app</string>
+    <string name="addons_web_where">Scansione il codiç, o va su %1$s dal telefon o dal computer e sielç %2$s.</string>
+    <string name="addons_web_account">Jentre li cul stes cont. Cheste TV e cjape lis gnovis zontis di bessole.</string>
+    <string name="addons_tv_page_title">Zonte une zonte</string>
+    <string name="addons_tv_page_here">Cheste pagjine e je su la tô TV. Il telefon al à di jessi su la stesse Wi-Fi.</string>
+    <string name="addons_tv_page_account">Cuntun cont, si pues gjestî dut su morivia.app.</string>
+    <string name="addons_tv_page_added">Zontade: %1$s</string>
+    <string name="home_layout_title">Cemût àial di jessi l’Inizi?</string>
+    <string name="home_layout_sub">La disposizion cun cui si vierç l’Inizi di chest profîl.</string>
+    <string name="home_layout_spotlight">In evidence</string>
+    <string name="home_layout_spotlight_sub">Un grant titul in evidence in alt, po riis di films e serie</string>
+    <string name="numbers_hours_watched">Oris cjaladis</string>
 </resources>

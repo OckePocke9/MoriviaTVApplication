@@ -43,7 +43,7 @@ sealed class TrailerSource {
  */
 object YouTubeTrailers {
     /**
-     * Oscar paused all YouTube traffic on 2026-12-20: YouTube was bot-checking his home network. While true the app
+     * YouTube traffic was paused on 2026-12-20: YouTube was bot-checking the test network. While true the app
      * sends nothing to YouTube (no trailers, no prefetch, no thumbnails) and Trailer shows a short notice instead.
      * Set it back to false at the trailer stage; every trailer path comes back as it was.
      */

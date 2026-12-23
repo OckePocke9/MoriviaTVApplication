@@ -25,6 +25,7 @@
 
     <string name="settings_switch_profile">Profili dəyiş</string>
     <string name="settings_version">Versiya %1$s (%2$d)</string>
+    <string name="settings_version_name">Versiya %1$s</string>
     <string name="pin_enter_for">%1$s üçün PIN daxil edin</string>
     <string name="pin_choose">4 rəqəmli PIN seçin</string>
     <string name="pin_confirm">PIN-i yenidən daxil edin</string>
@@ -86,9 +87,6 @@
     <string name="type_channels">Kanallar</string>
     <string name="addons_title">Əlavələr</string>
     <string name="addons_intro">Əlavələr kataloqlar, təfərrüatlar, yayımlar və altyazılar gətirir. Əsas səhifə onların kataloqlarını bu ardıcıllıqla göstərir.</string>
-    <string name="addons_own">Öz əlavələri</string>
-    <string name="addons_own_off">Söndürülüb: %1$s profilinin əlavələri istifadə olunur</string>
-    <string name="addons_own_on">Yalnız bu profilin əlavələri</string>
     <string name="addons_install">Əlavə quraşdır</string>
     <string name="addons_install_sub">Əlavənin ünvanını yazın və ya yapışdırın</string>
     <string name="addons_install_message">Əlavənin manifest ünvanını daxil edin. stremio:// ilə başlayan keçidlər də işləyir.</string>
@@ -377,6 +375,7 @@
     <string name="phone_page_import">Kolleksiyaları idxal et (JSON)</string>
     <string name="phone_page_send">TV-yə göndər</string>
     <string name="phone_page_sent">Göndərildi. İndi TV-də təsdiqləyin.</string>
+    <string name="phone_page_stale">Bu səhifə köhnəlib. Onu TV-dən yenidən açın.</string>
     <string name="advanced_network">Şəbəkə</string>
     <string name="advanced_speed">Sürət testi</string>
     <string name="advanced_speed_sub">Bu cihazın nə qədər sürətlə endirdiyini ölçür</string>
@@ -597,9 +596,11 @@
     <string name="experience_title">Morivia-nı necə istəyirsiniz?</string>
     <string name="experience_subtitle">İstənilən vaxt Ayarlarda dəyişə bilərsiniz.</string>
     <string name="experience_essential">Əsas</string>
-    <string name="experience_essential_sub">Əlavələr, oynatmanın əsasları və Trakt</string>
+    <string name="experience_essential_sub">Əlavələr, görünüş, oynatmanın əsasları və izləmə</string>
     <string name="experience_advanced">Təkmil</string>
     <string name="experience_advanced_sub">Bütün ayarlar</string>
+    <string name="experience_essential_card">Sadə seçim. Yalnız çoxlarının ehtiyac duyduğu ayarlar: əlavələr, görünüş, əsas oynatma və izləmə.</string>
+    <string name="experience_advanced_card">Tam nəzarət. Morivia-nın bütün ayarları, oynatmanın və düzülüşün incə detalları da daxil olmaqla.</string>
     <string name="experience_pane_intro">Dəyişmək yalnız səhifələri gizlədir və ya göstərir. Ayarlarınız olduğu kimi qalır.</string>
     <string name="phone_page_plugins">Plugin depoları</string>
     <string name="more_audio_delay">Səs gecikməsi  %1$s s</string>
@@ -807,7 +808,6 @@
     <string name="account_qr_valid">Kod %1$s etibarlıdır</string>
     <string name="account_qr_expired">Kodun vaxtı bitib. Yenisini alın.</string>
     <string name="account_signed_out_notice">Hesabdan çıxış edildi.</string>
-    <string name="account_qr_approved">Təsdiqləndi. Daxil olunur…</string>
     <string name="account_qr_new">Yeni kod</string>
     <string name="account_use_email">E-poçt və parol</string>
     <string name="account_email_title">E-poçtla daxil olun</string>
@@ -832,16 +832,22 @@
     <string name="account_continue">Davam et</string>
 
     <string name="account_connected_in_progress">Davam edir</string>
+    <string name="account_total">Cəmi</string>
+    <string name="account_too_many">Həddindən çox cəhd. Bir az gözləyin və yenidən cəhd edin.</string>
+    <string name="account_no_network">İnternet bağlantısı yoxdur. Şəbəkəni yoxlayıb yenidən cəhd edin.</string>
+    <string name="account_timed_out">Bağlantının vaxtı bitdi. Yenidən cəhd edin.</string>
+    <string name="account_not_confirmed">Əvvəlcə e-poçt ünvanınızı təsdiqləyin, sonra daxil olun.</string>
+    <string name="account_exists">Bu e-poçtla hesab artıq mövcuddur. Bunun əvəzinə daxil olun.</string>
+    <string name="account_weak_password">Bu parol çox zəifdir. Daha güclüsünü seçin.</string>
+    <string name="account_signup_closed">Hazırda yeni hesab yaratmaq mümkün deyil.</string>
+    <string name="account_sign_out_body">Bu televizorda yenidən sinxronlaşdırmaq üçün yenidən daxil olmalısınız.</string>
+    <string name="account_sign_in_hint">Telefonunuzla kodu skan edin və girişi orada tamamlayın.</string>
 
-    <string name="experience_addons_title">Əlavələri qur</string>
 
-    <string name="experience_addons_sub">Əlavələr film, serial və onları harada izləməyi gətirir. Ünvanla və ya telefonunuzdan əlavə edin.</string>
 
-    <string name="experience_addons_address">Ünvanla əlavə et</string>
 
     <string name="experience_addons_phone">Telefondan əlavə et</string>
 
-    <string name="experience_addons_later">Hələlik davam et</string>
 
     <string name="experience_addons_count">Əlavələr: %d</string>
     <string name="account_not_configured">Bu versiyada hesab serveri qurulmayıb.</string>
@@ -1204,15 +1210,17 @@
     <string name="profile_pin_removed">PIN kilidi silindi</string>
     <string name="profile_settings_copied">Ayarlar köçürüldü</string>
     <string name="profile_keys_copied">API açarları köçürüldü</string>
-    <string name="plugins_own">Öz pluginləri</string>
-    <string name="plugins_own_off">Söndürülüb: %1$s profilinin pluginləri istifadə olunur</string>
-    <string name="plugins_own_on">Yalnız bu profilin pluginləri</string>
-    <string name="collections_own">Öz Kolleksiyaları</string>
-    <string name="collections_own_off">Söndürülüb: %1$s profilinin Kolleksiyaları istifadə olunur</string>
-    <string name="collections_own_on">Yalnız bu profilin Kolleksiyaları</string>
-    <string name="media_own">Öz media serverləri</string>
-    <string name="media_own_off">Söndürülüb: %1$s profilinin media serverləri istifadə olunur</string>
-    <string name="media_own_on">Yalnız bu profilin media serverləri</string>
     <string name="editor_your_picture">Sizin şəkliniz</string>
     <string name="editor_picture_on_site">morivia.app saytında öz şəklinizi əlavə edin</string>
+    <string name="addons_web_where">Kodu skan edin və ya telefonda ya kompüterdə %1$s ünvanına keçib %2$s seçin.</string>
+    <string name="addons_web_account">Orada eyni hesabla daxil olun. Bu TV yeni əlavələri özü götürür.</string>
+    <string name="addons_tv_page_title">Əlavə əlavə edin</string>
+    <string name="addons_tv_page_here">Bu səhifə öz TV-nizdədir. Telefonunuz eyni Wi-Fi-da olmalıdır.</string>
+    <string name="addons_tv_page_account">Hesabla hər şeyi əvəzində morivia.app-da idarə etmək olar.</string>
+    <string name="addons_tv_page_added">Əlavə edildi: %1$s</string>
+    <string name="home_layout_title">Əsas səhifə necə görünsün?</string>
+    <string name="home_layout_sub">Bu profilin Əsas səhifəsinin açıldığı düzən.</string>
+    <string name="home_layout_spotlight">Önə çıxan</string>
+    <string name="home_layout_spotlight_sub">Yuxarıda böyük seçilmiş başlıq, sonra film və serial sıraları</string>
+    <string name="numbers_hours_watched">İzlənən saatlar</string>
 </resources>

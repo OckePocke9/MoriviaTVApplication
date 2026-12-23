@@ -22,6 +22,7 @@
     <string name="retry">Assaya arta</string>
     <string name="settings_switch_profile">Chanjya profil</string>
     <string name="settings_version">Versyon %1$s (%2$d)</string>
+    <string name="settings_version_name">Versyon %1$s</string>
     <string name="pin_enter_for">Entra an PIN rag %1$s</string>
     <string name="pin_choose">Dewis PIN a 4 niver</string>
     <string name="pin_confirm">Entra an PIN arta</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Kanolyow</string>
     <string name="addons_title">Add-ons</string>
     <string name="addons_intro">Add-ons a dhre katalogow, manylyon, fentynyow hag isditlow. Tre a dhiskwedh aga hatalogow y’n aray ma.</string>
-    <string name="addons_own">Add-ons y honan</string>
-    <string name="addons_own_off">Dhe-ves: ow tevnydhya add-ons %1$s</string>
-    <string name="addons_own_on">Add-ons an profil ma hepken</string>
     <string name="addons_install">Ynstallya add-on</string>
     <string name="addons_install_sub">Skrif po glus trigva an add-on</string>
     <string name="addons_install_message">Entra trigva manifest an add-on. Kevrennow a dhalleth gans stremio:// a ober ynwedh.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Ynperthi kuntellow (JSON)</string>
     <string name="phone_page_send">Danvon dhe’n bellwolok</string>
     <string name="phone_page_sent">Danvenys. Afydh lemmyn war an bellwolok.</string>
+    <string name="phone_page_stale">Koth yw an folen ma. Ygorewgh hi arta a’n bellwolok.</string>
     <string name="advanced_network">Rosweyth</string>
     <string name="advanced_speed">Prov toth</string>
     <string name="advanced_speed_sub">A vusur pes uskis an devis ma a iskarg</string>
@@ -604,9 +603,11 @@
     <string name="experience_title">Fatell vynnydh Morivia?</string>
     <string name="experience_subtitle">Ty a yll chanjya pub termyn yn Settyansow.</string>
     <string name="experience_essential">Hanfodel</string>
-    <string name="experience_essential_sub">Add-ons, selyow an gwari ha Trakt</string>
+    <string name="experience_essential_sub">Add-ons, semlans, selyow an gwari ha holya</string>
     <string name="experience_advanced">Avonsys</string>
     <string name="experience_advanced_sub">Pub settyans</string>
+    <string name="experience_essential_card">An dewis sempel. Unnweyth an settyansow a’n jeves an brassa rann edhom anedha: add-ons, semlans, gwari selyek ha holya.</string>
+    <string name="experience_advanced_card">Rewl leun. Pub settyans yn Morivia, ow komprehendya manylyon fin an gwari ha’n aray.</string>
     <string name="experience_pane_intro">Chanjya a gudh po a dhiskwedh folennow hepken. Dha settyansow a dryg dell yns.</string>
     <string name="phone_page_plugins">Gwithvaow plugin</string>
     <string name="more_audio_delay">Strech son  %1$s s</string>
@@ -814,7 +815,6 @@
     <string name="account_qr_valid">An kod yw da rag %1$s</string>
     <string name="account_qr_expired">An kod re dhiwedhas. Kyrgh onan nowydh.</string>
     <string name="account_signed_out_notice">Hwi a veu digelmys.</string>
-    <string name="account_qr_approved">Aprovys. Owth omgelmi…</string>
     <string name="account_qr_new">Kod nowydh</string>
     <string name="account_use_email">Ebost ha ger-tremena</string>
     <string name="account_email_title">Omgelmi gans ebost</string>
@@ -839,16 +839,22 @@
     <string name="account_continue">Pesya</string>
 
     <string name="account_connected_in_progress">Ow pesya</string>
+    <string name="account_total">Oll warbarth</string>
+    <string name="account_too_many">Re a assayow. Gortewgh pols ha assayewgh arta.</string>
+    <string name="account_no_network">Nyns eus kesunyans kesroos. Checkyewgh an rosweyth hag assayewgh arta.</string>
+    <string name="account_timed_out">An kesunyans a dhifygyas. Assayewgh arta.</string>
+    <string name="account_not_confirmed">Afydhyewgh agas trigva e-bost kyns, ena omgelmewgh.</string>
+    <string name="account_exists">Akont gans an e-bost ma a\'s teves seulabrys. Omgelmewgh yn le.</string>
+    <string name="account_weak_password">Re wann yw an ger-tremena ma. Dewisewgh onan creffa.</string>
+    <string name="account_signup_closed">Ny yll akontow nowydh bos gwrys lemmyn.</string>
+    <string name="account_sign_out_body">Rag kesseni arta war an pellwolok ma, res vydh dhywgh omgelmi arta.</string>
+    <string name="account_sign_in_hint">Skannyewgh kod gans agas pellgowser ha gorfennewgh omgelmi ena.</string>
 
-    <string name="experience_addons_title">Settya add-ons</string>
 
-    <string name="experience_addons_sub">Add-ons a dhre fylmow, rester ha ple dhe vires orta. Keworr onan dre drigva po dhiworth dha bellgowser.</string>
 
-    <string name="experience_addons_address">Keworra dre drigva</string>
 
     <string name="experience_addons_phone">Keworra dhiworth an pellgowser</string>
 
-    <string name="experience_addons_later">Pesya lemmyn</string>
 
     <string name="experience_addons_count">Add-ons: %d</string>
     <string name="account_not_configured">Nyns eus servyour akont settys y’n dyllans ma.</string>
@@ -1211,15 +1217,17 @@
     <string name="profile_pin_removed">Prenn PIN dileys</string>
     <string name="profile_settings_copied">Settyansow kopiys</string>
     <string name="profile_keys_copied">Alhwedhow API kopiys</string>
-    <string name="plugins_own">Plugins y honan</string>
-    <string name="plugins_own_off">Dhe-ves: ow tevnydhya plugins %1$s</string>
-    <string name="plugins_own_on">Plugins an profil ma hepken</string>
-    <string name="collections_own">Kuntellow y honan</string>
-    <string name="collections_own_off">Dhe-ves: ow tevnydhya Kuntellow %1$s</string>
-    <string name="collections_own_on">Kuntellow an profil ma hepken</string>
-    <string name="media_own">Servyoryon media y honan</string>
-    <string name="media_own_off">Dhe-ves: ow tevnydhya servyoryon media %1$s</string>
-    <string name="media_own_on">Servyoryon media an profil ma hepken</string>
     <string name="editor_your_picture">Dha skeusen</string>
     <string name="editor_picture_on_site">Keworr skeusen dha honan war morivia.app</string>
+    <string name="addons_web_where">Skan an kod, po ke dhe %1$s war dha bellgowser po amontyer ha dewis %2$s.</string>
+    <string name="addons_web_account">Omgelm ena gans an keth akont. An PK ma a gyv add-ons nowydh y honan.</string>
+    <string name="addons_tv_page_title">Keworra add-on</string>
+    <string name="addons_tv_page_here">An folen ma yw war dha PK dha honan. Res yw dha’th pellgowser bos war an keth Wi-Fi.</string>
+    <string name="addons_tv_page_account">Gans akont, puptra a yll bos dyghtys war morivia.app.</string>
+    <string name="addons_tv_page_added">Keworrys: %1$s</string>
+    <string name="home_layout_title">Fatell dhe Tre dos ha bos?</string>
+    <string name="home_layout_sub">An aray may hyger Tre an profil ma ganso.</string>
+    <string name="home_layout_spotlight">Golowva</string>
+    <string name="home_layout_spotlight_sub">Titel arbennik bras a-wartha, ena rewyow a fylmow ha kevresow</string>
+    <string name="numbers_hours_watched">Euryow mirys</string>
 </resources>

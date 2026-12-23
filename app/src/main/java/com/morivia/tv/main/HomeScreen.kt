@@ -209,7 +209,7 @@ private fun HomeContent(state: HomeState.Ready) {
 
     // While the app fades into Home, Continue watching stays as it was when Home was built: what the account and the
     // services bring meanwhile shows once the fade has ended.
-    // (Oscar removed the New episodes row completely on 2026-12-20; its piece number 2 below is kept so the rows that
+    // (The owner removed the New episodes row completely on 2026-12-20; its piece number 2 below is kept so the rows that
     // follow are built in the same frames as before.)
     val keptWatching = remember { arrayOfNulls<List<com.morivia.tv.data.WatchEntry>>(1) }
     // Arriving into Main (from the loading screen or Who's watching), Home is built unseen a piece a frame: the big

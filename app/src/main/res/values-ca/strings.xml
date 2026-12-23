@@ -22,6 +22,7 @@
     <string name="retry">Torna-ho a provar</string>
     <string name="settings_switch_profile">Canvia de perfil</string>
     <string name="settings_version">Versió %1$s (%2$d)</string>
+    <string name="settings_version_name">Versió %1$s</string>
     <string name="pin_enter_for">Introdueix el PIN de %1$s</string>
     <string name="pin_choose">Tria un PIN de 4 xifres</string>
     <string name="pin_confirm">Torna a introduir el PIN</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Canals</string>
     <string name="addons_title">Complements</string>
     <string name="addons_intro">Els complements aporten catàlegs, detalls, fluxos i subtítols. Inici mostra els seus catàlegs en aquest ordre.</string>
-    <string name="addons_own">Complements propis</string>
-    <string name="addons_own_off">Desactivat: fa servir els complements de %1$s</string>
-    <string name="addons_own_on">Només els complements d’aquest perfil</string>
     <string name="addons_install">Instal·la un complement</string>
     <string name="addons_install_sub">Escriu o enganxa l’adreça d’un complement</string>
     <string name="addons_install_message">Introdueix l’adreça del manifest d’un complement. També funcionen els enllaços que comencen per stremio://.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Importa col·leccions (JSON)</string>
     <string name="phone_page_send">Envia al televisor</string>
     <string name="phone_page_sent">Enviat. Ara confirma-ho al televisor.</string>
+    <string name="phone_page_stale">Aquesta pàgina està desfasada. Torna-la a obrir des del televisor.</string>
     <string name="advanced_network">Xarxa</string>
     <string name="advanced_speed">Prova de velocitat</string>
     <string name="advanced_speed_sub">Mesura la velocitat de baixada d’aquest dispositiu</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Com vols Morivia?</string>
     <string name="experience_subtitle">Pots canviar-ho en qualsevol moment a Configuració.</string>
     <string name="experience_essential">Essencial</string>
-    <string name="experience_essential_sub">Complements, conceptes bàsics de reproducció i Trakt</string>
+    <string name="experience_essential_sub">Complements, aspecte, conceptes bàsics de reproducció i seguiment</string>
     <string name="experience_advanced">Avançada</string>
     <string name="experience_advanced_sub">Tota la configuració</string>
+    <string name="experience_essential_card">L’opció senzilla. Només els ajustos que necessita la majoria: complements, aspecte, reproducció bàsica i seguiment.</string>
+    <string name="experience_advanced_card">Control total. Tots els ajustos de Morivia, inclosos els detalls més fins de la reproducció i la disposició.</string>
     <string name="experience_pane_intro">Canviar només amaga o mostra pàgines. La teva configuració es manté igual.</string>
     <string name="phone_page_plugins">Repositoris de connectors</string>
     <string name="more_audio_delay">Retard de l’àudio  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">El codi és vàlid %1$s</string>
     <string name="account_qr_expired">El codi ha caducat. Obtén-ne un de nou.</string>
     <string name="account_signed_out_notice">S\'ha tancat la sessió.</string>
-    <string name="account_qr_approved">Aprovat. S’està iniciant la sessió…</string>
     <string name="account_qr_new">Codi nou</string>
     <string name="account_use_email">Correu i contrasenya</string>
     <string name="account_email_title">Inicia la sessió amb el correu</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Continua</string>
 
     <string name="account_connected_in_progress">En curs</string>
+    <string name="account_total">Total</string>
+    <string name="account_too_many">Massa intents. Espera un moment i torna-ho a provar.</string>
+    <string name="account_no_network">No hi ha connexió a internet. Comprova la xarxa i torna-ho a provar.</string>
+    <string name="account_timed_out">La connexió ha esgotat el temps. Torna-ho a provar.</string>
+    <string name="account_not_confirmed">Primer confirma la teva adreça electrònica i després inicia la sessió.</string>
+    <string name="account_exists">Ja hi ha un compte amb aquest correu. Inicia la sessió.</string>
+    <string name="account_weak_password">Aquesta contrasenya és massa feble. Tria\'n una de més forta.</string>
+    <string name="account_signup_closed">Ara mateix no es poden crear comptes nous.</string>
+    <string name="account_sign_out_body">Per tornar a sincronitzar en aquest televisor, hauràs de tornar a iniciar la sessió.</string>
+    <string name="account_sign_in_hint">Escaneja un codi amb el telèfon i acaba d\'iniciar la sessió allà.</string>
 
-    <string name="experience_addons_title">Configura els complements</string>
 
-    <string name="experience_addons_sub">Els complements porten pel·lícules, sèries i on veure-les. Afegeix-ne un per adreça o des del telèfon.</string>
 
-    <string name="experience_addons_address">Afegeix per adreça</string>
 
     <string name="experience_addons_phone">Afegeix des del telèfon</string>
 
-    <string name="experience_addons_later">Continua de moment</string>
 
     <string name="experience_addons_count">Complements: %d</string>
     <string name="account_not_configured">No hi ha cap servidor de comptes configurat en aquesta versió.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">Bloqueig amb PIN eliminat</string>
     <string name="profile_settings_copied">Configuració copiada</string>
     <string name="profile_keys_copied">Claus API copiades</string>
-    <string name="plugins_own">Connectors propis</string>
-    <string name="plugins_own_off">Desactivat: fa servir els connectors de %1$s</string>
-    <string name="plugins_own_on">Només els connectors d’aquest perfil</string>
-    <string name="collections_own">Col·leccions pròpies</string>
-    <string name="collections_own_off">Desactivat: fa servir les Col·leccions de %1$s</string>
-    <string name="collections_own_on">Només les Col·leccions d’aquest perfil</string>
-    <string name="media_own">Servidors multimèdia propis</string>
-    <string name="media_own_off">Desactivat: fa servir els servidors multimèdia de %1$s</string>
-    <string name="media_own_on">Només els servidors multimèdia d’aquest perfil</string>
     <string name="editor_your_picture">La teva imatge</string>
     <string name="editor_picture_on_site">Afegeix una imatge teva a morivia.app</string>
+    <string name="addons_web_where">Escaneja el codi, o ves a %1$s al telèfon o l’ordinador i tria %2$s.</string>
+    <string name="addons_web_account">Inicia-hi la sessió amb el mateix compte. Aquest televisor rep sol els complements nous.</string>
+    <string name="addons_tv_page_title">Afegeix un complement</string>
+    <string name="addons_tv_page_here">Aquesta pàgina és al teu televisor. El telèfon ha d’estar a la mateixa Wi-Fi.</string>
+    <string name="addons_tv_page_account">Amb un compte, tot es pot gestionar a morivia.app.</string>
+    <string name="addons_tv_page_added">Afegit: %1$s</string>
+    <string name="home_layout_title">Com ha de ser l’Inici?</string>
+    <string name="home_layout_sub">La disposició amb què s’obre l’Inici d’aquest perfil.</string>
+    <string name="home_layout_spotlight">Destacat</string>
+    <string name="home_layout_spotlight_sub">Un títol destacat gran a dalt i després files de pel·lícules i sèries</string>
+    <string name="numbers_hours_watched">Hores vistes</string>
 </resources>

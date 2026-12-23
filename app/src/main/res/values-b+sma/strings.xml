@@ -26,6 +26,7 @@
 
     <string name="settings_switch_profile">Målsoeh profijlem</string>
     <string name="settings_version">Versjovne %1$s (%2$d)</string>
+    <string name="settings_version_name">Versjovne %1$s</string>
     <string name="pin_enter_for">Tjaelieh PIN-koodem %1$s:n åvteste</string>
     <string name="pin_choose">Veeljh PIN-koodem 4 taalh</string>
     <string name="pin_confirm">Tjaelieh PIN-koodem vihth</string>
@@ -87,9 +88,6 @@
     <string name="type_channels">Kanaalh</string>
     <string name="addons_title">Lissiebielieh</string>
     <string name="addons_intro">Lissiebielieh katalogh, bïevnesh, strömmh jïh teksth vedtieh. Gåetie dej katalogh daennie öörnegisnie vuesehte.</string>
-    <string name="addons_own">Jïjtse lissiebielieh</string>
-    <string name="addons_own_off">Nåhkesne: %1$s lissiebielieh nuhtjie</string>
-    <string name="addons_own_on">Ajve daan profijlen lissiebielieh</string>
     <string name="addons_install">Installeerh lissiebieliem</string>
     <string name="addons_install_sub">Tjaelieh jallh bïejh sïjse lissiebielien adressem</string>
     <string name="addons_install_message">Tjaelieh lissiebielien manifestem adressem. Lïnkh mah stremio:// aelkieh aaj barkoeh.</string>
@@ -379,6 +377,7 @@
     <string name="phone_page_import">Importeerh tjåanghkoeh (JSON)</string>
     <string name="phone_page_send">Seedth TV:se</string>
     <string name="phone_page_sent">Seedtesovveme. Daelie nænnoesth TV:esne.</string>
+    <string name="phone_page_stale">Daate bielie lea båeries. Rïhpesth dam vihth TV:en baalte.</string>
     <string name="advanced_network">Viermie</string>
     <string name="advanced_speed">Varkesvoetepryövoe</string>
     <string name="advanced_speed_sub">Mööle man varke daate aparaate veedtje</string>
@@ -602,9 +601,11 @@
     <string name="experience_title">Guktie Moriviam sïjhth?</string>
     <string name="experience_subtitle">Maahtah fierhten aejkien Sjiehtesjimmine målsodh.</string>
     <string name="experience_essential">Vihkeles</string>
-    <string name="experience_essential_sub">Lissiebielieh, speelemen våarome jïh Trakt</string>
+    <string name="experience_essential_sub">Lissiebielieh, vuajnoe, speelemen våarome jïh dåehkiehtimmie</string>
     <string name="experience_advanced">Vijriesåbpoe</string>
     <string name="experience_advanced_sub">Fierhte sjiehtesjimmie</string>
+    <string name="experience_essential_card">Aelhkie veeljeme. Ajve dah tsiehkieh mejtie jeenjesh daarpesieh: lissiebielieh, vuajnoe, vuepsie speelemen jïh dåehkiehtimmie.</string>
+    <string name="experience_advanced_card">Abpe reereme. Gaajhkh tsiehkieh Morivia:sne, aaj speelemen jïh öörnemen smaave detaljh.</string>
     <string name="experience_pane_intro">Målsoeme ajve bielieh tjeakoeste jallh vuesehte. Dov sjiehtesjimmieh årroeh guktie leah.</string>
     <string name="phone_page_plugins">Plugin-repositorijh</string>
     <string name="more_audio_delay">Tjoejen maadtoe  %1$s s</string>
@@ -812,7 +813,6 @@
     <string name="account_qr_valid">Koode lea gustovs %1$s</string>
     <string name="account_qr_expired">Koodem ij annje gustovs. Veedtjh orre koodem.</string>
     <string name="account_signed_out_notice">Datne lea olkese loggesovveme.</string>
-    <string name="account_qr_approved">Dåastoehtamme. Sïjse tjaangem…</string>
     <string name="account_qr_new">Orre koode</string>
     <string name="account_use_email">E-påaste jïh tjiejhkeles baakoe</string>
     <string name="account_email_title">Tjaangh sïjse e-påastine</string>
@@ -837,16 +837,22 @@
     <string name="account_continue">Jåarhkh</string>
 
     <string name="account_connected_in_progress">Jåarhkesne</string>
+    <string name="account_total">Gaajhkh</string>
+    <string name="account_too_many">Fer jïjnjh pryövoeh. Vuartesjh vielie jïh pryövh vihth.</string>
+    <string name="account_no_network">Ij gaskeviermie-ektievoete. Goerehth viermiem jïh pryövh vihth.</string>
+    <string name="account_timed_out">Ektievoete lij fer guhkie. Pryövh vihth.</string>
+    <string name="account_not_confirmed">Voestegh dov e-påastem nænnoestidh, dellie sïjse tjaengh.</string>
+    <string name="account_exists">Kontoe daejnie e-påastine joe gååvnese. Sïjse tjaengh.</string>
+    <string name="account_weak_password">Daate baajnehtse lea fer laavkoe. Veeljh nænnoes.</string>
+    <string name="account_signup_closed">Daelie ij maehtieh orre kontoeh darjodh.</string>
+    <string name="account_sign_out_body">Juktie vihth daennie TV:sne tjåenghkesjidh, datne tjoerh vihth sïjse tjaengedh.</string>
+    <string name="account_sign_in_hint">Skanneme koodem dov telefovnine jïh galhkh sïjsetjaangoem desnie.</string>
 
-    <string name="experience_addons_title">Lissiebieliem tjiehtjelidh</string>
 
-    <string name="experience_addons_sub">Lissiebielieh filmh, serijh jïh gusnie dejtie vuartasjidh vedtieh. Lissieh aktem adressine jallh telefovneste.</string>
 
-    <string name="experience_addons_address">Lissieh adressine</string>
 
     <string name="experience_addons_phone">Lissieh telefovneste</string>
 
-    <string name="experience_addons_later">Jåarhkh daelie</string>
 
     <string name="experience_addons_count">Lissiebielieh: %d</string>
     <string name="account_not_configured">Ij naan kontoeservere daennie versjovnesne sjïehtesjamme.</string>
@@ -1209,15 +1215,17 @@
     <string name="profile_pin_removed">PIN-loohke vaalteme</string>
     <string name="profile_settings_copied">Sjiehtesjimmieh kopijeereme</string>
     <string name="profile_keys_copied">API-tjoevtenjh kopijeereme</string>
-    <string name="plugins_own">Jïjtse plugin:h</string>
-    <string name="plugins_own_off">Nåhkesne: %1$s plugin:h nuhtjie</string>
-    <string name="plugins_own_on">Ajve daan profijlen plugin:h</string>
-    <string name="collections_own">Jïjtse Tjåanghkoeh</string>
-    <string name="collections_own_off">Nåhkesne: %1$s Tjåanghkoeh nuhtjie</string>
-    <string name="collections_own_on">Ajve daan profijlen Tjåanghkoeh</string>
-    <string name="media_own">Jïjtse medijeservere</string>
-    <string name="media_own_off">Nåhkesne: %1$s medijeservere nuhtjie</string>
-    <string name="media_own_on">Ajve daan profijlen medijeservere</string>
     <string name="editor_your_picture">Dov guvvie</string>
     <string name="editor_picture_on_site">Lissiehth jïjtjedth guvviem morivia.app sijjesne</string>
+    <string name="addons_web_where">Skanneerh kodem, jallh mïnnh %1$s:se telefovnesne jallh datovresne jïh veeljh %2$s.</string>
+    <string name="addons_web_account">Tjaalh deike seamma kontojne. Daate TV orre lissiebieliejgujmie jïjtje åådtje.</string>
+    <string name="addons_tv_page_title">Lissiebieliem lissiehtidh</string>
+    <string name="addons_tv_page_here">Daate bielie dov jïjtse TV:sne. Dov telefovne tjuara seamma Wi-Fi:sne årrodh.</string>
+    <string name="addons_tv_page_account">Kontojne gaajhkem maahtah morivia.app:sne gïetedidh.</string>
+    <string name="addons_tv_page_added">Lissiehtamme: %1$s</string>
+    <string name="home_layout_title">Guktie Gåetie edtja vuejnedh?</string>
+    <string name="home_layout_sub">Öörnedimmie mejnie daan profijlen Gåetie rïhpasåvva.</string>
+    <string name="home_layout_spotlight">Bijjiedimmie</string>
+    <string name="home_layout_spotlight_sub">Stoerre bijjiedimmie-tïjtele bijjielisnie, dan raajroeh filmigujmie jïh serijigujmie</string>
+    <string name="numbers_hours_watched">Vuartasjamme tæjmoeh</string>
 </resources>

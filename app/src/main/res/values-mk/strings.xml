@@ -22,6 +22,7 @@
     <string name="retry">Обиди се повторно</string>
     <string name="settings_switch_profile">Промени профил</string>
     <string name="settings_version">Верзија %1$s (%2$d)</string>
+    <string name="settings_version_name">Верзија %1$s</string>
     <string name="pin_enter_for">Внесете го PIN-кодот за %1$s</string>
     <string name="pin_choose">Изберете PIN-код со 4 цифри</string>
     <string name="pin_confirm">Внесете го PIN-кодот повторно</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Канали</string>
     <string name="addons_title">Додатоци</string>
     <string name="addons_intro">Додатоците носат каталози, детали, преноси и преводи. Почетна ги прикажува нивните каталози по овој редослед.</string>
-    <string name="addons_own">Сопствени додатоци</string>
-    <string name="addons_own_off">Исклучено: ги користи додатоците на %1$s</string>
-    <string name="addons_own_on">Само додатоците на овој профил</string>
     <string name="addons_install">Инсталирај додаток</string>
     <string name="addons_install_sub">Внесете или залепете ја адресата на додатокот</string>
     <string name="addons_install_message">Внесете ја адресата на манифестот на додатокот. Работат и врските што почнуваат со stremio://.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Увези колекции (JSON)</string>
     <string name="phone_page_send">Испрати на телевизорот</string>
     <string name="phone_page_sent">Испратено. Сега потврдете на телевизорот.</string>
+    <string name="phone_page_stale">Оваа страница е застарена. Отворете ја повторно од телевизорот.</string>
     <string name="advanced_network">Мрежа</string>
     <string name="advanced_speed">Тест на брзина</string>
     <string name="advanced_speed_sub">Мери колку брзо презема овој уред</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Каков Morivia сакате?</string>
     <string name="experience_subtitle">Можете да промените во секое време во Поставки.</string>
     <string name="experience_essential">Основно</string>
-    <string name="experience_essential_sub">Додатоци, основи на репродукцијата и Trakt</string>
+    <string name="experience_essential_sub">Додатоци, изглед, основи на репродукцијата и следење</string>
     <string name="experience_advanced">Напредно</string>
     <string name="experience_advanced_sub">Сите поставки</string>
+    <string name="experience_essential_card">Едноставниот избор. Само поставките што им требаат на повеќето: додатоци, изглед, основна репродукција и следење.</string>
+    <string name="experience_advanced_card">Целосна контрола. Секоја поставка во Morivia, вклучително и фините детали на репродукцијата и распоредот.</string>
     <string name="experience_pane_intro">Промената само крие или прикажува страници. Вашите поставки остануваат какви што се.</string>
     <string name="phone_page_plugins">Складишта за приклучоци</string>
     <string name="more_audio_delay">Доцнење на звукот  %1$s с</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">Кодот важи %1$s</string>
     <string name="account_qr_expired">Кодот истече. Земете нов.</string>
     <string name="account_signed_out_notice">Одјавени сте.</string>
-    <string name="account_qr_approved">Одобрено. Се најавува…</string>
     <string name="account_qr_new">Нов код</string>
     <string name="account_use_email">Е-пошта и лозинка</string>
     <string name="account_email_title">Најави се со е-пошта</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Продолжи</string>
 
     <string name="account_connected_in_progress">Во тек</string>
+    <string name="account_total">Вкупно</string>
+    <string name="account_too_many">Премногу обиди. Почекајте малку и обидете се повторно.</string>
+    <string name="account_no_network">Нема интернет врска. Проверете ја мрежата и обидете се повторно.</string>
+    <string name="account_timed_out">Времето за врска истече. Обидете се повторно.</string>
+    <string name="account_not_confirmed">Прво потврдете ја адресата на е-пошта, а потоа најавете се.</string>
+    <string name="account_exists">Сметка со оваа е-пошта веќе постои. Најавете се.</string>
+    <string name="account_weak_password">Оваа лозинка е премногу слаба. Изберете посилна.</string>
+    <string name="account_signup_closed">Во моментов не може да се создаваат нови сметки.</string>
+    <string name="account_sign_out_body">За повторно да синхронизирате на овој телевизор, ќе треба повторно да се најавите.</string>
+    <string name="account_sign_in_hint">Скенирајте код со телефонот и довршете ја најавата таму.</string>
 
-    <string name="experience_addons_title">Постави додатоци</string>
 
-    <string name="experience_addons_sub">Додатоците носат филмови, серии и каде да ги гледате. Додајте еден преку адреса или од телефон.</string>
 
-    <string name="experience_addons_address">Додај преку адреса</string>
 
     <string name="experience_addons_phone">Додај од телефон</string>
 
-    <string name="experience_addons_later">Продолжи засега</string>
 
     <string name="experience_addons_count">Додатоци: %d</string>
     <string name="account_not_configured">Во оваа верзија не е поставен сервер за сметки.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">PIN-заклучувањето е отстрането</string>
     <string name="profile_settings_copied">Поставките се копирани</string>
     <string name="profile_keys_copied">API клучевите се копирани</string>
-    <string name="plugins_own">Сопствени приклучоци</string>
-    <string name="plugins_own_off">Исклучено: ги користи приклучоците на %1$s</string>
-    <string name="plugins_own_on">Само приклучоците на овој профил</string>
-    <string name="collections_own">Сопствени Колекции</string>
-    <string name="collections_own_off">Исклучено: ги користи Колекциите на %1$s</string>
-    <string name="collections_own_on">Само Колекциите на овој профил</string>
-    <string name="media_own">Сопствени медиумски сервери</string>
-    <string name="media_own_off">Исклучено: ги користи медиумските сервери на %1$s</string>
-    <string name="media_own_on">Само медиумските сервери на овој профил</string>
     <string name="editor_your_picture">Вашата слика</string>
     <string name="editor_picture_on_site">Додајте своја слика на morivia.app</string>
+    <string name="addons_web_where">Скенирајте го кодот или на телефон или компјутер отворете %1$s и изберете %2$s.</string>
+    <string name="addons_web_account">Најавете се таму со истата сметка. Овој ТВ сам ги презема новите додатоци.</string>
+    <string name="addons_tv_page_title">Додај додаток</string>
+    <string name="addons_tv_page_here">Оваа страница е на вашиот ТВ. Телефонот мора да е на истата Wi-Fi мрежа.</string>
+    <string name="addons_tv_page_account">Со сметка, сè може да се управува на morivia.app.</string>
+    <string name="addons_tv_page_added">Додадено: %1$s</string>
+    <string name="home_layout_title">Како да изгледа Почетна?</string>
+    <string name="home_layout_sub">Распоредот со кој се отвора Почетна на овој профил.</string>
+    <string name="home_layout_spotlight">Во фокус</string>
+    <string name="home_layout_spotlight_sub">Голем издвоен наслов горе, па редови филмови и серии</string>
+    <string name="numbers_hours_watched">Изгледани часови</string>
 </resources>

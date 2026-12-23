@@ -29,13 +29,11 @@ class SyncPacing {
         forcedAt = NEVER
     }
 
-    /** A profile was entered: everything is fetched, unless it was a moment ago. */
-    fun entry(profile: String, now: Long): Boolean {
+    /** A profile was entered and everything is fetched; whether it is, is [EntryFetch]'s to say (385). */
+    fun entry(profile: String, now: Long) {
         follow(profile)
-        if (now - allAt < ENTRY_GAP_MS) return false
         allAt = now
         watchAt = now
-        return true
     }
 
     /** Sync now, or a sign-in: everything, at most every half minute. */
@@ -78,7 +76,6 @@ class SyncPacing {
         const val PANEL_GAP_MS = 15 * 60_000L
         const val PERIODIC_MS = 15 * 60_000L
         const val FORCED_GAP_MS = 30_000L
-        /** Entering the same profile again within this time fetches nothing new. */
-        const val ENTRY_GAP_MS = 5 * 60_000L
+
     }
 }

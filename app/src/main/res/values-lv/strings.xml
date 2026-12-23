@@ -22,6 +22,7 @@
     <string name="retry">Mēģināt vēlreiz</string>
     <string name="settings_switch_profile">Mainīt profilu</string>
     <string name="settings_version">Versija %1$s (%2$d)</string>
+    <string name="settings_version_name">Versija %1$s</string>
     <string name="pin_enter_for">Ievadi PIN kodu profilam %1$s</string>
     <string name="pin_choose">Izvēlies 4 ciparu PIN kodu</string>
     <string name="pin_confirm">Ievadi PIN kodu vēlreiz</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Kanāli</string>
     <string name="addons_title">Papildinājumi</string>
     <string name="addons_intro">Papildinājumi sniedz katalogus, informāciju, straumes un subtitrus. Sākums rāda to katalogus šādā secībā.</string>
-    <string name="addons_own">Savi papildinājumi</string>
-    <string name="addons_own_off">Izslēgts: izmanto %1$s papildinājumus</string>
-    <string name="addons_own_on">Tikai šī profila papildinājumi</string>
     <string name="addons_install">Instalēt papildinājumu</string>
     <string name="addons_install_sub">Ieraksti vai ielīmē papildinājuma adresi</string>
     <string name="addons_install_message">Ievadi papildinājuma manifesta adresi. Darbojas arī saites, kas sākas ar stremio://.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Importēt kolekcijas (JSON)</string>
     <string name="phone_page_send">Sūtīt uz televizoru</string>
     <string name="phone_page_sent">Nosūtīts. Tagad apstiprini televizorā.</string>
+    <string name="phone_page_stale">Šī lapa ir novecojusi. Atver to vēlreiz no televizora.</string>
     <string name="advanced_network">Tīkls</string>
     <string name="advanced_speed">Ātruma tests</string>
     <string name="advanced_speed_sub">Mēra, cik ātri šī ierīce lejupielādē</string>
@@ -595,9 +594,11 @@
     <string name="experience_title">Kādu Morivia tu vēlies?</string>
     <string name="experience_subtitle">Vari mainīt jebkurā laikā iestatījumos.</string>
     <string name="experience_essential">Pamata</string>
-    <string name="experience_essential_sub">Papildinājumi, atskaņošanas pamati un Trakt</string>
+    <string name="experience_essential_sub">Papildinājumi, izskats, atskaņošanas pamati un izsekošana</string>
     <string name="experience_advanced">Papildu</string>
     <string name="experience_advanced_sub">Visi iestatījumi</string>
+    <string name="experience_essential_card">Vienkāršā izvēle. Tikai iestatījumi, kas vajadzīgi lielākajai daļai: papildinājumi, izskats, pamata atskaņošana un izsekošana.</string>
+    <string name="experience_advanced_card">Pilna kontrole. Visi Morivia iestatījumi, arī atskaņošanas un izkārtojuma smalkākās detaļas.</string>
     <string name="experience_pane_intro">Mainīšana tikai slēpj vai rāda lapas. Tavi iestatījumi paliek, kā ir.</string>
     <string name="phone_page_plugins">Spraudņu krātuves</string>
     <string name="more_audio_delay">Skaņas aizture  %1$s s</string>
@@ -805,7 +806,6 @@
     <string name="account_qr_valid">Kods ir derīgs %1$s</string>
     <string name="account_qr_expired">Koda derīgums ir beidzies. Iegūsti jaunu.</string>
     <string name="account_signed_out_notice">Jūs tikāt izrakstīts.</string>
-    <string name="account_qr_approved">Apstiprināts. Pierakstās…</string>
     <string name="account_qr_new">Jauns kods</string>
     <string name="account_use_email">E-pasts un parole</string>
     <string name="account_email_title">Pierakstīties ar e-pastu</string>
@@ -830,16 +830,22 @@
     <string name="account_continue">Turpināt</string>
 
     <string name="account_connected_in_progress">Procesā</string>
+    <string name="account_total">Kopā</string>
+    <string name="account_too_many">Pārāk daudz mēģinājumu. Brīdi uzgaidiet un mēģiniet vēlreiz.</string>
+    <string name="account_no_network">Nav interneta savienojuma. Pārbaudiet tīklu un mēģiniet vēlreiz.</string>
+    <string name="account_timed_out">Savienojuma laiks beidzās. Mēģiniet vēlreiz.</string>
+    <string name="account_not_confirmed">Vispirms apstipriniet e-pasta adresi, tad piesakieties.</string>
+    <string name="account_exists">Konts ar šo e-pastu jau pastāv. Piesakieties.</string>
+    <string name="account_weak_password">Šī parole ir pārāk vāja. Izvēlieties stiprāku.</string>
+    <string name="account_signup_closed">Pašlaik nevar izveidot jaunus kontus.</string>
+    <string name="account_sign_out_body">Lai šajā televizorā atkal sinhronizētu, jums būs jāpiesakās vēlreiz.</string>
+    <string name="account_sign_in_hint">Noskenējiet kodu ar tālruni un pabeidziet pieteikšanos tur.</string>
 
-    <string name="experience_addons_title">Iestatīt papildinājumus</string>
 
-    <string name="experience_addons_sub">Papildinājumi sniedz filmas, seriālus un vietu, kur tos skatīties. Pievienojiet pēc adreses vai no tālruņa.</string>
 
-    <string name="experience_addons_address">Pievienot pēc adreses</string>
 
     <string name="experience_addons_phone">Pievienot no tālruņa</string>
 
-    <string name="experience_addons_later">Pagaidām turpināt</string>
 
     <string name="experience_addons_count">Papildinājumi: %d</string>
     <string name="account_not_configured">Šajā versijā nav iestatīts kontu serveris.</string>
@@ -1202,15 +1208,17 @@
     <string name="profile_pin_removed">PIN bloķēšana noņemta</string>
     <string name="profile_settings_copied">Iestatījumi nokopēti</string>
     <string name="profile_keys_copied">API atslēgas nokopētas</string>
-    <string name="plugins_own">Savi spraudņi</string>
-    <string name="plugins_own_off">Izslēgts: izmanto %1$s spraudņus</string>
-    <string name="plugins_own_on">Tikai šī profila spraudņi</string>
-    <string name="collections_own">Savas Kolekcijas</string>
-    <string name="collections_own_off">Izslēgts: izmanto %1$s Kolekcijas</string>
-    <string name="collections_own_on">Tikai šī profila Kolekcijas</string>
-    <string name="media_own">Savi multivides serveri</string>
-    <string name="media_own_off">Izslēgts: izmanto %1$s multivides serverus</string>
-    <string name="media_own_on">Tikai šī profila multivides serveri</string>
     <string name="editor_your_picture">Jūsu attēls</string>
     <string name="editor_picture_on_site">Pievienojiet savu attēlu vietnē morivia.app</string>
+    <string name="addons_web_where">Noskenē kodu vai tālrunī vai datorā atver %1$s un izvēlies %2$s.</string>
+    <string name="addons_web_account">Tur pieraksties ar to pašu kontu. Šis televizors jaunos papildinājumus saņem pats.</string>
+    <string name="addons_tv_page_title">Pievienot papildinājumu</string>
+    <string name="addons_tv_page_here">Šī lapa ir tavā televizorā. Tālrunim jābūt tajā pašā Wi-Fi.</string>
+    <string name="addons_tv_page_account">Ar kontu visu var pārvaldīt vietnē morivia.app.</string>
+    <string name="addons_tv_page_added">Pievienots: %1$s</string>
+    <string name="home_layout_title">Kādam jāizskatās Sākumam?</string>
+    <string name="home_layout_sub">Izkārtojums, ar kuru atveras šī profila Sākums.</string>
+    <string name="home_layout_spotlight">Uzmanības centrā</string>
+    <string name="home_layout_spotlight_sub">Augšā liels izcelts nosaukums, tad filmu un seriālu rindas</string>
+    <string name="numbers_hours_watched">Skatītās stundas</string>
 </resources>

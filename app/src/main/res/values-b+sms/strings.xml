@@ -26,6 +26,7 @@
 
     <string name="settings_switch_profile">Molls profiil</string>
     <string name="settings_version">Versio %1$s (%2$d)</string>
+    <string name="settings_version_name">Versio %1$s</string>
     <string name="pin_enter_for">Ǩeeʹrjet PIN profiil %1$s vääras</string>
     <string name="pin_choose">Vaʹllj 4-lååkkååʹžž PIN</string>
     <string name="pin_confirm">Ǩeeʹrjet PIN ođđest</string>
@@ -87,9 +88,6 @@
     <string name="type_channels">Kanaal</string>
     <string name="addons_title">Lââʹzzkõõzz</string>
     <string name="addons_intro">Lââʹzzkõõzz pukte katalogid, teâđaid, streemid da teeksttõõzzid. Põʹrtt čuäʹjat sij katalogid tän õʹrnnjummšest.</string>
-    <string name="addons_own">Jiijjâs lââʹzzkõõzz</string>
-    <string name="addons_own_off">Jäʹddum: ââʹnet %1$s lââʹzzkõõzzid</string>
-    <string name="addons_own_on">Tåʹlǩ tän profiil lââʹzzkõõzz</string>
     <string name="addons_install">Asenn lââʹzzkõõzz</string>
     <string name="addons_install_sub">Ǩeeʹrjet leʹbe pieʹj lââʹzzkõõzz adreʹss</string>
     <string name="addons_install_message">Ǩeeʹrjet lââʹzzkõõzz manifest-adreʹss. Liŋkk kook aʹlgge stremio:// toimmje še.</string>
@@ -378,6 +376,7 @@
     <string name="phone_page_import">Tuõʹǩǩ čuõʹǩǩõõzzid (JSON)</string>
     <string name="phone_page_send">Vuõltt TV:ʹje</string>
     <string name="phone_page_sent">Vuõlttum. Tuõđast ââʹn TV:st.</string>
+    <string name="phone_page_stale">Tät seidd lij poorstam. Ä\'vved tõn ođđest TV:st.</string>
     <string name="advanced_network">Fiõrmm</string>
     <string name="advanced_speed">Leeʹǩǩtestt</string>
     <string name="advanced_speed_sub">Mõõttat mäʹhtt jåʹđǩeʹl tät neäʹvv vieʹǩǩ</string>
@@ -601,9 +600,11 @@
     <string name="experience_title">Mäʹhtt tõn tååʹttak Morivia?</string>
     <string name="experience_subtitle">Vuäitak mollsâd koonne Asetõõzzin.</string>
     <string name="experience_essential">Vuâđđ</string>
-    <string name="experience_essential_sub">Lââʹzzkõõzz, speʹllmõõžž vuâđđ da Trakt</string>
+    <string name="experience_essential_sub">Lââʹzzkõõzz, vuäinnmõš, speʹllmõõžž vuâđđ da seuʹrrmõš</string>
     <string name="experience_advanced">Ooudâs</string>
     <string name="experience_advanced_sub">Puk asetõõzz</string>
+    <string name="experience_essential_card">Õõlbbâs vaʹlljummuš. Tåʹlǩ tõk asetõõzz, koid jeänamõs taarbšeʹe: lââʹzzkõõzz, vuäinnmõš, vuâđđspeʹllmõš da seuʹrrmõš.</string>
+    <string name="experience_advanced_card">Õhttsaž ohjjummuš. Puk Morivia asetõõzz, še speʹllmõõžž da raajõõzz ucc detaalj.</string>
     <string name="experience_pane_intro">Mollsummuš tåʹlǩ ǩeâčč leʹbe čuäʹjat siidid. Tuu asetõõzz pâʹjje nuʹtt mäʹhtt lie.</string>
     <string name="phone_page_plugins">Plugin-vuõrk</string>
     <string name="more_audio_delay">Jiõn mâŋŋnummuš  %1$s s</string>
@@ -811,7 +812,6 @@
     <string name="account_qr_valid">Koodd toimmai %1$s</string>
     <string name="account_qr_expired">Koodd lij looǥǥâm. Vieʹǩǩ ođđ.</string>
     <string name="account_signed_out_notice">Tõn leäk ålggsiʹčǩtum.</string>
-    <string name="account_qr_approved">Tuõđâsttum. Seeʹlleet sisa…</string>
     <string name="account_qr_new">Ođđ koodd</string>
     <string name="account_use_email">Neʹttpoošt da peässansään</string>
     <string name="account_email_title">Seel sisa neʹttpooštin</string>
@@ -836,16 +836,22 @@
     <string name="account_continue">Juätkk</string>
 
     <string name="account_connected_in_progress">Joođoost</string>
+    <string name="account_total">Õõutsâžže</string>
+    <string name="account_too_many">Ââʹnteš määŋg ǩeâčlmõš. Vuârd ucc da ǩeâčča ođđest.</string>
+    <string name="account_no_network">Ij interneʹttõhttõs. Taarkâst neʹttõhttõs da ǩeâčča ođđest.</string>
+    <string name="account_timed_out">Õhttõs ââʹnteš kuuǩǩ. Ǩeâčča ođđest.</string>
+    <string name="account_not_confirmed">Vuõss vaʹsttei e-poštt-adrees, da mâŋŋa ǩeâčča siʹsse.</string>
+    <string name="account_exists">Konttõs tõin e-poštin lij juʹn. Ǩeâčča siʹsse.</string>
+    <string name="account_weak_password">Tät peittsääʹnn lij ââʹnteš lääʹjj. Vaʹlljed kreʹvvab.</string>
+    <string name="account_signup_closed">Ǩiõččâmnalla ij vuäitt ođđ konttõõzz raajjâd.</string>
+    <string name="account_sign_out_body">Ođđest synkronâʹstted tän TV:st, du kååʹdd ǩeâčča siʹsse ođđest.</string>
+    <string name="account_sign_in_hint">Skanne koodd telefoonin da loʹppâd siʹssǩeâččmõõžž tåʹst.</string>
 
-    <string name="experience_addons_title">Raajât lââʹzzkõõzzid</string>
 
-    <string name="experience_addons_sub">Lââʹzzkõõzz tuʹlle filmmid, serijaid da koozz tõid ǩiõččâd. Lââʹzzted ooʹbdes adreesin leʹbe telefoonâst.</string>
 
-    <string name="experience_addons_address">Lââʹzzted adreesin</string>
 
     <string name="experience_addons_phone">Lââʹzzted telefoonâst</string>
 
-    <string name="experience_addons_later">Juätkk ääʹšš</string>
 
     <string name="experience_addons_count">Lââʹzzkõõzz: %d</string>
     <string name="account_not_configured">Konttserveer ij leäkku aʹsttum tän versiost.</string>
@@ -1208,15 +1214,17 @@
     <string name="profile_pin_removed">PIN-lookkâm jaukkum</string>
     <string name="profile_settings_copied">Asetõõzz kopiistum</string>
     <string name="profile_keys_copied">API-čõõvd kopiistum</string>
-    <string name="plugins_own">Jiijjâs plugin</string>
-    <string name="plugins_own_off">Jäʹddum: ââʹnet %1$s pluginid</string>
-    <string name="plugins_own_on">Tåʹlǩ tän profiil plugin</string>
-    <string name="collections_own">Jiijjâs Čuõʹǩǩõõzz</string>
-    <string name="collections_own_off">Jäʹddum: ââʹnet %1$s Čuõʹǩǩõõzzid</string>
-    <string name="collections_own_on">Tåʹlǩ tän profiil Čuõʹǩǩõõzz</string>
-    <string name="media_own">Jiijjâs mediaserveer</string>
-    <string name="media_own_off">Jäʹddum: ââʹnet %1$s mediaserveerid</string>
-    <string name="media_own_on">Tåʹlǩ tän profiil mediaserveer</string>
     <string name="editor_your_picture">Tuu kartt</string>
     <string name="editor_picture_on_site">Lââʹzzet jiijjâd kaartâd morivia.app-seeidast</string>
+    <string name="addons_web_where">Skannâd kood, leʹbe mõõn %1$s:ʹje telefoonâst leʹbe kompjuuterâst da vaʹlljed %2$s.</string>
+    <string name="addons_web_account">Ciššâd tåʹvve seämma kontin. Tät TV ååʹžž ođđ lââʹzzkõõzzid jiijâs.</string>
+    <string name="addons_tv_page_title">Lââʹzzted lââʹzzkõs</string>
+    <string name="addons_tv_page_here">Tät seidd lij tõn jiijj TV:st. Telefon fåʹrmm leeʹd seämma Wi-Fi:st.</string>
+    <string name="addons_tv_page_account">Kontin vuäitt puk morivia.app:st håiddeed.</string>
+    <string name="addons_tv_page_added">Lââʹzztum: %1$s</string>
+    <string name="home_layout_title">Mäʹhtt Põʹrtt äʹšš vuäʹjjeed?</string>
+    <string name="home_layout_sub">Häämm koin tän profiil Põʹrtt ääʹvet.</string>
+    <string name="home_layout_spotlight">Čuõvâs</string>
+    <string name="home_layout_spotlight_sub">Jiõnn vaʹlljum nõmm pââʹjjen, dõõzz mâŋŋa filmmi da seriaali reeʹǧǧ</string>
+    <string name="numbers_hours_watched">Ǩiõččum čiâss</string>
 </resources>

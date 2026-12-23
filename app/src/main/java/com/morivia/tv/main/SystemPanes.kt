@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -289,15 +290,24 @@ private val LICENCES = listOf(
 @Composable
 internal fun AboutPane() {
     val context = LocalContext.current
-    val info = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0) }
+    // A viewer sees the version only (387); five presses of OK on the row show the build number on this TV.
+    val presses = remember { com.morivia.tv.data.VersionPresses() }
+    val version = com.morivia.tv.data.VersionPresses.shown(
+        com.morivia.tv.BuildConfig.VERSION_NAME, com.morivia.tv.BuildConfig.VERSION_CODE, com.morivia.tv.data.AppPrefs.showBuild,
+    )
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         PaneTitle(stringResource(R.string.settings_about))
         // The app itself: a row like every other, with Morivia's mark where a service shows its logo.
-        @Suppress("DEPRECATION")
         SettingRow(
             title = "Morivia",
-            subtitle = stringResource(R.string.about_built) + "  ·  " + stringResource(R.string.settings_version, info.versionName ?: "", info.versionCode),
-            onClick = {},
+            subtitle = stringResource(R.string.about_built) + "  ·  " + stringResource(R.string.settings_version_name, version),
+            softSubtitle = true,
+            modifier = Modifier.onFocusChanged { if (!it.isFocused) presses.reset() },
+            onClick = {
+                if (com.morivia.tv.data.VersionPresses.ENABLED && presses.press()) {
+                    com.morivia.tv.data.AppPrefs.changeShowBuild(!com.morivia.tv.data.AppPrefs.showBuild)
+                }
+            },
             leading = { ServiceBadge(MoriviaMark) },
         )
         UpdateRows()

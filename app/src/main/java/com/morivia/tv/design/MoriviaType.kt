@@ -40,15 +40,53 @@ private val JakartaBody = FontFamily(
 
 /** Plus Jakarta Sans: the wordmark and headings; the device's own typeface when the viewer chose it. */
 val JakartaSans: FontFamily
-    get() = if (MoriviaFonts.choice == "device") FontFamily.SansSerif else JakartaHeadings
+    get() = familyFor(MoriviaFonts.choice, heading = true)
 
 /** Inter: body text, buttons and labels; Plus Jakarta Sans or the device's typeface when the viewer chose one. */
 val Inter: FontFamily
-    get() = when (MoriviaFonts.choice) {
-        "device" -> FontFamily.SansSerif
-        "jakarta" -> JakartaBody
-        else -> InterFamily
-    }
+    get() = familyFor(MoriviaFonts.choice, heading = false)
+
+/** The typeface of headings ([heading]) or of all other text for a typeface [choice]. */
+internal fun familyFor(choice: String, heading: Boolean): FontFamily = when {
+    choice == "device" -> FontFamily.SansSerif
+    heading -> JakartaHeadings
+    choice == "jakarta" -> JakartaBody
+    else -> InterFamily
+}
+
+/**
+ * The typeface the text under it keeps, whatever profile's settings come in meanwhile (384); null follows the
+ * profile's. Set by [HoldText].
+ */
+val LocalHeldFont = androidx.compose.runtime.staticCompositionLocalOf<String?> { null }
+
+/** [style] in the typeface held by [HoldText], for headings ([heading]) or other text; as it is where none is held. */
+@androidx.compose.runtime.Composable
+@androidx.compose.runtime.ReadOnlyComposable
+fun heldStyle(style: TextStyle, heading: Boolean): TextStyle =
+    LocalHeldFont.current?.let { style.copy(fontFamily = familyFor(it, heading)) } ?: style
+
+/** [family] or, where [HoldText] holds a typeface, that one's for headings ([heading]) or other text. */
+@androidx.compose.runtime.Composable
+@androidx.compose.runtime.ReadOnlyComposable
+fun heldFamily(family: FontFamily, heading: Boolean): FontFamily =
+    LocalHeldFont.current?.let { familyFor(it, heading) } ?: family
+
+/**
+ * Keeps the text of [content] in the typeface and size it had when it first showed (384): the next profile's settings
+ * are read while Who's watching is still on screen (the screen after it is built unseen under it), and its text
+ * then grew or changed typeface before it faded. The screen after it takes the new settings as before.
+ */
+@androidx.compose.runtime.Composable
+fun HoldText(content: @androidx.compose.runtime.Composable () -> Unit) {
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val held = androidx.compose.runtime.remember { MoriviaFonts.choice to density.fontScale }
+    androidx.compose.runtime.CompositionLocalProvider(
+        LocalHeldFont provides held.first,
+        androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(density.density, held.second),
+        content = content,
+    )
+}
 
 private val InterFamily = FontFamily(
     weighted(R.font.inter, 400),

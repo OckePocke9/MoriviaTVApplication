@@ -25,6 +25,7 @@
 
     <string name="settings_switch_profile">Профильне алыштыру</string>
     <string name="settings_version">Юрама %1$s (%2$d)</string>
+    <string name="settings_version_name">Юрама %1$s</string>
     <string name="pin_enter_for">%1$s өчен PIN кертегез</string>
     <string name="pin_choose">4 саннан торган PIN сайлагыз</string>
     <string name="pin_confirm">PIN-ны тагын кертегез</string>
@@ -86,9 +87,6 @@
     <string name="type_channels">Каналлар</string>
     <string name="addons_title">Өстәмәләр</string>
     <string name="addons_intro">Өстәмәләр каталоглар, мәгълүмат, агымнар һәм субтитрлар бирә. Баш бит аларның каталогларын шушы тәртиптә күрсәтә.</string>
-    <string name="addons_own">Үз өстәмәләре</string>
-    <string name="addons_own_off">Сүндерелгән: %1$s өстәмәләре кулланыла</string>
-    <string name="addons_own_on">Бары тик бу профильнең өстәмәләре</string>
     <string name="addons_install">Өстәмә урнаштыру</string>
     <string name="addons_install_sub">Өстәмәнең адресын языгыз яки куегыз</string>
     <string name="addons_install_message">Өстәмә манифестының адресын кертегез. stremio:// белән башланган сылтамалар да эшли.</string>
@@ -377,6 +375,7 @@
     <string name="phone_page_import">Коллекцияләрне импортлау (JSON)</string>
     <string name="phone_page_send">Телевизорга җибәрү</string>
     <string name="phone_page_sent">Җибәрелде. Хәзер телевизорда раслагыз.</string>
+    <string name="phone_page_stale">Бу бит искергән. Аны телевизордан яңадан ачыгыз.</string>
     <string name="advanced_network">Челтәр</string>
     <string name="advanced_speed">Тизлек тесты</string>
     <string name="advanced_speed_sub">Бу җайланманың йөкләү тизлеген үлчи</string>
@@ -597,9 +596,11 @@
     <string name="experience_title">Morivia-ны ничек телисез?</string>
     <string name="experience_subtitle">Көйләүләрдә теләсә кайчан алыштырып була.</string>
     <string name="experience_essential">Төп</string>
-    <string name="experience_essential_sub">Өстәмәләр, уйнату нигезләре һәм Trakt</string>
+    <string name="experience_essential_sub">Өстәмәләр, тышкы күренеш, уйнату нигезләре һәм күзәтү</string>
     <string name="experience_advanced">Киңәйтелгән</string>
     <string name="experience_advanced_sub">Барлык көйләүләр</string>
+    <string name="experience_essential_card">Гади сайлау. Күпчелеккә кирәк көйләүләр генә: өстәмәләр, тышкы күренеш, төп уйнату һәм күзәтү.</string>
+    <string name="experience_advanced_card">Тулы идарә. Morivia’ның барлык көйләүләре, уйнатуның һәм урнаштыруның нечкә якларын да кертеп.</string>
     <string name="experience_pane_intro">Алыштыру битләрне яшерә яки күрсәтә генә. Көйләүләрегез үзгәрми.</string>
     <string name="phone_page_plugins">Плагин репозиторийлары</string>
     <string name="more_audio_delay">Тавыш тоткарлыгы  %1$s с</string>
@@ -807,7 +808,6 @@
     <string name="account_qr_valid">Код %1$s гамәлдә</string>
     <string name="account_qr_expired">Кодның вакыты чыкты. Яңасын алыгыз.</string>
     <string name="account_signed_out_notice">Сез аккаунттан чыгардыгыз.</string>
-    <string name="account_qr_approved">Расланды. Керелә…</string>
     <string name="account_qr_new">Яңа код</string>
     <string name="account_use_email">Email һәм серсүз</string>
     <string name="account_email_title">Email белән керү</string>
@@ -832,16 +832,22 @@
     <string name="account_continue">Дәвам итү</string>
 
     <string name="account_connected_in_progress">Барышта</string>
+    <string name="account_total">Барлыгы</string>
+    <string name="account_too_many">Бик күп омтылыш. Бераз көтегез һәм кабат тырышып карагыз.</string>
+    <string name="account_no_network">Интернетка тоташу юк. Челтәрне тикшерегез һәм кабат тырышыгыз.</string>
+    <string name="account_timed_out">Тоташу вакыты чыкты. Кабат тырышыгыз.</string>
+    <string name="account_not_confirmed">Башта электрон почта адресыгызны раслагыз, аннары керегез.</string>
+    <string name="account_exists">Бу почта белән хисап язмасы бар инде. Керегез.</string>
+    <string name="account_weak_password">Бу серсүз бик көчсез. Көчлерәген сайлагыз.</string>
+    <string name="account_signup_closed">Хәзер яңа хисап язмалары ясап булмый.</string>
+    <string name="account_sign_out_body">Бу телевизорда кабат синхронлау өчен кабат керергә кирәк булачак.</string>
+    <string name="account_sign_in_hint">Телефон белән кодны сканерлагыз һәм керүне шунда тәмамлагыз.</string>
 
-    <string name="experience_addons_title">Өстәмәләрне көйләү</string>
 
-    <string name="experience_addons_sub">Өстәмәләр фильмнар, сериаллар һәм аларны кайда карарга икәнен китерә. Адрес буенча яки телефоннан өстәгез.</string>
 
-    <string name="experience_addons_address">Адрес буенча өстәү</string>
 
     <string name="experience_addons_phone">Телефоннан өстәү</string>
 
-    <string name="experience_addons_later">Әлегә дәвам итү</string>
 
     <string name="experience_addons_count">Өстәмәләр: %d</string>
     <string name="account_not_configured">Бу җыелмада хисап серверы көйләнмәгән.</string>
@@ -1204,15 +1210,17 @@
     <string name="profile_pin_removed">PIN йозак алып ташланды</string>
     <string name="profile_settings_copied">Көйләүләр күчерелде</string>
     <string name="profile_keys_copied">API ачкычлары күчерелде</string>
-    <string name="plugins_own">Үз плагиннары</string>
-    <string name="plugins_own_off">Сүндерелгән: %1$s плагиннары кулланыла</string>
-    <string name="plugins_own_on">Бары тик бу профильнең плагиннары</string>
-    <string name="collections_own">Үз Коллекцияләре</string>
-    <string name="collections_own_off">Сүндерелгән: %1$s Коллекцияләре кулланыла</string>
-    <string name="collections_own_on">Бары тик бу профильнең Коллекцияләре</string>
-    <string name="media_own">Үз медиасерверлары</string>
-    <string name="media_own_off">Сүндерелгән: %1$s медиасерверлары кулланыла</string>
-    <string name="media_own_on">Бары тик бу профильнең медиасерверлары</string>
     <string name="editor_your_picture">Сезнең рәсем</string>
     <string name="editor_picture_on_site">morivia.app сайтында үз рәсемегезне өстәгез</string>
+    <string name="addons_web_where">Кодны сканерлагыз яки телефонда я компьютерда %1$s адресына кереп, %2$s сайлагыз.</string>
+    <string name="addons_web_account">Анда шул ук хисап белән керегез. Бу ТВ яңа өстәмәләрне үзе ала.</string>
+    <string name="addons_tv_page_title">Өстәмә өстәү</string>
+    <string name="addons_tv_page_here">Бу бит үзегезнең ТВда. Телефон шул ук Wi-Fi челтәрендә булырга тиеш.</string>
+    <string name="addons_tv_page_account">Хисап белән бөтенесен morivia.app сайтында идарә итеп була.</string>
+    <string name="addons_tv_page_added">Өстәлде: %1$s</string>
+    <string name="home_layout_title">Баш бит ничек күренсен?</string>
+    <string name="home_layout_sub">Бу профильнең Баш бите ачыла торган макет.</string>
+    <string name="home_layout_spotlight">Игътибар үзәгендә</string>
+    <string name="home_layout_spotlight_sub">Өстә зур сайланма исем, аннары фильмнар һәм сериаллар рәтләре</string>
+    <string name="numbers_hours_watched">Каралган сәгатьләр</string>
 </resources>

@@ -24,11 +24,20 @@ class ExperienceStore(private val context: Context) {
     var mode by mutableStateOf<String?>(null)
         private set
 
+    /** The profile whose choice is read now. */
+    private var profileId: String? = null
+
     /**
-     * Set after signing in, signing up and Continue without account (383): the question comes once more when a
-     * profile is entered next, with the choice it has (if any) in focus.
+     * The profiles on this TV that have had their first-time pages since the last sign-in, sign-up or Continue without
+     * account (385; before, one flag for the whole TV).
      */
-    var askOnce by mutableStateOf(asking.getBoolean(KEY_ASK, false))
+    private var done: Set<String> = asking.getStringSet(KEY_DONE, emptySet()).orEmpty().toSet()
+
+    /**
+     * True while the profile in use has not had its first-time pages yet (385, per profile): its numbers (with an
+     * account), then the question, with the choice it has (if any) in focus.
+     */
+    var askOnce by mutableStateOf(false)
         private set
 
     val essential: Boolean get() = mode == ESSENTIAL
@@ -36,7 +45,17 @@ class ExperienceStore(private val context: Context) {
     /** Reads the choice of the profile [profileId] (null: no profile in use). */
     fun loadFor(profileId: String?) {
         profilePrefs = profileId?.let { context.getSharedPreferences(SETTINGS_PREFIX + it, Context.MODE_PRIVATE) }
+        expect(profileId)
         reload()
+    }
+
+    /**
+     * The profile about to be entered (385): whether its first-time pages come is known at once, before its settings
+     * are read, so the page shown first is the right one.
+     */
+    fun expect(profileId: String?) {
+        this.profileId = profileId
+        askOnce = FirstEntry.pending(profileId, done)
     }
 
     /** Takes the choice again after the profile's settings changed (from the account, or a copy). */
@@ -49,13 +68,48 @@ class ExperienceStore(private val context: Context) {
         profilePrefs?.edit { putString(KEY_MODE, value) }
         prefs.edit { putString("mode", value) }
         askOnce = false
-        asking.edit { putBoolean(KEY_ASK, false) }
+        profileId?.let { id ->
+            done = done + id
+            asking.edit { putStringSet(KEY_DONE, done) }
+        }
     }
 
-    /** The question comes once more at the next profile entered (383). */
+    /**
+     * How Home looks for the profile in use (388), kept in its own settings like the experience: one layout for now
+     * ([LAYOUT_SPOTLIGHT], today's Home). Home does not read it yet; it is there for the layouts to come.
+     */
+    fun chooseHomeLayout(value: String) {
+        profilePrefs?.edit { putString(KEY_HOME_LAYOUT, value) }
+    }
+
+    /** Every profile has its first-time pages again, each the first time it is opened on this TV (383; per profile 385). */
     fun askAfterEntry() {
-        askOnce = true
-        asking.edit { putBoolean(KEY_ASK, true) }
+        done = emptySet()
+        askOnce = profileId != null
+        asking.edit { putStringSet(KEY_DONE, done).putBoolean(KEY_SEEDED_385, true) }
+    }
+
+    /**
+     * Once, at the first start of 385: every profile on this TV that has its choice already counts as done, so nothing
+     * changes by itself on a TV in use; the first-time pages come after the next sign-in and for new profiles. A
+     * question still waiting from a sign-in before (the 383 flag) still comes.
+     */
+    fun seedDone385(profileIds: Collection<String>) {
+        if (asking.getBoolean(KEY_SEEDED_385, false)) return
+        val withChoice = profileIds.filter { id ->
+            context.getSharedPreferences(SETTINGS_PREFIX + id, Context.MODE_PRIVATE).getString(KEY_MODE, null)
+                .let { it == ESSENTIAL || it == ADVANCED }
+        }
+        done = FirstEntry.seeded(asking.getBoolean(KEY_ASK, false), withChoice, done)
+        asking.edit { putStringSet(KEY_DONE, done).putBoolean(KEY_SEEDED_385, true).remove(KEY_ASK) }
+        askOnce = FirstEntry.pending(profileId, done)
+    }
+
+    /** A profile deleted on this TV leaves the list. */
+    fun forget(profileId: String) {
+        if (profileId !in done) return
+        done = done - profileId
+        asking.edit { putStringSet(KEY_DONE, done) }
     }
 
     /**
@@ -77,8 +131,14 @@ class ExperienceStore(private val context: Context) {
         const val ADVANCED = "advanced"
         /** The key of the choice in a profile's settings file. */
         const val KEY_MODE = "experience"
+        /** The key of the Home layout in a profile's settings file (388). */
+        const val KEY_HOME_LAYOUT = "home_layout"
+        /** Today's Home: a large featured title, then rows. */
+        const val LAYOUT_SPOTLIGHT = "spotlight"
         private const val KEY_ASK = "ask_once"
         private const val KEY_SEEDED = "seeded_383"
+        private const val KEY_DONE = "done_385"
+        private const val KEY_SEEDED_385 = "seeded_385"
         private const val SETTINGS_PREFIX = "morivia_settings_"
     }
 }

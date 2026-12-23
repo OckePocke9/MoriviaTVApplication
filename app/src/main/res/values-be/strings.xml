@@ -22,6 +22,7 @@
     <string name="retry">Паспрабаваць зноў</string>
     <string name="settings_switch_profile">Змяніць профіль</string>
     <string name="settings_version">Версія %1$s (%2$d)</string>
+    <string name="settings_version_name">Версія %1$s</string>
     <string name="pin_enter_for">Увядзіце PIN-код для %1$s</string>
     <string name="pin_choose">Выберыце PIN-код з 4 лічбаў</string>
     <string name="pin_confirm">Увядзіце PIN-код яшчэ раз</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Каналы</string>
     <string name="addons_title">Дадаткі</string>
     <string name="addons_intro">Дадаткі даюць каталогі, падрабязнасці, патокі і субцітры. Галоўная паказвае іх каталогі ў гэтым парадку.</string>
-    <string name="addons_own">Уласныя дадаткі</string>
-    <string name="addons_own_off">Выкл.: выкарыстоўваюцца дадаткі %1$s</string>
-    <string name="addons_own_on">Толькі дадаткі гэтага профілю</string>
     <string name="addons_install">Усталяваць дадатак</string>
     <string name="addons_install_sub">Увядзіце або ўстаўце адрас дадатку</string>
     <string name="addons_install_message">Увядзіце адрас маніфеста дадатку. Спасылкі, што пачынаюцца з stremio://, таксама працуюць.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Імпартаваць калекцыі (JSON)</string>
     <string name="phone_page_send">Адправіць на тэлевізар</string>
     <string name="phone_page_sent">Адпраўлена. Цяпер пацвердзіце на тэлевізары.</string>
+    <string name="phone_page_stale">Гэта старонка састарэла. Адкрыйце яе зноў з тэлевізара.</string>
     <string name="advanced_network">Сетка</string>
     <string name="advanced_speed">Тэст хуткасці</string>
     <string name="advanced_speed_sub">Вымярае, як хутка спампоўвае гэтая прылада</string>
@@ -598,9 +597,11 @@
     <string name="experience_title">Якую Morivia вы хочаце?</string>
     <string name="experience_subtitle">Змяніць можна ў любы час у Наладах.</string>
     <string name="experience_essential">Асноўны</string>
-    <string name="experience_essential_sub">Дадаткі, асновы прайгравання і Trakt</string>
+    <string name="experience_essential_sub">Дадаткі, выгляд, асновы прайгравання і адсочванне</string>
     <string name="experience_advanced">Пашыраны</string>
     <string name="experience_advanced_sub">Усе налады</string>
+    <string name="experience_essential_card">Просты выбар. Толькі налады, якія патрэбныя большасці: дадаткі, выгляд, асноўнае прайграванне і адсочванне.</string>
+    <string name="experience_advanced_card">Поўны кантроль. Усе налады Morivia, у тым ліку дробныя дэталі прайгравання і размяшчэння.</string>
     <string name="experience_pane_intro">Пераключэнне толькі хавае або паказвае старонкі. Вашы налады застаюцца як ёсць.</string>
     <string name="phone_page_plugins">Сховішчы плагінаў</string>
     <string name="more_audio_delay">Затрымка гуку  %1$s с</string>
@@ -808,7 +809,6 @@
     <string name="account_qr_valid">Код дзейнічае %1$s</string>
     <string name="account_qr_expired">Тэрмін дзеяння кода скончыўся. Атрымайце новы.</string>
     <string name="account_signed_out_notice">Вы выйшлі з акаўнта.</string>
-    <string name="account_qr_approved">Пацверджана. Уваход…</string>
     <string name="account_qr_new">Новы код</string>
     <string name="account_use_email">Электронная пошта і пароль</string>
     <string name="account_email_title">Увайсці праз электронную пошту</string>
@@ -833,16 +833,22 @@
     <string name="account_continue">Працягнуць</string>
 
     <string name="account_connected_in_progress">У працэсе</string>
+    <string name="account_total">Усяго</string>
+    <string name="account_too_many">Занадта шмат спроб. Пачакайце крыху і паспрабуйце зноў.</string>
+    <string name="account_no_network">Няма злучэння з інтэрнэтам. Праверце сетку і паспрабуйце зноў.</string>
+    <string name="account_timed_out">Час чакання злучэння скончыўся. Паспрабуйце зноў.</string>
+    <string name="account_not_confirmed">Спачатку пацвердзіце адрас электроннай пошты, потым увайдзіце.</string>
+    <string name="account_exists">Уліковы запіс з гэтай поштай ужо існуе. Увайдзіце.</string>
+    <string name="account_weak_password">Гэты пароль занадта слабы. Выберыце больш надзейны.</string>
+    <string name="account_signup_closed">Зараз нельга ствараць новыя ўліковыя запісы.</string>
+    <string name="account_sign_out_body">Каб зноў сінхранізаваць на гэтым тэлевізары, трэба будзе ўвайсці зноў.</string>
+    <string name="account_sign_in_hint">Адскануйце код тэлефонам і завяршыце ўваход там.</string>
 
-    <string name="experience_addons_title">Наладзіць дадаткі</string>
 
-    <string name="experience_addons_sub">Дадаткі даюць фільмы, серыялы і дзе іх глядзець. Дадайце па адрасе або з тэлефона.</string>
 
-    <string name="experience_addons_address">Дадаць па адрасе</string>
 
     <string name="experience_addons_phone">Дадаць з тэлефона</string>
 
-    <string name="experience_addons_later">Пакуль працягнуць</string>
 
     <string name="experience_addons_count">Дадаткі: %d</string>
     <string name="account_not_configured">У гэтай версіі не настроены сервер уліковых запісаў.</string>
@@ -1205,15 +1211,17 @@
     <string name="profile_pin_removed">Блакіроўка PIN-кодам знята</string>
     <string name="profile_settings_copied">Налады скапіяваны</string>
     <string name="profile_keys_copied">Ключы API скапіяваны</string>
-    <string name="plugins_own">Уласныя плагіны</string>
-    <string name="plugins_own_off">Выкл.: выкарыстоўваюцца плагіны %1$s</string>
-    <string name="plugins_own_on">Толькі плагіны гэтага профілю</string>
-    <string name="collections_own">Уласныя Калекцыі</string>
-    <string name="collections_own_off">Выкл.: выкарыстоўваюцца Калекцыі %1$s</string>
-    <string name="collections_own_on">Толькі Калекцыі гэтага профілю</string>
-    <string name="media_own">Уласныя медыясерверы</string>
-    <string name="media_own_off">Выкл.: выкарыстоўваюцца медыясерверы %1$s</string>
-    <string name="media_own_on">Толькі медыясерверы гэтага профілю</string>
     <string name="editor_your_picture">Ваша выява</string>
     <string name="editor_picture_on_site">Дадайце ўласную выяву на morivia.app</string>
+    <string name="addons_web_where">Адсканіруйце код або адкрыйце %1$s на тэлефоне ці камп’ютары і выберыце %2$s.</string>
+    <string name="addons_web_account">Увайдзіце там з тым жа ўліковым запісам. Гэты ТБ сам атрымае новыя дадаткі.</string>
+    <string name="addons_tv_page_title">Дадаць дадатак</string>
+    <string name="addons_tv_page_here">Гэта старонка на вашым ТБ. Тэлефон павінен быць у той жа сетцы Wi-Fi.</string>
+    <string name="addons_tv_page_account">З уліковым запісам усім можна кіраваць на morivia.app.</string>
+    <string name="addons_tv_page_added">Дададзена: %1$s</string>
+    <string name="home_layout_title">Як павінна выглядаць Галоўная?</string>
+    <string name="home_layout_sub">Макет, з якім адкрываецца Галоўная гэтага профілю.</string>
+    <string name="home_layout_spotlight">У цэнтры ўвагі</string>
+    <string name="home_layout_spotlight_sub">Вялікая вылучаная назва ўверсе, потым шэрагі фільмаў і серыялаў</string>
+    <string name="numbers_hours_watched">Гадзін прагледжана</string>
 </resources>

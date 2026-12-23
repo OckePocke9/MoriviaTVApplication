@@ -140,7 +140,7 @@ fun SignInPages() {
             transitionSpec = { (EnterTransition.None togetherWith ExitTransition.None).using(null) },
             label = "sign-in page",
         ) { page ->
-            // A page on its way out takes no presses (Oscar, 377): an Up or Down pressed while it fades is kept for the
+            // A page on its way out takes no presses (the owner, 377): an Up or Down pressed while it fades is kept for the
             // start menu coming in, which moves one step from the button the viewer came by. Back is never held here.
             // The same while all the sign-in pages fade out (Back to Settings): the press goes to the setting there.
             val leaving = transition.targetState != androidx.compose.animation.EnterExitState.Visible
@@ -275,7 +275,7 @@ internal fun AnimatedVisibilityScope.SignInMenuScreen() {
     // Focus lands on the way the viewer came in or left by: Continue without account after a guest
     // signs out. It is asked for again once the page left behind is gone and when a dialog has closed,
     // because focus otherwise falls on the first button then.
-    // Oscar, 377: once the viewer has pressed a key here, focus is theirs; it is never asked for again behind them.
+    // The owner, 377: once the viewer has pressed a key here, focus is theirs; it is never asked for again behind them.
     // Coming back before it had gone (Back pressed while it still faded out) is a new entry too.
     val shown = transition.targetState == androidx.compose.animation.EnterExitState.Visible
     var want by remember { androidx.compose.runtime.mutableIntStateOf(graph.signInFocus.coerceIn(0, 2)) }

@@ -22,6 +22,7 @@
     <string name="retry">Bandyti dar kartą</string>
     <string name="settings_switch_profile">Keisti profilį</string>
     <string name="settings_version">Versija %1$s (%2$d)</string>
+    <string name="settings_version_name">Versija %1$s</string>
     <string name="pin_enter_for">Įveskite profilio %1$s PIN</string>
     <string name="pin_choose">Pasirinkite 4 skaitmenų PIN</string>
     <string name="pin_confirm">Įveskite PIN dar kartą</string>
@@ -81,9 +82,6 @@
     <string name="type_channels">Kanalai</string>
     <string name="addons_title">Priedai</string>
     <string name="addons_intro">Priedai teikia katalogus, informaciją, srautus ir subtitrus. Pradžioje jų katalogai rodomi šia tvarka.</string>
-    <string name="addons_own">Savi priedai</string>
-    <string name="addons_own_off">Išjungta: naudoja %1$s priedus</string>
-    <string name="addons_own_on">Tik šio profilio priedai</string>
     <string name="addons_install">Įdiegti priedą</string>
     <string name="addons_install_sub">Įrašykite arba įklijuokite priedo adresą</string>
     <string name="addons_install_message">Įveskite priedo manifesto adresą. Veikia ir nuorodos, prasidedančios stremio://.</string>
@@ -335,6 +333,7 @@
     <string name="phone_page_import">Importuoti kolekcijas (JSON)</string>
     <string name="phone_page_send">Siųsti į TV</string>
     <string name="phone_page_sent">Išsiųsta. Dabar patvirtinkite televizoriuje.</string>
+    <string name="phone_page_stale">Šis puslapis pasenęs. Atidarykite jį iš naujo iš televizoriaus.</string>
     <string name="advanced_network">Tinklas</string>
     <string name="advanced_speed">Greičio testas</string>
     <string name="advanced_speed_sub">Matuoja įrenginio atsisiuntimo greitį</string>
@@ -542,9 +541,11 @@
     <string name="experience_title">Kokios Morivia norite?</string>
     <string name="experience_subtitle">Bet kada galite pakeisti nustatymuose.</string>
     <string name="experience_essential">Paprastas</string>
-    <string name="experience_essential_sub">Priedai, atkūrimo pagrindai ir Trakt</string>
+    <string name="experience_essential_sub">Priedai, išvaizda, atkūrimo pagrindai ir sekimas</string>
     <string name="experience_advanced">Išplėstinis</string>
     <string name="experience_advanced_sub">Visi nustatymai</string>
+    <string name="experience_essential_card">Paprastas pasirinkimas. Tik nustatymai, kurių reikia daugumai: priedai, išvaizda, pagrindinis atkūrimas ir sekimas.</string>
+    <string name="experience_advanced_card">Visiška kontrolė. Visi Morivia nustatymai, įskaitant smulkiausias atkūrimo ir išdėstymo detales.</string>
     <string name="experience_pane_intro">Perjungus tik parodomi ar paslepiami puslapiai. Nustatymai lieka.</string>
     <string name="phone_page_plugins">Įskiepių saugyklos</string>
     <string name="more_audio_delay">Garso vėlinimas  %1$s s</string>
@@ -808,7 +809,6 @@
     <string name="account_qr_valid">Kodas galioja dar %1$s</string>
     <string name="account_qr_expired">Kodas nebegalioja. Gaukite naują.</string>
     <string name="account_signed_out_notice">Buvote atjungti.</string>
-    <string name="account_qr_approved">Patvirtinta. Jungiamasi…</string>
     <string name="account_qr_new">Naujas kodas</string>
     <string name="account_use_email">El. paštas ir slaptažodis</string>
     <string name="account_email_title">Prisijungti el. paštu</string>
@@ -833,16 +833,22 @@
     <string name="account_continue">Tęsti</string>
 
     <string name="account_connected_in_progress">Žiūrima</string>
+    <string name="account_total">Iš viso</string>
+    <string name="account_too_many">Per daug bandymų. Palaukite akimirką ir bandykite dar kartą.</string>
+    <string name="account_no_network">Nėra interneto ryšio. Patikrinkite tinklą ir bandykite dar kartą.</string>
+    <string name="account_timed_out">Baigėsi ryšio laikas. Bandykite dar kartą.</string>
+    <string name="account_not_confirmed">Pirmiausia patvirtinkite el. pašto adresą, tada prisijunkite.</string>
+    <string name="account_exists">Paskyra su šiuo el. paštu jau yra. Geriau prisijunkite.</string>
+    <string name="account_weak_password">Šis slaptažodis per silpnas. Pasirinkite stipresnį.</string>
+    <string name="account_signup_closed">Šiuo metu negalima kurti naujų paskyrų.</string>
+    <string name="account_sign_out_body">Kad vėl sinchronizuotumėte šiame televizoriuje, turėsite prisijungti iš naujo.</string>
+    <string name="account_sign_in_hint">Nuskaitykite kodą telefonu ir ten užbaikite prisijungimą.</string>
 
-    <string name="experience_addons_title">Nustatyti priedus</string>
 
-    <string name="experience_addons_sub">Priedai suteikia filmų, serialų ir vietų, kur juos žiūrėti. Pridėkite pagal adresą arba iš telefono.</string>
 
-    <string name="experience_addons_address">Pridėti pagal adresą</string>
 
     <string name="experience_addons_phone">Pridėti iš telefono</string>
 
-    <string name="experience_addons_later">Kol kas tęsti</string>
 
     <string name="experience_addons_count">Priedai: %d</string>
     <string name="account_not_configured">Šioje versijoje paskyrų serveris nenustatytas.</string>
@@ -1205,15 +1211,17 @@
     <string name="profile_pin_removed">PIN užraktas pašalintas</string>
     <string name="profile_settings_copied">Nustatymai nukopijuoti</string>
     <string name="profile_keys_copied">API raktai nukopijuoti</string>
-    <string name="plugins_own">Savi įskiepiai</string>
-    <string name="plugins_own_off">Išjungta: naudoja %1$s įskiepius</string>
-    <string name="plugins_own_on">Tik šio profilio įskiepiai</string>
-    <string name="collections_own">Savos Kolekcijos</string>
-    <string name="collections_own_off">Išjungta: naudoja %1$s Kolekcijas</string>
-    <string name="collections_own_on">Tik šio profilio Kolekcijos</string>
-    <string name="media_own">Savi medijos serveriai</string>
-    <string name="media_own_off">Išjungta: naudoja %1$s medijos serverius</string>
-    <string name="media_own_on">Tik šio profilio medijos serveriai</string>
     <string name="editor_your_picture">Jūsų paveikslėlis</string>
     <string name="editor_picture_on_site">Pridėkite savo paveikslėlį svetainėje morivia.app</string>
+    <string name="addons_web_where">Nuskaitykite kodą arba telefone ar kompiuteryje atidarykite %1$s ir pasirinkite %2$s.</string>
+    <string name="addons_web_account">Ten prisijunkite ta pačia paskyra. Šis televizorius naujus priedus gauna pats.</string>
+    <string name="addons_tv_page_title">Pridėti priedą</string>
+    <string name="addons_tv_page_here">Šis puslapis yra jūsų televizoriuje. Telefonas turi būti tame pačiame Wi-Fi.</string>
+    <string name="addons_tv_page_account">Su paskyra viską galima tvarkyti morivia.app.</string>
+    <string name="addons_tv_page_added">Pridėta: %1$s</string>
+    <string name="home_layout_title">Kaip turi atrodyti Pradžia?</string>
+    <string name="home_layout_sub">Išdėstymas, kuriuo atsidaro šio profilio Pradžia.</string>
+    <string name="home_layout_spotlight">Dėmesio centre</string>
+    <string name="home_layout_spotlight_sub">Didelis rekomenduojamas pavadinimas viršuje, tada filmų ir serialų eilės</string>
+    <string name="numbers_hours_watched">Žiūrėta valandų</string>
 </resources>

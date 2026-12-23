@@ -22,6 +22,7 @@
     <string name="retry">Prøv igjen</string>
     <string name="settings_switch_profile">Bytt profil</string>
     <string name="settings_version">Versjon %1$s (%2$d)</string>
+    <string name="settings_version_name">Versjon %1$s</string>
     <string name="pin_enter_for">Skriv inn PIN-koden til %1$s</string>
     <string name="pin_choose">Velg en 4-sifret PIN-kode</string>
     <string name="pin_confirm">Skriv inn PIN-koden igjen</string>
@@ -81,9 +82,6 @@
     <string name="type_channels">Kanaler</string>
     <string name="addons_title">Tillegg</string>
     <string name="addons_intro">Tillegg gir kataloger, detaljer, strømmer og undertekster. Hjem viser katalogene i denne rekkefølgen.</string>
-    <string name="addons_own">Egne tillegg</string>
-    <string name="addons_own_off">Av: bruker tilleggene til %1$s</string>
-    <string name="addons_own_on">Bare denne profilens tillegg</string>
     <string name="addons_install">Installer tillegg</string>
     <string name="addons_install_sub">Skriv eller lim inn adressen til tillegget</string>
     <string name="addons_install_message">Skriv inn adressen til tilleggets manifest. Lenker som begynner med stremio:// virker også.</string>
@@ -335,6 +333,7 @@
     <string name="phone_page_import">Importer samlinger (JSON)</string>
     <string name="phone_page_send">Send til TV</string>
     <string name="phone_page_sent">Sendt. Bekreft nå på TV-en.</string>
+    <string name="phone_page_stale">Denne siden er utdatert. Åpne den på nytt fra TV-en.</string>
     <string name="advanced_network">Nettverk</string>
     <string name="advanced_speed">Hastighetstest</string>
     <string name="advanced_speed_sub">Måler hvor raskt enheten laster ned</string>
@@ -542,9 +541,11 @@
     <string name="experience_title">Hvordan vil du ha Morivia?</string>
     <string name="experience_subtitle">Du kan bytte når som helst i Innstillinger.</string>
     <string name="experience_essential">Enkel</string>
-    <string name="experience_essential_sub">Tillegg, det grunnleggende for avspilling og Trakt</string>
+    <string name="experience_essential_sub">Tillegg, utseende, det grunnleggende for avspilling og sporing</string>
     <string name="experience_advanced">Avansert</string>
     <string name="experience_advanced_sub">Alle innstillinger</string>
+    <string name="experience_essential_card">Det enkle valget. Bare innstillingene folk flest trenger: tillegg, utseende, grunnleggende avspilling og sporing.</string>
+    <string name="experience_advanced_card">Full kontroll. Alle innstillinger i Morivia, også de fine detaljene i avspilling og oppsett.</string>
     <string name="experience_pane_intro">Byttet viser eller skjuler bare sider. Innstillingene beholdes.</string>
     <string name="phone_page_plugins">Lagre for programtillegg</string>
     <string name="more_audio_delay">Lydforsinkelse  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">Koden gjelder i %1$s</string>
     <string name="account_qr_expired">Koden er utløpt. Hent en ny.</string>
     <string name="account_signed_out_notice">Du ble logget ut.</string>
-    <string name="account_qr_approved">Godkjent. Logger inn…</string>
     <string name="account_qr_new">Ny kode</string>
     <string name="account_use_email">E-post og passord</string>
     <string name="account_email_title">Logg inn med e-post</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Fortsett</string>
 
     <string name="account_connected_in_progress">Påbegynt</string>
+    <string name="account_total">Totalt</string>
+    <string name="account_too_many">For mange forsøk. Vent litt og prøv igjen.</string>
+    <string name="account_no_network">Ingen internettilkobling. Sjekk nettverket og prøv igjen.</string>
+    <string name="account_timed_out">Tilkoblingen tok for lang tid. Prøv igjen.</string>
+    <string name="account_not_confirmed">Bekreft e-postadressen din først, og logg deretter på.</string>
+    <string name="account_exists">Det finnes allerede en konto med denne e-posten. Logg på i stedet.</string>
+    <string name="account_weak_password">Dette passordet er for svakt. Velg et sterkere.</string>
+    <string name="account_signup_closed">Nye kontoer kan ikke opprettes akkurat nå.</string>
+    <string name="account_sign_out_body">For å synkronisere på denne TV-en igjen må du logge på på nytt.</string>
+    <string name="account_sign_in_hint">Skann en kode med telefonen og fullfør påloggingen der.</string>
 
-    <string name="experience_addons_title">Sett opp tillegg</string>
 
-    <string name="experience_addons_sub">Tillegg gir filmer, serier og hvor du kan se dem. Legg til ett via adresse eller fra telefonen.</string>
 
-    <string name="experience_addons_address">Legg til via adresse</string>
 
     <string name="experience_addons_phone">Legg til fra telefonen</string>
 
-    <string name="experience_addons_later">Fortsett inntil videre</string>
 
     <string name="experience_addons_count">Tillegg: %d</string>
     <string name="account_not_configured">Ingen kontoserver er satt opp i denne versjonen.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">PIN-låsen er fjernet</string>
     <string name="profile_settings_copied">Innstillingene er kopiert</string>
     <string name="profile_keys_copied">API-nøklene er kopiert</string>
-    <string name="plugins_own">Egne programtillegg</string>
-    <string name="plugins_own_off">Av: bruker programtilleggene til %1$s</string>
-    <string name="plugins_own_on">Bare denne profilens programtillegg</string>
-    <string name="collections_own">Egne Samlinger</string>
-    <string name="collections_own_off">Av: bruker Samlingene til %1$s</string>
-    <string name="collections_own_on">Bare denne profilens Samlinger</string>
-    <string name="media_own">Egne medieservere</string>
-    <string name="media_own_off">Av: bruker medieserverne til %1$s</string>
-    <string name="media_own_on">Bare denne profilens medieservere</string>
     <string name="editor_your_picture">Bildet ditt</string>
     <string name="editor_picture_on_site">Legg til ditt eget bilde på morivia.app</string>
+    <string name="addons_web_where">Skann koden, eller gå til %1$s på telefonen eller datamaskinen og velg %2$s.</string>
+    <string name="addons_web_account">Logg inn der med den samme kontoen. Denne TV-en henter nye tillegg selv.</string>
+    <string name="addons_tv_page_title">Legg til et tillegg</string>
+    <string name="addons_tv_page_here">Denne siden ligger på din egen TV. Telefonen må være på samme wifi.</string>
+    <string name="addons_tv_page_account">Med en konto kan alt heller styres på morivia.app.</string>
+    <string name="addons_tv_page_added">Lagt til: %1$s</string>
+    <string name="home_layout_title">Hvordan skal Hjem se ut?</string>
+    <string name="home_layout_sub">Oppsettet som Hjem for denne profilen åpner med.</string>
+    <string name="home_layout_spotlight">Spotlight</string>
+    <string name="home_layout_spotlight_sub">En stor utvalgt tittel øverst, så rader med filmer og serier</string>
+    <string name="numbers_hours_watched">Timer sett</string>
 </resources>

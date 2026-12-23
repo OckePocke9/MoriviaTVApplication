@@ -33,4 +33,17 @@ class LoadingFinishTest {
             }
         }
     }
+
+    @Test fun leavesTheLineWhereTheRunSaysAndSoonerFromFurtherOn() {
+        assertEquals(1f, finishLeaves(0f, 0f), 1e-3f)
+        assertEquals(0f, finishLeaves(1f, 0.5f), 1e-6f)
+        var last = 1f
+        for (place in listOf(0.1f, 0.3f, 0.5f, 0.7f, 0.9f)) {
+            val s = finishLeaves(place, 0.4f)
+            assertTrue(s < last)
+            assertEquals(1f, finishAt(s, place, 0.4f), 1e-4f)
+            assertTrue(finishAt(s - 0.01f, place, 0.4f) < 1f)
+            last = s
+        }
+    }
 }

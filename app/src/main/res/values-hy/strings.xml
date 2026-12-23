@@ -25,6 +25,7 @@
 
     <string name="settings_switch_profile">Փոխել պրոֆիլը</string>
     <string name="settings_version">Տարբերակ %1$s (%2$d)</string>
+    <string name="settings_version_name">Տարբերակ %1$s</string>
     <string name="pin_enter_for">Մուտքագրեք %1$s-ի PIN-ը</string>
     <string name="pin_choose">Ընտրեք 4-նիշանոց PIN</string>
     <string name="pin_confirm">Կրկին մուտքագրեք PIN-ը</string>
@@ -86,9 +87,6 @@
     <string name="type_channels">Ալիքներ</string>
     <string name="addons_title">Հավելումներ</string>
     <string name="addons_intro">Հավելումները բերում են կատալոգներ, մանրամասներ, հոսքեր և ենթագրեր։ Գլխավորը ցույց է տալիս դրանց կատալոգներն այս հերթականությամբ։</string>
-    <string name="addons_own">Սեփական հավելումներ</string>
-    <string name="addons_own_off">Անջատված է՝ օգտագործում է %1$s-ի հավելումները</string>
-    <string name="addons_own_on">Միայն այս պրոֆիլի հավելումները</string>
     <string name="addons_install">Տեղադրել հավելում</string>
     <string name="addons_install_sub">Մուտքագրեք կամ տեղադրեք հավելման հասցեն</string>
     <string name="addons_install_message">Մուտքագրեք հավելման մանիֆեստի հասցեն։ stremio://-ով սկսվող հղումները նույնպես աշխատում են։</string>
@@ -377,6 +375,7 @@
     <string name="phone_page_import">Ներմուծել հավաքածուներ (JSON)</string>
     <string name="phone_page_send">Ուղարկել հեռուստացույցին</string>
     <string name="phone_page_sent">Ուղարկված է։ Այժմ հաստատեք հեռուստացույցում։</string>
+    <string name="phone_page_stale">Այս էջը հնացած է։ Բացեք այն կրկին հեռուստացույցից։</string>
     <string name="advanced_network">Ցանց</string>
     <string name="advanced_speed">Արագության թեստ</string>
     <string name="advanced_speed_sub">Չափում է, թե որքան արագ է այս սարքը ներբեռնում</string>
@@ -597,9 +596,11 @@
     <string name="experience_title">Ինչպիսի՞ Morivia եք ուզում</string>
     <string name="experience_subtitle">Կարող եք փոխել ցանկացած պահի Կարգավորումներում։</string>
     <string name="experience_essential">Հիմնական</string>
-    <string name="experience_essential_sub">Հավելումներ, նվագարկման հիմունքներ և Trakt</string>
+    <string name="experience_essential_sub">Հավելումներ, արտաքին տեսք, նվագարկման հիմունքներ և հետևում</string>
     <string name="experience_advanced">Ընդլայնված</string>
     <string name="experience_advanced_sub">Բոլոր կարգավորումները</string>
+    <string name="experience_essential_card">Պարզ ընտրություն։ Միայն այն կարգավորումները, որոնք պետք են շատերին՝ հավելումներ, արտաքին տեսք, հիմնական նվագարկում և հետևում։</string>
+    <string name="experience_advanced_card">Լիակատար վերահսկում։ Morivia-ի բոլոր կարգավորումները, ներառյալ նվագարկման և դասավորության նուրբ մանրամասները։</string>
     <string name="experience_pane_intro">Փոխելը միայն թաքցնում կամ ցույց է տալիս էջերը։ Ձեր կարգավորումները մնում են անփոփոխ։</string>
     <string name="phone_page_plugins">Փլագինների պահոցներ</string>
     <string name="more_audio_delay">Ձայնի ուշացում  %1$s վ</string>
@@ -807,7 +808,6 @@
     <string name="account_qr_valid">Կոդը վավեր է %1$s</string>
     <string name="account_qr_expired">Կոդի ժամկետը լրացել է։ Ստացեք նորը։</string>
     <string name="account_signed_out_notice">Դուք դուրս եք եկել հաշվից։</string>
-    <string name="account_qr_approved">Հաստատված է։ Մուտք…</string>
     <string name="account_qr_new">Նոր կոդ</string>
     <string name="account_use_email">Էլ. փոստ և գաղտնաբառ</string>
     <string name="account_email_title">Մուտք գործել էլ. փոստով</string>
@@ -832,16 +832,22 @@
     <string name="account_continue">Շարունակել</string>
 
     <string name="account_connected_in_progress">Ընթացքում</string>
+    <string name="account_total">Ընդամենը</string>
+    <string name="account_too_many">Չափազանց շատ փորձեր։ Մի փոքր սպասեք և նորից փորձեք։</string>
+    <string name="account_no_network">Ինտերնետ կապ չկա։ Ստուգեք ցանցը և նորից փորձեք։</string>
+    <string name="account_timed_out">Կապի ժամանակը սպառվեց։ Նորից փորձեք։</string>
+    <string name="account_not_confirmed">Նախ հաստատեք ձեր էլ. փոստի հասցեն, ապա մուտք գործեք։</string>
+    <string name="account_exists">Այս էլ. փոստով հաշիվ արդեն կա։ Փոխարենը մուտք գործեք։</string>
+    <string name="account_weak_password">Այս գաղտնաբառը շատ թույլ է։ Ընտրեք ավելի ուժեղը։</string>
+    <string name="account_signup_closed">Այս պահին նոր հաշիվներ ստեղծել հնարավոր չէ։</string>
+    <string name="account_sign_out_body">Այս հեռուստացույցում կրկին համաժամեցնելու համար պետք է նորից մուտք գործեք։</string>
+    <string name="account_sign_in_hint">Սկանավորեք կոդը հեռախոսով և ավարտեք մուտքն այնտեղ։</string>
 
-    <string name="experience_addons_title">Կարգավորել հավելումները</string>
 
-    <string name="experience_addons_sub">Հավելումները բերում են ֆիլմեր, սերիալներ և որտեղ դիտել դրանք։ Ավելացրեք հասցեով կամ հեռախոսից։</string>
 
-    <string name="experience_addons_address">Ավելացնել հասցեով</string>
 
     <string name="experience_addons_phone">Ավելացնել հեռախոսից</string>
 
-    <string name="experience_addons_later">Շարունակել առայժմ</string>
 
     <string name="experience_addons_count">Հավելումներ: %d</string>
     <string name="account_not_configured">Այս տարբերակում հաշիվների սերվեր կարգավորված չէ։</string>
@@ -1204,15 +1210,17 @@
     <string name="profile_pin_removed">PIN կողպեքը հեռացվեց</string>
     <string name="profile_settings_copied">Կարգավորումները պատճենվեցին</string>
     <string name="profile_keys_copied">API բանալիները պատճենվեցին</string>
-    <string name="plugins_own">Սեփական փլագիններ</string>
-    <string name="plugins_own_off">Անջատված է՝ օգտագործում է %1$s-ի փլագինները</string>
-    <string name="plugins_own_on">Միայն այս պրոֆիլի փլագինները</string>
-    <string name="collections_own">Սեփական Հավաքածուներ</string>
-    <string name="collections_own_off">Անջատված է՝ օգտագործում է %1$s-ի Հավաքածուները</string>
-    <string name="collections_own_on">Միայն այս պրոֆիլի Հավաքածուները</string>
-    <string name="media_own">Սեփական մեդիա սերվերներ</string>
-    <string name="media_own_off">Անջատված է՝ օգտագործում է %1$s-ի մեդիա սերվերները</string>
-    <string name="media_own_on">Միայն այս պրոֆիլի մեդիա սերվերները</string>
     <string name="editor_your_picture">Ձեր նկարը</string>
     <string name="editor_picture_on_site">Ավելացրեք ձեր սեփական նկարը morivia.app-ում</string>
+    <string name="addons_web_where">Սկանավորեք կոդը կամ հեռախոսով կամ համակարգչով բացեք %1$s և ընտրեք %2$s։</string>
+    <string name="addons_web_account">Մուտք գործեք այնտեղ նույն հաշվով։ Այս հեռուստացույցը նոր հավելումները ստանում է ինքնուրույն։</string>
+    <string name="addons_tv_page_title">Ավելացնել հավելում</string>
+    <string name="addons_tv_page_here">Այս էջը ձեր հեռուստացույցում է։ Հեռախոսը պետք է լինի նույն Wi-Fi-ում։</string>
+    <string name="addons_tv_page_account">Հաշվով ամեն ինչ կարելի է կառավարել morivia.app-ում։</string>
+    <string name="addons_tv_page_added">Ավելացվեց՝ %1$s</string>
+    <string name="home_layout_title">Ինչպիսի՞ն լինի Գլխավորը</string>
+    <string name="home_layout_sub">Դասավորությունը, որով բացվում է այս պրոֆիլի Գլխավորը։</string>
+    <string name="home_layout_spotlight">Ուշադրության կենտրոնում</string>
+    <string name="home_layout_spotlight_sub">Վերևում մեծ առանձնացված վերնագիր, ապա ֆիլմերի և սերիալների շարքեր</string>
+    <string name="numbers_hours_watched">Դիտված ժամեր</string>
 </resources>

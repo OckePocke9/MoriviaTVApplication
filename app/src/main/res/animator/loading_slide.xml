@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One sweep in 1.5 s, from just before the line to just past its end, eased like the rest of the app, again and
+     again (388; the same path LoadingSweep counts with). -->
+<objectAnimator xmlns:android="http://schemas.android.com/apk/res/android"
+    android:propertyName="translateX"
+    android:valueFrom="-63.84"
+    android:valueTo="168"
+    android:valueType="floatType"
+    android:duration="1500"
+    android:repeatCount="infinite"
+    android:repeatMode="restart"
+    android:interpolator="@android:interpolator/fast_out_slow_in" />

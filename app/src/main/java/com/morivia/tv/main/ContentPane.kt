@@ -39,7 +39,6 @@ import com.morivia.tv.design.MoriviaDialog
 import com.morivia.tv.design.MoriviaSpinner
 import com.morivia.tv.design.MoriviaText
 import com.morivia.tv.design.SettingRow
-import com.morivia.tv.design.SettingToggle
 import kotlinx.coroutines.delay
 import com.morivia.tv.design.TextEntryDialog
 import kotlinx.coroutines.launch
@@ -65,19 +64,6 @@ internal fun ContentPane() {
         BasicText(stringResource(R.string.addons_title), style = MoriviaText.RowTitle.copy(color = Color.White))
         BasicText(stringResource(R.string.addons_intro), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
         Spacer(Modifier.height(6.dp))
-        // Profiles 2–6 only: add-ons of the profile's own, or the first profile's (379).
-        val profiles = AppGraph.profiles
-        val profileId = profiles.activeId
-        if (profileId != null && profileId != profiles.primaryId) {
-            val own = profiles.ownsAddons(profileId)
-            SettingToggle(
-                title = stringResource(R.string.addons_own),
-                checked = own,
-                onChange = { AppGraph.changeOwnAddons(it) },
-                subtitle = if (own) stringResource(R.string.addons_own_on) else stringResource(R.string.addons_own_off, profiles.profiles.firstOrNull()?.name.orEmpty()),
-                softSubtitle = true,
-            )
-        }
         SettingRow(
             title = stringResource(R.string.addons_install),
             modifier = Modifier.focusRequester(installRow),
@@ -157,7 +143,11 @@ internal fun ContentPane() {
         )
     }
 
-    if (phone) PhoneDialog { phone = false }
+    // With an account the phone goes to the add-ons page on morivia.app; without one, to the TV's own page (388).
+    if (phone) {
+        if (AppGraph.sync.addonPageNumber() != null) AddonPhoneDialog(title = stringResource(R.string.phone_title)) { phone = false }
+        else PhoneDialog { phone = false }
+    }
 
     val open = store.addons.firstOrNull { it.id == openAddonId }
     if (open != null) {

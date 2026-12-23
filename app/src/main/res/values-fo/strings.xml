@@ -22,6 +22,7 @@
     <string name="retry">Royn aftur</string>
     <string name="settings_switch_profile">Skift vanga</string>
     <string name="settings_version">Útgáva %1$s (%2$d)</string>
+    <string name="settings_version_name">Útgáva %1$s</string>
     <string name="pin_enter_for">Skriva PIN-kotuna fyri %1$s</string>
     <string name="pin_choose">Vel ein 4-tøls PIN-kotu</string>
     <string name="pin_confirm">Skriva PIN-kotuna aftur</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Rásir</string>
     <string name="addons_title">Ískoyti</string>
     <string name="addons_intro">Ískoyti geva skrásetingar, upplýsingar, streymar og undirtekstir. Heim vísir teirra skrásetingar í hesi raðfylgju.</string>
-    <string name="addons_own">Egin ískoyti</string>
-    <string name="addons_own_off">Sløkt: brúkar ískoyti hjá %1$s</string>
-    <string name="addons_own_on">Bert ískoyti hjá hesum vanga</string>
     <string name="addons_install">Innset ískoyti</string>
     <string name="addons_install_sub">Skriva ella set inn bústaðin hjá ískoytinum</string>
     <string name="addons_install_message">Skriva bústaðin til manifest hjá ískoytinum. Leinki sum byrja við stremio:// virka eisini.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Innflyt søvn (JSON)</string>
     <string name="phone_page_send">Send til sjónvarpið</string>
     <string name="phone_page_sent">Sent. Vátta nú á sjónvarpinum.</string>
+    <string name="phone_page_stale">Hendan síðan er gomul. Lat hana upp aftur frá sjónvarpinum.</string>
     <string name="advanced_network">Net</string>
     <string name="advanced_speed">Ferðarroynd</string>
     <string name="advanced_speed_sub">Mátar, hvussu skjótt henda eindin tekur niður</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Hvussu vilt tú hava Morivia?</string>
     <string name="experience_subtitle">Tú kanst skifta nær sum helst í Stillingum.</string>
     <string name="experience_essential">Grundleggjandi</string>
-    <string name="experience_essential_sub">Ískoyti, grundleggjandi avspæling og Trakt</string>
+    <string name="experience_essential_sub">Ískoyti, útsjónd, grundleggjandi avspæling og sporing</string>
     <string name="experience_advanced">Víðkað</string>
     <string name="experience_advanced_sub">Allar stillingar</string>
+    <string name="experience_essential_card">Einfalda valið. Bert tær stillingar, sum flestu hava brúk fyri: ískoyti, útsjónd, grundleggjandi avspæling og sporing.</string>
+    <string name="experience_advanced_card">Full stýring. Allar stillingar í Morivia, eisini tey fínu smálutirnar í avspæling og uppsetan.</string>
     <string name="experience_pane_intro">At skifta fjalir ella vísir bert síður. Tínar stillingar verða sum tær eru.</string>
     <string name="phone_page_plugins">Viðbótagoymslur</string>
     <string name="more_audio_delay">Ljóðseinking  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">Kotan er galdandi í %1$s</string>
     <string name="account_qr_expired">Kotan er gingin út. Fá eina nýggja.</string>
     <string name="account_signed_out_notice">Tú vart ritaður út.</string>
-    <string name="account_qr_approved">Góðkent. Ritar inn…</string>
     <string name="account_qr_new">Nýggj kota</string>
     <string name="account_use_email">Teldupostur og loyniorð</string>
     <string name="account_email_title">Rita inn við teldupósti</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Halt fram</string>
 
     <string name="account_connected_in_progress">Í gongd</string>
+    <string name="account_total">Í alt</string>
+    <string name="account_too_many">Ov nógvar royndir. Bíða eina løtu og royn aftur.</string>
+    <string name="account_no_network">Einki internetsamband. Kanna netið og royn aftur.</string>
+    <string name="account_timed_out">Sambandið tók ov langa tíð. Royn aftur.</string>
+    <string name="account_not_confirmed">Vátta fyrst teldupostadressuna, og rita so inn.</string>
+    <string name="account_exists">Ein konta við hesum teldupostinum er longu til. Rita heldur inn.</string>
+    <string name="account_weak_password">Hetta loyniorðið er ov veikt. Vel eitt sterkari.</string>
+    <string name="account_signup_closed">Nýggjar kontur kunnu ikki gerast júst nú.</string>
+    <string name="account_sign_out_body">Fyri at samstilla aftur á hesum sjónvarpi, mást tú rita inn aftur.</string>
+    <string name="account_sign_in_hint">Skanna eina kotu við telefonini og lúk innritanina har.</string>
 
-    <string name="experience_addons_title">Set ískoyti upp</string>
 
-    <string name="experience_addons_sub">Ískoyti geva filmar, røðir og hvar tú kanst hyggja at teimum. Legg eitt afturat við adressu ella úr telefonini.</string>
 
-    <string name="experience_addons_address">Legg afturat við adressu</string>
 
     <string name="experience_addons_phone">Legg afturat úr telefonini</string>
 
-    <string name="experience_addons_later">Halt fram fyri nú</string>
 
     <string name="experience_addons_count">Ískoyti: %d</string>
     <string name="account_not_configured">Eingin kontuambætari er settur upp í hesi útgávu.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">PIN-lás tikin burtur</string>
     <string name="profile_settings_copied">Stillingar avritaðar</string>
     <string name="profile_keys_copied">API-lyklar avritaðir</string>
-    <string name="plugins_own">Egnar viðbøtur</string>
-    <string name="plugins_own_off">Sløkt: brúkar viðbøtur hjá %1$s</string>
-    <string name="plugins_own_on">Bert viðbøtur hjá hesum vanga</string>
-    <string name="collections_own">Egin Søvn</string>
-    <string name="collections_own_off">Sløkt: brúkar Søvn hjá %1$s</string>
-    <string name="collections_own_on">Bert Søvn hjá hesum vanga</string>
-    <string name="media_own">Egnir miðlaambætarar</string>
-    <string name="media_own_off">Sløkt: brúkar miðlaambætarar hjá %1$s</string>
-    <string name="media_own_on">Bert miðlaambætarar hjá hesum vanga</string>
     <string name="editor_your_picture">Tín mynd</string>
     <string name="editor_picture_on_site">Legg tína egnu mynd afturat á morivia.app</string>
+    <string name="addons_web_where">Skanna kotuna, ella far á %1$s á telefonini ella telduni og vel %2$s.</string>
+    <string name="addons_web_account">Rita inn har við sama konto. Hetta sjónvarpið fær sjálvt nýggj ískoyti.</string>
+    <string name="addons_tv_page_title">Legg eitt ískoyti afturat</string>
+    <string name="addons_tv_page_here">Henda síðan er á tínum egna sjónvarpi. Telefonin má vera á sama Wi-Fi.</string>
+    <string name="addons_tv_page_account">Við eini konto kann alt heldur stýrast á morivia.app.</string>
+    <string name="addons_tv_page_added">Lagt afturat: %1$s</string>
+    <string name="home_layout_title">Hvussu skal Heim síggja út?</string>
+    <string name="home_layout_sub">Uppsetingin, sum Heim á hesum vanga letur upp við.</string>
+    <string name="home_layout_spotlight">Ljóskast</string>
+    <string name="home_layout_spotlight_sub">Eitt stórt útvalt heiti ovast, síðan røðir við filmum og røðum</string>
+    <string name="numbers_hours_watched">Tímar hugt</string>
 </resources>

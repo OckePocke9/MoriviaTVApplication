@@ -22,6 +22,7 @@
     <string name="retry">Ξανά</string>
     <string name="settings_switch_profile">Αλλαγή προφίλ</string>
     <string name="settings_version">Έκδοση %1$s (%2$d)</string>
+    <string name="settings_version_name">Έκδοση %1$s</string>
     <string name="pin_enter_for">Πληκτρολογήστε το PIN του %1$s</string>
     <string name="pin_choose">Επιλέξτε 4ψήφιο PIN</string>
     <string name="pin_confirm">Πληκτρολογήστε ξανά το PIN</string>
@@ -81,9 +82,6 @@
     <string name="type_channels">Κανάλια</string>
     <string name="addons_title">Πρόσθετα</string>
     <string name="addons_intro">Τα πρόσθετα φέρνουν καταλόγους, λεπτομέρειες, ροές και υπότιτλους. Η αρχική δείχνει τους καταλόγους με αυτή τη σειρά.</string>
-    <string name="addons_own">Δικά του πρόσθετα</string>
-    <string name="addons_own_off">Ανενεργό: χρησιμοποιεί τα πρόσθετα του %1$s</string>
-    <string name="addons_own_on">Μόνο τα πρόσθετα αυτού του προφίλ</string>
     <string name="addons_install">Εγκατάσταση προσθέτου</string>
     <string name="addons_install_sub">Γράψτε ή επικολλήστε τη διεύθυνση του προσθέτου</string>
     <string name="addons_install_message">Δώστε τη διεύθυνση του manifest. Λειτουργούν και σύνδεσμοι stremio://.</string>
@@ -335,6 +333,7 @@
     <string name="phone_page_import">Εισαγωγή συλλογών (JSON)</string>
     <string name="phone_page_send">Αποστολή στην TV</string>
     <string name="phone_page_sent">Στάλθηκε. Επιβεβαιώστε στην τηλεόραση.</string>
+    <string name="phone_page_stale">Αυτή η σελίδα είναι παλιά. Ανοίξτε την ξανά από την τηλεόραση.</string>
     <string name="advanced_network">Δίκτυο</string>
     <string name="advanced_speed">Έλεγχος ταχύτητας</string>
     <string name="advanced_speed_sub">Μετρά την ταχύτητα λήψης της συσκευής</string>
@@ -542,9 +541,11 @@
     <string name="experience_title">Πώς θέλετε το Morivia;</string>
     <string name="experience_subtitle">Αλλάζετε όποτε θέλετε από τις Ρυθμίσεις.</string>
     <string name="experience_essential">Βασική</string>
-    <string name="experience_essential_sub">Πρόσθετα, βασικά αναπαραγωγής και Trakt</string>
+    <string name="experience_essential_sub">Πρόσθετα, εμφάνιση, βασικά αναπαραγωγής και παρακολούθηση</string>
     <string name="experience_advanced">Προχωρημένη</string>
     <string name="experience_advanced_sub">Όλες οι ρυθμίσεις</string>
+    <string name="experience_essential_card">Η απλή επιλογή. Μόνο οι ρυθμίσεις που χρειάζονται οι περισσότεροι: πρόσθετα, εμφάνιση, βασική αναπαραγωγή και παρακολούθηση.</string>
+    <string name="experience_advanced_card">Πλήρης έλεγχος. Κάθε ρύθμιση του Morivia, μαζί με τις λεπτές λεπτομέρειες της αναπαραγωγής και της διάταξης.</string>
     <string name="experience_pane_intro">Η αλλαγή μόνο εμφανίζει ή κρύβει σελίδες. Οι ρυθμίσεις μένουν.</string>
     <string name="phone_page_plugins">Αποθετήρια plugins</string>
     <string name="more_audio_delay">Καθυστέρηση ήχου  %1$s δ</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">Ο κωδικός ισχύει για %1$s</string>
     <string name="account_qr_expired">Ο κωδικός έληξε. Πάρτε νέο.</string>
     <string name="account_signed_out_notice">Αποσυνδεθήκατε.</string>
-    <string name="account_qr_approved">Εγκρίθηκε. Σύνδεση…</string>
     <string name="account_qr_new">Νέος κωδικός</string>
     <string name="account_use_email">Email και κωδικός</string>
     <string name="account_email_title">Σύνδεση με email</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Συνέχεια</string>
 
     <string name="account_connected_in_progress">Σε εξέλιξη</string>
+    <string name="account_total">Σύνολο</string>
+    <string name="account_too_many">Πάρα πολλές προσπάθειες. Περιμένετε λίγο και δοκιμάστε ξανά.</string>
+    <string name="account_no_network">Δεν υπάρχει σύνδεση στο διαδίκτυο. Ελέγξτε το δίκτυο και δοκιμάστε ξανά.</string>
+    <string name="account_timed_out">Η σύνδεση έληξε. Δοκιμάστε ξανά.</string>
+    <string name="account_not_confirmed">Επιβεβαιώστε πρώτα τη διεύθυνση email σας και μετά συνδεθείτε.</string>
+    <string name="account_exists">Υπάρχει ήδη λογαριασμός με αυτό το email. Συνδεθείτε.</string>
+    <string name="account_weak_password">Αυτός ο κωδικός είναι πολύ αδύναμος. Επιλέξτε πιο ισχυρό.</string>
+    <string name="account_signup_closed">Δεν μπορούν να δημιουργηθούν νέοι λογαριασμοί αυτή τη στιγμή.</string>
+    <string name="account_sign_out_body">Για να συγχρονίσετε ξανά σε αυτή την τηλεόραση, θα πρέπει να συνδεθείτε ξανά.</string>
+    <string name="account_sign_in_hint">Σαρώστε έναν κωδικό με το τηλέφωνό σας και ολοκληρώστε τη σύνδεση εκεί.</string>
 
-    <string name="experience_addons_title">Ρύθμιση πρόσθετων</string>
 
-    <string name="experience_addons_sub">Τα πρόσθετα φέρνουν ταινίες, σειρές και πού θα τις δείτε. Προσθέστε ένα με διεύθυνση ή από το κινητό.</string>
 
-    <string name="experience_addons_address">Προσθήκη με διεύθυνση</string>
 
     <string name="experience_addons_phone">Προσθήκη από το κινητό</string>
 
-    <string name="experience_addons_later">Συνέχεια προς το παρόν</string>
 
     <string name="experience_addons_count">Πρόσθετα: %d</string>
     <string name="account_not_configured">Σε αυτή την έκδοση δεν έχει οριστεί διακομιστής λογαριασμών.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">Το κλείδωμα με PIN αφαιρέθηκε</string>
     <string name="profile_settings_copied">Οι ρυθμίσεις αντιγράφηκαν</string>
     <string name="profile_keys_copied">Τα κλειδιά API αντιγράφηκαν</string>
-    <string name="plugins_own">Δικά του plugins</string>
-    <string name="plugins_own_off">Ανενεργό: χρησιμοποιεί τα plugins του %1$s</string>
-    <string name="plugins_own_on">Μόνο τα plugins αυτού του προφίλ</string>
-    <string name="collections_own">Δικές του Συλλογές</string>
-    <string name="collections_own_off">Ανενεργό: χρησιμοποιεί τις Συλλογές του %1$s</string>
-    <string name="collections_own_on">Μόνο οι Συλλογές αυτού του προφίλ</string>
-    <string name="media_own">Δικοί του διακομιστές πολυμέσων</string>
-    <string name="media_own_off">Ανενεργό: χρησιμοποιεί τους διακομιστές πολυμέσων του %1$s</string>
-    <string name="media_own_on">Μόνο οι διακομιστές πολυμέσων αυτού του προφίλ</string>
     <string name="editor_your_picture">Η εικόνα σας</string>
     <string name="editor_picture_on_site">Προσθέστε δική σας εικόνα στο morivia.app</string>
+    <string name="addons_web_where">Σαρώστε τον κωδικό ή ανοίξτε το %1$s στο κινητό ή τον υπολογιστή και επιλέξτε %2$s.</string>
+    <string name="addons_web_account">Συνδεθείτε εκεί με τον ίδιο λογαριασμό. Αυτή η TV παίρνει μόνη της τα νέα πρόσθετα.</string>
+    <string name="addons_tv_page_title">Προσθήκη πρόσθετου</string>
+    <string name="addons_tv_page_here">Αυτή η σελίδα είναι στη δική σας TV. Το κινητό πρέπει να είναι στο ίδιο Wi-Fi.</string>
+    <string name="addons_tv_page_account">Με λογαριασμό, όλα μπορούν να γίνουν στο morivia.app.</string>
+    <string name="addons_tv_page_added">Προστέθηκε: %1$s</string>
+    <string name="home_layout_title">Πώς να φαίνεται η Αρχική;</string>
+    <string name="home_layout_sub">Η διάταξη με την οποία ανοίγει η Αρχική αυτού του προφίλ.</string>
+    <string name="home_layout_spotlight">Στο προσκήνιο</string>
+    <string name="home_layout_spotlight_sub">Ένας μεγάλος προτεινόμενος τίτλος πάνω, μετά σειρές με ταινίες και σειρές</string>
+    <string name="numbers_hours_watched">Ώρες θέασης</string>
 </resources>

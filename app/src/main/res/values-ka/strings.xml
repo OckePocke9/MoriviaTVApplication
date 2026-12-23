@@ -22,6 +22,7 @@
     <string name="retry">ხელახლა</string>
     <string name="settings_switch_profile">პროფილის შეცვლა</string>
     <string name="settings_version">ვერსია %1$s (%2$d)</string>
+    <string name="settings_version_name">ვერსია %1$s</string>
     <string name="pin_enter_for">შეიყვანეთ PIN პროფილისთვის %1$s</string>
     <string name="pin_choose">აირჩიეთ 4-ციფრიანი PIN</string>
     <string name="pin_confirm">შეიყვანეთ PIN ხელახლა</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">არხები</string>
     <string name="addons_title">დამატებები</string>
     <string name="addons_intro">დამატებებს მოაქვს კატალოგები, დეტალები, ნაკადები და სუბტიტრები. მთავარი მათ კატალოგებს ამ თანმიმდევრობით აჩვენებს.</string>
-    <string name="addons_own">საკუთარი დამატებები</string>
-    <string name="addons_own_off">გამორთულია: იყენებს %1$s-ის დამატებებს</string>
-    <string name="addons_own_on">მხოლოდ ამ პროფილის დამატებები</string>
     <string name="addons_install">დამატების ინსტალაცია</string>
     <string name="addons_install_sub">აკრიფეთ ან ჩასვით დამატების მისამართი</string>
     <string name="addons_install_message">შეიყვანეთ დამატების მანიფესტის მისამართი. stremio://-ით დაწყებული ბმულებიც მუშაობს.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">კოლექციების იმპორტი (JSON)</string>
     <string name="phone_page_send">ტელევიზორზე გაგზავნა</string>
     <string name="phone_page_sent">გაიგზავნა. ახლა დაადასტურეთ ტელევიზორზე.</string>
+    <string name="phone_page_stale">ეს გვერდი მოძველებულია. ხელახლა გახსენით ტელევიზორიდან.</string>
     <string name="advanced_network">ქსელი</string>
     <string name="advanced_speed">სიჩქარის ტესტი</string>
     <string name="advanced_speed_sub">ზომავს, რა სიჩქარით იწერს ეს მოწყობილობა</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">როგორი Morivia გსურთ?</string>
     <string name="experience_subtitle">შეცვლა ნებისმიერ დროს შეგიძლიათ პარამეტრებში.</string>
     <string name="experience_essential">ძირითადი</string>
-    <string name="experience_essential_sub">დამატებები, დაკვრის საფუძვლები და Trakt</string>
+    <string name="experience_essential_sub">დამატებები, გარეგნობა, დაკვრის საფუძვლები და თვალყურის დევნება</string>
     <string name="experience_advanced">გაფართოებული</string>
     <string name="experience_advanced_sub">ყველა პარამეტრი</string>
+    <string name="experience_essential_card">მარტივი არჩევანი. მხოლოდ ის პარამეტრები, რაც უმეტესობას სჭირდება: დამატებები, გარეგნობა, ძირითადი დაკვრა და თვალყურის დევნება.</string>
+    <string name="experience_advanced_card">სრული კონტროლი. Morivia-ს ყველა პარამეტრი, დაკვრისა და განლაგების დახვეწილი დეტალების ჩათვლით.</string>
     <string name="experience_pane_intro">გადართვა მხოლოდ მალავს ან აჩენს გვერდებს. თქვენი პარამეტრები უცვლელი რჩება.</string>
     <string name="phone_page_plugins">პლაგინების რეპოზიტორიები</string>
     <string name="more_audio_delay">ხმის დაყოვნება  %1$s წმ</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">კოდი მოქმედებს %1$s</string>
     <string name="account_qr_expired">კოდს ვადა გაუვიდა. მიიღეთ ახალი.</string>
     <string name="account_signed_out_notice">ანგარიშიდან გამოხვედით.</string>
-    <string name="account_qr_approved">დადასტურდა. შესვლა…</string>
     <string name="account_qr_new">ახალი კოდი</string>
     <string name="account_use_email">ელფოსტა და პაროლი</string>
     <string name="account_email_title">ელფოსტით შესვლა</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">გაგრძელება</string>
 
     <string name="account_connected_in_progress">მიმდინარე</string>
+    <string name="account_total">სულ</string>
+    <string name="account_too_many">ძალიან ბევრი მცდელობა. ცოტა მოიცადეთ და ისევ სცადეთ.</string>
+    <string name="account_no_network">ინტერნეტთან კავშირი არ არის. შეამოწმეთ ქსელი და ისევ სცადეთ.</string>
+    <string name="account_timed_out">კავშირის დრო ამოიწურა. ისევ სცადეთ.</string>
+    <string name="account_not_confirmed">ჯერ დაადასტურეთ ელფოსტის მისამართი, შემდეგ შედით.</string>
+    <string name="account_exists">ამ ელფოსტით ანგარიში უკვე არსებობს. ამის ნაცვლად შედით.</string>
+    <string name="account_weak_password">ეს პაროლი ძალიან სუსტია. აირჩიეთ უფრო ძლიერი.</string>
+    <string name="account_signup_closed">ახლა ახალი ანგარიშების შექმნა შეუძლებელია.</string>
+    <string name="account_sign_out_body">ამ ტელევიზორზე ხელახლა სინქრონიზაციისთვის ხელახლა უნდა შეხვიდეთ.</string>
+    <string name="account_sign_in_hint">დაასკანერეთ კოდი ტელეფონით და იქ დაასრულეთ შესვლა.</string>
 
-    <string name="experience_addons_title">დამატებების დაყენება</string>
 
-    <string name="experience_addons_sub">დამატებებს მოაქვს ფილმები, სერიალები და სად ვუყუროთ მათ. დაამატეთ მისამართით ან ტელეფონიდან.</string>
 
-    <string name="experience_addons_address">დამატება მისამართით</string>
 
     <string name="experience_addons_phone">დამატება ტელეფონიდან</string>
 
-    <string name="experience_addons_later">ჯერჯერობით გაგრძელება</string>
 
     <string name="experience_addons_count">დამატებები: %d</string>
     <string name="account_not_configured">ამ ვერსიაში ანგარიშების სერვერი არ არის გამართული.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">PIN დაბლოკვა მოიხსნა</string>
     <string name="profile_settings_copied">პარამეტრები დაკოპირდა</string>
     <string name="profile_keys_copied">API გასაღებები დაკოპირდა</string>
-    <string name="plugins_own">საკუთარი პლაგინები</string>
-    <string name="plugins_own_off">გამორთულია: იყენებს %1$s-ის პლაგინებს</string>
-    <string name="plugins_own_on">მხოლოდ ამ პროფილის პლაგინები</string>
-    <string name="collections_own">საკუთარი კოლექციები</string>
-    <string name="collections_own_off">გამორთულია: იყენებს %1$s-ის კოლექციებს</string>
-    <string name="collections_own_on">მხოლოდ ამ პროფილის კოლექციები</string>
-    <string name="media_own">საკუთარი მედიასერვერები</string>
-    <string name="media_own_off">გამორთულია: იყენებს %1$s-ის მედიასერვერებს</string>
-    <string name="media_own_on">მხოლოდ ამ პროფილის მედიასერვერები</string>
     <string name="editor_your_picture">თქვენი სურათი</string>
     <string name="editor_picture_on_site">დაამატეთ საკუთარი სურათი morivia.app-ზე</string>
+    <string name="addons_web_where">დაასკანერეთ კოდი ან ტელეფონში თუ კომპიუტერში გახსენით %1$s და აირჩიეთ %2$s.</string>
+    <string name="addons_web_account">იქ შედით იმავე ანგარიშით. ეს ტელევიზორი ახალ დამატებებს თავად იღებს.</string>
+    <string name="addons_tv_page_title">დამატების დამატება</string>
+    <string name="addons_tv_page_here">ეს გვერდი თქვენს ტელევიზორზეა. ტელეფონი იმავე Wi-Fi-ზე უნდა იყოს.</string>
+    <string name="addons_tv_page_account">ანგარიშით ყველაფრის მართვა morivia.app-ზეც შეიძლება.</string>
+    <string name="addons_tv_page_added">დაემატა: %1$s</string>
+    <string name="home_layout_title">როგორი იყოს მთავარი?</string>
+    <string name="home_layout_sub">განლაგება, რომლითაც ამ პროფილის მთავარი იხსნება.</string>
+    <string name="home_layout_spotlight">ყურადღების ცენტრში</string>
+    <string name="home_layout_spotlight_sub">ზემოთ დიდი რჩეული სათაური, შემდეგ ფილმებისა და სერიალების რიგები</string>
+    <string name="numbers_hours_watched">ნანახი საათები</string>
 </resources>

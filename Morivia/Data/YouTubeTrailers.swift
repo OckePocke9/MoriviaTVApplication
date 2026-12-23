@@ -30,7 +30,7 @@ actor YouTubeTrailers {
     static let shared = YouTubeTrailers()
 
     /**
-     * All YouTube traffic is paused, as on the Google TV app (Android `TRAILERS_PAUSED`, Oscar 2026-12-20: YouTube was
+     * All YouTube traffic is paused, as on the Google TV app (Android `TRAILERS_PAUSED`, the owner, 2026-12-20: YouTube was
      * bot-checking his home network). While true the app sends nothing to YouTube: no trailers, no previews, no
      * extraction and no YouTube pictures, and Trailer shows a short notice instead. Set it back to false at the trailer
      * stage; every trailer path comes back as it was.

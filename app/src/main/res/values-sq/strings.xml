@@ -22,6 +22,7 @@
     <string name="retry">Riprovo</string>
     <string name="settings_switch_profile">Ndërro profil</string>
     <string name="settings_version">Versioni %1$s (%2$d)</string>
+    <string name="settings_version_name">Versioni %1$s</string>
     <string name="pin_enter_for">Shkruani PIN-in e %1$s</string>
     <string name="pin_choose">Zgjidhni një PIN me 4 shifra</string>
     <string name="pin_confirm">Shkruani PIN-in përsëri</string>
@@ -81,9 +82,6 @@
     <string name="type_channels">Kanale</string>
     <string name="addons_title">Shtesat</string>
     <string name="addons_intro">Shtesat sjellin katalogë, detaje, burime dhe titra. Kreu i shfaq katalogët në këtë radhë.</string>
-    <string name="addons_own">Shtesat e veta</string>
-    <string name="addons_own_off">Joaktiv: përdor shtesat e %1$s</string>
-    <string name="addons_own_on">Vetëm shtesat e këtij profili</string>
     <string name="addons_install">Instalo shtesë</string>
     <string name="addons_install_sub">Shkruani ose ngjisni adresën e shtesës</string>
     <string name="addons_install_message">Shkruani adresën e manifestit të shtesës. Punojnë edhe lidhjet stremio://.</string>
@@ -335,6 +333,7 @@
     <string name="phone_page_import">Importo koleksione (JSON)</string>
     <string name="phone_page_send">Dërgo te TV</string>
     <string name="phone_page_sent">U dërgua. Konfirmojeni në televizor.</string>
+    <string name="phone_page_stale">Kjo faqe është e vjetruar. Hapeni përsëri nga televizori.</string>
     <string name="advanced_network">Rrjeti</string>
     <string name="advanced_speed">Test shpejtësie</string>
     <string name="advanced_speed_sub">Mat shpejtësinë e shkarkimit</string>
@@ -542,9 +541,11 @@
     <string name="experience_title">Si e doni Morivia?</string>
     <string name="experience_subtitle">Mund ta ndryshoni kurdo te Cilësimet.</string>
     <string name="experience_essential">Bazë</string>
-    <string name="experience_essential_sub">Shtesat, bazat e luajtjes dhe Trakt</string>
+    <string name="experience_essential_sub">Shtesat, pamja, bazat e luajtjes dhe gjurmimi</string>
     <string name="experience_advanced">E avancuar</string>
     <string name="experience_advanced_sub">Të gjitha cilësimet</string>
+    <string name="experience_essential_card">Zgjedhja e thjeshtë. Vetëm cilësimet që u duhen shumicës: shtesat, pamja, luajtja bazë dhe gjurmimi.</string>
+    <string name="experience_advanced_card">Kontroll i plotë. Çdo cilësim në Morivia, përfshirë detajet e holla të luajtjes dhe të paraqitjes.</string>
     <string name="experience_pane_intro">Ndërrimi vetëm shfaq ose fsheh faqe. Cilësimet mbeten.</string>
     <string name="phone_page_plugins">Depo plugin</string>
     <string name="more_audio_delay">Vonesa e zërit  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">Kodi vlen edhe %1$s</string>
     <string name="account_qr_expired">Kodi skadoi. Merrni një të ri.</string>
     <string name="account_signed_out_notice">U shkëputët nga llogaria.</string>
-    <string name="account_qr_approved">U miratua. Po hyhet…</string>
     <string name="account_qr_new">Kod i ri</string>
     <string name="account_use_email">Email dhe fjalëkalim</string>
     <string name="account_email_title">Hyr me email</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Vazhdo</string>
 
     <string name="account_connected_in_progress">Në vazhdim</string>
+    <string name="account_total">Gjithsej</string>
+    <string name="account_too_many">Shumë përpjekje. Prisni pak dhe provoni përsëri.</string>
+    <string name="account_no_network">Nuk ka lidhje interneti. Kontrolloni rrjetin dhe provoni përsëri.</string>
+    <string name="account_timed_out">Lidhjes i mbaroi koha. Provoni përsëri.</string>
+    <string name="account_not_confirmed">Fillimisht konfirmoni adresën e email-it, pastaj hyni.</string>
+    <string name="account_exists">Ekziston tashmë një llogari me këtë email. Hyni në vend të saj.</string>
+    <string name="account_weak_password">Ky fjalëkalim është shumë i dobët. Zgjidhni një më të fortë.</string>
+    <string name="account_signup_closed">Tani për tani nuk mund të krijohen llogari të reja.</string>
+    <string name="account_sign_out_body">Për të sinkronizuar përsëri në këtë televizor, do t\'ju duhet të hyni përsëri.</string>
+    <string name="account_sign_in_hint">Skanoni një kod me telefonin dhe përfundoni hyrjen atje.</string>
 
-    <string name="experience_addons_title">Konfiguro shtesat</string>
 
-    <string name="experience_addons_sub">Shtesat sjellin filma, seriale dhe vendin ku shikohen. Shto një me adresë ose nga telefoni.</string>
 
-    <string name="experience_addons_address">Shto me adresë</string>
 
     <string name="experience_addons_phone">Shto nga telefoni</string>
 
-    <string name="experience_addons_later">Vazhdo tani për tani</string>
 
     <string name="experience_addons_count">Shtesat: %d</string>
     <string name="account_not_configured">Në këtë version nuk është caktuar server llogarish.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">Kyçja me PIN u hoq</string>
     <string name="profile_settings_copied">Cilësimet u kopjuan</string>
     <string name="profile_keys_copied">Çelësat API u kopjuan</string>
-    <string name="plugins_own">Plugin-et e veta</string>
-    <string name="plugins_own_off">Joaktiv: përdor plugin-et e %1$s</string>
-    <string name="plugins_own_on">Vetëm plugin-et e këtij profili</string>
-    <string name="collections_own">Koleksionet e veta</string>
-    <string name="collections_own_off">Joaktiv: përdor Koleksionet e %1$s</string>
-    <string name="collections_own_on">Vetëm Koleksionet e këtij profili</string>
-    <string name="media_own">Serverët e vet të medias</string>
-    <string name="media_own_off">Joaktiv: përdor serverët e medias të %1$s</string>
-    <string name="media_own_on">Vetëm serverët e medias të këtij profili</string>
     <string name="editor_your_picture">Fotoja jote</string>
     <string name="editor_picture_on_site">Shto një foto tënden në morivia.app</string>
+    <string name="addons_web_where">Skanoni kodin, ose shkoni te %1$s në telefon ose kompjuter dhe zgjidhni %2$s.</string>
+    <string name="addons_web_account">Hyni atje me të njëjtën llogari. Ky TV i merr vetë shtesat e reja.</string>
+    <string name="addons_tv_page_title">Shto një shtesë</string>
+    <string name="addons_tv_page_here">Kjo faqe është në TV-në tuaj. Telefoni duhet të jetë në të njëjtin Wi-Fi.</string>
+    <string name="addons_tv_page_account">Me një llogari, gjithçka mund të menaxhohet te morivia.app.</string>
+    <string name="addons_tv_page_added">U shtua: %1$s</string>
+    <string name="home_layout_title">Si duhet të duket Kreu?</string>
+    <string name="home_layout_sub">Struktura me të cilën hapet Kreu i këtij profili.</string>
+    <string name="home_layout_spotlight">Në qendër</string>
+    <string name="home_layout_spotlight_sub">Një titull i madh i rekomanduar sipër, pastaj rreshta filmash dhe serialesh</string>
+    <string name="numbers_hours_watched">Orë të shikuara</string>
 </resources>

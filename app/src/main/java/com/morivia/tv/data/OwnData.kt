@@ -22,6 +22,14 @@ enum class OwnData(val key: String, val file: String, val accountFlag: String) {
          */
         fun owner(profileId: String, primaryId: String?, owns: Boolean): String =
             if (owns || primaryId == null || profileId == primaryId) profileId else primaryId
+
+        /**
+         * What a profile still reads from the first profile's lists (385: nothing is shared any more): whether its
+         * add-ons, and which of the other kinds, get their own copy now. Nothing for the first profile itself.
+         */
+        fun sharedLeft(profileId: String, primaryId: String?, ownsAddons: Boolean, owns: (OwnData) -> Boolean): Pair<Boolean, List<OwnData>> =
+            if (primaryId == null || profileId == primaryId) false to emptyList()
+            else !ownsAddons to entries.filter { !owns(it) }
     }
 }
 

@@ -22,6 +22,7 @@
     <string name="retry">Iterum conare</string>
     <string name="settings_switch_profile">Muta profilum</string>
     <string name="settings_version">Versio %1$s (%2$d)</string>
+    <string name="settings_version_name">Versio %1$s</string>
     <string name="pin_enter_for">Inscribe PIN pro %1$s</string>
     <string name="pin_choose">Elige PIN quattuor numerorum</string>
     <string name="pin_confirm">Inscribe PIN iterum</string>
@@ -82,9 +83,6 @@
     <string name="type_channels">Canales</string>
     <string name="addons_title">Additamenta</string>
     <string name="addons_intro">Additamenta catalogos, singula, rivos et subtitulos afferunt. Domus catalogos eorum hoc ordine monstrat.</string>
-    <string name="addons_own">Additamenta propria</string>
-    <string name="addons_own_off">Inactivum: additamenta %1$s adhibet</string>
-    <string name="addons_own_on">Sola additamenta huius profili</string>
     <string name="addons_install">Institue additamentum</string>
     <string name="addons_install_sub">Inscribe vel insere inscriptionem additamenti</string>
     <string name="addons_install_message">Inscribe inscriptionem manifesti additamenti. Nexus qui a stremio:// incipiunt quoque funguntur.</string>
@@ -372,6 +370,7 @@
     <string name="phone_page_import">Importa collectiones (JSON)</string>
     <string name="phone_page_send">Mitte ad televisorium</string>
     <string name="phone_page_sent">Missum. Nunc in televisorio confirma.</string>
+    <string name="phone_page_stale">Haec pagina obsoleta est. Eam iterum e televisorio aperi.</string>
     <string name="advanced_network">Rete</string>
     <string name="advanced_speed">Probatio celeritatis</string>
     <string name="advanced_speed_sub">Metitur quam celeriter hoc instrumentum demittat</string>
@@ -592,9 +591,11 @@
     <string name="experience_title">Quomodo Moriviam vis?</string>
     <string name="experience_subtitle">Quovis tempore in Optionibus mutare potes.</string>
     <string name="experience_essential">Essentialis</string>
-    <string name="experience_essential_sub">Additamenta, fundamenta reproductionis et Trakt</string>
+    <string name="experience_essential_sub">Additamenta, species, fundamenta reproductionis et vestigatio</string>
     <string name="experience_advanced">Provecta</string>
     <string name="experience_advanced_sub">Omnes optiones</string>
+    <string name="experience_essential_card">Electio simplex. Tantum optiones quibus plerique egent: additamenta, species, reproductio fundamentalis et vestigatio.</string>
+    <string name="experience_advanced_card">Plena potestas. Omnes optiones Moriviae, etiam subtiliora reproductionis et dispositionis.</string>
     <string name="experience_pane_intro">Mutatio solum paginas celat vel monstrat. Optiones tuae ut sunt manent.</string>
     <string name="phone_page_plugins">Repositoria plugins</string>
     <string name="more_audio_delay">Mora soni  %1$s s</string>
@@ -802,7 +803,6 @@
     <string name="account_qr_valid">Codex valet per %1$s</string>
     <string name="account_qr_expired">Codex exspiravit. Novum accipe.</string>
     <string name="account_signed_out_notice">Exitum ex ratione fecisti.</string>
-    <string name="account_qr_approved">Approbatum. Initur…</string>
     <string name="account_qr_new">Novus codex</string>
     <string name="account_use_email">Inscriptio electronica et tessera</string>
     <string name="account_email_title">Ini cum inscriptione electronica</string>
@@ -827,16 +827,22 @@
     <string name="account_continue">Perge</string>
 
     <string name="account_connected_in_progress">In cursu</string>
+    <string name="account_total">Summa</string>
+    <string name="account_too_many">Nimis multa conata. Paulum exspecta et iterum tempta.</string>
+    <string name="account_no_network">Nulla conexio interretialis. Retem inspice et iterum tempta.</string>
+    <string name="account_timed_out">Tempus conexionis exiit. Iterum tempta.</string>
+    <string name="account_not_confirmed">Primum inscriptionem electronicam confirma, deinde inire.</string>
+    <string name="account_exists">Ratio cum hac inscriptione iam exstat. Potius ini.</string>
+    <string name="account_weak_password">Hoc verbum arcanum nimis infirmum est. Fortius elige.</string>
+    <string name="account_signup_closed">Rationes novae nunc fieri non possunt.</string>
+    <string name="account_sign_out_body">Ut in hoc televisorio iterum synchrones, iterum inire debebis.</string>
+    <string name="account_sign_in_hint">Codicem telephono perlege et aditum ibi perfice.</string>
 
-    <string name="experience_addons_title">Additamenta constitue</string>
 
-    <string name="experience_addons_sub">Additamenta pelliculas, series et ubi spectentur afferunt. Adde unum per inscriptionem vel ex telephono.</string>
 
-    <string name="experience_addons_address">Adde per inscriptionem</string>
 
     <string name="experience_addons_phone">Adde ex telephono</string>
 
-    <string name="experience_addons_later">Perge nunc</string>
 
     <string name="experience_addons_count">Additamenta: %d</string>
     <string name="account_not_configured">Nullum servitrum rationum in hac aedificatione paratum est.</string>
@@ -1199,15 +1205,17 @@
     <string name="profile_pin_removed">Sera PIN remota</string>
     <string name="profile_settings_copied">Optiones exscriptae</string>
     <string name="profile_keys_copied">Claves API exscriptae</string>
-    <string name="plugins_own">Plugins propria</string>
-    <string name="plugins_own_off">Inactivum: plugins %1$s adhibet</string>
-    <string name="plugins_own_on">Sola plugins huius profili</string>
-    <string name="collections_own">Collectiones propriae</string>
-    <string name="collections_own_off">Inactivum: Collectiones %1$s adhibet</string>
-    <string name="collections_own_on">Solae Collectiones huius profili</string>
-    <string name="media_own">Servitra mediorum propria</string>
-    <string name="media_own_off">Inactivum: servitra mediorum %1$s adhibet</string>
-    <string name="media_own_on">Sola servitra mediorum huius profili</string>
     <string name="editor_your_picture">Imago tua</string>
     <string name="editor_picture_on_site">Adde imaginem tuam in morivia.app</string>
+    <string name="addons_web_where">Lege codicem, vel adi %1$s in telephono aut computatro et elige %2$s.</string>
+    <string name="addons_web_account">Ibi eadem ratione intra. Haec televisio nova additamenta sponte accipit.</string>
+    <string name="addons_tv_page_title">Additamentum adde</string>
+    <string name="addons_tv_page_here">Haec pagina in tua ipsius televisione est. Telephonum in eodem Wi-Fi esse debet.</string>
+    <string name="addons_tv_page_account">Cum ratione, omnia in morivia.app administrari possunt.</string>
+    <string name="addons_tv_page_added">Additum: %1$s</string>
+    <string name="home_layout_title">Qualis Domus esse debet?</string>
+    <string name="home_layout_sub">Dispositio qua Domus huius profili aperitur.</string>
+    <string name="home_layout_spotlight">In luce</string>
+    <string name="home_layout_spotlight_sub">Titulus praecipuus magnus in summo, deinde ordines pellicularum et seriarum</string>
+    <string name="numbers_hours_watched">Horae spectatae</string>
 </resources>

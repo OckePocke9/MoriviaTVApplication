@@ -1,7 +1,7 @@
 package com.morivia.tv.data
 
 /**
- * The sign-in code on screen and the one made ahead (Oscar, build 376): every code page counts down from a full five
+ * The sign-in code on screen and the one made ahead (the owner, build 376): every code page counts down from a full five
  * minutes, the code there from the first frame. The account server gives a code ten minutes, so a code may be shown
  * only while the server still gives it five minutes and a margin. While the start menu is up it keeps such a code
  * ready, made anew a little before it gets too old; the one replaced is dropped on the server. A menu nobody touches

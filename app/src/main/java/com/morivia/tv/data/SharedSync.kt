@@ -170,7 +170,7 @@ class SharedSync(
     }
 
     /**
-     * At every sign-in, before Who's watching (Oscar, build 376: Sign in and Sign up also ask Essential or Advanced):
+     * At every sign-in, before Who's watching (the owner, build 376: Sign in and Sign up also ask Essential or Advanced):
      * the account's own choice comes to this TV; an account without one leaves this TV with none, so the choice is
      * asked after the profile is entered and then goes up to the account. No answer keeps this TV's choice as it is.
      */
