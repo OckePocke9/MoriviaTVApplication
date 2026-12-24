@@ -928,9 +928,14 @@ struct PlayerScreen: View {
 
     /// Hands what is playing to another app, from the link the player has; the player closes when the app took it.
     private func openElsewhere(_ target: ExternalPlayers.Target) {
+        guard let link = engine.playingLink else { return }
         let model: AppModel = app
-        ExternalPlayers.open(engine.playingLink, in: target) { opened in
-            if opened {
+        let handed = PlayRequest(stream: request.stream, title: request.title, subtitle: request.subtitle, meta: request.meta,
+                                 video: request.video, startMs: engine.hasStarted ? positionMs : request.startMs)
+        let length: Int64 = durationMs
+        Task { @MainActor in
+            let outcome: AppModel.HandOver = await model.handOver(link: link, handed, to: target, lengthMs: length)
+            if outcome == .opened {
                 model.playing = nil
             } else {
                 model.showNotice("notice_no_player_app")

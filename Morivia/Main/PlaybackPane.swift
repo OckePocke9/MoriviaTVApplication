@@ -415,10 +415,10 @@ struct PlaybackPane: View {
             ChoiceDialog(title: L("playback_player"), choices: [
                 Choice(id: ProfileSettings.playerInternal, label: L("playback_player_internal")),
                 Choice(id: ProfileSettings.playerMpv, label: L("playback_player_mpv")),
-                Choice(id: ProfileSettings.playerExternal, label: L("playback_player_external")),
+                Choice(id: ProfileSettings.playerExternal, label: ExternalPlayers.Target.infuse.name),
                 Choice(id: ProfileSettings.playerAsk, label: L("playback_player_ask")),
             ], selected: s.playerChoice, onDismiss: close) { picked in
-                s.set("player", picked)
+                s.set(ProfileSettings.playerKey, picked)
                 close()
             }
         case "anime":
@@ -427,7 +427,7 @@ struct PlaybackPane: View {
                 Choice(id: ProfileSettings.playerInternal, label: L("playback_player_internal")),
                 Choice(id: ProfileSettings.playerMpv, label: L("playback_player_mpv")),
             ], selected: s.animePlayer, onDismiss: close) { picked in
-                s.set("anime_player", picked)
+                s.set(ProfileSettings.animePlayerKey, picked)
                 close()
             }
         case "upnext":
@@ -538,7 +538,7 @@ struct PlaybackPane: View {
     private func playerLabel(_ choice: String) -> String {
         switch choice {
         case ProfileSettings.playerMpv: return L("playback_player_mpv")
-        case ProfileSettings.playerExternal: return L("playback_player_external")
+        case ProfileSettings.playerExternal: return ExternalPlayers.Target.infuse.name
         case ProfileSettings.playerAsk: return L("playback_player_ask")
         default: return L("playback_player_internal")
         }

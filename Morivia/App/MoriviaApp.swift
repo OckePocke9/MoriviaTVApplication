@@ -41,7 +41,6 @@ struct MoriviaRoot: View {
     @State private var serial = 0
     /// The shared stage is lit.
     @State private var stageOn = true
-    @State private var wasAway = false
     @Environment(\.scenePhase) private var scenePhase
 
     private static let loadingMinimumMs = 1200
@@ -102,12 +101,10 @@ struct MoriviaRoot: View {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
-                if wasAway { app.reopened() }
-                wasAway = false
+                // Left and opened again while it still ran, the app carries on where it was.
                 Task { await app.devices.foreground() }
                 app.sync.foreground(true)
             case .background:
-                wasAway = true
                 app.sync.foreground(false)
             default: break
             }

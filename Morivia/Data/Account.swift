@@ -175,6 +175,7 @@ final class AccountStore {
 
     /// Calls a server function as the signed-in viewer and returns its answer.
     func userRpc(_ name: String, _ args: JSONObject = [:]) async throws -> String {
+        guard AccountScope.allows(function: name) else { throw AccountError(message: "not_from_this_app") }
         guard let token = await token() else { throw AccountError(message: "signed_out", code: 401) }
         return try await post("/rest/v1/rpc/\(name)", args, bearer: token)
     }
@@ -213,6 +214,7 @@ final class AccountStore {
     /// Writes to the account server's tables as the signed-in viewer: POST, PATCH or DELETE.
     @discardableResult
     func userSend(_ method: String, _ path: String, body: String? = nil, prefer: String? = nil) async throws -> String {
+        guard AccountScope.allowsTableWrites else { throw AccountError(message: "not_from_this_app") }
         guard let token = await token() else { throw AccountError(message: "signed_out", code: 401) }
         var headers = ["apikey": server.key, "Authorization": "Bearer \(token)", "Accept": "application/json"]
         if let prefer { headers["Prefer"] = prefer }

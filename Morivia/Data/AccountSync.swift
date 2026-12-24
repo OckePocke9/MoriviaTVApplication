@@ -68,7 +68,7 @@ final class AccountSync {
 
     /// The add-on list changed on this TV: the account follows a moment later.
     private func addonsChanged() {
-        guard active, let profile = profiles.activeId else { return }
+        guard AccountScope.sendsSetup, active, let profile = profiles.activeId else { return }
         addonsJob?.cancel()
         addonsJob = Task { @MainActor in
             try? await Task.sleep(for: .milliseconds(Self.addonsAfterMs))
@@ -155,8 +155,9 @@ final class AccountSync {
         }
     }
 
-    /// True once this TV has had the account's add-on list (the first profile's, shared by all) at least once.
+    /// True once this TV has had the open profile's add-on list from the account at least once.
     var addonListHere: Bool {
+        guard AccountScope.sendsSetup else { return profiles.activeId.map { prefs.bool(Self.ownJoined + $0) } ?? false }
         guard let id = profiles.primaryId ?? profiles.activeId else { return false }
         return prefs.bool("addons_joined_\(id)")
     }
@@ -183,8 +184,12 @@ final class AccountSync {
                     followAccount()
                     try await pullProfiles()
                     if let n = number() {
-                        // Add-ons are shared by every profile here, so they follow the primary profile's on the account.
-                        if let first = numberOf(profiles.primaryId) { try await syncAddons(first, profiles.primaryId ?? profile) }
+                        if AccountScope.sendsSetup {
+                            // Add-ons are shared by every profile here, so they follow the primary profile's on the account.
+                            if let first = numberOf(profiles.primaryId) { try await syncAddons(first, profiles.primaryId ?? profile) }
+                        } else {
+                            try await takeAddons(n, profile)
+                        }
                         try await pullHistory(n, profile)
                         changed()
                     }
@@ -233,7 +238,7 @@ final class AccountSync {
         }
         var byIndex: [Int: JSONObject] = [:]
         for row in rows { byIndex[row.int("profile_index") ?? 0] = row }
-        try await sendProfiles(byIndex)
+        if AccountScope.sendsSetup { try await sendProfiles(byIndex) } else { takeProfiles(byIndex) }
         // A lock set on the account locks the profile here, and one taken away there opens it here.
         let onAccount = Set(rows.compactMap { $0.int("profile_index") })
         for local in profiles.profiles {
@@ -267,6 +272,11 @@ final class AccountSync {
     /// A profile removed on this TV goes from the account too, with what the account kept for it.
     func profileDeleted(_ profileId: String) {
         guard let n = numberOf(profileId) else { return }
+        if !AccountScope.sendsSetup {
+            // The account keeps the profile. That it was here once stays remembered, so it does not come back by itself.
+            forgetLinks(profileId)
+            return
+        }
         prefs.edit { $0.remove("number_\(profileId)").remove("sent_\(profileId)").remove("seen_\(profileId)").remove("added_\(n)") }
         guard active, let user = account.userId else { return }
         Task { @MainActor in
@@ -276,7 +286,7 @@ final class AccountSync {
 
     /// A PIN chosen or taken away on this TV goes to the account, so every TV asks for the same one.
     func setPin(_ profileId: String, _ pin: String?) {
-        guard active else { return }
+        guard AccountScope.sendsSetup, active else { return }
         Task { @MainActor in
             await lock.run { [self] in
                 do {
@@ -347,6 +357,39 @@ final class AccountSync {
                 // The account has no theme or picture yet (set from the site, or by an older Morivia).
                 try await push()
             }
+        }
+    }
+
+    /// The account's name, theme and picture for each profile it has here. Nothing goes the other way: a profile made
+    /// on this TV stays on it, and one changed here keeps the change until the account's copy changes.
+    private func takeProfiles(_ onAccount: [Int: JSONObject]) {
+        for local in profiles.profiles {
+            guard let n = numberOf(local.id) else { continue }
+            guard let row = onAccount[n] else {
+                // It was on the account and is there no longer: it goes from this TV too. One that never reached the
+                // account is this TV's own.
+                let wasThere: Bool = prefs.string("sent_\(local.id)") != nil
+                forgetLinks(local.id)
+                prefs.remove("added_\(n)")
+                if wasThere { removeProfile(local.id) }
+                continue
+            }
+            let name: String = row.str("name").trimmed
+            var p = local
+            if !name.isEmpty { p.name = name }
+            if let theme = accountTheme(row) { p.theme = theme }
+            if let avatar = accountAvatar(row) { p.avatar = avatar }
+            let there = profileState(p.name, p.theme.key, p.avatar)
+            if prefs.string("sent_\(local.id)") != nil && prefs.string("seen_\(local.id)") == there { continue }
+            if p != local { profiles.update(p) }
+            prefs.edit { $0.put("sent_\(local.id)", there).put("seen_\(local.id)", there) }
+        }
+    }
+
+    /// What ties a profile here to the account's.
+    private func forgetLinks(_ id: String) {
+        prefs.edit { e in
+            for key in ["number_", "sent_", "seen_", Self.ownJoined, Self.ownKnown, Self.ownOrder] { e.remove(key + id) }
         }
     }
 
@@ -453,6 +496,75 @@ final class AccountSync {
         prefs.edit { $0.put("addons_\(profile)", known).put("addons_order_\(profile)", now.joined(separator: "\n")) }
     }
 
+    /**
+     * The profile's own add-ons as the account has them: new ones are installed here, ones taken away or switched off
+     * there go from here, and a changed order is followed. An add-on added or taken away on this TV stays so on this TV.
+     * Nothing is sent.
+     */
+    private func takeAddons(_ n: Int, _ profile: String) async throws {
+        guard let user = account.userId else { return }
+        let rows: [JSONObject] = parseArray(try await account.userGet("/rest/v1/addons?user_id=eq.\(user)&profile_id=eq.\(n)&select=url,sort_order,enabled"))
+            .compactMap { $0 as? JSONObject }
+            .sorted { ($0.int("sort_order") ?? 0) < ($1.int("sort_order") ?? 0) }
+        var on: [String] = []
+        for row in rows where row["enabled"] == nil || row.bool("enabled") {
+            let url: String = AddonStore.normalize(row.str("url"))
+            if !url.isEmpty && !on.contains(url) { on.append(url) }
+        }
+        guard profiles.activeId == profile else { return }
+        // What this TV took before; an earlier build kept the first profile's under another name.
+        let joined: Bool = prefs.bool(Self.ownJoined + profile)
+        let known: Set<String> = joined
+            ? prefs.stringSet(Self.ownKnown + profile)
+            : Set(prefs.stringSet("addons_\(profile)").map(AddonStore.normalize))
+        let before: [String] = addons.addons.map(\.manifestUrl)
+        let wanted: [String] = on.filter { !known.contains($0) && !before.contains($0) }
+        let fetched: [String: Addon] = await Self.manifests(wanted)
+        guard profiles.activeId == profile else { return }
+        let here: [Addon] = addons.addons
+        // Taken away or switched off on the account: goes from this TV too.
+        let kept: [Addon] = here.filter { on.contains($0.manifestUrl) || !known.contains($0.manifestUrl) }
+        let order: String = on.joined(separator: "\n")
+        var next: [Addon]
+        if prefs.string(Self.ownOrder + profile) == order {
+            next = kept + wanted.compactMap { fetched[$0] }
+        } else {
+            next = on.compactMap { url in kept.first { $0.manifestUrl == url } ?? fetched[url] }
+            next += kept.filter { !on.contains($0.manifestUrl) }
+        }
+        next = next.distinct { $0.id }
+        if next.map(\.manifestUrl) != here.map(\.manifestUrl) {
+            applying = true
+            addons.replace(next, for: profile)
+            applying = false
+        }
+        // One that did not answer is not known yet: it is asked for again at the next fetch.
+        let taken: [String] = on.filter { known.contains($0) || before.contains($0) || fetched[$0] != nil }
+        let whole: Bool = taken.count == on.count
+        prefs.edit { e in
+            e.put(Self.ownKnown + profile, taken)
+            e.put(Self.ownJoined + profile, true)
+            e.put(Self.ownOrder + profile, whole ? order : nil)
+        }
+    }
+
+    /// The manifests of several add-ons, asked for at the same time; one that does not answer is left out.
+    private static func manifests(_ urls: [String]) async -> [String: Addon] {
+        if urls.isEmpty { return [:] }
+        return await withTaskGroup(of: (String, Addon?).self) { group -> [String: Addon] in
+            for url in urls {
+                group.addTask { (url, try? await AddonStore.fetchManifest(url)) }
+            }
+            var out: [String: Addon] = [:]
+            for await (url, addon) in group { if let addon { out[url] = addon } }
+            return out
+        }
+    }
+
+    /// The profile's own list has been taken from the account; its addresses then, and the account's order.
+    private static let ownJoined = "own_addons_joined_"
+    private static let ownKnown = "own_addons_known_"
+    private static let ownOrder = "own_addons_order_"
     /// Marks a profile state that holds theme and picture too.
     private static let stateV2 = "v2|"
     private static let pullEveryMs: Int64 = 5 * 60_000

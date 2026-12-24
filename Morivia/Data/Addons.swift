@@ -434,6 +434,12 @@ final class AddonStore {
         return failed
     }
 
+    /// Puts the account's list in place of the profile's, if [id] is still the profile on show.
+    func replace(_ list: [Addon], for id: String) {
+        guard profileId == id else { return }
+        save(list)
+    }
+
     /// Fetches every manifest again, keeping the old copy of any add-on that doesn't answer.
     func refreshAll() async {
         let current = addons

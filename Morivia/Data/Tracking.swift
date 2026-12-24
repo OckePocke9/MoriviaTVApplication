@@ -715,15 +715,13 @@ final class MdblistStore: TrackSource {
 
     private func prefs(_ id: String) -> Prefs { Prefs.named("morivia_mdblist_\(id)") }
 
-    /// Loads [id]'s MDBList account, with the API key from [keyFrom] (its own, or the first profile's).
-    func loadFor(_ id: String, keyFrom: String? = nil) {
-        let from: String = keyFrom ?? id
+    /// Loads [id]'s MDBList account and API key.
+    func loadFor(_ id: String) {
         profileId = id
-        keyOwner = from
-        let k: Prefs = prefs(from)
+        keyOwner = id
         let p: Prefs = prefs(id)
-        key = k.string("key")
-        keyUser = k.string("user", "")
+        key = p.string("key")
+        keyUser = p.string("user", "")
         token = p.string("token")
         userName = p.string("name", "")
         ratingsOn = p.bool("ratings_on", true)
@@ -783,14 +781,6 @@ final class MdblistStore: TrackSource {
         if id == keyOwner {
             key = nil
             keyUser = ""
-        }
-    }
-
-    /// Forgets only [id]'s own API key, so a profile taking a key of its own starts empty.
-    func deleteKeyFor(_ id: String) {
-        prefs(id).edit { e in
-            e.remove("key")
-            e.remove("user")
         }
     }
 

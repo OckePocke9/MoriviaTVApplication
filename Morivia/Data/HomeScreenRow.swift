@@ -73,9 +73,14 @@ extension AppModel {
         }
     }
 
-    /// A morivia:// link from the Top Shelf: kept until a profile is open, then followed.
+    /// A morivia:// link: another player app telling how far a video got, or one from the Top Shelf, which is kept
+    /// until a profile is open and then followed.
     func takeLink(_ url: URL) {
         guard url.scheme == HomeScreenRow.scheme else { return }
+        if url.host() == ExternalPlayers.playedHost || url.host() == ExternalPlayers.failedHost {
+            takeHandBack(url)
+            return
+        }
         pendingLink = url
         openPendingLink()
     }
@@ -122,7 +127,10 @@ struct HomeScreenLinks: ViewModifier {
     func body(content: Self.Content) -> some View {
         content
             .onOpenURL { url in app.takeLink(url) }
-            .onChange(of: app.screen) { _, _ in app.openPendingLink() }
+            .onChange(of: app.screen) { _, _ in
+                app.openPendingLink()
+                app.finishHandedPlays()
+            }
             .onChange(of: phase) { _, now in
                 if now == .background { app.publishHomeRow() }
             }

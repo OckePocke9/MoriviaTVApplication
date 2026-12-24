@@ -65,14 +65,6 @@ private func partLabel(_ part: TmdbPart) -> String {
 /// Empty clears the key; anything else must look like an IntroDB key.
 private func introDbKeyLooksRight(_ key: String) -> Bool { key.trimmed.isEmpty || key.trimmed.hasPrefix("idb_") }
 
-/// True when the profile in use signs in to [login] with the first profile's account.
-@MainActor
-private func usesFirstLogin(_ app: AppModel, _ login: SharedLogin) -> Bool {
-    let profiles: ProfileStore = app.profiles
-    guard let id = profiles.activeId else { return false }
-    return id != profiles.primaryId && !profiles.ownsLogin(id, login)
-}
-
 struct IntegrationsPane: View {
     @Environment(AppModel.self) private var app
     @State private var dialog: IntegrationDialog?
@@ -99,19 +91,12 @@ struct IntegrationsPane: View {
     @ViewBuilder
     private var skipSection: some View {
         let settings: ProfileSettings = app.settings
-        let skipShared: Bool = usesFirstLogin(app, .skipTimes)
         let animeStatus: String = L(settings.animeSkipId.trimmed.isEmpty ? "animeskip_none" : "animeskip_set")
         let introStatus: String = L(settings.introDbKey.trimmed.isEmpty ? "introdb_none" : "introdb_set")
         Group {
             PaneHeading(text: "Anime-Skip")
-            WhoseLogin(login: .skipTimes)
-            if skipShared {
-                SharedStatus(title: L("animeskip_id"), status: animeStatus)
-                SharedStatus(title: L("introdb_key"), status: introStatus)
-            } else {
-                SettingRow(title: L("animeskip_id"), subtitle: animeStatus) { dialog = .animeSkip }
-                SettingRow(title: L("introdb_key"), subtitle: introStatus) { dialog = .introDb }
-            }
+            SettingRow(title: L("animeskip_id"), subtitle: animeStatus) { dialog = .animeSkip }
+            SettingRow(title: L("introdb_key"), subtitle: introStatus) { dialog = .introDb }
         }
     }
 
@@ -119,15 +104,13 @@ struct IntegrationsPane: View {
     @ViewBuilder
     private var debridSection: some View {
         let debrid: DebridStore = app.debrid
-        let debridShared: Bool = usesFirstLogin(app, .debrid)
         Group {
             PaneHeading(text: L("debrid_title"))
             Text(L("debrid_intro")).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
-            WhoseLogin(login: .debrid)
             ForEach(DebridService.allCases, id: \.self) { service in
-                debridRow(service, shared: debridShared)
+                debridRow(service)
             }
-            if debrid.connected && !debridShared {
+            if debrid.connected {
                 SettingToggle(title: L("debrid_resolve"), subtitle: L("debrid_resolve_sub"), checked: debrid.resolveOn) {
                     debrid.changeResolveOn($0)
                 }
@@ -143,23 +126,16 @@ struct IntegrationsPane: View {
         if opened.contains(key) { opened.remove(key) } else { opened.insert(key) }
     }
 
-    /// A debrid service: its sign-in, or, on the first profile's login, only what it is.
-    @ViewBuilder
-    private func debridRow(_ service: DebridService, shared: Bool) -> some View {
+    /// A debrid service and its sign-in.
+    private func debridRow(_ service: DebridService) -> some View {
         let name: String? = app.debrid.accounts[service]
-        let status: String = debridStatus(name)
-        // A profile on the first profile's login sees it, but signing in or out is the first profile's.
-        if shared {
-            SharedStatus(title: service.label, status: status)
-        } else {
-            SettingRow(title: service.label, subtitle: status) {
-                if name != nil {
-                    dialog = .leave(service)
-                } else if service.codeSignIn {
-                    dialog = .how(service)
-                } else {
-                    dialog = .key(service, nil)
-                }
+        return SettingRow(title: service.label, subtitle: debridStatus(name)) {
+            if name != nil {
+                dialog = .leave(service)
+            } else if service.codeSignIn {
+                dialog = .how(service)
+            } else {
+                dialog = .key(service, nil)
             }
         }
     }
@@ -341,15 +317,12 @@ private struct TmdbCard: View {
 
     var body: some View {
         let tmdb: TmdbStore = app.tmdb
-        // A profile on the first profile's key sees it, but adding or removing it is the first profile's.
-        let shared: Bool = usesFirstLogin(app, .tmdb)
-        let statusKey: String = tmdb.connected ? "tracking_connected" : (shared ? "tracking_not_connected" : "tracking_connect_key")
+        let statusKey: String = tmdb.connected ? "tracking_connected" : "tracking_connect_key"
         let language: String = tmdbLanguages().first { $0.id == tmdb.language }?.label ?? L("tmdb_language_app")
         VStack(alignment: .leading, spacing: dp(10)) {
-            WhoseLogin(login: .tmdb)
             ServiceCardFrame(title: "TMDB", status: L(statusKey), mark: .tmdb, open: open && tmdb.connected, opens: tmdb.connected,
                              onClick: {
-                                 if tmdb.connected { onToggle() } else if !shared { onConnect() }
+                                 if tmdb.connected { onToggle() } else { onConnect() }
                              }) { _ in
                 EmptyView()
             } inner: {
@@ -363,10 +336,8 @@ private struct TmdbCard: View {
                     ForEach(TmdbPart.allCases, id: \.self) { part in
                         SettingToggle(title: partLabel(part), checked: tmdb.partOn(part)) { tmdb.change(part, $0) }
                     }
-                    if !shared {
-                        Spacer().frame(height: dp(6))
-                        CapsuleButton(L("tracking_disconnect"), action: onLeave)
-                    }
+                    Spacer().frame(height: dp(6))
+                    CapsuleButton(L("tracking_disconnect"), action: onLeave)
                 }
             }
         }
@@ -393,16 +364,13 @@ private struct MdblistCard: View {
 
     var body: some View {
         let mdblist: MdblistStore = app.mdblist
-        // The key may be the first profile's; the account in Tracking is always the profile's own.
-        let shared: Bool = usesFirstLogin(app, .mdblistKey)
         let names: [String: String] = siteNames
         let order: String = mdblist.siteOrder.map { names[$0] ?? $0 }.joined(separator: " · ")
         VStack(alignment: .leading, spacing: dp(10)) {
-            WhoseLogin(login: .mdblistKey)
-            ServiceCardFrame(title: "MDBList", status: status(mdblist, shared), mark: .mdblist, open: open && mdblist.keyConnected,
+            ServiceCardFrame(title: "MDBList", status: status(mdblist), mark: .mdblist, open: open && mdblist.keyConnected,
                              opens: mdblist.keyConnected,
                              onClick: {
-                                 if mdblist.keyConnected { onToggle() } else if !shared { onConnect() }
+                                 if mdblist.keyConnected { onToggle() } else { onConnect() }
                              }) { _ in
                 EmptyView()
             } inner: {
@@ -419,10 +387,8 @@ private struct MdblistCard: View {
                     ForEach(mdblist.siteOrder, id: \.self) { id in
                         SettingToggle(title: names[id] ?? id, checked: !mdblist.sitesOff.contains(id)) { mdblist.changeSite(id, on: $0) }
                     }
-                    if !shared {
-                        Spacer().frame(height: dp(6))
-                        CapsuleButton(L("tracking_disconnect"), action: onLeave)
-                    }
+                    Spacer().frame(height: dp(6))
+                    CapsuleButton(L("tracking_disconnect"), action: onLeave)
                 }
             }
         }
@@ -436,44 +402,10 @@ private struct MdblistCard: View {
         }
     }
 
-    private func status(_ mdblist: MdblistStore, _ shared: Bool) -> String {
+    private func status(_ mdblist: MdblistStore) -> String {
         if mdblist.keyConnected && !mdblist.keyUser.trimmed.isEmpty { return L("tracking_connected_as", mdblist.keyUser) }
         if mdblist.keyConnected { return L("tracking_connected") }
-        return L(shared ? "tracking_not_connected" : "tracking_connect_key")
-    }
-}
-
-/**
- * For every profile but the first: whether this integration uses the first profile's login or one of this profile's
- * own. The first profile's login is the shared one, so it has no such choice.
- */
-private struct WhoseLogin: View {
-    let login: SharedLogin
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        let profiles: ProfileStore = app.profiles
-        if let id = profiles.activeId, id != profiles.primaryId {
-            let first: String = profiles.profiles.first { $0.id == profiles.primaryId }?.name ?? ""
-            let shared: Bool = !profiles.ownsLogin(id, login)
-            SettingRow(title: L("login_whose"), subtitle: shared ? L("login_same_as", first) : L("login_own")) {
-                app.changeOwnLogin(login, own: shared)
-            }
-        }
-    }
-}
-
-/// A login shown but not changeable here: it belongs to the first profile.
-private struct SharedStatus: View {
-    let title: String
-    let status: String
-
-    var body: some View {
-        Text("\(title)  ·  \(status)")
-            .font(MoriviaText.small)
-            .foregroundStyle(MoriviaColors.textSecondary)
-            .padding(.horizontal, dp(20))
-            .padding(.vertical, dp(4))
+        return L("tracking_connect_key")
     }
 }
 

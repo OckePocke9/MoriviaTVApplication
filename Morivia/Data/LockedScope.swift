@@ -1,10 +1,9 @@
 import Foundation
 
-/// What this Apple TV build shows. Only the parts the owner has locked on the Google TV app (build 374) are visible:
-/// the sign-in pages, the profile page, the loading screen, and in Settings only Account, Profiles and
-/// "Start with last profile". Everything else stays in the code, switched off, until it is locked there too.
+/// What this Apple TV build shows: the whole app. With [lockedOnly] on, only the sign-in pages, the profile page, the
+/// loading screen, and in Settings only Account, Profiles and "Start with last profile" are visible.
 enum LockedScope {
-    static let lockedOnly = true
+    static let lockedOnly = false
 
     /// The side menu's pages: only Settings while Home is not locked.
     static func shows(_ tab: MainTab) -> Bool {

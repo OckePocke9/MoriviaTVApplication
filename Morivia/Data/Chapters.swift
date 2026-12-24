@@ -41,6 +41,72 @@ enum Chapters {
         return distinct.count > 1 ? distinct : []
     }
 
+    // MARK: Length
+
+    /// How long a Matroska or MP4 file says it is, in milliseconds; 0 when it cannot be told.
+    static func length(_ url: String, headers: [String: String]) async -> Int64 {
+        guard url.hasPrefix("http") else { return 0 }
+        let reader: Reader = { offset, length in
+            await fetch(url, headers, offset, length)
+        }
+        guard let head = await reader(0, headSize) else { return 0 }
+        if head.count > 4 && uint(head, 0, 4) == ebml { return matroskaLength(head) }
+        if head.count > 8 && fourCC(head, 4) == "ftyp" { return await mp4Length(reader) }
+        return 0
+    }
+
+    /// The segment's information near the start of the file: a duration, counted in the scale beside it.
+    private static func matroskaLength(_ head: [UInt8]) -> Int64 {
+        guard let header = element(head, 0), header.size >= 0 else { return 0 }
+        guard let segment = element(head, header.data + header.size), segment.id == segmentId else { return 0 }
+        guard let info = children(head, segment.data, head.count).first(where: { $0.id == infoId }) else { return 0 }
+        var scale: Double = 1_000_000
+        var duration: Double = 0
+        for part in children(head, info.data, info.end(head)) {
+            if part.id == scaleId {
+                scale = Double(uint(head, part.data, part.size))
+            } else if part.id == durationId && part.size == 4 {
+                duration = Double(Float(bitPattern: UInt32(truncatingIfNeeded: uint(head, part.data, 4))))
+            } else if part.id == durationId && part.size == 8 {
+                duration = Double(bitPattern: UInt64(bitPattern: uint(head, part.data, 8)))
+            }
+        }
+        return sane(duration * scale / 1_000_000)
+    }
+
+    /// The film's header (mvhd), the first box in moov.
+    private static func mp4Length(_ read: Reader) async -> Int64 {
+        var offset: Int64 = 0
+        for _ in 0..<maxBoxes {
+            guard let header = await read(offset, 16), header.count >= 8 else { return 0 }
+            var size: Int64 = uint(header, 0, 4)
+            var skip: Int64 = 8
+            if size == 1 && header.count >= 16 {
+                size = uint(header, 8, 8)
+                skip = 16
+            }
+            if size < skip { return 0 }
+            if fourCC(header, 4) == "moov" {
+                let wanted: Int64 = min(size, Int64(partSize))
+                guard let moov = await read(offset, Int(wanted)) else { return 0 }
+                guard let mvhd = box(moov, Int(skip), moov.count, "mvhd"), mvhd.to - mvhd.from >= 32 else { return 0 }
+                let long: Bool = moov[mvhd.from] == 1
+                let scale: Int64 = uint(moov, mvhd.from + (long ? 20 : 12), 4)
+                let duration: Int64 = uint(moov, mvhd.from + (long ? 24 : 16), long ? 8 : 4)
+                if scale <= 0 { return 0 }
+                return sane(Double(duration) * 1000 / Double(scale))
+            }
+            offset += size
+        }
+        return 0
+    }
+
+    /// A length in milliseconds, or 0 when no film is that long.
+    private static func sane(_ ms: Double) -> Int64 {
+        guard ms.isFinite, ms > 0, ms < 100 * 60 * 60_000 else { return 0 }
+        return Int64(ms)
+    }
+
     private static func fetch(_ url: String, _ headers: [String: String], _ offset: Int64, _ length: Int) async -> [UInt8]? {
         guard let address = URL(string: url), length > 0 else { return nil }
         var request = URLRequest(url: address, timeoutInterval: 20)
@@ -275,6 +341,9 @@ enum Chapters {
     private static let seekTarget: Int64 = 0x53AB
     private static let seekPosition: Int64 = 0x53AC
     private static let clusterId: Int64 = 0x1F43B675
+    private static let infoId: Int64 = 0x1549A966
+    private static let scaleId: Int64 = 0x2AD7B1
+    private static let durationId: Int64 = 0x4489
     private static let chaptersId: Int64 = 0x1043A770
     private static let editionId: Int64 = 0x45B9
     private static let editionDefault: Int64 = 0x45DB

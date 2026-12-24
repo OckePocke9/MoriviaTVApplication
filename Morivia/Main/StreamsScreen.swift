@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The source list for a movie or an episode: every add-on's answers, filterable by add-on, after the profile's
-/// source rules, with the automatic start. The port of `StreamsScreen`; debrid comes in a later build step.
+/// source rules, with the automatic start. The port of `StreamsScreen`.
 struct StreamsScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(\.moriviaSurfaces) private var surfaces
@@ -10,6 +10,8 @@ struct StreamsScreen: View {
     @State private var autoPending = false
     /// A source waiting for the viewer to say which player opens it.
     @State private var choosing: PendingStart?
+    /// A source on its way to another player app: its link is being made.
+    @State private var handing: Task<Void, Never>?
     @FocusState private var focus: String?
 
     /// The same release group gets this long to answer before another source is taken.
@@ -108,22 +110,19 @@ struct StreamsScreen: View {
                 .padding(.top, dp(40))
             }
             .overlay {
-                if autoPending {
-                    AutoStartCover {
-                        autoPending = false
-                        app.streams.autoplayHandled = true
-                    }
+                if autoPending || handing != nil {
+                    AutoStartCover { stopStarting() }
                 }
             }
             .onExitCommand {
-                if autoPending {
-                    autoPending = false
-                    app.streams.autoplayHandled = true
+                if autoPending || handing != nil {
+                    stopStarting()
                 } else {
                     app.streams.close()
                 }
             }
             .onAppear { if let played = model.played { focus = played.id } }
+            .onDisappear { handing?.cancel() }
             // Starts again when the player hands back a source that would not start, so the next one is taken.
             .task(id: request.videoId + "|" + String(model.autoplayHandled)) { await autoStart(request, subtitle) }
             .task(id: hashes.count) { if !hashes.isEmpty { await app.debrid.checkCached(hashes) } }
@@ -135,14 +134,14 @@ struct StreamsScreen: View {
         }
     }
 
-    /// Which player opens the source: every player for "Ask every time", the other apps for "External player".
+    /// Which player opens the source, asked with "Ask every time".
     @ViewBuilder
     private func chooser(_ request: StreamRequest) -> some View {
         if let pending = choosing {
-            PlayerChooser(internalToo: pending.internalToo, onDismiss: { choosing = nil }) { picked in
+            PlayerChooser(internalToo: true, onDismiss: { choosing = nil }) { picked in
                 choosing = nil
                 if let target = ExternalPlayers.app(forChoice: picked) {
-                    openElsewhere(pending.stream, target)
+                    openElsewhere(request, pending.stream, pending.subtitle, auto: pending.auto, target)
                 } else {
                     play(request, pending.stream, pending.subtitle, auto: pending.auto, mpv: picked == ProfileSettings.playerMpv)
                 }
@@ -243,37 +242,69 @@ struct StreamsScreen: View {
         start(request, stream, subtitle, auto: true)
     }
 
-    /// Opens a source as the profile's player choice says: "Ask every time" asks first, "External player" hands web
-    /// links to another app. Anime with its own player skips both.
+    /// Back, or "Show the list", while a source is being started by itself or handed to another app.
+    private func stopStarting() {
+        autoPending = false
+        handing?.cancel()
+        handing = nil
+        app.streams.autoplayHandled = true
+    }
+
+    /// Opens a source as the profile's player choice says: "Ask every time" asks first, Infuse is given the link at
+    /// once. Anime with its own player skips both, and so do a source that needs request headers, which another app
+    /// cannot be given, and a video watched in a party, which only Morivia's own player keeps in step.
     private func start(_ request: StreamRequest, _ stream: Stream, _ subtitle: String?, auto: Bool = false) {
         let settings = app.settings
-        let ownEngine: Bool = settings.animeEngine(request.meta) != nil
         let choice: String = settings.playerChoice
-        if stream.url != nil && !ownEngine && choice == ProfileSettings.playerAsk {
+        let ownEngine: Bool = settings.animeEngine(request.meta) != nil || app.party.code != nil
+        let elsewhere: Bool = !ownEngine && stream.headers.isEmpty && plays(stream, app.debrid)
+        if elsewhere && choice == ProfileSettings.playerAsk {
             app.streams.played = stream
-            choosing = PendingStart(stream: stream, subtitle: subtitle, auto: auto, internalToo: true)
-        } else if stream.url != nil && !ownEngine && choice == ProfileSettings.playerExternal {
-            app.streams.played = stream
-            choosing = PendingStart(stream: stream, subtitle: subtitle, auto: auto, internalToo: false)
+            choosing = PendingStart(stream: stream, subtitle: subtitle, auto: auto)
+        } else if elsewhere && choice == ProfileSettings.playerExternal && (settings.playerChosen || ExternalPlayers.installed(.infuse)) {
+            openElsewhere(request, stream, subtitle, auto: auto, .infuse)
         } else {
             play(request, stream, subtitle, auto: auto, mpv: nil)
         }
     }
 
-    /// Hands the web link to another app; a notice says so when no such app could take it.
-    private func openElsewhere(_ stream: Stream, _ target: ExternalPlayers.Target) {
+    /// Hands the source to another app, starting where the viewer left off. When its link cannot be made, a source
+    /// that Morivia picked itself gives way to the next one; otherwise a notice says what is wrong.
+    private func openElsewhere(_ request: StreamRequest, _ stream: Stream, _ subtitle: String?, auto: Bool, _ target: ExternalPlayers.Target) {
         let model: AppModel = app
-        ExternalPlayers.open(stream.url, in: target) { opened in
-            if !opened { model.showNotice("notice_no_player_app") }
+        let handed: PlayRequest = playRequest(request, stream, subtitle, auto: auto, mpv: nil)
+        model.streams.played = stream
+        model.settings.rememberStart(request.videoId, request.meta.id, stream)
+        handing?.cancel()
+        handing = Task { @MainActor in
+            let outcome: AppModel.HandOver = await model.handOver(handed, to: target)
+            if Task.isCancelled { return }
+            handing = nil
+            switch outcome {
+            case .opened:
+                SourceHealth.worked(stream.addon)
+                focus = stream.id
+            case .noApp:
+                model.showNotice("notice_no_player_app")
+            case .notReady:
+                // The list must have seen that this start was dealt with before the next one is let in.
+                try? await Task.sleep(for: .milliseconds(100))
+                if model.streams.request == request, tryAnotherSource(handed, app: model) { return }
+                model.showNotice(stream.url == nil ? "debrid_not_cached" : "player_error")
+            }
         }
+    }
+
+    private func playRequest(_ request: StreamRequest, _ stream: Stream, _ subtitle: String?, auto: Bool, mpv: Bool?) -> PlayRequest {
+        PlayRequest(stream: stream, title: request.meta.name, subtitle: subtitle, meta: request.meta, video: request.video,
+                    startMs: app.history.resumeMs(request.videoId), mpv: mpv, auto: auto)
     }
 
     private func play(_ request: StreamRequest, _ stream: Stream, _ subtitle: String?, auto: Bool, mpv: Bool?) {
         app.streams.played = stream
         if plays(stream, app.debrid) {
             app.settings.rememberStart(request.videoId, request.meta.id, stream)
-            app.playing = PlayRequest(stream: stream, title: request.meta.name, subtitle: subtitle, meta: request.meta, video: request.video,
-                                      startMs: app.history.resumeMs(request.videoId), mpv: mpv, auto: auto)
+            app.playing = playRequest(request, stream, subtitle, auto: auto, mpv: mpv)
         } else if let id = stream.ytId {
             app.playTrailers([id])
         } else if let link = stream.externalUrl.flatMap(URL.init(string:)) {
@@ -287,8 +318,6 @@ private struct PendingStart {
     let stream: Stream
     let subtitle: String?
     let auto: Bool
-    /// Morivia's player and MPV are offered too ("Ask every time"), not only the other apps.
-    let internalToo: Bool
 }
 
 /// One source: a quality badge, the add-on's name for it and its details, and the size.
@@ -365,7 +394,8 @@ private func kindBadge(_ quality: String) -> String {
     }
 }
 
-/// Shown while Morivia waits for the first source that fits; the button shows the list instead.
+/// Shown while Morivia waits for the first source that fits, or makes a link for another player app; the button shows
+/// the list instead.
 private struct AutoStartCover: View {
     let onCancel: () -> Void
     @FocusState private var focused: Bool

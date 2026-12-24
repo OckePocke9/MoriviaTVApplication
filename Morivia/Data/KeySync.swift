@@ -7,9 +7,8 @@ import CryptoKit
  * Table `account_keys`: one row per profile number (1–6) and service, and number 0 for every profile without a row
  * of its own. With the same table, rows and saved state ("morivia_sync", "keys_…").
  *
- * On the TV a profile either uses the first profile's logins or has its own ([SharedLogin]). The first profile's
- * logins go with the first profile's row, or row 0 when it has none; a profile with a login of its own goes with its
- * own row (row 0 while it has none). A row of its own on the account gives the profile a login of its own here too.
+ * Every profile has logins of its own and goes with its own row; row 0 (once everyone's) is not used. While
+ * [AccountScope.sendsSetup] is off, keys only come from the account: one typed or cleared here stays so on this TV.
  *
  * Per login this TV remembers the value both sides last agreed on (as a hash, never the key) and the row's time then.
  * The newer side wins: a row newer than that is applied exactly as if the key had been typed (checked with the
@@ -21,7 +20,6 @@ final class KeySync {
     /// One service as the TV keeps it for the profile in use.
     struct Slot {
         let service: String
-        let login: SharedLogin
         /// The key in use; "" for none; nil when this service is not a key here (skip it).
         let read: @MainActor () -> String?
         /// Uses the key as if typed; false when the service refused it.
@@ -29,9 +27,8 @@ final class KeySync {
         let clear: @MainActor () -> Void
     }
 
-    /// Set by the app: the profile in use's services, and how to give that profile a login of its own.
+    /// Set by the app: the profile in use's services.
     var slots: @MainActor () -> [Slot] = { [] }
-    var takeOwnLogin: @MainActor (SharedLogin) -> Void = { _ in }
     /// A key from the account was refused by its service.
     var refused: @MainActor () -> Void = {}
 
@@ -115,41 +112,17 @@ final class KeySync {
             let at: Int64 = o.long("updated_at") ?? 0
             rows.append(Row(index: index, value: o.str("value").trimmed, at: at, service: o.str("service")))
         }
-        func row(_ index: Int?, _ service: String) -> Row? {
-            guard let index else { return nil }
-            return rows.first { $0.index == index && $0.service == service }
+        func row(_ index: Int, _ service: String) -> Row? {
+            rows.first { $0.index == index && $0.service == service }
         }
 
-        let first: String = profiles.primaryId ?? id
-        let mine: Int? = profileNumber(id)
-        let firstNumber: Int? = profileNumber(first)
+        // Each profile reads its own row only. One not on the account has no number.
+        guard let target = profileNumber(id) else { return }
+        let holder: String = id == profiles.primaryId ? "first" : "own_\(id)"
         for slot in slots() {
-            // A row of its own on the account: this profile gets a login of its own here.
-            if id != first && row(mine, slot.service) != nil && !profiles.ownsLogin(id, slot.login) {
-                takeOwnLogin(slot.login)
-            }
-            let owned: Bool = id != first && profiles.ownsLogin(id, slot.login)
-            let ownIndex: Int? = owned ? mine : firstNumber
-            let own: Row? = row(ownIndex, slot.service)
-            let fallbackRow: Row? = row(0, slot.service)
-            let remote: Row? = own ?? fallbackRow
-            // Where a key typed here goes: the profile's own row, or for the first profile's logins its row if it has
-            // one, else row 0.
-            let target: Int?
-            if owned {
-                target = mine
-            } else if own != nil {
-                target = firstNumber
-            } else {
-                target = 0
-            }
-            // A profile not on the account yet has no number: it waits.
-            guard let target else { continue }
-            let holder: String = owned ? "own_\(id)" : "first"
-            let targetExists: Bool = own != nil || (target == 0 && remote != nil)
+            let own: Row? = row(target, slot.service)
             do {
-                try await one(slot, holder: holder, remote: remote, fallback: owned && own == nil, target: target,
-                              targetExists: targetExists)
+                try await one(slot, holder: holder, remote: own, fallback: false, target: target, targetExists: own != nil)
             } catch let stop as CancellationError {
                 throw stop
             } catch {
@@ -169,6 +142,7 @@ final class KeySync {
         let remoteKey: RemoteKey? = remote.map { RemoteKey(index: $0.index, at: $0.at) }
         let step: KeyStep = keyStep(localHash: Self.hash(local), agreed: agreed, agreedAt: agreedAt, agreedIndex: agreedIndex,
                                     remote: remoteKey, fallback: fallback)
+        if !AccountScope.sendsSetup && step.changesAccount { return }
         switch step {
         case .nothing:
             return
@@ -261,6 +235,9 @@ struct RemoteKey: Equatable {
 
 enum KeyStep: Equatable {
     case nothing, sendOwn, followAccount, clearHere, removeOnAccount, send
+
+    /// The step writes to the account's row, or takes it away.
+    var changesAccount: Bool { self == .sendOwn || self == .removeOnAccount || self == .send }
 }
 
 /**
@@ -289,11 +266,11 @@ extension AppModel {
         let settings: ProfileSettings = self.settings
         let debrid: DebridStore = self.debrid
         var list: [KeySync.Slot] = []
-        list.append(KeySync.Slot(service: "tmdb", login: .tmdb,
+        list.append(KeySync.Slot(service: "tmdb",
                                  read: { tmdb.apiKey ?? "" },
                                  apply: { key in try await tmdb.connect(key) },
                                  clear: { tmdb.disconnect() }))
-        list.append(KeySync.Slot(service: "mdblist", login: .mdblistKey,
+        list.append(KeySync.Slot(service: "mdblist",
                                  read: { mdblist.apiKey ?? "" },
                                  apply: { key in
                                      do {
@@ -304,14 +281,14 @@ extension AppModel {
                                      }
                                  },
                                  clear: { mdblist.removeKey() }))
-        list.append(KeySync.Slot(service: "introdb", login: .skipTimes,
+        list.append(KeySync.Slot(service: "introdb",
                                  read: { settings.introDbKey },
                                  apply: { key in
                                      settings.changeIntroDbKey(key)
                                      return true
                                  },
                                  clear: { settings.changeIntroDbKey("") }))
-        list.append(KeySync.Slot(service: "animeskip", login: .skipTimes,
+        list.append(KeySync.Slot(service: "animeskip",
                                  read: { settings.animeSkipId },
                                  apply: { key in
                                      settings.changeAnimeSkipId(key)
@@ -319,7 +296,7 @@ extension AppModel {
                                  },
                                  clear: { settings.changeAnimeSkipId("") }))
         for service in DebridService.allCases {
-            list.append(KeySync.Slot(service: service.key, login: .debrid,
+            list.append(KeySync.Slot(service: service.key,
                                      read: { debrid.pastedKey(service) },
                                      apply: { key in
                                          do {
@@ -355,11 +332,10 @@ extension AppModel {
         await keySync.sync { id in sync.numberOf(id) }
     }
 
-    /// Wires the key sync up: its services, a login of the profile's own, the notice for a refused key, and a push a
-    /// moment after any key changes on this TV.
+    /// Wires the key sync up: its services, the notice for a refused key, and a push a moment after any key changes on
+    /// this TV.
     func startKeySync() {
         keySync.slots = { [weak self] in self?.keySlots() ?? [] }
-        keySync.takeOwnLogin = { [weak self] login in self?.changeOwnLogin(login, own: true) }
         keySync.refused = { [weak self] in self?.showNotice("account_key_refused") }
         keySync.watch({ [weak self] in self?.keySnapshot() ?? "" }, push: { [weak self] in await self?.syncKeys() })
     }

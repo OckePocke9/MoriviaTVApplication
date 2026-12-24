@@ -32,10 +32,9 @@ struct Profile: Identifiable, Equatable {
     }
 }
 
-/// The integrations a profile may sign in to on its own; otherwise it uses the first profile's login.
-enum SharedLogin: String, CaseIterable {
-    case debrid, tmdb, skipTimes = "skip", mdblistKey = "mdblist_key"
-    var key: String { rawValue }
+/// The integrations each profile signs in to on its own.
+enum ProfileLogin: CaseIterable {
+    case debrid, tmdb, skipTimes, mdblistKey
 }
 
 /// The profiles on this device. There is one set for the TV used without an account and one for each
@@ -47,8 +46,6 @@ final class ProfileStore {
     private(set) var profiles: [Profile] = []
     private(set) var activeId: String?
     private var primaryKey: String?
-    // Read by [ownsLogin], so the screens showing it follow a change.
-    private var loginChanges = 0
 
     var active: Profile? { profiles.first { $0.id == activeId } }
 
@@ -66,7 +63,7 @@ final class ProfileStore {
 
     func clearGuests() { Prefs.named(Self.guestSpace).clear() }
 
-    /// The primary profile, the first one made: it can never be removed, and every profile uses its settings.
+    /// The primary profile, the first one made. Every profile has its own settings, add-ons and sign-ins.
     var primaryId: String? {
         if let key = primaryKey, profiles.contains(where: { $0.id == key }) { return key }
         return profiles.first?.id
@@ -90,27 +87,6 @@ final class ProfileStore {
         let p = profiles.remove(at: from)
         profiles.insert(p, at: to)
         save()
-        return true
-    }
-
-    /// Whether a profile uses its own login for an integration instead of the first profile's.
-    func ownsLogin(_ id: String, _ login: SharedLogin) -> Bool {
-        loginChanges >= 0 && id != primaryId && prefs.bool("own_\(login.key)_\(id)")
-    }
-
-    func ownedBefore(_ id: String, _ login: SharedLogin) -> Bool { prefs.bool("own_\(login.key)_\(id)") }
-
-    func setOwnLogin(_ id: String, _ login: SharedLogin, _ own: Bool) {
-        guard id != primaryId else { return }
-        prefs.put("own_\(login.key)_\(id)", own)
-        loginChanges += 1
-    }
-
-    /// True the first time a profile takes a login of its own for [login]: it then starts empty.
-    func startsOwnLogin(_ id: String, _ login: SharedLogin) -> Bool {
-        let key = "own_started_\(login.key)_\(id)"
-        if prefs.bool(key) { return false }
-        prefs.put(key, true)
         return true
     }
 

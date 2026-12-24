@@ -1,14 +1,16 @@
 import SwiftUI
 import Observation
 
-/// How much of Settings is shown on this TV. Switching only hides or shows pages; no value changes. The port of
-/// The `ExperienceStore`, in the same named set so the account keeps both apps in step.
+/// How much of Settings a profile sees. Switching only hides or shows pages; no value changes. Each profile's choice is
+/// kept with its own settings, under the same key as on the other TVs.
 @MainActor @Observable
 final class ExperienceStore {
     static let essentialMode = "essential"
     static let advancedMode = "advanced"
 
+    /// The last choice on this TV, for a profile that has made none.
     @ObservationIgnored private let prefs = Prefs.named("morivia_experience")
+    @ObservationIgnored private var profilePrefs: Prefs?
 
     /// Nil until the viewer has chosen.
     private(set) var mode: String?
@@ -17,13 +19,26 @@ final class ExperienceStore {
 
     var essential: Bool { mode == Self.essentialMode }
 
+    /// Reads the choice of profile [id].
+    func loadFor(_ id: String) {
+        profilePrefs = Prefs.named("morivia_settings_\(id)")
+        reload()
+    }
+
     /// Takes the choice again after the account changed it.
-    func reload() { mode = prefs.string("mode") }
+    func reload() {
+        let own: String? = profilePrefs?.string(Self.profileKey)
+        let known: Bool = own == Self.essentialMode || own == Self.advancedMode
+        mode = known ? own : prefs.string("mode")
+    }
 
     func choose(_ value: String) {
         mode = value
+        profilePrefs?.put(Self.profileKey, value)
         prefs.put("mode", value)
     }
+
+    private static let profileKey = "experience"
 }
 
 /// Settings → Experience: Essential or Advanced.

@@ -210,17 +210,20 @@ final class AppModel {
         sharedSync.applied = { [weak self] kind in
             guard let self, let id = self.profiles.activeId else { return }
             switch kind {
-            case .settings: self.settings.loadFor(self.profiles.primaryId ?? id, keysFrom: self.loginsOf(id, .skipTimes))
+            case .settings:
+                self.settings.loadFor(id)
+                self.experience.loadFor(id)
             case .plugins:
-                self.plugins.loadFor(self.profiles.primaryId ?? id)
+                self.plugins.loadFor(id)
                 // Plugin scripts are fetched only where their pages show: not in the locked-only app.
                 if !LockedScope.lockedOnly { Task { await self.plugins.fetchMissing() } }
             case .experience: self.experience.reload()
-            case .collections: self.collections.loadFor(self.profiles.primaryId ?? id)
-            case .media: self.media.loadFor(self.profiles.primaryId ?? id)
+            case .collections: self.collections.loadFor(id)
+            case .media: self.media.loadFor(id)
             }
             if self.screen == .main { self.loadHome() }
         }
+        sharedSync.numberOf = { [weak self] id in self?.sync.numberOf(id) }
         // A failure here (an older account database without this table) never marks the account sync as failed.
         sync.alsoPull = { [weak self] in
             try? await self?.sharedSync.sync()
@@ -311,27 +314,6 @@ final class AppModel {
         startPage(mode: session.mode, seenStart: session.seenStart, profileCount: profiles.profiles.count,
                   onlyLocked: profiles.profiles.first?.locked == true,
                   rememberLast: AppPrefs.rememberLastProfile, lastLocked: profiles.active?.locked)
-    }
-
-    /// True when opening the app again may carry on as the profile used last.
-    var staysOnReturn: Bool { AppPrefs.rememberLastProfile && profiles.active?.locked == false }
-
-    /**
-     * The app was left and opened again while it still ran: it lands where a cold start would, Who's watching or the
-     * landing page as the profile used last, and not on the page it was left on.
-     */
-    func reopened() {
-        if playing != nil || (screen != .main && screen != .whoIsWatching) { return }
-        if screen == .main {
-            mainTab = LockedScope.landing
-            settingsSection = ""
-            trail.clear()
-        }
-        switch startPageNow() {
-        case .whoIsWatching: if screen == .main { screen = .whoIsWatching }
-        case .home: if screen == .whoIsWatching, let active = profiles.active { enterProfile(active) }
-        case .menu: break
-        }
     }
 
     /// The theme on show with no profile chosen.
@@ -712,33 +694,25 @@ final class AppModel {
         }
     }
 
-    /// Points every store at the profile's own data.
-    /// The profile whose copy of an integration [id] uses: its own, or the first profile's.
-    func loginsOf(_ id: String, _ login: SharedLogin) -> String {
-        profiles.ownsLogin(id, login) ? id : (profiles.primaryId ?? id)
-    }
-
-    /// Every profile uses the first profile's settings, add-ons and services, so a change in any profile is a change for
-    /// all. History, library and the tracking accounts stay personal, and each integration can be given a login of the
-    /// profile's own.
+    /// Points every store at the profile's own data. Nothing is shared between profiles: settings, add-ons, services,
+    /// sign-ins, library and history are each profile's own.
     func loadProfileData(_ id: String) {
-        let shared: String = profiles.primaryId ?? id
-        settings.loadFor(shared, keysFrom: loginsOf(id, .skipTimes))
+        settings.loadFor(id)
         live.loadFor(id)
-        tmdb.loadFor(loginsOf(id, .tmdb))
-        addons.loadFor(shared)
-        media.loadFor(shared)
-        collections.loadFor(shared)
-        plugins.loadFor(shared)
-        debrid.loadFor(loginsOf(id, .debrid))
+        tmdb.loadFor(id)
+        addons.loadFor(id)
+        media.loadFor(id)
+        collections.loadFor(id)
+        plugins.loadFor(id)
+        debrid.loadFor(id)
         history.loadFor(id)
         // One viewer's search is not left on the screen for the next.
         search.reset()
         calendar.clear()
-        experience.reload()
+        experience.loadFor(id)
         simkl.loadFor(id)
         trakt.loadFor(id)
-        mdblist.loadFor(id, keyFrom: loginsOf(id, .mdblistKey))
+        mdblist.loadFor(id)
         sources.loadFor(id, oldSimilar: settings.similarSource, traktConnected: trakt.connected, simklConnected: simkl.connected)
         sharedSync.watch()
         sync.showProfile()
@@ -750,31 +724,6 @@ final class AppModel {
         Task { _ = await self.syncSimkl() }
         Task { _ = await self.syncMdblist() }
         refreshHourly()
-    }
-
-    /**
-     * Gives the profile in use a login of its own for an integration (empty the first time), or takes it back to the
-     * first profile's. The first profile's logins are never touched by this.
-     */
-    func changeOwnLogin(_ login: SharedLogin, own: Bool) {
-        guard let id = profiles.activeId else { return }
-        if id == profiles.primaryId || profiles.ownsLogin(id, login) == own { return }
-        if own && profiles.startsOwnLogin(id, login) {
-            switch login {
-            case .debrid: debrid.deleteFor(id)
-            case .tmdb: tmdb.deleteFor(id)
-            case .skipTimes: settings.clearKeysOf(id)
-            case .mdblistKey: mdblist.deleteKeyFor(id)
-            }
-        }
-        profiles.setOwnLogin(id, login, own)
-        let from: String = loginsOf(id, login)
-        switch login {
-        case .debrid: debrid.loadFor(from)
-        case .tmdb: tmdb.loadFor(from)
-        case .skipTimes: settings.loadFor(profiles.primaryId ?? id, keysFrom: from)
-        case .mdblistKey: mdblist.loadFor(id, keyFrom: from)
-        }
     }
 
     /// Removes what a profile kept on this TV.
@@ -789,6 +738,7 @@ final class AppModel {
         trakt.deleteFor(id)
         mdblist.deleteFor(id)
         sources.deleteFor(id)
+        sharedSync.forget(id)
         Prefs.named("morivia_search_\(id)").clear()
         Prefs.named("morivia_tmdb_\(id)").clear()
         Prefs.named("morivia_addons_\(id)", .file).clear()
@@ -811,41 +761,37 @@ final class AppModel {
         }
     }
 
-    /// Gives profile [to] the own settings of profile [from]: its Live TV sources and their choices.
+    /// Gives profile [to] the settings of profile [from]. Its API keys and Live TV sources stay its own.
     func copySettings(from: String, to: String) {
         guard from != to else { return }
+        func own(_ key: String) -> Bool { Self.keySettings.contains(key) || key.hasPrefix("live_") }
+        let copied = Prefs.named("morivia_settings_" + from).all.filter { !own($0.key) }
+        let target = Prefs.named("morivia_settings_" + to)
+        let old: [String] = target.keys.filter { !own($0) }
+        target.edit { e in
+            old.forEach { e.remove($0) }
+            copied.forEach { e.put($0.key, $0.value) }
+        }
         copyPrefs("morivia_sources_", from: from, to: to)
         if profiles.activeId == to { loadProfileData(to) }
     }
 
     /**
      * Gives profile [to] the same API keys as profile [from]: TMDB, MDBList, IntroDB and Anime-Skip, and the debrid
-     * services. Keys [from] shares with the first profile are shared by [to] too; keys of its own are copied as [to]'s
-     * own. Sign-ins to Trakt, Simkl and MDBList lists stay with each profile. Nothing leaves this TV for it.
+     * services. Sign-ins to Trakt, Simkl and MDBList lists stay with each profile. Nothing leaves this TV for it.
      */
     func copyKeys(from: String, to: String) {
-        guard from != to, let first = profiles.primaryId else { return }
-        for login in SharedLogin.allCases {
-            let source = profiles.ownsLogin(from, login) ? from : first
-            if to != first && source == first {
-                // [from] uses the shared keys: so does [to] from now on.
-                profiles.setOwnLogin(to, login, false)
-                continue
-            }
-            if source == to { continue }
-            if to != first {
-                _ = profiles.startsOwnLogin(to, login)
-                profiles.setOwnLogin(to, login, true)
-            }
+        guard from != to else { return }
+        for login in ProfileLogin.allCases {
             switch login {
-            case .debrid: copyPrefs("morivia_debrid_", from: source, to: to)
-            case .tmdb: copyPrefs("morivia_tmdb_", from: source, to: to)
-            case .skipTimes: copyPrefs("morivia_settings_", from: source, to: to, only: ["anime_skip_id", "introdb_key", "poster_pattern"])
-            case .mdblistKey: copyPrefs("morivia_mdblist_", from: source, to: to, only: ["key", "user"])
+            case .debrid: copyPrefs("morivia_debrid_", from: from, to: to)
+            case .tmdb: copyPrefs("morivia_tmdb_", from: from, to: to)
+            case .skipTimes: copyPrefs("morivia_settings_", from: from, to: to, only: Self.keySettings)
+            case .mdblistKey: copyPrefs("morivia_mdblist_", from: from, to: to, only: ["key", "user"])
             }
         }
-        // The profile in use takes up its new keys at once; the account gets them as every key change does.
-        if profiles.activeId == to || to == first, let active = profiles.activeId { loadProfileData(active) }
+        // The profile in use takes up its new keys at once.
+        if profiles.activeId == to { loadProfileData(to) }
         Task { await self.syncKeys() }
     }
 
@@ -1299,6 +1245,8 @@ final class AppModel {
     static let hourlyMs: Int64 = 3_600_000
     static let seriesCheckAtOnce = 4
     static let relatedKept = 60
+    /// The keys among a profile's settings that belong to its integrations.
+    static let keySettings: Set<String> = ["anime_skip_id", "introdb_key", "poster_pattern"]
 }
 
 enum AppPrefs {

@@ -7,21 +7,15 @@ import Observation
 @MainActor @Observable
 final class ProfileSettings {
     @ObservationIgnored private var prefs: Prefs?
-    /// Where the Anime-Skip and IntroDB keys are kept: the shared settings, or a profile's own.
-    @ObservationIgnored private var keyPrefs: Prefs?
     private(set) var revision = 0
 
-    func loadFor(_ profileId: String, keysFrom: String? = nil) {
+    func loadFor(_ profileId: String) {
         prefs = Prefs.named("morivia_settings_\(profileId)")
-        keyPrefs = Prefs.named("morivia_settings_\(keysFrom ?? profileId)")
         output = ""
         revision += 1
     }
 
     func deleteFor(_ profileId: String) { Prefs.named("morivia_settings_\(profileId)").clear() }
-
-    /// Empties a profile's own Anime-Skip and IntroDB keys, before it starts using keys of its own.
-    func clearKeysOf(_ profileId: String) { Prefs.named("morivia_settings_\(profileId)").edit { $0.remove("anime_skip_id").remove("introdb_key") } }
 
     // MARK: Reading and writing
 
@@ -152,14 +146,14 @@ final class ProfileSettings {
 
     // MARK: Keys of the profile's own (or the shared ones)
 
-    var animeSkipId: String { _ = revision; return keyPrefs?.string("anime_skip_id") ?? "" }
-    var introDbKey: String { _ = revision; return keyPrefs?.string("introdb_key") ?? "" }
+    var animeSkipId: String { _ = revision; return prefs?.string("anime_skip_id") ?? "" }
+    var introDbKey: String { _ = revision; return prefs?.string("introdb_key") ?? "" }
     /// An address for posters with {imdb} where the title's IMDb id goes, such as a rating-poster service.
-    var posterPattern: String { _ = revision; return keyPrefs?.string("poster_pattern") ?? "" }
+    var posterPattern: String { _ = revision; return prefs?.string("poster_pattern") ?? "" }
 
-    func changeAnimeSkipId(_ v: String) { keyPrefs?.put("anime_skip_id", v.trimmed); revision += 1 }
-    func changeIntroDbKey(_ v: String) { keyPrefs?.put("introdb_key", v.trimmed); revision += 1 }
-    func changePosterPattern(_ v: String) { keyPrefs?.put("poster_pattern", v.trimmed); revision += 1 }
+    func changeAnimeSkipId(_ v: String) { prefs?.put("anime_skip_id", v.trimmed); revision += 1 }
+    func changeIntroDbKey(_ v: String) { prefs?.put("introdb_key", v.trimmed); revision += 1 }
+    func changePosterPattern(_ v: String) { prefs?.put("poster_pattern", v.trimmed); revision += 1 }
 
     /// The poster from [posterPattern] for an IMDb title, or nil to use the usual one.
     func posterFor(_ id: String) -> String? {
@@ -173,7 +167,10 @@ final class ProfileSettings {
     var autoplay: String { string("autoplay", Self.autoplayManual) }
     var autoplayRegex: String { string("autoplay_regex", "") }
     var sourceWaitSeconds: Int { int("source_wait", 15) }
-    var playerChoice: String { string("player", Self.playerInternal) }
+    /// Which player opens a source on the Apple TV. Infuse unless the viewer chose otherwise; kept on this TV only.
+    var playerChoice: String { string(Self.playerKey, Self.playerExternal) }
+    /// The viewer has said which player it is to be.
+    var playerChosen: Bool { !string(Self.playerKey, "").isEmpty }
     var autoplayNext: Bool { bool("autoplay_next", true) }
     /// Filters, sorting and the finer points of autoplay.
     var rules: SourceRules { SourceRules.parse(string("source_rules", "")) }
@@ -239,7 +236,7 @@ final class ProfileSettings {
     }
     /// A source the standard player cannot start is opened in MPV before another source is tried.
     var mpvOnFail: Bool { bool("mpv_on_fail", true) }
-    var animePlayer: String { string("anime_player", Self.animePlayerSame) }
+    var animePlayer: String { string(Self.animePlayerKey, Self.animePlayerSame) }
 
     /// The engine anime opens in, or nil when anime follows the usual choice.
     func animeEngine(_ meta: MetaDetail?) -> String? {
@@ -395,6 +392,8 @@ final class ProfileSettings {
     static let autoplayManual = "manual", autoplayFirst = "first", autoplayMatch = "match"
     static let playerInternal = "internal", playerMpv = "mpv", playerExternal = "external", playerAsk = "ask"
     static let animePlayerSame = "same"
+    /// The player choices have keys of their own here: the other TVs' choice is between other players.
+    static let playerKey = "player_appletv", animePlayerKey = "anime_player_appletv"
     static let fontMorivia = "morivia", fontJakarta = "jakarta", fontDevice = "device"
     static let languageAuto = "auto", languageDefault = "en", languageOff = "off", languageDevice = "device"
     static let decodersDevice = "device", decodersAuto = "auto", decodersApp = "app"
