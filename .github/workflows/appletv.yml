@@ -1,6 +1,7 @@
 # Builds the Apple TV app on GitHub's free macOS runners (free for public repositories).
 # Every push to main (and every manual run) makes two unsigned .ipa files and simulator screenshots,
-# kept as downloads on the workflow run. Nothing is published as a release.
+# kept as downloads on the workflow run. The .ipa files come down as they are, without a zip around them.
+# Nothing is published as a release.
 #   MoriviaTV-v<version>.Sideload.ipa    bundle id com.morivia.tv.dev
 #   MoriviaTV-v<version>.Sideloadly.ipa  bundle id com.morivia.tv
 # Repository secrets MORIVIA_SUPABASE_URL and MORIVIA_SUPABASE_KEY turn on sign-in in the build.
@@ -122,17 +123,17 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload the Sideload file
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: MoriviaTV-Sideload-ipa
           path: out/ipa/*.Sideload.ipa
+          archive: false
           if-no-files-found: error
 
       - name: Upload the Sideloadly file
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
-          name: MoriviaTV-Sideloadly-ipa
           path: out/ipa/*.Sideloadly.ipa
+          archive: false
           if-no-files-found: error
 
       - name: Upload the screenshots
