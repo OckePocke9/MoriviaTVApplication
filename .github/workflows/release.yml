@@ -38,9 +38,9 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
-          pattern: MoriviaTV-*-ipa
+          pattern: MoriviaTV-*.ipa
           path: out
           merge-multiple: true
 
