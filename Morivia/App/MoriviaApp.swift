@@ -138,6 +138,8 @@ struct MoriviaRoot: View {
             guard let url = ProcessInfo.processInfo.environment["MORIVIA_TRIAL_ADDON"] else { return }
             await until { app.screen == .main && app.experience.mode != nil }
             if app.addons.addons.isEmpty { _ = try? await app.addons.install(url, byUser: true) }
+            // The walk can open a tab by itself, so every page is seen whatever the menu does.
+            if let name = ProcessInfo.processInfo.environment["MORIVIA_TRIAL_TAB"], let tab = MainTab(rawValue: name) { app.mainTab = tab }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {

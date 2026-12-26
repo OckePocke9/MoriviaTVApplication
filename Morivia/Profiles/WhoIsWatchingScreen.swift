@@ -163,7 +163,7 @@ struct WhoIsWatchingScreen: View {
         let stageTheme = focusedTheme ?? startTheme
         MoriviaStage(theme: stageTheme) {
             VStack(spacing: 0) {
-                Spacer(minLength: 0)
+                Color.clear.frame(maxHeight: .infinity)
                 MoriviaWordmark(markSize: startMarkSize, textSize: startMarkText, theme: stageTheme,
                                 markFollowsTheme: app.settings.iconFollowsTheme)
                 Text(L("who_title")).font(MoriviaText.jakarta(36)).foregroundStyle(.white).padding(.top, dp(8))

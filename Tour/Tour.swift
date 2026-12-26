@@ -73,100 +73,101 @@ final class Tour: XCTestCase {
         return false
     }
 
+    /// Types only when a keyboard is up, so a page that did not open one does not end the walk.
     private func type(_ text: String) {
+        guard focus.label == "Keyboard" || app.keyboards.count > 0 else { return write("--- no keyboard for: \(text)") }
         app.typeText(text)
         pause(1)
     }
 
-    /// Opens the app with something to show and waits until Home is there.
-    private func openHome() {
-        app.launchEnvironment["MORIVIA_TRIAL_ADDON"] = "https://v3-cinemeta.strem.io/manifest.json"
-        app.launch()
-        pause(8)
-    }
-
-    /// Goes to a page in the side menu and into it.
-    private func page(_ name: String) {
-        for _ in 0..<8 where !["Home", "Search", "Discover", "Movies", "Series", "Live TV", "Library", "Settings"].contains(where: { focus.label == $0 || focus.label.hasPrefix($0 + ",") }) {
-            press(.left, wait: 0.5)
+    /// Presses [button] [times] and writes what has focus after each press.
+    private func steps(_ name: String, _ button: XCUIRemote.Button, _ times: Int, wait: TimeInterval = 0.7) {
+        for step in 1...times {
+            press(button, wait: wait)
+            look("\(name)-\(step)", picture: false)
         }
-        if !seek(name, .down, most: 8) { seek(name, .up, most: 9) }
-        press(.select, wait: 2.5)
     }
 
-    /// OK held down, as for a card's menu.
-    private func hold() {
-        XCUIRemote.shared.press(.select, forDuration: 1.2)
-        pause(1.2)
+    /// Opens the app with something to show and waits until its page is there: Home, or the tab asked for.
+    private func openApp(_ tab: String? = nil) {
+        app.launchEnvironment["MORIVIA_TRIAL_ADDON"] = "https://v3-cinemeta.strem.io/manifest.json"
+        app.launchEnvironment["MORIVIA_TRIAL_TAB"] = tab
+        app.launch()
+        pause(10)
     }
 
     // MARK: The walk
 
-    func test1Home() {
-        openHome()
-        look("start")
+    func test1MenuSteps() {
+        openApp()
         seek("Without", .down, most: 3)
         press(.select, wait: 4)
-        look("essential")
         press(.select, wait: 4)
-        look("home-look")
         press(.select, wait: 14)
         look("home")
-        press(.right)
-        look("home-row1-second")
-        press(.right, 3, wait: 0.4)
-        look("home-row1-fifth")
-        press(.down, wait: 1)
-        look("home-row2")
-        press(.down, wait: 1)
-        look("home-row3")
-        press(.right, 9, wait: 0.35)
-        look("home-row3-tenth")
-        press(.up, wait: 1)
-        look("home-row2-again")
-        press(.up, 2, wait: 0.8)
-        look("home-top")
-        press(.up, wait: 1)
-        look("home-above")
-        press(.down, wait: 1)
-        hold()
-        look("card-menu")
-        press(.down, 2, wait: 0.5)
-        look("card-menu-third")
-        press(.select, wait: 1.5)
-        look("card-menu-picked")
-        press(.select, wait: 5)
-        look("title-page")
-        press(.menu, wait: 1.5)
-        look("home-after-title")
-        press(.menu, wait: 1.2)
-        look("home-back-1")
-        press(.menu, wait: 1.2)
-        look("home-back-2")
+        press(.left, 3, wait: 0.8)
+        look("menu-open")
+        steps("menu-down", .down, 9)
+        look("menu-after-down")
+        press(.left, 3, wait: 0.8)
+        look("menu-open-again")
+        steps("menu-up", .up, 9)
+        look("menu-after-up")
+        press(.right, wait: 1)
+        look("menu-left-behind")
     }
 
-    func test2Pages() {
-        openHome()
-        page("Movies")
-        look("movies")
-        press(.down, 2, wait: 0.8)
-        look("movies-row")
-        press(.right, 6, wait: 0.35)
-        look("movies-right")
-        press(.right, 30, wait: 0.15)
-        look("movies-end")
-        press(.select, wait: 3)
-        look("movies-see-all")
-        press(.down, 3, wait: 0.5)
-        look("movies-see-all-down")
+    func test2NewProfile() {
+        openApp()
+        press(.left, 3, wait: 0.8)
+        press(.up, 9, wait: 0.6)
+        look("menu-profile")
+        press(.select, wait: 4)
+        look("who")
+        seek("Add profile", .right, most: 3)
+        press(.select, wait: 4)
+        look("editor")
+        if focus.label != "Keyboard" { press(.select, wait: 2) }
+        type("Nora")
+        look("editor-typed")
+        press(.down, 4, wait: 0.5)
+        look("editor-done")
+        press(.select, wait: 2)
+        look("editor-named")
+        steps("editor-down", .down, 12, wait: 0.5)
+        look("editor-bottom")
+        if !seek("Save", .left, most: 3) { seek("Save", .down, most: 4) }
+        press(.select, wait: 5)
+        look("who-with-new")
+        press(.select, wait: 6)
+        look("into-new")
+    }
+
+    func test3Search() {
+        openApp("SEARCH")
+        look("search")
+        press(.select, wait: 2)
+        look("search-keyboard")
+        type("batman")
+        look("search-typed")
+        press(.menu, wait: 5)
+        look("search-found")
+        press(.down, wait: 1)
+        look("search-down-1")
+        press(.right, 2, wait: 0.5)
+        press(.down, 2, wait: 1)
+        look("search-down-3")
+        press(.select, wait: 5)
+        look("search-title")
         press(.menu, wait: 2)
-        look("movies-back")
-        page("Series")
-        look("series")
-        page("Discover")
+        look("search-after-title")
+    }
+
+    func test4Discover() {
+        openApp("DISCOVER")
         pause(3)
         look("discover")
-        press(.right)
+        steps("discover-right", .right, 3)
         press(.select, wait: 1.5)
         look("discover-filter")
         press(.down, 2, wait: 0.5)
@@ -176,55 +177,53 @@ final class Tour: XCTestCase {
         look("discover-filtered")
         press(.down, 4, wait: 0.6)
         look("discover-down")
-        press(.right, 3, wait: 0.35)
-        look("discover-right")
     }
 
-    func test3SearchAndLibrary() {
-        openHome()
-        page("Search")
-        look("search")
-        press(.select, wait: 2)
-        look("search-keyboard")
-        type("batman")
-        look("search-typed")
-        press(.menu, wait: 4)
-        look("search-found")
-        press(.down, wait: 1)
-        look("search-down-1")
-        press(.right, 2, wait: 0.5)
-        look("search-right")
-        press(.down, 2, wait: 1)
-        look("search-down-3")
+    func test5SeriesAndSeeAll() {
+        openApp("SERIES")
+        look("series")
+        steps("series-down", .down, 2, wait: 1)
+        look("series-row")
+        press(.right, 45, wait: 0.2)
+        look("series-end")
         press(.select, wait: 4)
-        look("search-title")
+        look("series-see-all")
+        press(.down, 3, wait: 0.6)
+        look("series-see-all-down")
         press(.menu, wait: 2)
-        look("search-after-title")
-        page("Library")
-        look("library")
-        press(.right, 2, wait: 0.5)
-        press(.select, wait: 1.5)
-        look("library-filter")
-        press(.menu, wait: 1)
-        press(.down, wait: 1)
-        look("library-card")
-        page("Live TV")
-        look("live")
+        look("series-back")
     }
 
-    func test4Settings() {
-        openHome()
-        page("Settings")
+    func test6LibraryAndLive() {
+        openApp("LIBRARY")
+        look("library")
+        steps("library-right", .right, 3)
+        press(.select, wait: 1.5)
+        look("library-picked")
+        press(.menu, wait: 1)
+        look("library-after")
+        openApp("LIVE")
+        look("live")
+        steps("live-down", .down, 3)
+        look("live-down")
+    }
+
+    func test7Settings() {
+        openApp("SETTINGS")
         look("settings")
-        for step in 1...12 {
-            press(.down, wait: 1)
+        for step in 1...10 {
+            press(.down, wait: 1.2)
             look("settings-\(step)")
         }
-        press(.right, wait: 1)
-        look("settings-in")
-        press(.down, 3, wait: 0.5)
-        look("settings-in-down")
-        press(.menu, wait: 1)
-        look("settings-out")
+        press(.up, 12, wait: 0.4)
+        for section in 1...8 {
+            press(.right, wait: 0.8)
+            look("settings-in-\(section)", picture: false)
+            press(.down, 6, wait: 0.4)
+            look("settings-in-\(section)-down")
+            press(.menu, wait: 1)
+            look("settings-out-\(section)", picture: false)
+            press(.down, wait: 0.9)
+        }
     }
 }

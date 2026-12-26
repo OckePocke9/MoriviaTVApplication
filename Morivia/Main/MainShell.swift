@@ -448,7 +448,7 @@ private struct RailItem: View {
                     .padding(.leading, iconStart)
                     .padding(.top, iconTop)
             }
-            .frame(maxWidth: .infinity, minHeight: high, maxHeight: high, alignment: .topLeading)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: high, maxHeight: high, alignment: .topLeading)
             // A name wider than the menu so far is cut at the item's edge while the menu unfolds.
             .clipped()
             .contentShape(Rectangle())
