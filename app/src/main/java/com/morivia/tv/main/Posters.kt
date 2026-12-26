@@ -326,15 +326,15 @@ fun typeLabel(type: String, plural: Boolean = true): String = when (type) {
 @Composable
 private fun TitleMenu(item: MetaPreview, onSave: () -> Unit, onDismiss: () -> Unit) {
     val history = AppGraph.history
-    // The library the Library page shows: the Library source when connected, else the first connected service,
-    // else Morivia's own.
+    // The library the Library page shows (395, the very same choice): the Library source when it is connected, Morivia's
+    // own when that is chosen, whatever services are connected.
     val services = AppGraph.trackSources
-    val service = when (AppGraph.sources.library) {
-        com.morivia.tv.data.TrackingSources.TRAKT -> AppGraph.trakt
-        com.morivia.tv.data.TrackingSources.SIMKL -> AppGraph.simkl
-        com.morivia.tv.data.TrackingSources.MDBLIST -> AppGraph.mdblist
-        else -> null
-    }?.takeIf { it in services } ?: services.firstOrNull()
+    val byKey = mapOf(
+        com.morivia.tv.data.TrackingSources.TRAKT to AppGraph.trakt,
+        com.morivia.tv.data.TrackingSources.SIMKL to AppGraph.simkl,
+        com.morivia.tv.data.TrackingSources.MDBLIST to AppGraph.mdblist,
+    ).filterValues { it in services }
+    val service = byKey[libraryShownSource(AppGraph.sources.library, byKey.keys)]
     var savedThere by androidx.compose.runtime.remember(item.id) { androidx.compose.runtime.mutableStateOf<Boolean?>(null) }
     androidx.compose.runtime.LaunchedEffect(item.id, service) {
         if (service != null) savedThere = runCatching {

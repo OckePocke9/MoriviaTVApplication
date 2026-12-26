@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Cui isal che al cjale?</string>
     <string name="who_subtitle">Sielç un profîl par continuâ</string>
+    <string name="who_subtitle_none">Cree un profîl par continuâ</string>
     <string name="who_add">Zonte profîl</string>
     <string name="editor_new_title">Zonte profîl</string>
     <string name="editor_edit_title">Modifiche profîl</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Sielç un PIN di 4 cifris</string>
     <string name="pin_confirm">Inserìs di gnûf il PIN</string>
     <string name="pin_wrong">PIN sbaliât. Torne prove.</string>
+    <string name="pin_already">Chest profîl al à za un PIN. Inserìs prime chel.</string>
+    <string name="pin_cant_check">Cumò nol è pussibil controlâ il PIN. Torne prove.</string>
+    <string name="pin_checking">Control…</string>
     <string name="pin_blocked">Masse tentativis sbaliadis. Torne a provâ ca di %1$s</string>
     <string name="pin_mismatch">I PIN no corispuindevin. Sielç di gnûf un PIN.</string>
     <string name="pin_cancel">Anule</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">La sielte semplice. Dome lis impostazions che a coventin a la plui part: zontis, aspiet, riproduzion di base e tracciament.</string>
     <string name="experience_advanced_card">Control complet. Dutis lis impostazions di Morivia, ancje i detais plui fins de riproduzion e de disposizion.</string>
     <string name="experience_pane_intro">Cambiâ al plate o al mostre dome pagjinis. Lis tôs impostazions a restin come che a son.</string>
+    <string name="experience_change_to">Passâ a %1$s?</string>
     <string name="phone_page_plugins">Dipuesits di plugin</string>
     <string name="more_audio_delay">Ritart dal audio  %1$s s</string>
     <string name="more_audio_later">Audio dopo</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Plui votâts</string>
     <string name="notice_standard_player">MPV al à problemis cun chest video achì, duncje al ven riprodot cul riprodutôr standard.</string>
     <string name="signin_sign_in">Jentre</string>
-    <string name="signin_guest">Continue cence cont</string>
+    <string name="signin_guest">Cence cont</string>
     <string name="signin_sign_up">Regjistriti</string>
     <string name="settings_sign_out">Jes</string>
     <string name="settings_account">Cont</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Controle la tô email e conferme la direzion, dopo jentre.</string>
     <string name="account_bad_email">Inserìs une direzion email valide.</string>
     <string name="account_password_short">La password e à bisugne di almancul 8 caratars.</string>
+    <string name="signin_password_empty">Scrîf la tô password.</string>
     <string name="account_wrong">Email o password sbaliadis.</string>
     <string name="account_signup_refused">Il server nol à acetât chel cont. Forsit al esist za.</string>
     <string name="account_failed">Impussibil rivâ al server dai conts. Torne prove.</string>
 
     <string name="account_connected_title">Account colegât</string>
 
-    <string name="account_connected_new">Account creât</string>
 
-    <string name="account_connected_body">Il to account al è colegât su cheste television. Lis tôs zontis, plugin, la Biblioteche e Continue a cjalâ a rivin dal to account.</string>
+    <string name="welcome_back_name">Mandi di gnûf, %1$s</string>
+    <string name="welcome_name">Ti din il benvignût, %1$s</string>
+    <string name="welcome_body">Lis tôs zontis, plugin, la Biblioteche e Continue a cjalâ a rivin dal to account.</string>
 
     <string name="account_continue">Continue</string>
 
-    <string name="account_connected_in_progress">In cors</string>
     <string name="account_total">Totâl</string>
     <string name="account_too_many">Masse tentativis. Spiete un moment e torne a provâ.</string>
     <string name="account_no_network">Nissune conession a internet. Controle la rêt e torne a provâ.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Ambre</string>
     <string name="theme_aqua">Aghe</string>
     <string name="theme_crimson">Cremisin</string>
-    <string name="theme_emerald">Smeralt</string>
-    <string name="theme_gold">Aur</string>
     <string name="theme_indigo">Indac</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Ocean</string>
     <string name="theme_original">Origjinâl</string>
     <string name="theme_purple">Viole</string>
-    <string name="theme_teal">Vert aghe</string>
-    <string name="theme_white">Blanc</string>
-    <string name="theme_cerulean">Celest</string>
-    <string name="theme_cocoa">Cacau</string>
+    <string name="theme_peach">Piersul</string>
     <string name="theme_forest">Bosc</string>
-    <string name="theme_midnight">Miezegnot</string>
     <string name="theme_olive">Ulîf</string>
     <string name="theme_plum">Brugne</string>
-    <string name="theme_scarlet">Scarlat</string>
-    <string name="theme_wine">Vin</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d can.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN salvât</string>
     <string name="profile_pin_changed">PIN cambiât</string>
     <string name="profile_pin_removed">Bloc cun PIN gjavât</string>
+    <string name="profile_pin_not_saved">La modifiche dal PIN no je stade salvade. Controle la rêt e torne prove.</string>
     <string name="profile_settings_copied">Impostazions copiadis</string>
     <string name="profile_keys_copied">Clâfs API copiadis</string>
+    <string name="profile_keys_none_missing">No son clâfs API che a mancjin di copiâ</string>
     <string name="editor_your_picture">La tô imagjin</string>
     <string name="editor_picture_on_site">Zonte une tô imagjin su morivia.app</string>
     <string name="addons_web_where">Scansione il codiç, o va su %1$s dal telefon o dal computer e sielç %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Zontade: %1$s</string>
     <string name="home_layout_title">Cemût àial di jessi l’Inizi?</string>
     <string name="home_layout_sub">La disposizion cun cui si vierç l’Inizi di chest profîl.</string>
-    <string name="home_layout_spotlight">In evidence</string>
-    <string name="home_layout_spotlight_sub">Un grant titul in evidence in alt, po riis di films e serie</string>
+    <string name="settings_home_layout">Disposizion dal inizi</string>
+    <string name="home_layout_classic">Classiche</string>
+    <string name="home_layout_grid">Gridele</string>
+    <string name="home_layout_modern">Moderne</string>
+    <string name="home_layout_classic_sub">Un titul in evidence in alt, po une rie par ogni categorie.</string>
+    <string name="home_layout_grid_sub">Dut intune gridele, cul non di ogni categorie simpri in viste.</string>
+    <string name="home_layout_modern_sub">Une rie a la volte sot di une grande imagjin dal titul in fûc.</string>
+    <string name="home_layout_later">Al rivarà intune prossime version</string>
     <string name="numbers_hours_watched">Oris cjaladis</string>
 </resources>

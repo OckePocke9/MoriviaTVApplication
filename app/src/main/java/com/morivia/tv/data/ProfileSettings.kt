@@ -28,9 +28,9 @@ class ProfileSettings(private val context: Context) {
         private set
 
     fun loadFor(profileId: String, keysFrom: String = profileId, liveFrom: String = profileId) {
-        val p = context.getSharedPreferences("morivia_settings_$profileId", Context.MODE_PRIVATE)
+        val p = context.stored("morivia_settings_$profileId")
         prefs = p
-        livePrefs = context.getSharedPreferences("morivia_settings_$liveFrom", Context.MODE_PRIVATE)
+        livePrefs = context.stored("morivia_settings_$liveFrom")
         blackBackground = p.getBoolean(KEY_BLACK_BACKGROUND, false)
         blackCards = p.getBoolean(KEY_BLACK_CARDS, false)
         largeText = p.getBoolean("large_text", false)
@@ -74,7 +74,7 @@ class ProfileSettings(private val context: Context) {
         showUnaired = p.getBoolean("show_unaired", false)
         upNextAt = p.getString("up_next_at", "end") ?: "end"
         delayPerOutput = p.getBoolean("delay_per_output", false)
-        val keys = context.getSharedPreferences("morivia_settings_$keysFrom", Context.MODE_PRIVATE)
+        val keys = context.stored("morivia_settings_$keysFrom")
         keyPrefs = keys
         animeSkipId = keys.getString("anime_skip_id", "").orEmpty()
         introDbKey = keys.getString("introdb_key", "").orEmpty()
@@ -328,7 +328,7 @@ class ProfileSettings(private val context: Context) {
 
     /** Empties a profile's own Anime-Skip and IntroDB keys, before it starts using keys of its own. */
     fun clearKeysOf(profileId: String) {
-        context.getSharedPreferences("morivia_settings_$profileId", Context.MODE_PRIVATE).edit { remove("anime_skip_id").remove("introdb_key") }
+        context.stored("morivia_settings_$profileId").edit { remove("anime_skip_id").remove("introdb_key") }
     }
 
     fun changeAnimeSkipId(v: String) { animeSkipId = v.trim(); keyPrefs?.edit { putString("anime_skip_id", animeSkipId) } }
@@ -430,7 +430,7 @@ class ProfileSettings(private val context: Context) {
         )
         // Only the most recent fifty are kept.
         while (links.length() > 50) {
-            val oldest = links.keys().asSequence().minByOrNull { links.getJSONObject(it).optLong("at") } ?: break
+            val oldest = links.keys().asSequence().minByOrNull { links.optJSONObject(it)?.optLong("at") ?: 0L } ?: break
             links.remove(oldest)
         }
         p.edit { putString("last_links", links.toString()) }
@@ -473,6 +473,15 @@ class ProfileSettings(private val context: Context) {
 
     fun saveLiveData(profileId: String, data: JSONObject) {
         livePrefs?.edit { putString("live_$profileId", data.toString()) }
+    }
+
+    /**
+     * Copy settings: [to]'s Live TV sources and favourites become [from]'s, in the first profile's file read by its
+     * name, so this also works before any profile has been opened since the app started (393).
+     */
+    fun copyLiveData(from: String, to: String, firstId: String) {
+        val first = context.stored("morivia_settings_$firstId")
+        first.edit { putString(liveKey(to), liveCopyOf(first.getString(liveKey(from), null))) }
     }
 
     fun forgetLink(videoId: String) {
@@ -821,6 +830,15 @@ class ProfileSettings(private val context: Context) {
         prefs?.edit { putInt("subtitle_size", percent) }
     }
 
+    /**
+     * Takes a deleted profile's Live TV sources out of the first profile's file, where every profile's are kept (392).
+     * Written only when they are there, so a profile without them changes nothing.
+     */
+    fun forgetLiveData(profileId: String, firstId: String) {
+        val first = context.stored("morivia_settings_$firstId")
+        if (liveKeyToForget(first.all.keys, profileId) != null) first.edit { remove(liveKey(profileId)) }
+    }
+
     /** Removes a deleted profile's settings file. */
     fun deleteFor(profileId: String) {
         context.deleteSharedPreferences("morivia_settings_$profileId")
@@ -889,3 +907,12 @@ class ProfileSettings(private val context: Context) {
         private const val KEY_ICON_FOLLOWS_THEME = "icon_follows_theme"
     }
 }
+
+/** The entry that holds a profile's Live TV sources in the first profile's settings file. */
+internal fun liveKey(profileId: String): String = "live_$profileId"
+
+/** The Live TV entry of a deleted profile that is to be taken out of [keys], or null when it has none (392). */
+internal fun liveKeyToForget(keys: Set<String>, profileId: String): String? = liveKey(profileId).takeIf { it in keys }
+
+/** What a copied Live TV entry holds: the source's sources and favourites, or none when it has no entry (393). */
+internal fun liveCopyOf(saved: String?): String = runCatching { JSONObject(saved ?: "{}") }.getOrDefault(JSONObject()).toString()

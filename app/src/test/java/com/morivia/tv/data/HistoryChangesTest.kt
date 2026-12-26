@@ -27,6 +27,12 @@ class HistoryChangesTest {
         assertEquals(setOf("tt3"), c.removed)
     }
 
+    /** Before a whole read: what was un-marked elsewhere loses its mark here, unless marked again since or changed here (395). */
+    @Test fun whatWasUnmarkedElsewhereGoesHereToo() {
+        assertEquals(setOf("tt1"), AccountSync.unmarkedElsewhere(setOf("tt1", "tt2", "tt3"), setOf("tt2", "tt9")) { it == "tt3" })
+        assertEquals(emptySet<String>(), AccountSync.unmarkedElsewhere(emptySet(), setOf("tt2")) { false })
+    }
+
     @Test fun thisTvsOwnChangesAreLeftOut() {
         val c = AccountSync.historyChangesOf(listOf(watched(1, "upsert", "tt1", client = "me")), listOf(progress(2, "upsert", "tt2", client = "me")), "me")
         assertTrue(c.marked.isEmpty() && c.unmarked.isEmpty() && c.progress.isEmpty() && c.removed.isEmpty())

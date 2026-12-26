@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Kî rwaite?</string>
     <string name="who_subtitle">Tchoezixhoz on profil po continuwer</string>
+    <string name="who_subtitle_none">Fijhoz on profil po continuwer</string>
     <string name="who_add">Radjouter on profil</string>
     <string name="editor_new_title">Radjouter on profil</string>
     <string name="editor_edit_title">Candjî l’ profil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Tchoezixhoz on PIN di 4 chifes</string>
     <string name="pin_confirm">Ritapez l’ PIN</string>
     <string name="pin_wrong">PIN nén bon. Rissayîz.</string>
+    <string name="pin_already">Ci profil ci a ddja on PIN. Tapez l’ po cmincî.</string>
+    <string name="pin_cant_check">On n’ sait nén verifyî l’ PIN po l’ moumint. Rissayîz.</string>
+    <string name="pin_checking">Verifiaedje…</string>
     <string name="pin_blocked">Di trop d\' sayaedjes måvas. Rissayîz dins %1$s</string>
     <string name="pin_mismatch">Les PINs n’ estént nén les minmes. Tchoezixhoz on PIN co ene feye.</string>
     <string name="pin_cancel">Rinoncî</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">Li simpe tchoes. Rén ki les apontiaedjes ki l’ pus grande pårt a mezåjhe: add-ons, rivnance, djouwaedje di båze eyet shuvaedje.</string>
     <string name="experience_advanced_card">Contrôle tot plin. Tos les apontiaedjes di Morivia, eyet les fins detays do djouwaedje eyet del dispoziteure.</string>
     <string name="experience_pane_intro">Candjî ni fwait k’ catchî ou mostrer des pådjes. Vos apontiaedjes dimorèt come il estént.</string>
+    <string name="experience_change_to">Passer a %1$s?</string>
     <string name="phone_page_plugins">Depos di tchôkes-divins</string>
     <string name="more_audio_delay">Tårdjaedje do son  %1$s s</string>
     <string name="more_audio_later">Son pus tård</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Li pus d’ votes</string>
     <string name="notice_standard_player">MPV a do må avou cisse videyo chal, adon c’ est l’ djouweu standård ki l’ djouwe.</string>
     <string name="signin_sign_in">Si raloyî</string>
-    <string name="signin_guest">Continuwer sins conte</string>
+    <string name="signin_guest">Sins conte</string>
     <string name="signin_sign_up">S’ inscrire</string>
     <string name="settings_sign_out">Si disraloyî</string>
     <string name="settings_account">Conte</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Waitîz vos emiles eyet acertinez l’ adresse, pwis raloyîz-ve.</string>
     <string name="account_bad_email">Tapez ene adresse emile valide.</string>
     <string name="account_password_short">Li sicret doet aveur 8 caracteres pol moens.</string>
+    <string name="signin_password_empty">Tapez vosse sicret.</string>
     <string name="account_wrong">Emile ou sicret nén bon.</string>
     <string name="account_signup_refused">Li sierveu n’ a nén accepté ç’ conte la. Ptchete k’ il egzistêye ddja.</string>
     <string name="account_failed">Dji n’ a nén polu djonde li sierveu des contes. Rissayîz.</string>
 
     <string name="account_connected_title">Conte raloyî</string>
 
-    <string name="account_connected_new">Conte ahivé</string>
 
-    <string name="account_connected_body">Vosse conte est raloyî so cisse televuzion. Vos add-ons, tchôkes-divins, Bibliotecke et Continuwer a rwaitî vegnèt avou vosse conte.</string>
+    <string name="welcome_back_name">Bénvnowe co on côp, %1$s</string>
+    <string name="welcome_name">Bénvnowe, %1$s</string>
+    <string name="welcome_body">Vos add-ons, tchôkes-divins, Bibliotecke et Continuwer a rwaitî vegnèt avou vosse conte.</string>
 
     <string name="account_continue">Continuwer</string>
 
-    <string name="account_connected_in_progress">En alaedje</string>
     <string name="account_total">Totå</string>
     <string name="account_too_many">Trop d\'saetaedjes. Ratindoz on moumint et rsayîz.</string>
     <string name="account_no_network">Nole raloyaedje a l\'Etrernete. Verifyîz l\'rantoele et rsayîz.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Ambe</string>
     <string name="theme_aqua">Aiwe</string>
     <string name="theme_crimson">Cramoezi</string>
-    <string name="theme_emerald">Esmeraude</string>
-    <string name="theme_gold">Ôr</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Madjinta</string>
     <string name="theme_ocean">Ocean</string>
     <string name="theme_original">Oridjinå</string>
     <string name="theme_purple">Mwårve</string>
-    <string name="theme_teal">Bleu-vert</string>
-    <string name="theme_white">Blanc</string>
-    <string name="theme_cerulean">Bleu ciel</string>
-    <string name="theme_cocoa">Cacawe</string>
+    <string name="theme_peach">Pîxhe</string>
     <string name="theme_forest">Bwès</string>
-    <string name="theme_midnight">Mineut</string>
     <string name="theme_olive">Olive</string>
     <string name="theme_plum">Pronne</string>
-    <string name="theme_scarlet">Rouge vif</string>
-    <string name="theme_wine">Vén</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereyo</string>
     <string name="player_channels_count">%1$d canås</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN schapé</string>
     <string name="profile_pin_changed">PIN candjî</string>
     <string name="profile_pin_removed">Eclawaedje pa PIN oisté</string>
+    <string name="profile_pin_not_saved">L’ candjmint d’ PIN n’ a nén stî schapé. Verifyîz l’ rantoele et rissayîz.</string>
     <string name="profile_settings_copied">Apontiaedjes copyîs</string>
     <string name="profile_keys_copied">Clés API copyîes</string>
+    <string name="profile_keys_none_missing">Nole clé API ki mancreut a copyî</string>
     <string name="editor_your_picture">Vosse imådje</string>
     <string name="editor_picture_on_site">Radjoutez ene imådje da vosse so morivia.app</string>
     <string name="addons_web_where">Scanez l’ code, ou alez so %1$s avou vosse telefone ou ordinateu et tchoezixhoz %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Radjouté: %1$s</string>
     <string name="home_layout_title">Kimint doet esse li Måjhon?</string>
     <string name="home_layout_sub">Li dispôzicion avou kéne li Måjhon di ç’ profil ci s’ drove.</string>
-    <string name="home_layout_spotlight">En avant</string>
-    <string name="home_layout_spotlight_sub">On grand tite en avant al copete, adon des royes di films et d’ séreyes</string>
+    <string name="settings_home_layout">Adjinçmint del måjhon</string>
+    <string name="home_layout_classic">Classike</string>
+    <string name="home_layout_grid">Grile</string>
+    <string name="home_layout_modern">Modiene</string>
+    <string name="home_layout_classic_sub">On tite en avant al copete, adon ene roye po tchaeke categoreye.</string>
+    <string name="home_layout_grid_sub">Tot dins ene grile, avou l’ no d’ tchaeke categoreye todi a vey.</string>
+    <string name="home_layout_modern_sub">Ene roye a l’ fwès dzo ene grande imådje do tite tchoezi.</string>
+    <string name="home_layout_later">Vént dins ene modêye a vni</string>
     <string name="numbers_hours_watched">Eures rwaitêyes</string>
 </resources>

@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Quale feghja?</string>
     <string name="who_subtitle">Sceglite un prufilu per cuntinuà</string>
+    <string name="who_subtitle_none">Create un prufilu per cuntinuà</string>
     <string name="who_add">Aghjunghje un prufilu</string>
     <string name="editor_new_title">Aghjunghje un prufilu</string>
     <string name="editor_edit_title">Mudificà u prufilu</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Sceglite un PIN di 4 cifre</string>
     <string name="pin_confirm">Scrivite torna u PIN</string>
     <string name="pin_wrong">PIN sbagliatu. Torna à pruvà.</string>
+    <string name="pin_already">Stu prufilu hà digià un PIN. Scrivitelu prima.</string>
+    <string name="pin_cant_check">Avà u PIN ùn pò esse verificatu. Torna à pruvà.</string>
+    <string name="pin_checking">Verificazione…</string>
     <string name="pin_blocked">Troppu tentativi sbagliati. Torna à pruvà frà %1$s</string>
     <string name="pin_mismatch">I PIN ùn currispondenu micca. Sceglite torna un PIN.</string>
     <string name="pin_cancel">Abbandunà</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">A scelta simplice. Solu e preferenze chì ci volenu à a maiò parte: estensioni, apparenza, lettura di basa è seguitu.</string>
     <string name="experience_advanced_card">Cuntrollu tutale. Tutte e preferenze di Morivia, cumpresi i detaglii più fini di a lettura è di a dispusizione.</string>
     <string name="experience_pane_intro">Cambià piatta o mostra solu pagine. I vostri parametri restanu cum’elli sò.</string>
+    <string name="experience_change_to">Passà à %1$s?</string>
     <string name="phone_page_plugins">Dipositi di plugin</string>
     <string name="more_audio_delay">Ritardu di u sonu  %1$s s</string>
     <string name="more_audio_later">Sonu più tardi</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">I più vutati</string>
     <string name="notice_standard_player">MPV hà prublemi cù stu video quì, allora u lettore standard u leghje.</string>
     <string name="signin_sign_in">Cunnettesi</string>
-    <string name="signin_guest">Cuntinuà senza contu</string>
+    <string name="signin_guest">Senza contu</string>
     <string name="signin_sign_up">Iscrivesi</string>
     <string name="settings_sign_out">Scunnettesi</string>
     <string name="settings_account">Contu</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Verificate a vostra email è cunfirmate l’indirizzu, po cunnettitevi.</string>
     <string name="account_bad_email">Scrivite un indirizzu email validu.</string>
     <string name="account_password_short">A parolla d’intesa deve avè almenu 8 caratteri.</string>
+    <string name="signin_password_empty">Scrivite a vostra parolla d’intesa.</string>
     <string name="account_wrong">Email o parolla d’intesa sbagliata.</string>
     <string name="account_signup_refused">U servitore ùn hà micca accettatu stu contu. Forse esiste digià.</string>
     <string name="account_failed">Impussibule di ghjunghje u servitore di conti. Torna à pruvà.</string>
 
     <string name="account_connected_title">Contu cunnessu</string>
 
-    <string name="account_connected_new">Contu creatu</string>
 
-    <string name="account_connected_body">U to contu hè cunnessu nantu à sta televisione. E to estensioni, plugin, a Bibliuteca è Cuntinuà à fighjà venenu da u to contu.</string>
+    <string name="welcome_back_name">Bonavinuta torna, %1$s</string>
+    <string name="welcome_name">Bonavinuta, %1$s</string>
+    <string name="welcome_body">E to estensioni, plugin, a Bibliuteca è Cuntinuà à fighjà venenu da u to contu.</string>
 
     <string name="account_continue">Cuntinuà</string>
 
-    <string name="account_connected_in_progress">In corsu</string>
     <string name="account_total">Tutale</string>
     <string name="account_too_many">Troppu tentativi. Aspettate un mumentu è pruvate torna.</string>
     <string name="account_no_network">Nisuna cunnessione internet. Verificate a reta è pruvate torna.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Ambra</string>
     <string name="theme_aqua">Acqua</string>
     <string name="theme_crimson">Cremisi</string>
-    <string name="theme_emerald">Smeraldu</string>
-    <string name="theme_gold">Oru</string>
     <string name="theme_indigo">Indacu</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Oceanu</string>
     <string name="theme_original">Originale</string>
     <string name="theme_purple">Viulettu</string>
-    <string name="theme_teal">Turchinu verde</string>
-    <string name="theme_white">Biancu</string>
-    <string name="theme_cerulean">Ceruleu</string>
-    <string name="theme_cocoa">Cacau</string>
+    <string name="theme_peach">Persica</string>
     <string name="theme_forest">Furesta</string>
-    <string name="theme_midnight">Mezanotte</string>
     <string name="theme_olive">Uliva</string>
     <string name="theme_plum">Prugna</string>
-    <string name="theme_scarlet">Scarlattu</string>
-    <string name="theme_wine">Vinu</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d canali</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN arregistratu</string>
     <string name="profile_pin_changed">PIN cambiatu</string>
     <string name="profile_pin_removed">Bloccu cù PIN cacciatu</string>
+    <string name="profile_pin_not_saved">U cambiamentu di PIN ùn hè micca statu salvatu. Verificate a reta è torna à pruvà.</string>
     <string name="profile_settings_copied">Parametri cupiati</string>
     <string name="profile_keys_copied">Chjave API cupiate</string>
+    <string name="profile_keys_none_missing">Ùn ci hè micca chjave API mancante da cupià</string>
     <string name="editor_your_picture">A vostra figura</string>
     <string name="editor_picture_on_site">Aghjunghjite a vostra propia figura nant’à morivia.app</string>
     <string name="addons_web_where">Scannate u codice, o andate nant’à %1$s da u telefuninu o l’urdinatore è sceglite %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Aghjuntu: %1$s</string>
     <string name="home_layout_title">Cumu deve esse l’Accolta?</string>
     <string name="home_layout_sub">A dispusizione cù a quale s’apre l’Accolta di stu prufilu.</string>
-    <string name="home_layout_spotlight">In vetrina</string>
-    <string name="home_layout_spotlight_sub">Un grande titulu in vetrina in cima, po fila di filmi è di serie</string>
+    <string name="settings_home_layout">Dispusizione di l’accolta</string>
+    <string name="home_layout_classic">Classica</string>
+    <string name="home_layout_grid">Griglia</string>
+    <string name="home_layout_modern">Muderna</string>
+    <string name="home_layout_classic_sub">Un titulu in vetrina in cima, po una fila per ogni categuria.</string>
+    <string name="home_layout_grid_sub">Tuttu in una griglia, cù u nome di ogni categuria sempre in vista.</string>
+    <string name="home_layout_modern_sub">Una fila à a volta sottu à una grande fiura di u titulu sceltu.</string>
+    <string name="home_layout_later">Ghjunghjerà in una versione futura</string>
     <string name="numbers_hours_watched">Ore fighjate</string>
 </resources>

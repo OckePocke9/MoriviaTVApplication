@@ -129,7 +129,7 @@ class DebridStore(private val context: Context) {
     /** Hashes whose check could not be made; their sources are offered as the add-on lists them. */
     private var failed by mutableStateOf<Set<String>>(emptySet())
 
-    private fun prefs(id: String) = context.getSharedPreferences("morivia_debrid_$id", Context.MODE_PRIVATE)
+    private fun prefs(id: String) = context.stored("morivia_debrid_$id")
     private val store get() = profileId?.let { prefs(it) }
 
     fun loadFor(id: String) {
@@ -143,6 +143,18 @@ class DebridStore(private val context: Context) {
             .associateWith { p.getString("${it.key}_name", "").orEmpty() }
         prepareCount = p.getInt("prepare", 0)
         resolveOn = p.getBoolean("resolve", true)
+    }
+
+    /** The choices came from the account (395): read again; what was found out about sources is asked anew when it matters. */
+    fun readChoices() {
+        val p = store ?: return
+        prepareCount = p.getInt("prepare", 0)
+        val on = p.getBoolean("resolve", true)
+        if (on == resolveOn) return
+        resolveOn = on
+        cached = emptySet()
+        checked = emptySet()
+        failed = emptySet()
     }
 
     fun changeResolveOn(on: Boolean) {

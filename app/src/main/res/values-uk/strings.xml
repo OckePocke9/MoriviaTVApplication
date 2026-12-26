@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Хто дивиться?</string>
     <string name="who_subtitle">Виберіть профіль, щоб продовжити</string>
+    <string name="who_subtitle_none">Створіть профіль, щоб продовжити</string>
     <string name="who_add">Додати профіль</string>
     <string name="editor_new_title">Додати профіль</string>
     <string name="editor_edit_title">Редагувати профіль</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Придумайте PIN-код із 4 цифр</string>
     <string name="pin_confirm">Введіть PIN-код ще раз</string>
     <string name="pin_wrong">Неправильний PIN-код. Спробуйте ще раз.</string>
+    <string name="pin_already">Цей профіль уже має PIN-код. Спочатку введіть його.</string>
+    <string name="pin_cant_check">Зараз неможливо перевірити PIN-код. Спробуйте ще раз.</string>
+    <string name="pin_checking">Перевірка…</string>
     <string name="pin_blocked">Забагато неправильних спроб. Спробуйте ще раз через %1$s</string>
     <string name="pin_mismatch">PIN-коди не збіглися. Придумайте PIN-код знову.</string>
     <string name="pin_cancel">Скасувати</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">Простий вибір. Лише налаштування, потрібні більшості: доповнення, оформлення, базове відтворення і відстеження.</string>
     <string name="experience_advanced_card">Повний контроль. Усі налаштування Morivia, зокрема тонкі деталі відтворення і розкладки.</string>
     <string name="experience_pane_intro">Зміна лише показує чи приховує сторінки. Налаштування залишаються.</string>
+    <string name="experience_change_to">Перейти на %1$s?</string>
     <string name="phone_page_plugins">Репозиторії плагінів</string>
     <string name="more_audio_delay">Затримка звуку  %1$s с</string>
     <string name="more_audio_later">Звук пізніше</string>
@@ -795,7 +800,7 @@
     <string name="tmdb_most_voted">Найбільше голосів</string>
     <string name="notice_standard_player">MPV тут погано справляється з цим відео, тому його відтворює стандартний плеєр.</string>
     <string name="signin_sign_in">Увійти</string>
-    <string name="signin_guest">Продовжити без облікового запису</string>
+    <string name="signin_guest">Без облікового запису</string>
     <string name="signin_sign_up">Зареєструватися</string>
     <string name="settings_sign_out">Вийти</string>
     <string name="settings_account">Обліковий запис</string>
@@ -820,19 +825,20 @@
     <string name="account_check_email">Перевірте пошту, підтвердьте адресу та увійдіть.</string>
     <string name="account_bad_email">Введіть правильну адресу пошти.</string>
     <string name="account_password_short">Пароль має містити щонайменше 8 символів.</string>
+    <string name="signin_password_empty">Введіть пароль.</string>
     <string name="account_wrong">Неправильна пошта або пароль.</string>
     <string name="account_signup_refused">Сервер не прийняв обліковий запис. Можливо, він уже існує.</string>
     <string name="account_failed">Сервер облікових записів недоступний. Спробуйте ще раз.</string>
 
     <string name="account_connected_title">Обліковий запис підключено</string>
 
-    <string name="account_connected_new">Обліковий запис створено</string>
 
-    <string name="account_connected_body">Ваш обліковий запис підключено на цьому телевізорі. Ваші доповнення, плагіни, Бібліотека та Продовжити перегляд переносяться з облікового запису.</string>
+    <string name="welcome_back_name">З поверненням, %1$s</string>
+    <string name="welcome_name">Вітаємо, %1$s</string>
+    <string name="welcome_body">Ваші доповнення, плагіни, Бібліотека та Продовжити перегляд переносяться з облікового запису.</string>
 
     <string name="account_continue">Продовжити</string>
 
-    <string name="account_connected_in_progress">У процесі</string>
     <string name="account_total">Усього</string>
     <string name="account_too_many">Забагато спроб. Зачекайте трохи й спробуйте ще раз.</string>
     <string name="account_no_network">Немає підключення до інтернету. Перевірте мережу й спробуйте ще раз.</string>
@@ -1118,23 +1124,15 @@
     <string name="theme_amber">Бурштин</string>
     <string name="theme_aqua">Аква</string>
     <string name="theme_crimson">Багряний</string>
-    <string name="theme_emerald">Смарагд</string>
-    <string name="theme_gold">Золото</string>
     <string name="theme_indigo">Індиго</string>
     <string name="theme_magenta">Пурпур</string>
     <string name="theme_ocean">Океан</string>
     <string name="theme_original">Оригінал</string>
     <string name="theme_purple">Фіолетовий</string>
-    <string name="theme_teal">Бірюза</string>
-    <string name="theme_white">Білий</string>
-    <string name="theme_cerulean">Блакить</string>
-    <string name="theme_cocoa">Какао</string>
+    <string name="theme_peach">Персик</string>
     <string name="theme_forest">Ліс</string>
-    <string name="theme_midnight">Північ</string>
     <string name="theme_olive">Оливка</string>
     <string name="theme_plum">Слива</string>
-    <string name="theme_scarlet">Багряний</string>
-    <string name="theme_wine">Вино</string>
     <string name="player_channels_mono">Моно</string>
     <string name="player_channels_stereo">Стерео</string>
     <string name="player_channels_count">%1$d кан.</string>
@@ -1209,8 +1207,10 @@
     <string name="profile_pin_saved">PIN-код збережено</string>
     <string name="profile_pin_changed">PIN-код змінено</string>
     <string name="profile_pin_removed">Захист PIN-кодом знято</string>
+    <string name="profile_pin_not_saved">Зміну PIN-коду не збережено. Перевірте мережу й спробуйте ще раз.</string>
     <string name="profile_settings_copied">Налаштування скопійовано</string>
     <string name="profile_keys_copied">Ключі API скопійовано</string>
+    <string name="profile_keys_none_missing">Немає відсутніх ключів API для копіювання</string>
     <string name="editor_your_picture">Ваше зображення</string>
     <string name="editor_picture_on_site">Додайте власне зображення на morivia.app</string>
     <string name="addons_web_where">Скануйте код або відкрийте %1$s на телефоні чи комп’ютері й виберіть %2$s.</string>
@@ -1221,7 +1221,13 @@
     <string name="addons_tv_page_added">Додано: %1$s</string>
     <string name="home_layout_title">Якою має бути головна?</string>
     <string name="home_layout_sub">Макет, з яким відкривається головна цього профілю.</string>
-    <string name="home_layout_spotlight">У центрі уваги</string>
-    <string name="home_layout_spotlight_sub">Велика рекомендована назва вгорі, далі ряди фільмів і серіалів</string>
+    <string name="settings_home_layout">Макет головної</string>
+    <string name="home_layout_classic">Класичний</string>
+    <string name="home_layout_grid">Сітка</string>
+    <string name="home_layout_modern">Сучасний</string>
+    <string name="home_layout_classic_sub">Рекомендована назва вгорі, далі по ряду на кожну категорію.</string>
+    <string name="home_layout_grid_sub">Усе в одній сітці, назва кожної категорії завжди на виду.</string>
+    <string name="home_layout_modern_sub">По одному ряду під великим зображенням вибраної назви.</string>
+    <string name="home_layout_later">З’явиться в одній з наступних версій</string>
     <string name="numbers_hours_watched">Годин переглянуто</string>
 </resources>

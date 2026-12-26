@@ -35,6 +35,20 @@ class FirstEntryTest {
     }
 
     @Test
+    fun onlyAnUntouchedGuestLeavesByTheStartMenu() {
+        val made = Profile("a", "Profile 1", com.morivia.tv.design.MoriviaTheme.ORIGINAL)
+        val nothing: (String) -> Boolean = { false }
+        assertTrue(FirstEntry.untouchedGuest(listOf(made), made, nothing))
+        // Something saved, renamed, locked, another one beside it, or made in an earlier visit: Who's watching.
+        assertFalse(FirstEntry.untouchedGuest(listOf(made), made) { true })
+        assertFalse(FirstEntry.untouchedGuest(listOf(made.copy(name = "Me")), made, nothing))
+        assertFalse(FirstEntry.untouchedGuest(listOf(made.withPin("1234")), made, nothing))
+        assertFalse(FirstEntry.untouchedGuest(listOf(made, made.copy(id = "b")), made, nothing))
+        assertFalse(FirstEntry.untouchedGuest(listOf(made), null, nothing))
+        assertFalse(FirstEntry.untouchedGuest(emptyList(), null, nothing))
+    }
+
+    @Test
     fun numbersOnlyWithAnAccountAndOnlyTheFirstTime() {
         assertTrue(FirstEntry.showsNumbers(account = true, firstTime = true))
         assertFalse(FirstEntry.showsNumbers(account = false, firstTime = true))

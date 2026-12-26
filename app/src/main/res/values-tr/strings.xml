@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="who_title">Kim izliyor?</string>
     <string name="who_subtitle">Devam etmek için bir profil seçin</string>
+    <string name="who_subtitle_none">Devam etmek için bir profil oluşturun</string>
     <string name="who_add">Profil ekle</string>
 
     <string name="editor_new_title">Profil ekle</string>
@@ -30,6 +31,9 @@
     <string name="pin_choose">4 haneli bir PIN seçin</string>
     <string name="pin_confirm">PIN’i tekrar girin</string>
     <string name="pin_wrong">Yanlış PIN. Tekrar deneyin.</string>
+    <string name="pin_already">Bu profilin zaten bir PIN’i var. Önce onu girin.</string>
+    <string name="pin_cant_check">PIN şu anda kontrol edilemiyor. Tekrar deneyin.</string>
+    <string name="pin_checking">Kontrol ediliyor…</string>
     <string name="pin_blocked">Çok fazla yanlış deneme. %1$s sonra tekrar dene</string>
     <string name="pin_mismatch">PIN’ler eşleşmedi. Yeniden bir PIN seçin.</string>
     <string name="pin_cancel">İptal</string>
@@ -602,6 +606,7 @@
     <string name="experience_essential_card">Basit seçim. Yalnızca çoğu kişinin ihtiyaç duyduğu ayarlar: eklentiler, görünüm, temel oynatma ve takip.</string>
     <string name="experience_advanced_card">Tam kontrol. Morivia’daki her ayar, oynatmanın ve yerleşimin ince ayrıntıları dahil.</string>
     <string name="experience_pane_intro">Geçiş yalnızca sayfaları gizler veya gösterir. Ayarlarınız olduğu gibi kalır.</string>
+    <string name="experience_change_to">%1$s moduna geçilsin mi?</string>
     <string name="phone_page_plugins">Eklenti modülü depoları</string>
     <string name="more_audio_delay">Ses gecikmesi  %1$s sn</string>
     <string name="more_audio_later">Ses daha geç</string>
@@ -794,7 +799,7 @@
     <string name="tmdb_most_voted">En çok oylanan</string>
     <string name="notice_standard_player">MPV bu videoda burada sorun yaşıyor, bu yüzden standart oynatıcı oynatıyor.</string>
     <string name="signin_sign_in">Oturum aç</string>
-    <string name="signin_guest">Hesapsız devam et</string>
+    <string name="signin_guest">Hesapsız</string>
     <string name="signin_sign_up">Kaydol</string>
     <string name="settings_sign_out">Oturumu kapat</string>
     <string name="settings_account">Hesap</string>
@@ -819,19 +824,20 @@
     <string name="account_check_email">E-postanızı kontrol edip adresi onaylayın, sonra oturum açın.</string>
     <string name="account_bad_email">Geçerli bir e-posta adresi girin.</string>
     <string name="account_password_short">Şifre en az 8 karakter olmalıdır.</string>
+    <string name="signin_password_empty">Şifreni gir.</string>
     <string name="account_wrong">Yanlış e-posta veya şifre.</string>
     <string name="account_signup_refused">Sunucu bu hesabı kabul etmedi. Belki zaten vardır.</string>
     <string name="account_failed">Hesap sunucusuna ulaşılamadı. Tekrar deneyin.</string>
 
     <string name="account_connected_title">Hesap bağlandı</string>
 
-    <string name="account_connected_new">Hesap oluşturuldu</string>
 
-    <string name="account_connected_body">Hesabınız bu televizyonda bağlı. Eklentileriniz, eklenti modülleriniz, Kitaplık ve İzlemeye Devam Et hesabınızdan gelir.</string>
+    <string name="welcome_back_name">Tekrar hoş geldiniz, %1$s</string>
+    <string name="welcome_name">Hoş geldiniz, %1$s</string>
+    <string name="welcome_body">Eklentileriniz, eklenti modülleriniz, Kitaplık ve İzlemeye Devam Et hesabınızdan gelir.</string>
 
     <string name="account_continue">Devam et</string>
 
-    <string name="account_connected_in_progress">Devam eden</string>
     <string name="account_total">Toplam</string>
     <string name="account_too_many">Çok fazla deneme. Biraz bekleyip yeniden deneyin.</string>
     <string name="account_no_network">İnternet bağlantısı yok. Ağı kontrol edip yeniden deneyin.</string>
@@ -1117,23 +1123,15 @@
     <string name="theme_amber">Kehribar</string>
     <string name="theme_aqua">Su mavisi</string>
     <string name="theme_crimson">Kızıl</string>
-    <string name="theme_emerald">Zümrüt</string>
-    <string name="theme_gold">Altın</string>
     <string name="theme_indigo">Çivit</string>
     <string name="theme_magenta">Eflatun</string>
     <string name="theme_ocean">Okyanus</string>
     <string name="theme_original">Orijinal</string>
     <string name="theme_purple">Mor</string>
-    <string name="theme_teal">Deniz mavisi</string>
-    <string name="theme_white">Beyaz</string>
-    <string name="theme_cerulean">Gök mavisi</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Şeftali</string>
     <string name="theme_forest">Orman</string>
-    <string name="theme_midnight">Gece yarısı</string>
     <string name="theme_olive">Zeytin</string>
     <string name="theme_plum">Erik</string>
-    <string name="theme_scarlet">Al</string>
-    <string name="theme_wine">Şarap</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kanal</string>
@@ -1208,8 +1206,10 @@
     <string name="profile_pin_saved">PIN kaydedildi</string>
     <string name="profile_pin_changed">PIN değiştirildi</string>
     <string name="profile_pin_removed">PIN kilidi kaldırıldı</string>
+    <string name="profile_pin_not_saved">PIN değişikliği kaydedilmedi. Ağı kontrol edip tekrar deneyin.</string>
     <string name="profile_settings_copied">Ayarlar kopyalandı</string>
     <string name="profile_keys_copied">API anahtarları kopyalandı</string>
+    <string name="profile_keys_none_missing">Kopyalanacak eksik API anahtarı yok</string>
     <string name="editor_your_picture">Resmin</string>
     <string name="editor_picture_on_site">morivia.app adresinden kendi resmini ekle</string>
     <string name="addons_web_where">Kodu tarayın ya da telefon veya bilgisayarda %1$s adresine gidip %2$s seçin.</string>
@@ -1220,7 +1220,13 @@
     <string name="addons_tv_page_added">Eklendi: %1$s</string>
     <string name="home_layout_title">Ana Sayfa nasıl görünsün?</string>
     <string name="home_layout_sub">Bu profilin Ana Sayfa’sının açıldığı düzen.</string>
-    <string name="home_layout_spotlight">Öne Çıkan</string>
-    <string name="home_layout_spotlight_sub">Üstte büyük öne çıkan bir başlık, ardından film ve dizi sıraları</string>
+    <string name="settings_home_layout">Ana Sayfa düzeni</string>
+    <string name="home_layout_classic">Klasik</string>
+    <string name="home_layout_grid">Izgara</string>
+    <string name="home_layout_modern">Modern</string>
+    <string name="home_layout_classic_sub">Üstte öne çıkan bir başlık, ardından her kategori için bir sıra.</string>
+    <string name="home_layout_grid_sub">Her şey tek bir ızgarada, her kategorinin adı hep görünür.</string>
+    <string name="home_layout_modern_sub">Seçili başlığın büyük resmi altında her seferinde bir sıra.</string>
+    <string name="home_layout_later">Gelecek bir sürümde geliyor</string>
     <string name="numbers_hours_watched">İzlenen saat</string>
 </resources>

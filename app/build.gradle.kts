@@ -27,7 +27,7 @@ android {
         minSdk = 24
         targetSdk = 37
         // versionCode +1 per build.
-        versionCode = 390
+        versionCode = 395
         versionName = "0.1"
         // The TV's processors and the emulator's.
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86") }
@@ -99,6 +99,9 @@ android {
         buildConfig = true
     }
 }
+
+// The texts are read by a test (NamesInLanguagesTest), so a changed text runs the tests again.
+tasks.withType<Test>().configureEach { inputs.dir("src/main/res") }
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2026.05.01")

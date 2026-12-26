@@ -19,6 +19,21 @@ class AddonSyncPlanTest {
         assertTrue(plan.removeHere.isEmpty())
     }
 
+    /** An account that suddenly has none takes nothing from a TV that knew several: the TV keeps them and fills it again. */
+    @Test
+    fun anEmptyListOnTheAccountTakesNothingAwayHere() {
+        val here = listOf(cinemeta, torrents, other)
+        val known = mutableSetOf(cinemeta, torrents)
+        assertTrue(addonListStartedOver(emptyList(), known))
+        known.clear()
+        val plan = planAddons(emptyList(), emptyList(), known, here, emptySet())
+        assertTrue(plan.removeHere.isEmpty())
+        assertTrue(plan.deleteRemote.isEmpty())
+        // One add-on taken away there is still followed, also when it was the only one.
+        assertEquals(false, addonListStartedOver(emptyList(), setOf(cinemeta)))
+        assertEquals(false, addonListStartedOver(listOf(cinemeta), setOf(cinemeta, torrents)))
+    }
+
     @Test
     fun anAddonLostHereWithoutTheViewerIsFetchedAgain() {
         // Known from the account, gone here (replaced by another copy, another account's list): never deleted there.

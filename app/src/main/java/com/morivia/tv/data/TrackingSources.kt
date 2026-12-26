@@ -41,7 +41,7 @@ class TrackingSources(private val context: Context) {
     var syncedChanges by mutableIntStateOf(0)
         private set
 
-    private fun prefs(id: String) = context.getSharedPreferences("morivia_sources_$id", Context.MODE_PRIVATE)
+    private fun prefs(id: String) = context.stored("morivia_sources_$id")
 
     /**
      * Loads [id]'s choices. [oldSimilar] is the earlier "More like this" setting, taken over once.

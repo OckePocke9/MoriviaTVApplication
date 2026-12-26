@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Nor ari da ikusten?</string>
     <string name="who_subtitle">Aukeratu profil bat jarraitzeko</string>
+    <string name="who_subtitle_none">Sortu profil bat jarraitzeko</string>
     <string name="who_add">Gehitu profila</string>
     <string name="editor_new_title">Gehitu profila</string>
     <string name="editor_edit_title">Editatu profila</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Aukeratu 4 digituko PIN bat</string>
     <string name="pin_confirm">Idatzi PINa berriro</string>
     <string name="pin_wrong">PIN okerra. Saiatu berriro.</string>
+    <string name="pin_already">Profil honek badu PINa. Idatzi hura lehenengo.</string>
+    <string name="pin_cant_check">Ezin da PINa orain egiaztatu. Saiatu berriro.</string>
+    <string name="pin_checking">Egiaztatzen…</string>
     <string name="pin_blocked">Saiakera oker gehiegi. Saiatu berriro %1$s barru</string>
     <string name="pin_mismatch">PINak ez datoz bat. Aukeratu PIN bat berriro.</string>
     <string name="pin_cancel">Utzi</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">Aukera erraza. Gehienek behar dituzten ezarpenak soilik: gehigarriak, itxura, oinarrizko erreprodukzioa eta jarraipena.</string>
     <string name="experience_advanced_card">Kontrol osoa. Morivia-ren ezarpen guztiak, erreprodukzioaren eta diseinuaren xehetasun finenak barne.</string>
     <string name="experience_pane_intro">Aldatzeak orriak ezkutatu edo erakutsi baino ez ditu egiten. Zure ezarpenak dauden bezala geratzen dira.</string>
+    <string name="experience_change_to">%1$s modura aldatu?</string>
     <string name="phone_page_plugins">Plugin-biltegiak</string>
     <string name="more_audio_delay">Audioaren atzerapena  %1$s s</string>
     <string name="more_audio_later">Audioa geroago</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Boto gehien</string>
     <string name="notice_standard_player">MPV-k arazoak ditu bideo honekin hemen, beraz erreproduzitzaile estandarrak erreproduzitzen du.</string>
     <string name="signin_sign_in">Hasi saioa</string>
-    <string name="signin_guest">Jarraitu konturik gabe</string>
+    <string name="signin_guest">Konturik gabe</string>
     <string name="signin_sign_up">Erregistratu</string>
     <string name="settings_sign_out">Amaitu saioa</string>
     <string name="settings_account">Kontua</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Begiratu zure posta eta berretsi helbidea, gero hasi saioa.</string>
     <string name="account_bad_email">Idatzi baliozko posta-helbide bat.</string>
     <string name="account_password_short">Pasahitzak gutxienez 8 karaktere behar ditu.</string>
+    <string name="signin_password_empty">Idatzi pasahitza.</string>
     <string name="account_wrong">Posta edo pasahitz okerra.</string>
     <string name="account_signup_refused">Zerbitzariak ez du kontu hori onartu. Agian badago jada.</string>
     <string name="account_failed">Ezin izan da kontu-zerbitzarira iritsi. Saiatu berriro.</string>
 
     <string name="account_connected_title">Kontua konektatuta</string>
 
-    <string name="account_connected_new">Kontua sortuta</string>
 
-    <string name="account_connected_body">Zure kontua telebista honetan konektatuta dago. Zure gehigarriak, pluginak, Liburutegia eta Jarraitu ikusten zure kontutik datoz.</string>
+    <string name="welcome_back_name">Ongi etorri berriro, %1$s</string>
+    <string name="welcome_name">Ongi etorri, %1$s</string>
+    <string name="welcome_body">Zure gehigarriak, pluginak, Liburutegia eta Jarraitu ikusten zure kontutik datoz.</string>
 
     <string name="account_continue">Jarraitu</string>
 
-    <string name="account_connected_in_progress">Abian</string>
     <string name="account_total">Guztira</string>
     <string name="account_too_many">Saiakera gehiegi. Itxaron une bat eta saiatu berriro.</string>
     <string name="account_no_network">Ez dago Interneteko konexiorik. Egiaztatu sarea eta saiatu berriro.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Anbar</string>
     <string name="theme_aqua">Ur-urdina</string>
     <string name="theme_crimson">Karmesia</string>
-    <string name="theme_emerald">Esmeralda</string>
-    <string name="theme_gold">Urrea</string>
     <string name="theme_indigo">Indigoa</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Ozeanoa</string>
     <string name="theme_original">Jatorrizkoa</string>
     <string name="theme_purple">Morea</string>
-    <string name="theme_teal">Urdin-berdea</string>
-    <string name="theme_white">Zuria</string>
-    <string name="theme_cerulean">Zerulea</string>
-    <string name="theme_cocoa">Kakaoa</string>
+    <string name="theme_peach">Mertxika</string>
     <string name="theme_forest">Basoa</string>
-    <string name="theme_midnight">Gauerdia</string>
     <string name="theme_olive">Oliba</string>
     <string name="theme_plum">Okaran</string>
-    <string name="theme_scarlet">Eskarlata</string>
-    <string name="theme_wine">Ardoa</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Estereo</string>
     <string name="player_channels_count">%1$d kanal</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PINa gorde da</string>
     <string name="profile_pin_changed">PINa aldatu da</string>
     <string name="profile_pin_removed">PIN blokeoa kendu da</string>
+    <string name="profile_pin_not_saved">PINaren aldaketa ez da gorde. Egiaztatu sarea eta saiatu berriro.</string>
     <string name="profile_settings_copied">Ezarpenak kopiatu dira</string>
     <string name="profile_keys_copied">API gakoak kopiatu dira</string>
+    <string name="profile_keys_none_missing">Ez dago falta den API gakorik kopiatzeko</string>
     <string name="editor_your_picture">Zure irudia</string>
     <string name="editor_picture_on_site">Gehitu zeure irudi bat morivia.app-en</string>
     <string name="addons_web_where">Eskaneatu kodea, edo joan %1$s helbidera telefonoan edo ordenagailuan eta aukeratu %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Gehituta: %1$s</string>
     <string name="home_layout_title">Nolakoa izan behar du Hasierak?</string>
     <string name="home_layout_sub">Profil honen Hasiera irekitzeko diseinua.</string>
-    <string name="home_layout_spotlight">Nabarmena</string>
-    <string name="home_layout_spotlight_sub">Titulu nabarmendu handi bat goian, eta gero film eta telesail errenkadak</string>
+    <string name="settings_home_layout">Hasierako diseinua</string>
+    <string name="home_layout_classic">Klasikoa</string>
+    <string name="home_layout_grid">Sareta</string>
+    <string name="home_layout_modern">Modernoa</string>
+    <string name="home_layout_classic_sub">Titulu nabarmendu bat goian, eta gero errenkada bat kategoria bakoitzeko.</string>
+    <string name="home_layout_grid_sub">Dena sareta batean, kategoria bakoitzaren izena beti agerian.</string>
+    <string name="home_layout_modern_sub">Errenkada bat aldiko, fokuratutako tituluaren irudi handi baten azpian.</string>
+    <string name="home_layout_later">Etorkizuneko bertsio batean iritsiko da</string>
     <string name="numbers_hours_watched">Ikusitako orduak</string>
 </resources>

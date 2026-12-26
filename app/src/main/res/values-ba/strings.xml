@@ -4,6 +4,7 @@
 
     <string name="who_title">Кем ҡарай?</string>
     <string name="who_subtitle">Дауам итеү өсөн профиль һайлағыҙ</string>
+    <string name="who_subtitle_none">Дауам итеү өсөн профиль булдырығыҙ</string>
     <string name="who_add">Профиль өҫтәү</string>
 
     <string name="editor_new_title">Профиль өҫтәү</string>
@@ -32,6 +33,9 @@
     <string name="pin_choose">4 цифрлы PIN һайлағыҙ</string>
     <string name="pin_confirm">PIN-ды тағы бер тапҡыр индерегеҙ</string>
     <string name="pin_wrong">PIN дөрөҫ түгел. Ҡабатлап ҡарағыҙ.</string>
+    <string name="pin_already">Был профилдең PIN-ы бар инде. Тәүҙә шуны индерегеҙ.</string>
+    <string name="pin_cant_check">PIN хәҙер тикшерелә алмай. Ҡабатлап ҡарағыҙ.</string>
+    <string name="pin_checking">Тикшерелә…</string>
     <string name="pin_blocked">Хаталы ынтылыштар бик күп. %1$s һуң ҡабат ынтылығыҙ</string>
     <string name="pin_mismatch">PIN-дар тап килмәне. PIN-ды яңынан һайлағыҙ.</string>
     <string name="pin_cancel">Кире ҡағыу</string>
@@ -605,6 +609,7 @@
     <string name="experience_essential_card">Ябай һайлау. Күптәргә кәрәкле көйләүҙәр генә: өҫтәмәләр, тышҡы күренеш, төп уйнатыу һәм күҙәтеү.</string>
     <string name="experience_advanced_card">Тулы идара. Morivia-ның бөтә көйләүҙәре, уйнатыуҙың һәм урынлаштырыуҙың нескә яҡтары ла.</string>
     <string name="experience_pane_intro">Алмаштырыу биттәрҙе йәшерә йәки күрһәтә генә. Көйләүҙәрегеҙ нисек бар, шулай ҡала.</string>
+    <string name="experience_change_to">%1$s режимына күсергәме?</string>
     <string name="phone_page_plugins">Плагин репозиторийҙары</string>
     <string name="more_audio_delay">Тауыш тотҡарлығы  %1$s с</string>
     <string name="more_audio_later">Тауыш һуңыраҡ</string>
@@ -797,7 +802,7 @@
     <string name="tmdb_most_voted">Иң күп тауыш бирелгән</string>
     <string name="notice_standard_player">MPV был видео менән бында ауырлыҡ кисерә, шуға уны стандарт плеер уйната.</string>
     <string name="signin_sign_in">Инеү</string>
-    <string name="signin_guest">Иҫәп яҙмаһыҙ дауам итеү</string>
+    <string name="signin_guest">Иҫәп яҙмаһыҙ</string>
     <string name="signin_sign_up">Теркәлеү</string>
     <string name="settings_sign_out">Сығыу</string>
     <string name="settings_account">Иҫәп яҙмаһы</string>
@@ -822,19 +827,20 @@
     <string name="account_check_email">Электрон почтағыҙҙы тикшерегеҙ һәм адресты раҫлағыҙ, һуңынан инегеҙ.</string>
     <string name="account_bad_email">Дөрөҫ электрон почта адресын индерегеҙ.</string>
     <string name="account_password_short">Паролдә кәмендә 8 символ булырға тейеш.</string>
+    <string name="signin_password_empty">Паролегеҙҙе индерегеҙ.</string>
     <string name="account_wrong">Электрон почта йәки пароль дөрөҫ түгел.</string>
     <string name="account_signup_refused">Сервер был иҫәп яҙмаһын ҡабул итмәне. Бәлки, ул инде барҙыр.</string>
     <string name="account_failed">Иҫәп яҙмалары серверына тоташып булманы. Ҡабатлап ҡарағыҙ.</string>
 
     <string name="account_connected_title">Иҫәп яҙмаһы тоташтырылды</string>
 
-    <string name="account_connected_new">Иҫәп яҙмаһы булдырылды</string>
 
-    <string name="account_connected_body">Һеҙҙең иҫәп яҙмаһы был телевизорҙа тоташтырылған. Өҫтәмәләрегеҙ, плагиндар, Китапхана һәм Ҡарауҙы дауам итеү иҫәп яҙмағыҙҙан килә.</string>
+    <string name="welcome_back_name">Ҡабат рәхим итегеҙ, %1$s</string>
+    <string name="welcome_name">Рәхим итегеҙ, %1$s</string>
+    <string name="welcome_body">Өҫтәмәләрегеҙ, плагиндар, Китапхана һәм Ҡарауҙы дауам итеү иҫәп яҙмағыҙҙан килә.</string>
 
     <string name="account_continue">Дауам итеү</string>
 
-    <string name="account_connected_in_progress">Барышта</string>
     <string name="account_total">Барлығы</string>
     <string name="account_too_many">Бик күп тырышлыҡ. Бер аҙ көтөгөҙ һәм ҡабат тырышып ҡарағыҙ.</string>
     <string name="account_no_network">Интернетҡа тоташыу юҡ. Селтәрҙе тикшерегеҙ һәм ҡабат тырышығыҙ.</string>
@@ -1120,23 +1126,15 @@
     <string name="theme_amber">Янтарь</string>
     <string name="theme_aqua">Аква</string>
     <string name="theme_crimson">Ҡуйы ҡыҙыл</string>
-    <string name="theme_emerald">Изумруд</string>
-    <string name="theme_gold">Алтын</string>
     <string name="theme_indigo">Индиго</string>
     <string name="theme_magenta">Маджента</string>
     <string name="theme_ocean">Океан</string>
     <string name="theme_original">Төп</string>
     <string name="theme_purple">Шәмәхә</string>
-    <string name="theme_teal">Ҡуйы зәңгәр-йәшел</string>
-    <string name="theme_white">Аҡ</string>
-    <string name="theme_cerulean">Күк зәңгәр</string>
-    <string name="theme_cocoa">Какао</string>
+    <string name="theme_peach">Персик</string>
     <string name="theme_forest">Урман</string>
-    <string name="theme_midnight">Төн уртаһы</string>
     <string name="theme_olive">Зәйтүн</string>
     <string name="theme_plum">Ҡара ҡарағат</string>
-    <string name="theme_scarlet">Ал</string>
-    <string name="theme_wine">Шарап</string>
     <string name="player_channels_mono">Моно</string>
     <string name="player_channels_stereo">Стерео</string>
     <string name="player_channels_count">%1$d кан.</string>
@@ -1211,8 +1209,10 @@
     <string name="profile_pin_saved">PIN һаҡланды</string>
     <string name="profile_pin_changed">PIN үҙгәртелде</string>
     <string name="profile_pin_removed">PIN йоҙаҡ алып ташланды</string>
+    <string name="profile_pin_not_saved">PIN үҙгәреше һаҡланманы. Селтәрҙе тикшерегеҙ һәм ҡабатлап ҡарағыҙ.</string>
     <string name="profile_settings_copied">Көйләүҙәр күсерелде</string>
     <string name="profile_keys_copied">API асҡыстары күсерелде</string>
+    <string name="profile_keys_none_missing">Күсерергә етешмәгән API асҡыстары юҡ</string>
     <string name="editor_your_picture">Һеҙҙең һүрәт</string>
     <string name="editor_picture_on_site">morivia.app сайтында үҙ һүрәтегеҙҙе өҫтәгеҙ</string>
     <string name="addons_web_where">Кодты сканерлағыҙ йәки телефонда йә компьютерҙа %1$s адресына инеп, %2$s һайлағыҙ.</string>
@@ -1223,7 +1223,13 @@
     <string name="addons_tv_page_added">Өҫтәлде: %1$s</string>
     <string name="home_layout_title">Баш бит нисек күренһен?</string>
     <string name="home_layout_sub">Был профилдең Баш бите асылған макет.</string>
-    <string name="home_layout_spotlight">Иғтибар үҙәгендә</string>
-    <string name="home_layout_spotlight_sub">Өҫтә ҙур һайланған исем, унан фильмдар һәм сериалдар рәттәре</string>
+    <string name="settings_home_layout">Баш бит урынлаштырыуы</string>
+    <string name="home_layout_classic">Классик</string>
+    <string name="home_layout_grid">Селтәр</string>
+    <string name="home_layout_modern">Заманса</string>
+    <string name="home_layout_classic_sub">Өҫтә һайланған исем, унан һәр категория өсөн бер рәт.</string>
+    <string name="home_layout_grid_sub">Барыһы ла бер селтәрҙә, һәр категорияның исеме күренеп тора.</string>
+    <string name="home_layout_modern_sub">Фокустағы исемдең ҙур һүрәте аҫтында бер юлы бер рәт.</string>
+    <string name="home_layout_later">Киләсәк версияла буласаҡ</string>
     <string name="numbers_hours_watched">Ҡаралған сәғәттәр</string>
 </resources>

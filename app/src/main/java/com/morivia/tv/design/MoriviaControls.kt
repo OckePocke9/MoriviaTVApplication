@@ -2,6 +2,7 @@ package com.morivia.tv.design
 
 import androidx.activity.compose.BackHandler
 import kotlinx.coroutines.launch
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.lerp
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -58,13 +60,17 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.state.ToggleableState
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.morivia.tv.R
 
 private val RowSide = 20.dp
@@ -80,6 +86,11 @@ object SettingsFocus {
 
     /** The setting to come back to after another screen (a profile, Who's watching) that it opened. */
     var returnTo: String? = null
+
+    /** The setting to come back to has another name now, or [name] is the one nearest to it (395). */
+    fun returnToRow(name: String) {
+        returnTo = returnTo?.let { it.substringBefore('/') + "/" + name }
+    }
 
     /** Until when (uptime) [returnTo] holds; 0 for as long as it takes. */
     var returnBy = 0L
@@ -291,10 +302,13 @@ fun PinPad(
     note: String? = null,
     /** False hides [note] softly but keeps its room, so a pad that goes on to other steps keeps its size (387). */
     noteShown: Boolean = true,
+    /** True while the typed PIN is being checked (391): a quiet "Checking…" comes in the message line if it takes a while. */
+    checking: Boolean = false,
 ) {
     val padFocused = remember { booleanArrayOf(false) }
     // The lockout's countdown, once a second; the digits take no presses until it ends.
-    var clock by remember { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
+    // Read anew the moment a lockout starts: the first line shown and said is the whole wait, not counted from when the pad opened.
+    var clock by remember(blockedUntil) { androidx.compose.runtime.mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(blockedUntil) {
         clock = System.currentTimeMillis()
         while (blockedUntil > clock) {
@@ -303,6 +317,16 @@ fun PinPad(
         }
     }
     val blocked = blockedUntil > clock
+    // A quick answer shows nothing; only a check that takes longer than a moment says it is still going.
+    var checkingShown by remember { mutableStateOf(false) }
+    LaunchedEffect(checking) {
+        if (checking) {
+            kotlinx.coroutines.delay(CHECKING_AFTER_MS)
+            checkingShown = true
+        } else {
+            checkingShown = false
+        }
+    }
     var digits by remember(resetKey) { mutableStateOf("") }
     // The last digit's dot is let grow in fully before the pad answers: the next step (confirm, or a wrong PIN) then
     // clears every dot and changes the words together, instead of the last dot flicking in and out at once.
@@ -350,10 +374,10 @@ fun PinPad(
             .ignoreHeldEnter(ignoreHeldKey)
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown || !open) return@onPreviewKeyEvent false
-                val n = NUMBER_KEYS.indexOf(e.key)
+                val n = NUMBER_KEYS.indexOf(e.key).takeIf { it >= 0 } ?: KEYPAD_KEYS.indexOf(e.key)
                 when {
                     n >= 0 -> { press('0' + n); true }
-                    e.key == Key.Backspace || e.key == Key.Delete -> { if (!answering) digits = digits.dropLast(1); true }
+                    e.key == Key.Backspace || e.key == Key.Delete || e.key == Key.Clear -> { if (!answering) digits = digits.dropLast(1); true }
                     else -> false
                 }
             },
@@ -361,6 +385,7 @@ fun PinPad(
     ) {
         Column(
             Modifier
+                .wholeOnScreen()
                 .width(420.dp)
                 .graphicsLayer {
                     val p = opened.value
@@ -376,6 +401,8 @@ fun PinPad(
                 .clip(RoundedCornerShape(20.dp))
                 .background(surfaces.dialog)
                 .border(1.dp, surfaces.edge, RoundedCornerShape(20.dp))
+                // A step that needs a line more (a PIN set elsewhere is asked for, 395) lets the card grow softly.
+                .animateContentSize(railMotion())
                 .padding(32.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -386,39 +413,42 @@ fun PinPad(
             Spacer(Modifier.height(22.dp))
             // Six boxes (a party code) are a little narrower than a PIN's four, so they fit the card.
             val wide = length <= 4
-            Row(horizontalArrangement = Arrangement.spacedBy(if (wide) 14.dp else 10.dp)) {
-                repeat(length) { i ->
-                    val filled = i < digits.length
-                    // A digit's dot grows and fades in, and the box waiting for the next digit lights up, as softly
-                    // as focus moves; cleared for the next step (choose, then confirm) they fade away together.
-                    val fill by animateFloatAsState(if (filled) 1f else 0f, railMotion(), label = "pinDot")
-                    val next by animateFloatAsState(if (i == digits.length) 1f else 0f, railMotion(), label = "pinNext")
-                    // The last digit typed stays shown while its dot fades out.
-                    val keptDigit = remember { charArrayOf(' ') }
-                    if (filled) keptDigit[0] = digits[i]
-                    Box(
-                        Modifier
-                            .size(width = if (wide) 52.dp else 44.dp, height = 60.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (surfaces.black) Color.Black else MoriviaColors.GlassRest)
-                            .border(2.dp, Color.White.copy(alpha = 0.12f + 0.88f * next), RoundedCornerShape(12.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        if (fill > 0f) {
-                            if (shown) {
-                                BasicText(
-                                    keptDigit[0].toString(),
-                                    style = heldStyle(MoriviaText.Heading, heading = true).copy(color = Color.White),
-                                    modifier = Modifier.graphicsLayer { alpha = fill },
-                                )
-                            } else {
-                                Box(
-                                    Modifier
-                                        .size(14.dp)
-                                        .graphicsLayer { alpha = fill; scaleX = 0.4f + 0.6f * fill; scaleY = 0.4f + 0.6f * fill }
-                                        .clip(CircleShape)
-                                        .background(Color.White),
-                                )
+            // How many digits are in is said, never which (395).
+            LeftToRight {
+                Row(Modifier.announced("${digits.length} / $length".takeIf { digits.isNotEmpty() }), horizontalArrangement = Arrangement.spacedBy(if (wide) 14.dp else 10.dp)) {
+                    repeat(length) { i ->
+                        val filled = i < digits.length
+                        // A digit's dot grows and fades in, and the box waiting for the next digit lights up, as softly
+                        // as focus moves; cleared for the next step (choose, then confirm) they fade away together.
+                        val fill by animateFloatAsState(if (filled) 1f else 0f, railMotion(), label = "pinDot")
+                        val next by animateFloatAsState(if (i == digits.length) 1f else 0f, railMotion(), label = "pinNext")
+                        // The last digit typed stays shown while its dot fades out.
+                        val keptDigit = remember { charArrayOf(' ') }
+                        if (filled) keptDigit[0] = digits[i]
+                        Box(
+                            Modifier
+                                .size(width = if (wide) 52.dp else 44.dp, height = 60.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .background(if (surfaces.black) Color.Black else MoriviaColors.GlassRest)
+                                .border(2.dp, Color.White.copy(alpha = 0.12f + 0.88f * next), RoundedCornerShape(12.dp)),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            if (fill > 0f) {
+                                if (shown) {
+                                    BasicText(
+                                        keptDigit[0].toString(),
+                                        style = heldStyle(MoriviaText.Heading, heading = true).copy(color = Color.White),
+                                        modifier = Modifier.graphicsLayer { alpha = fill },
+                                    )
+                                } else {
+                                    Box(
+                                        Modifier
+                                            .size(14.dp)
+                                            .graphicsLayer { alpha = fill; scaleX = 0.4f + 0.6f * fill; scaleY = 0.4f + 0.6f * fill }
+                                            .clip(CircleShape)
+                                            .background(Color.White),
+                                    )
+                                }
                             }
                         }
                     }
@@ -432,42 +462,52 @@ fun PinPad(
             // Even-width digits, so the countdown does not shift as it counts (382); the line keeps the room of the
             // longest message it can show, unseen beneath it, so nothing below moves when one wraps.
             val errorStyle = heldStyle(MoriviaText.Small, heading = false).copy(color = Color(0xFFFF8A8A), textAlign = TextAlign.Center, fontFeatureSettings = "tnum")
-            Box(Modifier.fillMaxWidth()) {
+            // A screen reader hears the line once when it comes: the wait as long as it is then, not its countdown (395).
+            val blockedSaid = remember(blockedUntil, blocked) { waitText }
+            Box(Modifier.fillMaxWidth().announced(if (blocked) blockedSaid else if (checkingShown) stringResource(com.morivia.tv.R.string.pin_checking) else error)) {
                 listOfNotNull(
                     stringResource(com.morivia.tv.R.string.pin_blocked, "0:00"),
                     stringResource(com.morivia.tv.R.string.pin_wrong),
                     stringResource(com.morivia.tv.R.string.pin_mismatch),
+                    stringResource(com.morivia.tv.R.string.pin_cant_check),
+                    stringResource(com.morivia.tv.R.string.pin_checking),
                     error,
                 ).forEach { room ->
                     BasicText(room, style = errorStyle, modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = 0f })
                 }
-                androidx.compose.animation.Crossfade(if (blocked) BLOCKED_LINE else error ?: " ", animationSpec = railMotion(), label = "pinError") { message ->
+                androidx.compose.animation.Crossfade(if (blocked) BLOCKED_LINE else if (checkingShown) CHECKING_LINE else error ?: " ", animationSpec = railMotion(), label = "pinError") { message ->
                     BasicText(
-                        if (message == BLOCKED_LINE) waitText else message,
-                        style = errorStyle,
+                        when (message) {
+                            BLOCKED_LINE -> waitText
+                            CHECKING_LINE -> stringResource(com.morivia.tv.R.string.pin_checking)
+                            else -> message
+                        },
+                        style = if (message == CHECKING_LINE) errorStyle.copy(color = MoriviaColors.TextSecondary) else errorStyle,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }
             Spacer(Modifier.height(12.dp))
             val keys = listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "cancel", "0", "back")
-            keys.chunked(3).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { key ->
-                        PadKey(
-                            key = key,
-                            modifier = if (key == "1") Modifier.focusRequester(first) else Modifier,
-                            onClick = {
-                                if (open) when (key) {
-                                    "cancel" -> onCancel()
-                                    "back" -> if (!answering) digits = digits.dropLast(1)
-                                    else -> press(key[0])
-                                }
-                            },
-                        )
+            LeftToRight {
+                keys.chunked(3).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { key ->
+                            PadKey(
+                                key = key,
+                                modifier = if (key == "1") Modifier.focusRequester(first) else Modifier,
+                                onClick = {
+                                    if (open) when (key) {
+                                        "cancel" -> onCancel()
+                                        "back" -> if (!answering) digits = digits.dropLast(1)
+                                        else -> press(key[0])
+                                    }
+                                },
+                            )
+                        }
                     }
+                    Spacer(Modifier.height(12.dp))
                 }
-                Spacer(Modifier.height(12.dp))
             }
             if (note != null) {
                 val noteAlpha by animateFloatAsState(if (noteShown) 1f else 0f, railMotion(), label = "pinNote")
@@ -480,6 +520,41 @@ fun PinPad(
         }
     }
 }
+
+/**
+ * A card or page too high for the screen (long words in large text) is drawn a little smaller, all of it, so nothing at
+ * its end is cut off (395), with [edge] free above and below it together twice; one that fits is as it was.
+ */
+internal fun Modifier.wholeOnScreen(edge: androidx.compose.ui.unit.Dp = CARD_EDGE): Modifier = layout { measurable, constraints ->
+    val card = measurable.measure(constraints.copy(minHeight = 0, maxHeight = androidx.compose.ui.unit.Constraints.Infinity))
+    val room = constraints.maxHeight - 2 * edge.roundToPx()
+    val fit = if (constraints.hasBoundedHeight && card.height > room) room.toFloat() / card.height else 1f
+    val height = (card.height * fit).toInt()
+    layout(card.width, height) {
+        if (fit == 1f) card.place(0, 0)
+        else card.placeWithLayer(0, (height - card.height) / 2) { scaleX = fit; scaleY = fit }
+    }
+}
+
+/** The least room between such a card and the edge of the screen. */
+private val CARD_EDGE = 6.dp
+
+/**
+ * Has a screen reader say [words] once each time they change, after what it is saying (395). Nothing is drawn for it, and
+ * the texts inside stay as they are.
+ */
+internal fun Modifier.announced(words: String?): Modifier = semantics {
+    contentDescription = words.orEmpty()
+    liveRegion = LiveRegionMode.Polite
+}
+
+/** The digits' boxes and keys stand from left to right in every language, 1 2 3, also where the words around them do not (395). */
+@Composable
+private fun LeftToRight(content: @Composable () -> Unit) =
+    androidx.compose.runtime.CompositionLocalProvider(
+        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr,
+        content = content,
+    )
 
 /** The pad's heading; a new one comes in with a soft fade-through (see [PinPad]). */
 @Composable
@@ -544,7 +619,7 @@ private fun PadKey(key: String, modifier: Modifier, onClick: () -> Unit) {
             .size(width = 104.dp, height = 52.dp)
             .clip(RoundedCornerShape(50))
             .drawBehind { drawRect(lerp(MoriviaColors.GlassButton, Color.White, light)) }
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         when (key) {
@@ -554,7 +629,14 @@ private fun PadKey(key: String, modifier: Modifier, onClick: () -> Unit) {
                 modifier = Modifier.size(22.dp),
                 colorFilter = ColorFilter.tint(ink),
             )
-            "cancel" -> BasicText(stringResource(R.string.pin_cancel), style = heldStyle(MoriviaText.Body, heading = false).copy(color = ink))
+            // A long word in large text gets smaller instead of being cut (395).
+            "cancel" -> BasicText(
+                stringResource(R.string.pin_cancel),
+                Modifier.padding(horizontal = 8.dp),
+                style = heldStyle(MoriviaText.Body, heading = false).copy(color = ink),
+                maxLines = 1,
+                autoSize = fitText(8.sp, MoriviaText.Body.fontSize),
+            )
             else -> BasicText(key, style = heldStyle(MoriviaText.Button, heading = false).copy(color = ink))
         }
     }
@@ -590,6 +672,8 @@ fun MoriviaDialog(
      * and moves only if the keyboard would cover it. Null: in the middle of the screen.
      */
     top: androidx.compose.ui.unit.Dp? = null,
+    /** What the dialog is about is gone (395): it closes by itself, as softly as with Back. */
+    gone: Boolean = false,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
 ) {
     val theme = LocalMoriviaTheme.current
@@ -616,6 +700,7 @@ fun MoriviaDialog(
         // Still here (what ran kept the dialog open): it comes back.
         opened.animateTo(1f, railMotion())
     }
+    androidx.compose.runtime.LaunchedEffect(gone) { if (gone) close(onDismiss) }
     androidx.compose.ui.window.Dialog(
         onDismissRequest = { close(onDismiss) },
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
@@ -660,9 +745,21 @@ fun MoriviaDialog(
             // The card opens softly: it fades in and grows the last bit into place.
             // With [drawnFirst], the window is first built and drawn unseen, and the card opens once that is done.
             var drawn by remember { mutableStateOf(!drawnFirst) }
+            val room = remember { androidx.compose.runtime.mutableIntStateOf(0) }
+            val cardHeight = remember { androidx.compose.runtime.mutableIntStateOf(0) }
             androidx.compose.runtime.LaunchedEffect(Unit) {
                 if (!drawn) {
-                    repeat(DIALOG_DRAWN_FRAMES) { androidx.compose.runtime.withFrameNanos { } }
+                    // The window gets its whole height only after its first frames, and the card then moves to its new
+                    // middle: that too is over before it opens (395).
+                    var stood = 0
+                    var before = 0 to 0
+                    for (frame in 1..DIALOG_PLACED_FRAMES) {
+                        androidx.compose.runtime.withFrameNanos { }
+                        val now = room.intValue to cardHeight.intValue
+                        stood = if (now == before && now.first > 0 && now.second > 0) stood + 1 else 0
+                        before = now
+                        if (frame >= DIALOG_DRAWN_FRAMES && stood >= DIALOG_STILL_FRAMES) break
+                    }
                     drawn = true
                     // Closed (Back) before it was drawn: it does not open any more.
                     if (closing != null) return@LaunchedEffect
@@ -673,6 +770,7 @@ fun MoriviaDialog(
             Box(
                 Modifier
                     .fillMaxSize()
+                    .keysAfterTyping()
                     // As dark as Android's dim, but fading in and out together with the card.
                     .drawBehind { if (dim == DialogDim.Soft) drawRect(Color.Black, alpha = DIALOG_DIM * opened.value) }
                     .ignoreHeldEnter(ignoreHeldKey),
@@ -681,14 +779,12 @@ fun MoriviaDialog(
                 // The card stands in the middle of the room the window has. When a keyboard comes up or goes (the
                 // window then grows or shrinks) or the card itself grows, it glides to its new middle instead of
                 // jumping there (388).
-                val room = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
-                val cardHeight = androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
                 val topPx = top?.let { with(androidx.compose.ui.platform.LocalDensity.current) { it.roundToPx() } }
                 val middle = (if (topPx != null) minOf(topPx, room.intValue - cardHeight.intValue) else (room.intValue - cardHeight.intValue) / 2).coerceAtLeast(0)
                 val glide = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(-1f) }
                 androidx.compose.runtime.LaunchedEffect(middle, room.intValue > 0 && cardHeight.intValue > 0) {
                     if (room.intValue == 0 || cardHeight.intValue == 0) return@LaunchedEffect
-                    if (glide.value < 0f) glide.snapTo(middle.toFloat()) else glide.animateTo(middle.toFloat(), railMotion())
+                    if (glide.value < 0f || !drawn) glide.snapTo(middle.toFloat()) else glide.animateTo(middle.toFloat(), railMotion())
                 }
                 Box(Modifier.fillMaxSize().onSizeChanged { room.intValue = it.height })
                 Column(
@@ -866,6 +962,7 @@ fun TextEntryDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .focusRequester(field)
+                .typedIn()
                 // A single-line field keeps Down for itself; on a remote, Down should reach the buttons.
                 .onPreviewKeyEvent { e ->
                     if (e.type == KeyEventType.KeyDown && e.key == Key.DirectionDown) {
@@ -907,6 +1004,11 @@ private val NUMBER_KEYS = listOf(
     Key.Zero, Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine,
 )
 
+/** The same on the number block of a keyboard (395). */
+private val KEYPAD_KEYS = listOf(
+    Key.NumPad0, Key.NumPad1, Key.NumPad2, Key.NumPad3, Key.NumPad4, Key.NumPad5, Key.NumPad6, Key.NumPad7, Key.NumPad8, Key.NumPad9,
+)
+
 /**
  * Settings that only count while another one is on: they open and close with the side menu's motion as that
  * one is switched, so the rows under them slide instead of jumping.
@@ -930,12 +1032,18 @@ fun Reveal(visible: Boolean, content: @Composable androidx.compose.foundation.la
 private const val PAD_DRAWN_FRAMES = 2
 /** Marks the lockout's countdown line in the PIN pad's message place. */
 private const val BLOCKED_LINE = "\u0000blocked"
+private const val CHECKING_LINE = "\u0000checking"
+/** How long a PIN check may take before the pad says it is checking (391). */
+private const val CHECKING_AFTER_MS = 300L
 
 /** The PIN pad's strength while it is drawn unseen: too faint to see, but drawn. */
 private const val PAD_UNSEEN = 0.002f
 
 /** Frames a dialog's new window is drawn unseen before its card starts to open (see [MoriviaDialog]'s drawnFirst). */
 private const val DIALOG_DRAWN_FRAMES = 2
+/** So many frames in a row a card stands still, unseen, before it opens, and the most it waits for that. */
+private const val DIALOG_STILL_FRAMES = 2
+private const val DIALOG_PLACED_FRAMES = 12
 
 /**
  * Whether an OK key event starts a new press in a dialog opened by holding OK (see [ignoreHeldEnter]): a first key

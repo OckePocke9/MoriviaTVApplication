@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Wa sjocht der?</string>
     <string name="who_subtitle">Kies in profyl om troch te gean</string>
+    <string name="who_subtitle_none">Meitsje in profyl om troch te gean</string>
     <string name="who_add">Profyl tafoegje</string>
     <string name="editor_new_title">Profyl tafoegje</string>
     <string name="editor_edit_title">Profyl bewurkje</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Kies in PIN fan 4 sifers</string>
     <string name="pin_confirm">Fier de PIN nochris yn</string>
     <string name="pin_wrong">Ferkearde PIN. Besykje it nochris.</string>
+    <string name="pin_already">Dit profyl hat al in PIN. Fier dy earst yn.</string>
+    <string name="pin_cant_check">De PIN kin no net kontrolearre wurde. Besykje it nochris.</string>
+    <string name="pin_checking">Kontrolearje…</string>
     <string name="pin_blocked">Te folle ferkearde besykjen. Besykje it oer %1$s nochris</string>
     <string name="pin_mismatch">De PIN’s wiene net gelyk. Kies opnij in PIN.</string>
     <string name="pin_cancel">Annulearje</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">De ienfâldige kar. Allinnich de ynstellingen dy’t de measten nedich hawwe: tafoegings, uterlik, basis ôfspyljen en folgjen.</string>
     <string name="experience_advanced_card">Folsleine kontrôle. Alle ynstellingen yn Morivia, ek de fine details fan ôfspyljen en yndieling.</string>
     <string name="experience_pane_intro">Wikseljen ferberget of lit allinnich siden sjen. Dyn ynstellingen bliuwe sa’t se binne.</string>
+    <string name="experience_change_to">Oerskeakelje nei %1$s?</string>
     <string name="phone_page_plugins">Plugin-repositories</string>
     <string name="more_audio_delay">Lûdfertraging  %1$s s</string>
     <string name="more_audio_later">Lûd letter</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Meast stimd</string>
     <string name="notice_standard_player">MPV hat hjir problemen mei dizze fideo, dus de standertspieler spilet him.</string>
     <string name="signin_sign_in">Oanmelde</string>
-    <string name="signin_guest">Trochgean sûnder akkount</string>
+    <string name="signin_guest">Sûnder akkount</string>
     <string name="signin_sign_up">Registrearje</string>
     <string name="settings_sign_out">Ofmelde</string>
     <string name="settings_account">Akkount</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Kontrolearje dyn e-mail en befêstigje it adres, meld dy dan oan.</string>
     <string name="account_bad_email">Fier in jildich e-mailadres yn.</string>
     <string name="account_password_short">It wachtwurd hat op syn minst 8 tekens nedich.</string>
+    <string name="signin_password_empty">Fier dyn wachtwurd yn.</string>
     <string name="account_wrong">Ferkeard e-mailadres of wachtwurd.</string>
     <string name="account_signup_refused">De server hat dat akkount net oannommen. Miskien bestiet it al.</string>
     <string name="account_failed">Koe de akkountserver net berikke. Besykje it nochris.</string>
 
     <string name="account_connected_title">Account ferbûn</string>
 
-    <string name="account_connected_new">Account oanmakke</string>
 
-    <string name="account_connected_body">Jo account is ferbûn op dizze tv. Jo tafoegings, plugins, Bibleteek en Fierder sjen komme mei fan jo account.</string>
+    <string name="welcome_back_name">Wolkom werom, %1$s</string>
+    <string name="welcome_name">Wolkom, %1$s</string>
+    <string name="welcome_body">Jo tafoegings, plugins, Bibleteek en Fierder sjen komme mei fan jo account.</string>
 
     <string name="account_continue">Fierder</string>
 
-    <string name="account_connected_in_progress">Dwaande</string>
     <string name="account_total">Totaal</string>
     <string name="account_too_many">Te folle besykjen. Wachtsje efkes en besykje it opnij.</string>
     <string name="account_no_network">Gjin ynternetferbining. Kontrolearje it netwurk en besykje it opnij.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Amber</string>
     <string name="theme_aqua">Akwa</string>
     <string name="theme_crimson">Karmozyn</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Goud</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Oseaan</string>
     <string name="theme_original">Orizjineel</string>
     <string name="theme_purple">Pears</string>
-    <string name="theme_teal">Blauwgrien</string>
-    <string name="theme_white">Wyt</string>
-    <string name="theme_cerulean">Azuer</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Perzik</string>
     <string name="theme_forest">Wâld</string>
-    <string name="theme_midnight">Middernacht</string>
     <string name="theme_olive">Olyf</string>
     <string name="theme_plum">Prom</string>
-    <string name="theme_scarlet">Skarlaken</string>
-    <string name="theme_wine">Wyn</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN bewarre</string>
     <string name="profile_pin_changed">PIN wizige</string>
     <string name="profile_pin_removed">PIN-slot fuortsmiten</string>
+    <string name="profile_pin_not_saved">De PIN-wiziging is net bewarre. Kontrolearje it netwurk en besykje it nochris.</string>
     <string name="profile_settings_copied">Ynstellingen kopiearre</string>
     <string name="profile_keys_copied">API-kaaien kopiearre</string>
+    <string name="profile_keys_none_missing">Gjin ûntbrekkende API-kaaien om te kopiearjen</string>
     <string name="editor_your_picture">Dyn ôfbylding</string>
     <string name="editor_picture_on_site">Foegje in eigen ôfbylding ta op morivia.app</string>
     <string name="addons_web_where">Scan de koade, of gean op dyn telefoan of kompjûter nei %1$s en kies %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Tafoege: %1$s</string>
     <string name="home_layout_title">Hoe moat Thús derút sjen?</string>
     <string name="home_layout_sub">De yndieling wêrmei’t Thús fan dit profyl iepenet.</string>
-    <string name="home_layout_spotlight">Yn ’e skynwerper</string>
-    <string name="home_layout_spotlight_sub">In grutte útljochte titel boppe-oan, dan rigen mei films en searjes</string>
+    <string name="settings_home_layout">Thússide-yndieling</string>
+    <string name="home_layout_classic">Klassyk</string>
+    <string name="home_layout_grid">Roaster</string>
+    <string name="home_layout_modern">Modern</string>
+    <string name="home_layout_classic_sub">In útljochte titel boppe-oan, dan in rige foar elke kategory.</string>
+    <string name="home_layout_grid_sub">Alles yn ien roaster, mei de namme fan elke kategory yn byld.</string>
+    <string name="home_layout_modern_sub">Ien rige tagelyk ûnder in grutte ôfbylding fan de selektearre titel.</string>
+    <string name="home_layout_later">Komt yn in takomstige ferzje</string>
     <string name="numbers_hours_watched">Oeren sjoen</string>
 </resources>

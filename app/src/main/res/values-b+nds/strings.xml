@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="who_title">Wokeen kiekt?</string>
     <string name="who_subtitle">Söök en Profil ut, üm wiedertomaken</string>
+    <string name="who_subtitle_none">Maak en Profil, üm wiedertomaken</string>
     <string name="who_add">Profil tofögen</string>
     <string name="editor_new_title">Profil tofögen</string>
     <string name="editor_edit_title">Profil ännern</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Söök en PIN mit 4 Tallen ut</string>
     <string name="pin_confirm">PIN nochmal ingeven</string>
     <string name="pin_wrong">Verkehrte PIN. Versöök dat nochmal.</string>
+    <string name="pin_already">Dit Profil hett al en PIN. Geev de toeerst in.</string>
+    <string name="pin_cant_check">De PIN lett sik nu nich pröven. Versöök dat nochmal.</string>
+    <string name="pin_checking">Warrt pröövt…</string>
     <string name="pin_blocked">To vele verkehrte Versöök. Versöök dat in %1$s noch mal</string>
     <string name="pin_mismatch">De PINs passen nich tosamen. Söök nochmal en PIN ut.</string>
     <string name="pin_cancel">Afbreken</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">De eenfache Wahl. Bloots de Instellen, de de meisten bruukt: Add-ons, Utsehn, eenfach Afspelen un Verfolgen.</string>
     <string name="experience_advanced_card">Vulle Kontrull. All Instellen in Morivia, ok de feinen Enkelheiten vun’t Afspelen un dat Layout.</string>
     <string name="experience_pane_intro">Wesseln versteekt oder wiest bloots Sieden. Dien Instellen blievt, as se sünd.</string>
+    <string name="experience_change_to">Na %1$s wesseln?</string>
     <string name="phone_page_plugins">Plugin-Repositorys</string>
     <string name="more_audio_delay">Toon-Verschuven  %1$s s</string>
     <string name="more_audio_later">Toon later</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Meist Stimmen</string>
     <string name="notice_standard_player">MPV hett hier Malesch mit dit Video, dorüm speelt de Standard-Afspeler dat af.</string>
     <string name="signin_sign_in">Anmellen</string>
-    <string name="signin_guest">Wiedermaken ahn Konto</string>
+    <string name="signin_guest">Ahn Konto</string>
     <string name="signin_sign_up">Registreren</string>
     <string name="settings_sign_out">Afmellen</string>
     <string name="settings_account">Konto</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Kiek in dien E-Mails un bestätig de Adress, denn mell di an.</string>
     <string name="account_bad_email">Giff en gellen E-Mail-Adress in.</string>
     <string name="account_password_short">Dat Passwoort bruukt tominnst 8 Teken.</string>
+    <string name="signin_password_empty">Giff dien Passwoort in.</string>
     <string name="account_wrong">Verkehrte E-Mail oder verkehrt Passwoort.</string>
     <string name="account_signup_refused">De Server hett dat Konto nich annahmen. Villicht gifft dat dat al.</string>
     <string name="account_failed">De Konto-Server weer nich to kriegen. Versöök dat nochmal.</string>
 
     <string name="account_connected_title">Konto verbunnen</string>
 
-    <string name="account_connected_new">Konto anleggt</string>
 
-    <string name="account_connected_body">Dien Konto is op dissen Fernseher verbunnen. Dien Add-ons, Plugins, Bibliothek un Wiederkieken kaamt ut dien Konto mit.</string>
+    <string name="welcome_back_name">Willkamen trüch, %1$s</string>
+    <string name="welcome_name">Willkamen, %1$s</string>
+    <string name="welcome_body">Dien Add-ons, Plugins, Bibliothek un Wiederkieken kaamt ut dien Konto mit.</string>
 
     <string name="account_continue">Wieder</string>
 
-    <string name="account_connected_in_progress">Bi to kieken</string>
     <string name="account_total">Tosamen</string>
     <string name="account_too_many">To vele Versöök. Tööv en Ogenblick un versöök dat noch mal.</string>
     <string name="account_no_network">Keen Internetverbinnen. Pröov dat Nett un versöök dat noch mal.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Bernsteen</string>
     <string name="theme_aqua">Aqua</string>
     <string name="theme_crimson">Karmesin</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Gold</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Ozean</string>
     <string name="theme_original">Original</string>
     <string name="theme_purple">Purpur</string>
-    <string name="theme_teal">Petrol</string>
-    <string name="theme_white">Witt</string>
-    <string name="theme_cerulean">Himmelblau</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Peersch</string>
     <string name="theme_forest">Woold</string>
-    <string name="theme_midnight">Middernacht</string>
     <string name="theme_olive">Oliv</string>
     <string name="theme_plum">Plumm</string>
-    <string name="theme_scarlet">Scharlach</string>
-    <string name="theme_wine">Wien</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d Kan.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN spiekert</string>
     <string name="profile_pin_changed">PIN ännert</string>
     <string name="profile_pin_removed">PIN-Sperr wegnahmen</string>
+    <string name="profile_pin_not_saved">De PIN-Ännern is nich spiekert worrn. Pröö dat Nett un versöök dat nochmal.</string>
     <string name="profile_settings_copied">Instellen kopeert</string>
     <string name="profile_keys_copied">API-Slötels kopeert</string>
+    <string name="profile_keys_none_missing">Keen fehlen API-Slötels to’n Koperen</string>
     <string name="editor_your_picture">Dien Bild</string>
     <string name="editor_picture_on_site">Föög op morivia.app en egen Bild to</string>
     <string name="addons_web_where">Scann den Code oder gah op dien Telefon oder Reekner na %1$s un wähl %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Tofögt: %1$s</string>
     <string name="home_layout_title">Wo schall Start utsehn?</string>
     <string name="home_layout_sub">Dat Layout, mit dat Start vun dit Profil opgeiht.</string>
-    <string name="home_layout_spotlight">Spotlicht</string>
-    <string name="home_layout_spotlight_sub">Baven en groten utsöchten Titel, denn Regen mit Films un Serien</string>
+    <string name="settings_home_layout">Startsiet-Opbu</string>
+    <string name="home_layout_classic">Klassisch</string>
+    <string name="home_layout_grid">Raster</string>
+    <string name="home_layout_modern">Modern</string>
+    <string name="home_layout_classic_sub">Baven en utsöchten Titel, denn een Reeg för elk Kategorie.</string>
+    <string name="home_layout_grid_sub">Allens in een Raster, de Naam vun elk Kategorie blifft to sehn.</string>
+    <string name="home_layout_modern_sub">Een Reeg na de anner ünner en groot Bild vun’n Titel in’n Fokus.</string>
+    <string name="home_layout_later">Kümmt in en tokamen Version</string>
     <string name="numbers_hours_watched">Keken Stünnen</string>
 </resources>

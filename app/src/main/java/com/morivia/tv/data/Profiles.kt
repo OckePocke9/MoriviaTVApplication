@@ -31,7 +31,7 @@ data class Profile(
     /** The own picture shown for this profile, or null: then the drawing or the initial (382). */
     val shownLink: String? get() = pictureUrl?.takeIf { usesPictureLink && PictureLink.acceptable(it) }
 
-    val initial: String get() = name.trim().firstOrNull()?.uppercase() ?: "?"
+    val initial: String get() = initialOf(name)
     val locked: Boolean get() = pinHash != null || accountPin
 
     fun pinMatches(pin: String): Boolean = pinHash != null && pinHash == hashPin(id, pin)
@@ -39,6 +39,9 @@ data class Profile(
     fun withPin(pin: String?): Profile = copy(pinHash = pin?.let { hashPin(id, it) }, accountPin = accountPin && pin != null)
 
     companion object {
+        /** The letter of a profile called [name]: the first whole sign of it (395), or a question mark. */
+        fun initialOf(name: String): String = VisibleSigns.first(name).uppercase().ifEmpty { "?" }
+
         fun hashPin(id: String, pin: String): String =
             MessageDigest.getInstance("SHA-256")
                 .digest("morivia-pin:$id:$pin".toByteArray())
@@ -206,6 +209,9 @@ class ProfileStore(private val context: Context) {
         return true
     }
 
+    /** Whether the profile used last is no longer here: removed on this TV or another device (395). */
+    val lastUsedGone: Boolean get() = usedLastIsGone(prefs.getString(KEY_LAST_ID, null), profiles.map { it.id })
+
     /** Theme of the profile used last: the loading screen shows it on every cold start. */
     val lastTheme: MoriviaTheme
         get() = MoriviaTheme.fromKey(prefs.getString(KEY_LAST_THEME, null))
@@ -229,6 +235,9 @@ class ProfileStore(private val context: Context) {
         }
         activeId = prefs.getString(KEY_LAST_ID, null)?.takeIf { id -> profiles.any { it.id == id } }
         primaryKey = prefs.getString(KEY_PRIMARY, null)
+        // The loading screen comes in Original too when the profile used last is gone (395): set here, before its first
+        // frame, so its colour never changes while it shows.
+        if (lastUsedGone) rememberTheme(MoriviaTheme.ORIGINAL)
     }
 
     fun create(name: String, theme: MoriviaTheme, pin: String? = null, avatar: String = ""): Profile {
@@ -289,6 +298,16 @@ class ProfileStore(private val context: Context) {
 
 /** The integrations a profile may sign in to on its own; otherwise it uses the first profile's login. */
 enum class SharedLogin(val key: String) { DEBRID("debrid"), TMDB("tmdb"), SKIP_TIMES("skip"), MDBLIST_KEY("mdblist_key") }
+
+/** Whether the profile used last, [lastUsed], is missing among those [here]; never when none was used yet. */
+internal fun usedLastIsGone(lastUsed: String?, here: List<String>): Boolean = lastUsed != null && lastUsed !in here
+
+/**
+ * Whether Who's watching opens when the profile in use is removed elsewhere: from the app's pages ([inside]) and from
+ * that profile's own loading screen, which would wait for it for ever; never from the loading screen the app starts with
+ * ([starting]), which goes on by itself (395).
+ */
+internal fun removedLeadsToPicker(loading: Boolean, starting: Boolean, inside: Boolean): Boolean = inside || (loading && !starting)
 
 /** How this TV is used: not chosen yet, without an account, or signed in to a Morivia account. */
 /** [current] in the order of [wanted]: those in [wanted] first, in its order, then the rest in their own order. */

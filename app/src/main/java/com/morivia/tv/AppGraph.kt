@@ -52,14 +52,13 @@ sealed interface Screen {
     /** Sign Up: the same code page, with a QR code that opens the site's page for a new account. */
     data object SignUpQr : Screen
     data class SignInEmail(val signUp: Boolean) : Screen
-    /** After signing in or up (383): the account is connected on this TV; Continue opens Who's watching. */
-    data class SignInConnected(val signUp: Boolean) : Screen
+
     data object WhoIsWatching : Screen
     data class ProfileEditor(val profileId: String?, val fromSettings: Boolean = false) : Screen
     data object Main : Screen
 
     /** The start menu and the pages behind it share one moving wall of posters. */
-    val signIn: Boolean get() = this is SignInMenu || this is SignInQr || this is SignUpQr || this is SignInEmail || this is SignInConnected
+    val signIn: Boolean get() = this is SignInMenu || this is SignInQr || this is SignUpQr || this is SignInEmail
 }
 
 /** One Home row: a catalog from an installed add-on. */
@@ -116,6 +115,9 @@ object AppGraph {
         private set
     lateinit var experience: com.morivia.tv.data.ExperienceStore
         private set
+    /** Which profiles were on the account at sign-in, for their first page (395). */
+    lateinit var welcome: com.morivia.tv.data.WelcomeBack
+        private set
     lateinit var sync: com.morivia.tv.data.AccountSync
     lateinit var devices: com.morivia.tv.data.DeviceRegistration
     /** The first profile's settings, plugins and collections on the account, and the connected TVs. */
@@ -125,6 +127,9 @@ object AppGraph {
     lateinit var ownSettings: com.morivia.tv.data.ProfileSettingsSync
     /** The plugins, Collections and media servers profiles 2–6 keep of their own, on the account (382). */
     lateinit var ownData: com.morivia.tv.data.ProfileDataSync
+        private set
+    /** Every profile's choices about its services on the account (395). */
+    lateinit var ownChoices: com.morivia.tv.data.ProfileChoicesSync
         private set
 
     /** API keys both ways with morivia.app. */
@@ -350,43 +355,54 @@ object AppGraph {
     private const val IMPORT_QUIET_MS = 3_000L
     private const val IMPORT_QUIET_MAX_MS = 60_000L
 
-    /** The profile's numbers on its first-time page (389): counted here after each sync, kept per profile. */
-    data class ProfileTotals(val addons: Int, val plugins: Int, val library: Int, val progress: Int, val hours: Int?)
-
-    /** The open profile's numbers as last counted on this TV; null before they were counted once. */
-    var profileTotals by mutableStateOf<ProfileTotals?>(null)
+    /** The open profile's numbers as last counted on this TV, each null before it was counted once. */
+    var profileTotals by mutableStateOf(com.morivia.tv.data.ProfileTotals())
         private set
     private var totalsJob: kotlinx.coroutines.Job? = null
 
-    private fun readTotals(id: String): ProfileTotals? {
+    private fun readTotals(id: String): com.morivia.tv.data.ProfileTotals {
         val p = appContext.getSharedPreferences("morivia_numbers_$id", Context.MODE_PRIVATE)
-        if (!p.contains("library")) return null
-        return ProfileTotals(p.getInt("addons", 0), p.getInt("plugins", 0), p.getInt("library", 0), p.getInt("progress", 0),
-            p.getInt("hours", -1).takeIf { it >= 0 })
+        fun number(key: String) = p.getInt(key, -1).takeIf { it >= 0 }
+        return com.morivia.tv.data.ProfileTotals(number("addons"), number("plugins"), number("library"), number("progress"), number("hours"))
     }
 
     /** Counts the open profile's numbers again, off the main thread, a moment after the last change. */
     fun refreshNumbers() {
         val id = profiles.activeId ?: return
-        // With an account the Library counts only once it was taken from the account.
-        if (account.signedIn && !history.libraryJoinedAccount) return
         totalsJob?.cancel()
         totalsJob = scope.launch {
             delay(TOTALS_AFTER_MS)
-            val totals = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
-                ProfileTotals(addons.addons.size, plugins.repositories.size, history.library.size, history.continueWatching().size, importer.hoursFor(id))
+            // Looked at now, not before the wait: the lists here are this profile's and no longer the one left's (395).
+            if (profiles.activeId != id || history.loadedProfile != id) return@launch
+            // With an account each list counts only once it was taken from there.
+            val come = if (account.signedIn) sync.listsCome(id) else com.morivia.tv.data.ListsCome.ALL
+            if (!come.any) return@launch
+            val now = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                com.morivia.tv.data.ProfileTotals(
+                    addons.addons.size, plugins.repositories.size, history.library.size, history.continueWatching().size, importer.hoursFor(id),
+                )
             }
-            if (profiles.activeId != id || totals == profileTotals) return@launch
+            if (profiles.activeId != id) return@launch
+            val totals = profileTotals.after(now, come)
+            if (totals == profileTotals) return@launch
             profileTotals = totals
-            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            // Kept also when the next count starts meanwhile: what is shown and what is kept stay the same.
+            kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable + kotlinx.coroutines.Dispatchers.IO) {
                 appContext.getSharedPreferences("morivia_numbers_$id", Context.MODE_PRIVATE).edit {
-                    putInt("addons", totals.addons).putInt("plugins", totals.plugins).putInt("library", totals.library)
-                        .putInt("progress", totals.progress).putInt("hours", totals.hours ?: -1)
+                    fun keep(key: String, number: Int?) = putInt(key, number ?: -1)
+                    keep("addons", totals.addons)
+                    keep("plugins", totals.plugins)
+                    keep("library", totals.library)
+                    keep("progress", totals.progress)
+                    keep("hours", totals.hours)
                 }
             }
         }
     }
     private const val TOTALS_AFTER_MS = 300L
+
+    /** How long two PINs just chosen wait for the account to say whether the profile got one elsewhere (395). */
+    private const val LOCK_ASKED_MS = 3_000L
 
     /** Syncs one service by its key in [com.morivia.tv.data.TrackingSources]. */
     suspend fun syncService(service: String): Boolean = when (service) {
@@ -558,7 +574,7 @@ object AppGraph {
 
     /** The Search tab: what was typed and what was found, kept while other tabs are open. */
     val search = SearchModel(scope, { addons }, { tmdb }, { media }) {
-        profiles.activeId?.let { appContext.getSharedPreferences("morivia_search_$it", Context.MODE_PRIVATE) }
+        profiles.activeId?.let { com.morivia.tv.data.StoredValues(appContext.getSharedPreferences("morivia_search_$it", Context.MODE_PRIVATE)) }
     }
 
     /** The Discover tab: the chosen type, catalog and genre. */
@@ -594,6 +610,9 @@ object AppGraph {
     var playing by mutableStateOf<PlayRequest?>(null)
 
     var screen by mutableStateOf<Screen>(Screen.Loading)
+
+    /** True until the loading screen the app starts with goes on to its first page (395); later ones are a profile's. */
+    private var startLoading = true
 
     /** A theme being previewed app-wide in Appearance (resting on a colour), or null. */
     var previewTheme by mutableStateOf<MoriviaTheme?>(null)
@@ -761,6 +780,57 @@ object AppGraph {
      * Short messages shown one after the other, each as [showNotice] shows one (382). [after] lets a screen's motion
      * end first, so a message never comes in while the page under it is still fading.
      */
+    /** Shows [texts] once the notices showing now have had their time, never cutting one off (391). */
+    fun showNoticesAfter(texts: List<Int>) {
+        if (texts.isEmpty()) return
+        val before = noticeJob?.takeIf { it.isActive }
+        noticeJob = scope.launch {
+            if (before != null) {
+                before.join()
+                delay(NOTICE_GAP_MS)
+            }
+            texts.forEachIndexed { i, textRes ->
+                if (i > 0) {
+                    notice = null
+                    delay(NOTICE_GAP_MS)
+                }
+                notice = textRes
+                delay(3500)
+            }
+            notice = null
+        }
+    }
+
+    /** Whether a PIN change goes to the account first (391): while signed in, the lock is the account's. */
+    val pinsOnAccount: Boolean get() = account.signedIn
+
+    /**
+     * Sets or takes away profile [id]'s PIN (391). On an account the account is asked first and the lock on this TV
+     * changes only at its yes; without one it is stored here at once, as before. Null when the change was saved, else the
+     * notice that says why it was not.
+     */
+    suspend fun changePin(id: String, pin: String?, current: String?): Int? =
+        when (sync.setPin(id, pin, current)) {
+            com.morivia.tv.data.AccountSync.PinChange.SAVED -> null
+            com.morivia.tv.data.AccountSync.PinChange.NO_ACCOUNT -> {
+                profiles.profiles.firstOrNull { it.id == id }?.let { profiles.update(it.withPin(pin)) }
+                null
+            }
+            com.morivia.tv.data.AccountSync.PinChange.LOCKED_ELSEWHERE -> R.string.pin_already
+            else -> R.string.profile_pin_not_saved
+        }
+
+    /**
+     * Asks the account, as the pad for a first PIN opens on profile [id], whether it got one elsewhere meanwhile (395).
+     * The answer is there long before two PINs are typed, see [lockedElsewhere].
+     */
+    fun askLock(id: String): kotlinx.coroutines.Deferred<Boolean>? =
+        if (pinsOnAccount) scope.async { sync.lockedElsewhere(id) } else null
+
+    /** What [askLock] heard, waited for a moment at most; without an answer the change itself tells. */
+    suspend fun lockedElsewhere(asked: kotlinx.coroutines.Deferred<Boolean>?): Boolean =
+        asked != null && kotlinx.coroutines.withTimeoutOrNull(LOCK_ASKED_MS) { asked.await() } == true
+
     fun showNotices(texts: List<Int>, after: Long = 0L) {
         if (texts.isEmpty()) return
         noticeJob?.cancel()
@@ -807,7 +877,8 @@ object AppGraph {
         history = HistoryStore(appContext)
         history.fromFurthest = { settings.nextFromFurthest }
         history.showUnaired = { settings.showUnaired }
-        history.progressSince = { sources.progressSince() }
+        // The days count only while Trakt is really what Continue Watching follows here (395).
+        history.progressSince = { if (progressFromMorivia) 0L else sources.progressSince() }
         live = com.morivia.tv.data.LiveTvStore(settings)
         collections = CollectionStore(appContext)
         simkl = SimklStore(appContext, scope)
@@ -827,6 +898,15 @@ object AppGraph {
             meta = { type, id -> addons.meta(type, id) },
             changed = { id -> if (profiles.activeId == id) refreshNumbers() },
         )
+        // Watched on another device: the next episode comes into Continue Watching here too, when Morivia is its source (395).
+        sync.nextFromMarks = { progressFromMorivia }
+        sync.readRemovals = { id -> importer.accountHours(id) }
+        sync.nextArrived = { refreshNumbers() }
+        sync.listsArrived = { refreshNumbers() }
+        sync.historyFetched = { id -> scope.launch { importer.sendAgain(id) } }
+        sync.awaitStill = {
+            androidx.compose.runtime.snapshotFlow { com.morivia.tv.design.RootFade.fading }.first { !it }
+        }
         // A disconnect lets a new connection copy that service's history once more (390).
         trakt.onDisconnect = { scope.launch { importer.disconnected(com.morivia.tv.data.TrackingSources.TRAKT) } }
         simkl.onDisconnect = { scope.launch { importer.disconnected(com.morivia.tv.data.TrackingSources.SIMKL) } }
@@ -858,7 +938,11 @@ object AppGraph {
             // shows, which otherwise waited for a profile no longer there and never went (380).
             val inUse = profiles.activeId == id
             deleteProfile(id, onAccount = false)
-            if (inUse && (screen is Screen.Main || screen == Screen.Loading)) screen = Screen.WhoIsWatching
+            // Not while signing out, whose start menu is on its way (395), nor behind the app's own loading screen, which
+            // goes on to the right page by itself (395; it was cut short, with Who's watching up for a moment on the way).
+            if (inUse && !signingOut && com.morivia.tv.data.removedLeadsToPicker(screen == Screen.Loading, startLoading, screen is Screen.Main)) {
+                screen = Screen.WhoIsWatching
+            }
         }
         experience = com.morivia.tv.data.ExperienceStore(appContext)
         // Profiles already here before 383 keep the Essential / Advanced choice this TV had; new ones are asked.
@@ -866,11 +950,25 @@ object AppGraph {
         experience.seedProfiles(profiles.profiles.map { it.id })
         // At the first start of 385 every profile that has its choice already has had its first-time pages (385).
         experience.seedDone385(profiles.profiles.map { it.id })
+        welcome = com.morivia.tv.data.WelcomeBack(appContext)
+        scope.launch { welcome.follow(this@AppGraph) }
         // Every profile keeps API keys of its own from 383; those using the first profile's get their own copy, once.
         ownKeysOnce()
+        // The profiles here at the first start of 391 are left as they are; those arriving later get their own keys.
+        recordProfilesOnce()
         shared = com.morivia.tv.data.SharedSync(appContext, account, profiles, scope)
         shared.applied = { kind -> sharedArrived(kind) }
         shared.numberOf = { sync.numberOf(it) }
+        shared.onAccount = { sync.onAccount(it) }
+        shared.replacesRows = { sync.replacesRows(it) }
+        shared.rowsReplaced = { sync.rowsReplaced(it) }
+        sync.firstMade = { scope.launch { runCatching { shared.sync() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it } } }
+        sync.firstElsewhere = {
+            shared.firstElsewhere()
+            ownSettings.watch()
+            ownData.watch()
+            ownChoices.watch()
+        }
         ownSettings = com.morivia.tv.data.ProfileSettingsSync(appContext, account, profiles, scope) { sync.deviceId }
         ownSettings.numberOf = { sync.numberOf(it) }
         ownSettings.applied = { id ->
@@ -882,9 +980,14 @@ object AppGraph {
         ownData = com.morivia.tv.data.ProfileDataSync(appContext, account, profiles, scope) { sync.deviceId }
         ownData.numberOf = { sync.numberOf(it) }
         ownData.applied = { id, kind -> if (profiles.activeId == id && profiles.ownsData(id, kind)) reloadOwnData(id, kind) }
+        ownChoices = com.morivia.tv.data.ProfileChoicesSync(appContext, account, profiles, scope) { sync.deviceId }
+        ownChoices.numberOf = { sync.numberOf(it) }
+        ownChoices.ownerOf = ::choicesOwner
+        ownChoices.applied = ::choicesArrived
         shared.alsoNewSession = {
             ownSettings.newSession()
             ownData.newSession()
+            ownChoices.newSession()
         }
         sync.ownDataChanged = { id, kind ->
             if (profiles.activeId == id) reloadOwnData(id, kind)
@@ -923,11 +1026,22 @@ object AppGraph {
         // A failure here (an older account database without these tables) never marks the account sync as failed.
         sync.isPlaying = { playing != null }
         sync.lastInputAt = { lastKeyAt }
+        sync.othersWait = {
+            shared.waits() || ownSettings.waits() || ownData.waits() || ownChoices.waits() ||
+                profiles.activeId?.let { sync.numberOf(it) != null && (keys.unsent() || importer.hoursWait(it)) } == true
+        }
+        sync.sendOthers = {
+            for (part in listOf<suspend () -> Unit>(
+                { if (shared.waits()) shared.sendLast() }, { if (ownSettings.waits()) ownSettings.sendLast() }, { if (ownData.waits()) ownData.sendLast() },
+                { if (ownChoices.waits()) ownChoices.sendLast() }, { if (keys.unsent()) syncKeys() }, { profiles.activeId?.let { importer.sendAgain(it) } },
+            )) runCatching { part() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
+        }
+        followNetwork()
         sync.alsoPull = {
             // Each part on its own (385): one that fails keeps what this TV has, the others still run, and the
             // fetch tells it failed once all have run.
             var failure: Exception? = null
-            for (part in listOf<suspend () -> Unit>({ shared.sync() }, { ownSettings.sync() }, { ownData.sync() })) {
+            for (part in listOf<suspend () -> Unit>({ shared.sync() }, { ownSettings.sync() }, { ownData.sync() }, { ownChoices.sync() })) {
                 try {
                     part()
                 } catch (e: kotlinx.coroutines.CancellationException) {
@@ -1100,9 +1214,13 @@ object AppGraph {
     }
 
     fun screenAfterLoading(): Screen {
+        startLoading = false
         // Signed out after the menu was left once: the TV is used without an account, as a guest is.
         if (session.mode == SessionMode.SIGNED_OUT && session.seenStart) useWithoutAccount()
-        return startScreen()
+        val next = startScreen()
+        // The profile used last was removed and its icon is still there (395): Original once the next page stands still.
+        if (profiles.lastUsedGone) refreshLauncherIcon()
+        return next
     }
 
     private fun startScreen(): Screen = when (startPageNow()) {
@@ -1118,10 +1236,6 @@ object AppGraph {
         session.mode, session.seenStart, profiles.profiles.size, profiles.profiles.firstOrNull()?.locked == true,
         com.morivia.tv.data.AppPrefs.rememberLastProfile, profiles.active?.locked,
     )
-
-    /** True when the app tile, back from the TV's home screen, may carry on in Home as the profile used last. */
-    val staysOnReturn: Boolean
-        get() = com.morivia.tv.data.AppPrefs.rememberLastProfile && profiles.active?.locked == false
 
     /**
      * The app was left (Exit or Back) and opened again while it still ran in the background: it lands where a
@@ -1175,6 +1289,8 @@ object AppGraph {
     private const val SIGN_OUT_FADE_MS = 1_200L
     /** The longest a sign-out waits for the wall's pictures before the start menu fades in. */
     private const val SIGN_OUT_WALL_MS = 450L
+    /** The longest Sign out waits for the last changes to reach the account. */
+    private const val LAST_SEND_MS = 4_000L
     /** A theme picked in Settings goes to the account this long after the last pick. */
     private const val THEME_SEND_AFTER_MS = 1_500L
     private const val SYNC_START_MS = 400L
@@ -1208,7 +1324,7 @@ object AppGraph {
         if (!account.server.configured || account.signedIn) return
         if (active) tvLoginAheadMade = 0
         if (tvLoginAheadJob?.isActive == true) return
-        val now = System.currentTimeMillis()
+        val now = com.morivia.tv.data.TvCode.now()
         val held = tvLoginAhead
         if (!com.morivia.tv.data.TvCodeAhead.wantsNew(held?.expiresAtMs, now, tvLoginAheadMade)) {
             // The idle count is used up and the code held can no longer be shown: it goes; the page makes its own.
@@ -1240,7 +1356,7 @@ object AppGraph {
      * itself.
      */
     fun takeTvLogin(): com.morivia.tv.data.TvLogin? {
-        val now = System.currentTimeMillis()
+        val now = com.morivia.tv.data.TvCode.now()
         val held = tvLoginAhead
         tvLoginAhead = null
         val ready = held?.takeIf { com.morivia.tv.data.TvCodeAhead.usable(it.expiresAtMs, now) }
@@ -1248,6 +1364,13 @@ object AppGraph {
         prefetchTvLogin(active = true)
         return ready?.copy(expiresAtMs = com.morivia.tv.data.TvCodeAhead.shownUntil(ready.expiresAtMs, now))
     }
+
+    /** True while a code made ahead is on its way from the account server (395). */
+    val tvLoginComing: Boolean get() = tvLoginAheadJob?.isActive == true
+
+    /** The code on its way when a code page opens before it has come (395); null when there is none or it fails. */
+    suspend fun comingTvLogin(): com.morivia.tv.data.TvLogin? =
+        if (com.morivia.tv.data.TvCodeAhead.waitFor(tvLoginAheadJob) && tvLoginAhead != null) takeTvLogin() else null
 
     /** A code the TV no longer shows goes from the server, so it can no longer be approved. Never waited for. */
     fun dropTvLogin(login: com.morivia.tv.data.TvLogin) {
@@ -1287,8 +1410,15 @@ object AppGraph {
     /** Gives the TV used without an account its one profile when it has none yet. */
     private fun ensureGuestProfile() {
         if (profiles.profiles.isNotEmpty()) return
-        profiles.create(com.morivia.tv.data.GUEST_PROFILE_NAME, MoriviaTheme.ORIGINAL)
+        guestMadeNow = profiles.create(com.morivia.tv.data.GUEST_PROFILE_NAME, MoriviaTheme.ORIGINAL)
     }
+
+    /** The profile made for a guest since the app was opened, as it was then (395); only in memory. */
+    private var guestMadeNow: com.morivia.tv.data.Profile? = null
+
+    /** Whether the profile in use has anything saved; true as well while its things are not read yet. */
+    private fun somethingSaved(id: String): Boolean = history.loadedProfile != id || history.library.isNotEmpty() ||
+        history.positions().isNotEmpty() || history.watchedCount > 0 || addons.addons.isNotEmpty() || plugins.repositories.isNotEmpty()
 
     /** Into the app without an account: one open profile goes straight to Home through Loading, else Who's watching. */
     private fun enterWithoutAccount() {
@@ -1299,10 +1429,9 @@ object AppGraph {
 
     /** Called once the account server has given this TV a session. */
     fun accountSignedIn() {
-        // Signed in on a sign-in page: that page gives way to the confirmation (383).
+        // Signed in on a page for a new account, or on one for an account there is already.
         val signedUp = screen == Screen.SignUpQr || (screen as? Screen.SignInEmail)?.signUp == true
         connectedReady = false
-        connectedCounts = null
         finishSignOut()
         // A new sign-in takes the account's keys first; a key missing on this TV never removes one there.
         keys.newSession()
@@ -1325,7 +1454,7 @@ object AppGraph {
         signedUpNumbers = signedUp
         // Who's watching opens straight after the sign-in page, with the account's profiles already on it (385: no
         // Account connected page in between). The account's Essential / Advanced choice is asked for alongside.
-        signInJob = scope.launch {
+        scope.launch {
             val choice = launch {
                 runCatching { shared.takeExperienceAtSignIn() }
                 experience.reload()
@@ -1338,9 +1467,9 @@ object AppGraph {
             profiles.rememberTheme(first)
             showLauncherIcon(first)
             // Always Who's watching after signing in or up (383): the account's profiles, or Add profile
-            // when it has none. From the confirmation page it opens when Continue is pressed.
+            // when it has none.
             connectedReady = true
-            if (screen !is Screen.SignInConnected) screen = Screen.WhoIsWatching
+            screen = Screen.WhoIsWatching
         }
     }
 
@@ -1362,15 +1491,39 @@ object AppGraph {
         private set
     private var entryHoursJob: kotlinx.coroutines.Job? = null
 
+    /** The guest's titles on their way to the profile's Library when it was opened (395). */
+    var entryGuestTitles by mutableStateOf(0)
+        private set
+
     /** True while the profile in use shows its numbers page first (385): with an account, in its first-time pages. */
     val showsNumbers: Boolean
         get() = com.morivia.tv.data.FirstEntry.showsNumbers(session.mode == SessionMode.ACCOUNT, experience.askOnce) &&
             profiles.activeId != null && numbersPassedFor != profiles.activeId
 
-    /** Continue (or Back) on the numbers page: Essential or Advanced comes next. */
+    /** Continue on the numbers page: Essential or Advanced comes next. */
     fun numbersDone() {
         numbersPassedFor = profiles.activeId
         signedUpNumbers = false
+    }
+
+    /**
+     * Back on a profile's first-time pages goes one page back and never closes the app (395): from Essential or Advanced
+     * to the numbers page, from the first page to Who's watching. A guest whose one profile was made on the way here, with
+     * nothing changed or saved since, comes back to the start menu; that way out clears the guest's profiles, so any other
+     * guest goes to Who's watching, where nothing is cleared.
+     */
+    fun firstPagesBack() {
+        val numbersBefore = !showsNumbers && profiles.activeId != null &&
+            com.morivia.tv.data.FirstEntry.showsNumbers(session.mode == SessionMode.ACCOUNT, experience.askOnce)
+        when {
+            numbersBefore -> numbersPassedFor = null
+            session.mode == SessionMode.GUEST &&
+                com.morivia.tv.data.FirstEntry.untouchedGuest(profiles.profiles, guestMadeNow, ::somethingSaved) -> signOut()
+            else -> {
+                whoFromSettings = false
+                screen = Screen.WhoIsWatching
+            }
+        }
     }
 
     /** Asks the account for [id]'s numbers while its loading screen shows, when its numbers page comes (385). */
@@ -1379,6 +1532,7 @@ object AppGraph {
         entryHoursJob?.cancel()
         entryCounts = null
         entryHours = null
+        entryGuestTitles = sync.guestTitlesFor(id)
         if (!showsNumbers) return
         entryHoursJob = scope.launch {
             val hours = runCatching { importer.accountHours(id) }.getOrNull()
@@ -1391,7 +1545,7 @@ object AppGraph {
     }
 
     /**
-     * Debug builds only (383 test aid): shows the pages that follow a sign-in again (confirmation, Who's watching,
+     * Debug builds only (383 test aid): shows the pages that follow a sign-in again (Who's watching,
      * the Essential / Advanced question, Loading), with the session this TV already has. Nothing is signed in or
      * out, and no token is read. Never in a release build.
      */
@@ -1401,32 +1555,13 @@ object AppGraph {
         accountSignedIn()
     }
 
-    /** What came along from the account for its first profile, shown on the confirmation page; null until known (383). */
-    var connectedCounts by mutableStateOf<com.morivia.tv.data.AccountSync.ProfileCounts?>(null)
-        private set
-
-    /** True once the account's profiles are fetched after signing in: the confirmation's Continue can go on. */
+    /** True once the account's profiles are fetched after signing in. */
     var connectedReady by mutableStateOf(false)
         private set
-    private var signInJob: kotlinx.coroutines.Job? = null
-
-    /** Continue on the confirmation after signing in (383): Who's watching, once the account's profiles are here. */
-    fun continueAfterConnected() {
-        if (screen !is Screen.SignInConnected) return
-        if (connectedReady) {
-            screen = Screen.WhoIsWatching
-            return
-        }
-        scope.launch {
-            signInJob?.join()
-            if (screen is Screen.SignInConnected) screen = Screen.WhoIsWatching
-        }
-    }
 
     /** The launcher icon follows [theme] when icons follow the theme, else it stays Original. */
     private fun showLauncherIcon(theme: MoriviaTheme) {
-        val wanted = if (settings.iconFollowsTheme) theme else MoriviaTheme.ORIGINAL
-        scope.launch(launcherThread) { applyLauncherIcon(wanted) }
+        changeLauncherIcon(if (settings.iconFollowsTheme) theme else MoriviaTheme.ORIGINAL)
     }
 
     /** True while the sign-in pages were opened from Settings without an account: Back goes back there. */
@@ -1469,12 +1604,30 @@ object AppGraph {
         // picture of it covers the screen (see [startMenuShown]); only under that picture does the app turn Original.
         // The account's things go from the TV once the menu has faded in.
         showLauncherIcon(MoriviaTheme.ORIGINAL)
+        // What was changed in the last moments goes to the account first (395): it has the time the pages change in, and a
+        // little more behind the start menu, never longer.
+        lastSend = scope.launch {
+            kotlinx.coroutines.withTimeoutOrNull(LAST_SEND_MS) {
+                listOf<suspend () -> Unit>(
+                    { sync.sendLast() }, { shared.sendLast() }, { ownSettings.sendLast() }, { ownData.sendLast() }, { ownChoices.sendLast() },
+                    { if (keys.unsent()) syncKeys() },
+                ).forEach { send ->
+                    launch { runCatching { send() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it } }
+                }
+            }
+        }
         scope.launch {
             val wall = async { kotlinx.coroutines.withTimeoutOrNull(WALL_WAIT_MS) { loadWallPictures() } }
             kotlinx.coroutines.withTimeoutOrNull(SIGN_OUT_WALL_MS) { wall.await() }
             screen = Screen.SignInMenu
             kotlinx.coroutines.delay(SIGN_OUT_FADE_MS)
+            // Someone going on from the start menu ends the wait.
+            val goesOn = launch { androidx.compose.runtime.snapshotFlow { screen }.first { it != Screen.SignInMenu }; lastSend?.cancel() }
+            lastSend?.join()
+            goesOn.cancel()
             finishSignOut()
+            // The start menu could make no code ahead while the account was still here: now it can (395).
+            if (screen == Screen.SignInMenu) prefetchTvLogin()
         }
     }
 
@@ -1521,6 +1674,13 @@ object AppGraph {
         ids.forEach { forgetProfileData(it) }
         profiles.rememberTheme(MoriviaTheme.ORIGINAL)
         signOutLoading = false
+        // The start choices go back to how Morivia starts (394): language, pictures, test versions and the build
+        // number stay as they are.
+        com.morivia.tv.data.AppPrefs.resetStartChoices()
+        // The account's Continue Watching cards leave the TV's home screen too (394), off the main thread.
+        scope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching { com.morivia.tv.data.HomeScreenRow.publish(appContext, "", emptyList()) }
+        }
     }
 
     /** As a guest goes back to where one can sign in. Nothing kept on the TV is removed. */
@@ -1544,6 +1704,8 @@ object AppGraph {
     }
 
     private var signingOut = false
+    /** The last changes on their way to the account, while Sign out fades. */
+    private var lastSend: kotlinx.coroutines.Job? = null
     /** The sign-out under way leaves an account (not a guest going back to the menu). */
     private var leavingAccount = false
 
@@ -1567,6 +1729,8 @@ object AppGraph {
     private fun finishSignOut() {
         if (!signingOut) return
         signingOut = false
+        lastSend?.cancel()
+        lastSend = null
         if (leavingAccount) {
             leavingAccount = false
             leaveAccountHere()
@@ -1611,6 +1775,7 @@ object AppGraph {
     }
 
     fun enterProfile(profile: com.morivia.tv.data.Profile, navigate: Boolean = true) {
+        ownKeysOnArrival(profile.id)
         whoFromSettings = false
         val other = profiles.activeId != profile.id
         if (other) party.leave()
@@ -1672,6 +1837,7 @@ object AppGraph {
         if (screen != Screen.Loading) com.morivia.tv.start.LoadingEntry.fromProfile = true
         // The loading screen's deadline counts from the press (388).
         com.morivia.tv.data.LoadingDeadline.start()
+        startLoading = false
         screen = Screen.Loading
         scope.launch {
             awaitStillScreen(fromSignIn)
@@ -1765,6 +1931,48 @@ object AppGraph {
         ) + com.morivia.tv.data.DebridService.entries.map(::debridSlot)
     }
 
+    /** Whether Continue Watching follows Morivia: chosen, or the service chosen for it is not connected on this TV (395). */
+    private val progressFromMorivia: Boolean
+        get() = when (sources.progress) {
+            com.morivia.tv.data.TrackingSources.TRAKT -> !trakt.connected
+            com.morivia.tv.data.TrackingSources.SIMKL -> !simkl.connected
+            com.morivia.tv.data.TrackingSources.MDBLIST -> !mdblist.connected
+            else -> true
+        }
+
+    /** Whose file holds a profile's choices of one kind: TMDB's and the debrid services' stand with the login it uses. */
+    private fun choicesOwner(id: String, group: com.morivia.tv.data.ProfileChoices.Group): String = when (group) {
+        com.morivia.tv.data.ProfileChoices.Group.TMDB -> loginsOf(id, com.morivia.tv.data.SharedLogin.TMDB)
+        com.morivia.tv.data.ProfileChoices.Group.DEBRID -> loginsOf(id, com.morivia.tv.data.SharedLogin.DEBRID)
+        else -> id
+    }
+
+    /**
+     * Choices of profile [id] came from the account (395). The profile in use reads them at a quiet moment, never in a
+     * fade or while something plays; Home's rows do not depend on them, and what does shows it by itself.
+     */
+    private fun choicesArrived(id: String, groups: Set<com.morivia.tv.data.ProfileChoices.Group>) {
+        scope.launch {
+            androidx.compose.runtime.snapshotFlow { playing == null && !com.morivia.tv.design.RootFade.fading }.first { it }
+            val active = profiles.activeId ?: return@launch
+            for (group in groups) {
+                if (choicesOwner(active, group) != id) continue
+                when (group) {
+                    com.morivia.tv.data.ProfileChoices.Group.TRACKING -> {
+                        val before = sources.progress
+                        sources.loadFor(id, oldSimilar = settings.similarSource, traktConnected = trakt.connected, simklConnected = simkl.connected)
+                        // As when it is chosen here: the service now followed brings its positions.
+                        if (sources.progress != before && !progressFromMorivia) launch { syncService(sources.progress) }
+                    }
+                    com.morivia.tv.data.ProfileChoices.Group.TMDB -> tmdb.readChoices()
+                    com.morivia.tv.data.ProfileChoices.Group.MDBLIST -> mdblist.readChoices()
+                    com.morivia.tv.data.ProfileChoices.Group.DEBRID -> debrid.readChoices()
+                }
+            }
+            refreshNumbers()
+        }
+    }
+
     /** Whose login a profile uses for an integration: its own, or the first profile's. */
     private fun loginsOf(id: String, login: com.morivia.tv.data.SharedLogin): String =
         if (profiles.ownsLogin(id, login)) id else profiles.primaryId ?: id
@@ -1849,6 +2057,22 @@ object AppGraph {
         // Only how many lists, never which profile or what is in them.
         if (kinds > 0) android.util.Log.i("MoriviaSync", "Shared lists made own: $kinds")
         return kinds > 0
+    }
+
+    /** Tells the account's queue when the TV has a network again (395); a network without a way out does not count. */
+    private fun followNetwork() {
+        val manager = appContext.getSystemService(Context.CONNECTIVITY_SERVICE) as? android.net.ConnectivityManager ?: return
+        runCatching {
+            manager.registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
+                private var works = false
+                override fun onCapabilitiesChanged(network: android.net.Network, capabilities: android.net.NetworkCapabilities) {
+                    val now = capabilities.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                    if (now && !works) sync.networkBack()
+                    works = now
+                }
+                override fun onLost(network: android.net.Network) { works = false }
+            })
+        }
     }
 
     /** Copies one list file of the first profile's to [to]'s own, whole. */
@@ -1975,6 +2199,7 @@ object AppGraph {
         this.shared.watch()
         ownSettings.watch()
         ownData.watch()
+        ownChoices.watch()
         // The services' and the account's news (watched marks, progress, plugins) change what Home shows. Chosen on
         // Who's watching with Home already built, the app goes straight into Home: they are then asked for once that
         // fade has ended, so the rows they change are not rebuilt inside it. Otherwise (the loading screen) at once.
@@ -2047,6 +2272,8 @@ object AppGraph {
                 syncTrakt()
                 syncSimkl()
                 syncMdblist()
+                // The hours counted on other devices are read again too (395).
+                profile?.let { importer.open(it) }
                 requestImport()
                 // Without the live channel the account has its own fifteen-minute look ([com.morivia.tv.data.SyncPacing]).
                 if (com.morivia.tv.data.AccountSync.LIVE_SYNC) sync.pull()
@@ -2057,18 +2284,20 @@ object AppGraph {
     /** The last film or episode's address and headers, for the speed test. Never saved. */
     var lastStream: Pair<String, Map<String, String>>? = null
 
-    /** A morivia:// link waiting until a profile is open. */
+    /** The title just pressed in the TV's home row, until its profile is open ([com.morivia.tv.data.PressedCard]). */
     var pendingLink by mutableStateOf<android.net.Uri?>(null)
 
     fun openPendingLink() {
         val link = pendingLink ?: return
         // A card belongs to a profile; an unlocked one opens straight away, otherwise the viewer picks.
-        if (screen == Screen.WhoIsWatching) {
-            profiles.profiles.firstOrNull { it.id == link.getQueryParameter("profile") && !it.locked }?.let { enterProfile(it) }
-            return
+        val card = link.getQueryParameter("profile")
+        val its = profiles.profiles.firstOrNull { it.id == card }
+        when (com.morivia.tv.data.PressedCard.step(screen, card, profiles.activeId, its != null, its?.locked == true)) {
+            com.morivia.tv.data.PressedCard.Step.Wait -> return
+            com.morivia.tv.data.PressedCard.Step.EnterItsProfile -> { its?.let { enterProfile(it) }; return }
+            com.morivia.tv.data.PressedCard.Step.Forget -> { pendingLink = null; return }
+            com.morivia.tv.data.PressedCard.Step.Open -> pendingLink = null
         }
-        if (screen != Screen.Main) return
-        pendingLink = null
         val type = link.getQueryParameter("type").orEmpty()
         val id = link.getQueryParameter("id").orEmpty()
         if (type.isEmpty() || id.isEmpty()) return
@@ -2132,7 +2361,9 @@ object AppGraph {
             if (answer.ok) profiles.profiles.firstOrNull { it.id == profile.id }?.let { if (!it.pinMatches(pin)) profiles.update(it.withPin(pin)) }
             return answer
         }
-        return pinGuard.local(profile.id, profile.pinMatches(pin))
+        // The account could not be asked and this TV never saw the PIN right: nothing to check against, and no try counts.
+        if (!com.morivia.tv.data.pinCheckableHere(profile.accountPin, profile.pinHash)) return com.morivia.tv.data.PinAnswer(false, unchecked = true)
+        return com.morivia.tv.data.withoutAccount(profile.accountPin, pinGuard.local(profile.id, profile.pinMatches(pin)))
     }
 
     fun deleteProfile(id: String, onAccount: Boolean = true) {
@@ -2148,8 +2379,17 @@ object AppGraph {
         heirChoice?.let { profiles.makePrimary(it) }
         val heir = profiles.primaryId
         if (wasPrimary && heir != null) inheritShared(id, heir)
+        // Its Live TV sources are kept in the first profile's file, and the account's settings row with it: they go
+        // too (392). After the takeover above, which brought every entry over to the new first profile.
+        // The first profile's files are followed first (394), so the removal goes to the account also when no profile
+        // was opened since the start.
+        this.shared.watch()
+        if (heir != null) settings.forgetLiveData(id, heir)
         forgetProfileData(id)
         if (wasPrimary && heir != null && profiles.activeId == heir) loadProfileData(heir)
+        // The icon of the profile used last goes with it (395): Original, as Who's watching then looks, once the pages
+        // stand still.
+        if (profiles.lastUsedGone) refreshLauncherIcon()
     }
 
     /**
@@ -2216,47 +2456,64 @@ object AppGraph {
         }
     }
 
+    /** Whether the profiles are all still in the list: one may have been removed on another TV meanwhile (395). */
+    private fun stillHere(vararg ids: String): Boolean = ids.all { id -> profiles.profiles.any { it.id == id } }
+
     /**
      * Gives profile [to] the settings [from] keeps for itself: its Live TV sources and favourite channels, and which
      * service each tracking feature uses. Everything else in Settings is one for all profiles already. Sign-ins to
-     * Trakt, Simkl and MDBList stay with each profile.
+     * Trakt, Simkl and MDBList stay with each profile. The theme goes along (395), except from the editor
+     * ([withTheme] false), whose page shows it before Save and may have another one chosen by hand.
      */
-    fun copySettings(from: String, to: String) {
-        if (from == to) return
+    fun copySettings(from: String, to: String, withTheme: Boolean = true) {
+        if (from == to || !stillHere(from, to)) return
+        // With no profile opened since the start the first profile's files are not followed yet: followed now, so the
+        // copy goes to the account as soon as it is written.
+        this.shared.watch()
+        ownSettings.watch()
+        ownChoices.watch()
         // Since 379 every profile has settings of its own: they are copied too (keys stay with the keys' own choice).
         com.morivia.tv.data.OwnSettings.ensure(appContext, from, profiles.primaryId)
         com.morivia.tv.data.OwnSettings.copy(appContext, from, to)
-        settings.saveLiveData(to, settings.liveData(from))
-        val source = appContext.getSharedPreferences("morivia_sources_$from", Context.MODE_PRIVATE).all
-        appContext.getSharedPreferences("morivia_sources_$to", Context.MODE_PRIVATE).edit {
-            clear()
-            source.forEach { (key, value) ->
-                when (value) {
-                    is String -> putString(key, value)
-                    is Boolean -> putBoolean(key, value)
-                    is Int -> putInt(key, value)
-                    is Long -> putLong(key, value)
-                    is Float -> putFloat(key, value)
-                }
+        settings.copyLiveData(from, to, profiles.primaryId ?: from)
+        // The choices about tracking, TMDB, ratings and debrid services (395), never a sign-in, a key or when a service was
+        // last synced. A file the receiving profile takes from the first profile is not its own to change.
+        for (group in com.morivia.tv.data.ProfileChoices.Group.entries) {
+            val source = choicesOwner(from, group)
+            if (choicesOwner(to, group) != to || source == to) continue
+            val values = ownChoices.fileOf(source, group).all
+            ownChoices.fileOf(to, group).edit { com.morivia.tv.data.ProfileChoices.write(this, group, values) }
+        }
+        if (withTheme) {
+            val theme = profiles.profiles.firstOrNull { it.id == from }?.theme
+            val target = profiles.profiles.firstOrNull { it.id == to }
+            if (theme != null && target != null && target.theme != theme) {
+                profiles.update(target.copy(theme = theme))
+                if (profiles.activeId == to) refreshLauncherIcon()
             }
         }
         if (profiles.activeId == to) loadProfileData(to)
     }
 
     /**
-     * Gives profile [to] the same API keys as profile [from]: TMDB, MDBList, IntroDB and Anime-Skip, and the debrid
-     * services. Keys [from] shares with the first profile are shared by [to] too; keys of its own are copied as
-     * [to]'s own. Sign-ins to Trakt, Simkl and MDBList lists stay with each profile; settings are already one for all.
+     * Gives profile [to] the API keys of profile [from] it is missing: TMDB, MDBList, IntroDB and Anime-Skip, and the
+     * debrid services (391). A key [to] has stays as it is; only where it has none does [from]'s go in. A debrid code
+     * sign-in is never copied, and an integration [to] takes from the first profile is left alone. Sign-ins to Trakt,
+     * Simkl and MDBList lists stay with each profile. Answers how many keys were filled in.
      */
-    fun copyKeys(from: String, to: String) {
-        if (from == to) return
-        val first = profiles.primaryId ?: return
-        fun copyFile(name: String, source: String, only: Set<String>? = null) {
+    fun copyKeys(from: String, to: String): Int {
+        if (from == to || !stillHere(from, to)) return 0
+        ownKeysOnArrival(from)
+        ownKeysOnArrival(to)
+        val first = profiles.primaryId ?: return 0
+        var filled = 0
+        fun fillFile(name: String, source: String, fill: (Map<String, *>, Map<String, *>) -> com.morivia.tv.data.KeyFill.Fill) {
             val values = appContext.getSharedPreferences(name + source, Context.MODE_PRIVATE).all
-                .filterKeys { only == null || it in only }
-            appContext.getSharedPreferences(name + to, Context.MODE_PRIVATE).edit {
-                if (only == null) clear() else only.forEach { remove(it) }
-                values.forEach { (key, value) ->
+            val target = appContext.getSharedPreferences(name + to, Context.MODE_PRIVATE)
+            val answer = fill(values, target.all)
+            if (answer.put.isEmpty()) return
+            target.edit {
+                answer.put.forEach { (key, value) ->
                     @Suppress("UNCHECKED_CAST")
                     when (value) {
                         is String -> putString(key, value)
@@ -2268,30 +2525,38 @@ object AppGraph {
                     }
                 }
             }
+            filled += answer.filled
         }
         com.morivia.tv.data.SharedLogin.entries.forEach { login ->
             val source = loginsOf(from, login)
             if (source == to) return@forEach
-            // Each profile keeps keys of its own (383); only a debrid code sign-in is not copied, whose tokens break
-            // when one copy renews them: [to] then uses the profile's sign-in it was copied from.
-            if (to != first && login == com.morivia.tv.data.SharedLogin.DEBRID && debrid.hasCodeSignIn(source)) {
-                if (source == first) profiles.setOwnLogin(to, login, false)
+            // [to] takes this integration from the first profile: left as it is, and nothing goes into another
+            // profile's file.
+            if (to != first && !profiles.ownsLogin(to, login)) return@forEach
+            // The first profile's debrid code sign-in can't be copied: a target with no debrid of its own uses it, as
+            // before 391, and that counts as filled in.
+            if (to != first && login == com.morivia.tv.data.SharedLogin.DEBRID && com.morivia.tv.data.KeyFill.takesFirstDebrid(
+                    sourceIsFirst = source == first,
+                    sourceHasCodeSignIn = debrid.hasCodeSignIn(source),
+                    target = appContext.getSharedPreferences("morivia_debrid_" + to, Context.MODE_PRIVATE).all,
+                )
+            ) {
+                profiles.setOwnLogin(to, login, false)
+                filled++
                 return@forEach
             }
-            if (to != first) {
-                profiles.startsOwnLogin(to, login)
-                profiles.setOwnLogin(to, login, true)
-            }
             when (login) {
-                com.morivia.tv.data.SharedLogin.DEBRID -> copyFile("morivia_debrid_", source)
-                com.morivia.tv.data.SharedLogin.TMDB -> copyFile("morivia_tmdb_", source)
-                com.morivia.tv.data.SharedLogin.SKIP_TIMES -> copyFile("morivia_settings_", source, SKIP_KEYS)
-                com.morivia.tv.data.SharedLogin.MDBLIST_KEY -> copyFile("morivia_mdblist_", source, setOf("key", "user"))
+                com.morivia.tv.data.SharedLogin.DEBRID -> fillFile("morivia_debrid_", source, com.morivia.tv.data.KeyFill::debrid)
+                com.morivia.tv.data.SharedLogin.TMDB -> fillFile("morivia_tmdb_", source, com.morivia.tv.data.KeyFill::tmdb)
+                com.morivia.tv.data.SharedLogin.SKIP_TIMES -> fillFile("morivia_settings_", source) { a, b -> com.morivia.tv.data.KeyFill.single(a, b, SKIP_KEYS) }
+                com.morivia.tv.data.SharedLogin.MDBLIST_KEY -> fillFile("morivia_mdblist_", source, com.morivia.tv.data.KeyFill::mdblist)
             }
         }
+        if (filled == 0) return 0
         // The profile in use takes up its new keys at once; the account gets them as every key change does.
         if (profiles.activeId == to || to == first) profiles.activeId?.let { loadProfileData(it) }
         scope.launch { syncKeys() }
+        return filled
     }
 
     /**
@@ -2299,6 +2564,7 @@ object AppGraph {
      * Copy API keys gives it another profile's.
      */
     fun startOwnKeys(id: String) {
+        markKeysStarted(id)
         if (id == profiles.primaryId) return
         com.morivia.tv.data.SharedLogin.entries.forEach { login ->
             if (profiles.startsOwnLogin(id, login)) when (login) {
@@ -2309,6 +2575,34 @@ object AppGraph {
             }
             profiles.setOwnLogin(id, login, true)
         }
+    }
+
+    private val arrivedMarks get() = appContext.getSharedPreferences("morivia_profiles_391", Context.MODE_PRIVATE)
+
+    /** Once, at the first start of 391: the profiles already on this TV keep their keys exactly as they are. */
+    private fun recordProfilesOnce() {
+        val marks = arrivedMarks
+        val recorded = marks.getBoolean("recorded", false)
+        if (recorded) return
+        val known = com.morivia.tv.data.ArrivedKeys.firstRecord(false, marks.getStringSet("known", emptySet()).orEmpty(), profiles.profiles.map { it.id })
+        marks.edit(commit = true) { putStringSet("known", known); putBoolean("recorded", true) }
+    }
+
+    private fun markKeysStarted(id: String) {
+        val marks = arrivedMarks
+        val known = marks.getStringSet("known", emptySet()).orEmpty()
+        if (id !in known) marks.edit(commit = true) { putStringSet("known", known + id) }
+    }
+
+    /**
+     * A profile that arrived from the account starts with its own empty keys, as one made in the editor (391): once,
+     * so a later choice on the Sign-in row in Settings > Integrations stays as chosen.
+     */
+    private fun ownKeysOnArrival(id: String) {
+        val marks = arrivedMarks
+        val known = marks.getStringSet("known", emptySet()).orEmpty()
+        if (!com.morivia.tv.data.ArrivedKeys.needsOwnKeys(id, profiles.primaryId, marks.getBoolean("recorded", false), known)) return
+        startOwnKeys(id)
     }
 
     /**
@@ -2366,6 +2660,7 @@ object AppGraph {
         com.morivia.tv.data.OwnSettings.forget(appContext, id)
         ownSettings.forget(id)
         ownData.forget(id)
+        ownChoices.forget(id)
         addons.deleteFor(id)
         debrid.deleteFor(id)
         history.deleteFor(id)
@@ -2384,11 +2679,32 @@ object AppGraph {
     /** The home-screen icon and tile use the active profile's theme, or Original when that is turned off. */
     fun refreshLauncherIcon() {
         val theme = profiles.active?.theme ?: MoriviaTheme.ORIGINAL
-        val wanted = if (settings.iconFollowsTheme) theme else MoriviaTheme.ORIGINAL
-        // About forty calls to the system, each a round trip: off the screen's thread, one change at a time in order,
-        // so choosing a profile never holds up a frame.
-        scope.launch(launcherThread) { applyLauncherIcon(wanted) }
+        changeLauncherIcon(if (settings.iconFollowsTheme) theme else MoriviaTheme.ORIGINAL)
     }
+
+    /**
+     * About forty calls to the system, each a round trip: off the screen's thread, one change at a time in order, so
+     * choosing a profile never holds up a frame. A changed icon also sets the TV's own home screen, search and list of
+     * apps to work: in the middle of a fade that stopped it for up to 0.3 s (seen when signing in to a first profile
+     * with a theme of its own). So it waits until the pages have stood still for a moment (395).
+     */
+    private fun changeLauncherIcon(theme: MoriviaTheme) {
+        iconChange?.cancel()
+        iconChange = scope.launch(launcherThread) {
+            kotlinx.coroutines.withTimeoutOrNull(ICON_WAIT_MS) {
+                val fade = com.morivia.tv.design.RootFade
+                do {
+                    delay(ICON_STILL_MS)
+                    androidx.compose.runtime.snapshotFlow { !fade.fading && fade.shown != Screen.Loading && screen != Screen.Loading }.first { it }
+                    val before = fade.starts
+                    delay(ICON_STILL_MS)
+                } while (fade.fading || fade.starts != before)
+            }
+            applyLauncherIcon(theme)
+        }
+    }
+
+    private var iconChange: kotlinx.coroutines.Job? = null
 
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     private val launcherThread = Dispatchers.IO.limitedParallelism(1)
@@ -2510,6 +2826,10 @@ object AppGraph {
     private const val ENTRY_WAIT_MS = 4_000L
     /** How long Who's watching waits for the account's Essential / Advanced choice beyond its profiles at sign-in. */
     private const val EXPERIENCE_AT_SIGN_IN_MS = 2_000L
+
+    /** How long the pages have stood still when the launcher icon is changed, and the longest that waits. */
+    private const val ICON_STILL_MS = 700L
+    private const val ICON_WAIT_MS = 12_000L
 
     /** The launcher icon and banner follow the active profile's theme, without restarting the app. */
     private fun applyLauncherIcon(theme: MoriviaTheme) {

@@ -38,12 +38,21 @@ class SharedSync(
     /** The account's number (1–6) for a profile on this TV, or null when it has none yet. */
     var numberOf: (String) -> Int? = { null }
 
+    /** Whether the account holds this profile (395): until it holds the first one, its rows are neither read nor written for it. */
+    var onAccount: (String) -> Boolean = { true }
+
+    /** Whether this first profile was just made here (395, [NewFirst]): its own copies take the place of the account's rows. */
+    var replacesRows: (String) -> Boolean = { false }
+
+    /** Called once those copies are on the account. */
+    var rowsReplaced: (String) -> Unit = {}
+
     /** Run with [newSession]: the other profiles' own settings start again too (379). */
     var alsoNewSession: () -> Unit = {}
 
     enum class Kind(val key: String) { SETTINGS("settings"), PLUGINS("plugins"), COLLECTIONS("collections"), EXPERIENCE("experience"), MEDIA("media_servers") }
 
-    private val state = context.getSharedPreferences("morivia_sync", Context.MODE_PRIVATE)
+    private val marks = SyncMarks(context.getSharedPreferences("morivia_sync", Context.MODE_PRIVATE), "data_changed_", "data_seen_")
     private val lock = Mutex()
     private var applying = false
     private var pushJob: Job? = null
@@ -55,13 +64,13 @@ class SharedSync(
         // A profile's recent searches travel in the settings row.
         if (searches.any { it === prefs }) {
             if (key != null && key != SEARCH_RECENT) return@OnSharedPreferenceChangeListener
-            state.edit { putLong(changedKey(Kind.SETTINGS), System.currentTimeMillis()) }
+            marks.changed(Kind.SETTINGS.key)
             schedulePush()
             return@OnSharedPreferenceChangeListener
         }
         val kind = watched.entries.firstOrNull { it.value === prefs }?.key ?: return@OnSharedPreferenceChangeListener
         if (key != null && !shared(kind, key)) return@OnSharedPreferenceChangeListener
-        state.edit { putLong(changedKey(kind), System.currentTimeMillis()) }
+        marks.changed(kind.key)
         schedulePush()
     }
 
@@ -82,17 +91,26 @@ class SharedSync(
      */
     fun newSession() {
         pushJob?.cancel()
-        state.edit { state.all.keys.filter { it.startsWith("data_changed_") || it.startsWith("data_seen_") }.forEach { remove(it) } }
+        marks.forgetAll()
         alsoNewSession()
+    }
+
+    /** Another device made the account's first profile (395): the account's copies are its, and come here first. */
+    fun firstElsewhere() {
+        pushJob?.cancel()
+        marks.forgetAll()
+        watch()
     }
 
     /** Follows the first profile's files; called whenever profiles are loaded or changed. */
     fun watch() {
         // The first profile was deleted and the next one is first now (379): its own settings become the account's
-        // settings row, so the account follows this TV instead of handing it the deleted profile's.
+        // settings row, so the account follows this TV instead of handing it the deleted profile's. The same for the
+        // plugins, Collections and media servers it kept for itself (395).
         val first = profiles.primaryId
         if (watchedFirst != null && first != null && first != watchedFirst && profiles.profiles.none { it.id == watchedFirst }) {
-            state.edit { putLong(changedKey(Kind.SETTINGS), System.currentTimeMillis()) }
+            marks.changed(Kind.SETTINGS.key)
+            OwnData.entries.filter { profiles.ownedDataBefore(first, it) }.forEach { marks.changed(it.key) }
             schedulePush()
         }
         watchedFirst = first
@@ -116,9 +134,6 @@ class SharedSync(
 
     private fun shared(kind: Kind, key: String): Boolean = kind != Kind.SETTINGS || sharedSetting(key)
 
-    private fun changedKey(kind: Kind) = "data_changed_${kind.key}"
-    private fun seenKey(kind: Kind) = "data_seen_${kind.key}"
-
     private fun schedulePush() {
         if (!account.signedIn) return
         pushJob?.cancel()
@@ -128,11 +143,25 @@ class SharedSync(
         }
     }
 
+    /** Whether a change here was not taken by the account although its moment has come (395). */
+    fun waits(): Boolean = pushJob?.isActive != true && profiles.primaryId?.let { onAccount(it) && (replacesRows(it) || marks.unsent()) } == true
+
+    /** Before Sign out (395): a change still waiting its moment, or not taken by the account before, goes now. */
+    suspend fun sendLast() {
+        val replacing = profiles.primaryId?.let(replacesRows) == true
+        if (pushJob?.isActive != true && !marks.unsent() && !replacing) return
+        pushJob?.cancel()
+        sync()
+    }
+
     /** Brings both sides up to date: the newer copy of each kind wins. */
     suspend fun sync() {
         if (!account.signedIn) return
         val user = account.userId ?: return
         lock.withLock {
+            val first = profiles.primaryId ?: return@withLock
+            if (!onAccount(first)) return@withLock
+            val replacing = replacesRows(first)
             val rows = JSONArray(account.userGet("/rest/v1/account_data?user_id=eq.$user&select=kind,data,updated_at"))
             val remote = (0 until rows.length()).mapNotNull { rows.optJSONObject(it) }.associateBy { it.optString("kind") }
             for (kind in Kind.entries) {
@@ -140,32 +169,40 @@ class SharedSync(
                 val prefs = context.getSharedPreferences(file, Context.MODE_PRIVATE)
                 val theirs = remote[kind.key]
                 val theirAt = theirs?.optLong("updated_at") ?: 0L
-                val changedAt = state.getLong(changedKey(kind), 0L)
-                val seenAt = state.getLong(seenKey(kind), 0L)
-                val step = sharedStep(theirs != null, theirAt, seenAt, changedAt, encode(kind, prefs).length() == 0)
+                marks.found(kind.key, theirs?.optJSONObject("data"), theirAt)
+                // Read before the values: a change that comes after them moves it.
+                val changedAt = marks.changedAt(kind.key)
+                val mine = encode(kind, prefs)
+                val theirsHold = theirs?.optJSONObject("data")?.let { decodeValues(it) { key -> shared(kind, key) }.isNotEmpty() } == true
+                // What lies there is a deleted profile's: a first profile just made sends its own over it, empty or not.
+                val step = if (replacing && kind != Kind.EXPERIENCE && theirs != null) SharedStep.Send
+                else sharedStep(theirs != null, theirAt, marks.seenAt(kind.key), changedAt, mine.length() == 0, theirsHold)
                 when (step) {
                     SharedStep.Nothing -> Unit
                     // Changed on another TV or the site since this TV last agreed with the account, or the first sync
                     // since signing in: the account's copy comes here.
                     SharedStep.Take -> {
                         theirs ?: continue
-                        val data = theirs.optJSONObject("data") ?: JSONObject()
-                        if (data.toString() != encode(kind, prefs).toString()) {
+                        val data = theirs.optJSONObject("data") ?: mine // Not a row this app can read: what is here stays.
+                        if (data.toString() != mine.toString()) {
                             applying = true
                             try { decode(kind, prefs, data) } finally { applying = false }
                             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { applied(kind) }
                         }
-                        state.edit { putLong(seenKey(kind), theirAt).putLong(changedKey(kind), theirAt) }
+                        marks.taken(kind.key, theirAt)
                     }
                     // Changed here since: the account follows. The account had nothing yet: this TV's copy goes up.
                     SharedStep.Send -> {
-                        val at = changedAt.takeIf { it > 0 } ?: System.currentTimeMillis()
-                        val body = JSONObject().put("kind", kind.key).put("data", encode(kind, prefs)).put("updated_at", at)
+                        val at = marks.sendTime(changedAt, theirAt)
+                        val body = JSONObject().put("kind", kind.key).put("data", mine).put("updated_at", at)
+                        OwnWrites.sends(OwnWrites.rowOf("account_data", body))
+                        marks.sending(kind.key, mine, changedAt)
                         OwnWrites.around { account.userSend("POST", "/rest/v1/account_data?on_conflict=user_id,kind", JSONArray().put(body).toString(), "resolution=merge-duplicates,return=minimal") }
-                        state.edit { putLong(seenKey(kind), at).putLong(changedKey(kind), at) }
+                        marks.sent(kind.key, at)
                     }
                 }
             }
+            if (replacing && profiles.primaryId == first) rowsReplaced(first)
         }
     }
 
@@ -188,8 +225,7 @@ class SharedSync(
                 applying = false
             }
             if (theirs != null) {
-                val at = theirs.optLong("updated_at")
-                state.edit { putLong(seenKey(Kind.EXPERIENCE), at).putLong(changedKey(Kind.EXPERIENCE), at) }
+                marks.taken(Kind.EXPERIENCE.key, theirs.optLong("updated_at"))
             }
         }
     }
@@ -202,7 +238,7 @@ class SharedSync(
         val searches = HashMap<Int, String>()
         for (profile in profiles.profiles) {
             val n = placeOf(profile.id) ?: continue
-            searches[n] = searchFile(profile.id).getString(SEARCH_RECENT, null).orEmpty()
+            searches[n] = StoredValues(searchFile(profile.id)).getString(SEARCH_RECENT, null).orEmpty()
         }
         return settingsRow(prefs.all, searches)
     }
@@ -329,7 +365,7 @@ internal fun searchesIn(data: JSONObject): Map<Int, String>? {
     val sections = data.optJSONObject(PROFILE_SECTIONS) ?: JSONObject()
     return (1..6).associateWith { n ->
         val typed = if (n == 1) data.optJSONObject(SEARCH_KEY) else sections.optJSONObject(n.toString())?.optJSONObject(SEARCH_KEY)
-        cappedSearches(typed?.optString("v").orEmpty())
+        cappedSearches((typed?.let(::typedValue) as? String).orEmpty())
     }.filterValues { it.isNotEmpty() }
 }
 
@@ -338,19 +374,7 @@ internal fun decodeValues(data: JSONObject, keep: (String) -> Boolean): Map<Stri
     val out = HashMap<String, Any>()
     for (key in data.keys()) {
         if (!keep(key) || key == SEARCH_KEY || key == PROFILE_SECTIONS || key == FORMAT_KEY) continue
-        val o = data.optJSONObject(key) ?: continue
-        out[key] = when (o.optString("t")) {
-            "b" -> o.optBoolean("v")
-            "i" -> o.optInt("v")
-            "l" -> o.optLong("v")
-            "f" -> o.optDouble("v").toFloat()
-            "s" -> o.optString("v")
-            "ss" -> {
-                val array = o.optJSONArray("v") ?: JSONArray()
-                (0 until array.length()).map { array.optString(it) }.toSet()
-            }
-            else -> continue
-        }
+        out[key] = data.optJSONObject(key)?.let(::typedValue) ?: continue
     }
     return out
 }
@@ -390,9 +414,19 @@ internal enum class SharedStep { Nothing, Take, Send }
 /**
  * What one kind's sync does. [seenAt] is 0 when this TV has not agreed with the account since signing in: then the
  * account's copy always wins, so a TV that has just signed in never sends what it happens to hold over the account's.
+ * A file that is empty although nothing was changed here since the last agreement was lost, not emptied (395): when the
+ * account's copy holds something ([theirsHold]) it comes back from there.
  */
-internal fun sharedStep(theirsExist: Boolean, theirAt: Long, seenAt: Long, changedAt: Long, localEmpty: Boolean): SharedStep = when {
+internal fun sharedStep(
+    theirsExist: Boolean,
+    theirAt: Long,
+    seenAt: Long,
+    changedAt: Long,
+    localEmpty: Boolean,
+    theirsHold: Boolean = false,
+): SharedStep = when {
     theirsExist && seenAt == 0L -> SharedStep.Take
+    theirsExist && localEmpty && theirsHold && changedAt <= seenAt -> SharedStep.Take
     theirsExist && theirAt > seenAt && theirAt >= changedAt -> SharedStep.Take
     theirsExist && changedAt > theirAt -> SharedStep.Send
     !theirsExist && !localEmpty -> SharedStep.Send

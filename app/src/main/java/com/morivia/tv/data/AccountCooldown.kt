@@ -2,6 +2,7 @@ package com.morivia.tv.data
 
 import okhttp3.Interceptor
 import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
 
 /**
  * The account server said "too many requests" (385). After a 429, or a 503 that says when to come back
@@ -11,6 +12,9 @@ import okhttp3.Response
  *
  * The sign-in calls (/auth/ and the TV code functions tv_*) wait like every other request since 386, and a 429 or 503 they
  * get makes the others wait too; they are never asked again here, also when they only read.
+ *
+ * What a viewer stands waiting for does not wait long (395): with more than a few seconds left it is told "too many
+ * requests" at once, without asking the server, so the page can say so instead of standing still.
  */
 object AccountCooldown : Interceptor {
     /** The uptime clock in milliseconds; replaced in tests. */
@@ -32,6 +36,8 @@ object AccountCooldown : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val path = request.url.encodedPath
+        val left = until - clock()
+        if (left > VIEWER_WAITS_MS && viewerWaits(path, request.url.encodedQuery)) return stillTooMany(request, left)
         waitOut()
         val response = chain.proceed(request)
         val delay = cooldownOf(response) ?: return response
@@ -42,6 +48,23 @@ object AccountCooldown : Interceptor {
         cooldownOf(again)
         return again
     }
+
+    /** Whether a call a viewer waits for would be turned away now. */
+    fun turnsAway(): Boolean = until - clock() > VIEWER_WAITS_MS
+
+    /** What a viewer stands waiting for: a code and the question about it, email and password, and a PIN. */
+    internal fun viewerWaits(path: String, query: String?): Boolean = when (path) {
+        "/auth/v1/signup", RPC + "tv_start", RPC + "tv_status", RPC + "profile_pin_check", RPC + "profile_pin_change" -> true
+        "/auth/v1/token" -> query == "grant_type=password"
+        else -> false
+    }
+
+    /** The answer the server gave before, given again here for the time that is left. */
+    private fun stillTooMany(request: okhttp3.Request, left: Long): Response = Response.Builder()
+        .request(request).protocol(okhttp3.Protocol.HTTP_1_1).code(429).message("Too Many Requests")
+        .header("Retry-After", ((left + 999) / 1000).toString())
+        .body("".toResponseBody(null))
+        .build()
 
     /** Waits until the time the server named has passed. */
     private fun waitOut() {
@@ -88,5 +111,7 @@ object AccountCooldown : Interceptor {
 
     private const val RPC = "/rest/v1/rpc/"
     internal const val DEFAULT_MS = 1_000L
+    /** The longest a viewer is kept waiting for the time the server named. */
+    internal const val VIEWER_WAITS_MS = 5_000L
     internal const val JITTER_MS = 1_000L
 }

@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="who_title">Kdo gleda?</string>
-    <string name="who_subtitle">Izberite profil za nadaljevanje</string>
+    <string name="who_subtitle">Za nadaljevanje izberite profil</string>
+    <string name="who_subtitle_none">Ustvarite profil za nadaljevanje</string>
     <string name="who_add">Dodaj profil</string>
     <string name="editor_new_title">Dodaj profil</string>
     <string name="editor_edit_title">Uredi profil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Izberite 4-mestni PIN</string>
     <string name="pin_confirm">Znova vnesite PIN</string>
     <string name="pin_wrong">Napačen PIN. Poskusite znova.</string>
+    <string name="pin_already">Ta profil že ima PIN. Najprej vnesite tega.</string>
+    <string name="pin_cant_check">PIN-a trenutno ni mogoče preveriti. Poskusite znova.</string>
+    <string name="pin_checking">Preverjanje…</string>
     <string name="pin_blocked">Preveč napačnih poskusov. Poskusite znova čez %1$s</string>
     <string name="pin_mismatch">PIN-a se nista ujemala. Znova izberite PIN.</string>
     <string name="pin_cancel">Prekliči</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">Preprosta izbira. Samo nastavitve, ki jih potrebuje večina: dodatki, videz, osnovno predvajanje in sledenje.</string>
     <string name="experience_advanced_card">Popoln nadzor. Vse nastavitve v Moriviji, tudi fine podrobnosti predvajanja in postavitve.</string>
     <string name="experience_pane_intro">Preklop le pokaže ali skrije strani. Nastavitve ostanejo.</string>
+    <string name="experience_change_to">Preklopim na %1$s?</string>
     <string name="phone_page_plugins">Repozitoriji vtičnikov</string>
     <string name="more_audio_delay">Zamik zvoka  %1$s s</string>
     <string name="more_audio_later">Zvok kasneje</string>
@@ -795,7 +800,7 @@
     <string name="tmdb_most_voted">Največ glasov</string>
     <string name="notice_standard_player">MPV ima tukaj težave s tem videom, zato ga predvaja standardni predvajalnik.</string>
     <string name="signin_sign_in">Prijava</string>
-    <string name="signin_guest">Nadaljuj brez računa</string>
+    <string name="signin_guest">Brez računa</string>
     <string name="signin_sign_up">Registracija</string>
     <string name="settings_sign_out">Odjava</string>
     <string name="settings_account">Račun</string>
@@ -820,19 +825,20 @@
     <string name="account_check_email">Preverite e-pošto, potrdite naslov in se prijavite.</string>
     <string name="account_bad_email">Vnesite veljaven e-poštni naslov.</string>
     <string name="account_password_short">Geslo mora imeti vsaj 8 znakov.</string>
+    <string name="signin_password_empty">Vnesite geslo.</string>
     <string name="account_wrong">Napačna e-pošta ali geslo.</string>
     <string name="account_signup_refused">Strežnik računa ni sprejel. Morda že obstaja.</string>
     <string name="account_failed">Strežnik računov ni dosegljiv. Poskusite znova.</string>
 
     <string name="account_connected_title">Račun povezan</string>
 
-    <string name="account_connected_new">Račun ustvarjen</string>
 
-    <string name="account_connected_body">Vaš račun je povezan v tem televizorju. Vaši dodatki, vtičniki, Knjižnica in Nadaljuj gledanje pridejo iz vašega računa.</string>
+    <string name="welcome_back_name">Dobrodošli nazaj, %1$s</string>
+    <string name="welcome_name">Dobrodošli, %1$s</string>
+    <string name="welcome_body">Vaši dodatki, vtičniki, Knjižnica in Nadaljuj gledanje pridejo iz vašega računa.</string>
 
     <string name="account_continue">Nadaljuj</string>
 
-    <string name="account_connected_in_progress">V teku</string>
     <string name="account_total">Skupaj</string>
     <string name="account_too_many">Preveč poskusov. Malo počakajte in poskusite znova.</string>
     <string name="account_no_network">Ni internetne povezave. Preverite omrežje in poskusite znova.</string>
@@ -1048,7 +1054,7 @@
     <string name="detail_episodes_left">Preostalih epizod: %1$d</string>
     <string name="detail_next_episode">Naslednja epizoda: %1$s</string>
     <string name="trailer_failed">YouTube ne dovoli predvajanja tega napovednika tukaj.</string>
-    <string name="trailer_open_youtube">Odpri v YouTubu</string>
+    <string name="trailer_open_youtube">Odpri v aplikaciji YouTube</string>
     <string name="trailer_none">Ta naslov nima napovednika.</string>
     <string name="trailers_paused">Napovedniki so za zdaj zaustavljeni.</string>
     <string name="more_dolby_file">Dolby Vision za to datoteko</string>
@@ -1118,23 +1124,15 @@
     <string name="theme_amber">Jantar</string>
     <string name="theme_aqua">Akva</string>
     <string name="theme_crimson">Škrlat</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Zlato</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Ocean</string>
     <string name="theme_original">Izvirna</string>
     <string name="theme_purple">Vijolična</string>
-    <string name="theme_teal">Modrozelena</string>
-    <string name="theme_white">Bela</string>
-    <string name="theme_cerulean">Azurna</string>
-    <string name="theme_cocoa">Kakav</string>
+    <string name="theme_peach">Breskev</string>
     <string name="theme_forest">Gozd</string>
-    <string name="theme_midnight">Polnoč</string>
     <string name="theme_olive">Oliva</string>
     <string name="theme_plum">Sliva</string>
-    <string name="theme_scarlet">Škrlat</string>
-    <string name="theme_wine">Vino</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1209,8 +1207,10 @@
     <string name="profile_pin_saved">PIN shranjen</string>
     <string name="profile_pin_changed">PIN spremenjen</string>
     <string name="profile_pin_removed">Zaklep s PIN odstranjen</string>
+    <string name="profile_pin_not_saved">Sprememba PIN-a ni bila shranjena. Preverite omrežje in poskusite znova.</string>
     <string name="profile_settings_copied">Nastavitve kopirane</string>
     <string name="profile_keys_copied">Ključi API kopirani</string>
+    <string name="profile_keys_none_missing">Ni manjkajočih ključev API za kopiranje</string>
     <string name="editor_your_picture">Vaša slika</string>
     <string name="editor_picture_on_site">Dodajte svojo sliko na morivia.app</string>
     <string name="addons_web_where">Skenirajte kodo ali na telefonu ali računalniku odprite %1$s in izberite %2$s.</string>
@@ -1221,7 +1221,13 @@
     <string name="addons_tv_page_added">Dodano: %1$s</string>
     <string name="home_layout_title">Kakšen naj bo Domov?</string>
     <string name="home_layout_sub">Postavitev, s katero se odpre Domov tega profila.</string>
-    <string name="home_layout_spotlight">V središču</string>
-    <string name="home_layout_spotlight_sub">Velik izpostavljen naslov na vrhu, nato vrste filmov in serij</string>
+    <string name="settings_home_layout">Postavitev domače strani</string>
+    <string name="home_layout_classic">Klasična</string>
+    <string name="home_layout_grid">Mreža</string>
+    <string name="home_layout_modern">Sodobna</string>
+    <string name="home_layout_classic_sub">Izpostavljen naslov na vrhu, nato po ena vrsta za vsako kategorijo.</string>
+    <string name="home_layout_grid_sub">Vse v eni mreži, ime vsake kategorije ostane vidno.</string>
+    <string name="home_layout_modern_sub">Po ena vrsta pod veliko sliko izbranega naslova.</string>
+    <string name="home_layout_later">Prihaja v eni od naslednjih različic</string>
     <string name="numbers_hours_watched">Ogledane ure</string>
 </resources>

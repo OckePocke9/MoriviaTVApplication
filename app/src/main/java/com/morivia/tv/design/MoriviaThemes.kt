@@ -11,52 +11,36 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.res.stringResource
 import com.morivia.tv.R
 
-/** Morivia's 20 themes. Original is the default; the rest are named "Morivia <name>". */
+/** Morivia's 12 themes. Original is the default; the rest are named "Morivia <name>". */
 enum class MoriviaTheme(val key: String, val label: String, val accent: Color) {
     AMBER("amber", "Amber", Color(0xFFF28A1A)),
     AQUA("aqua", "Aqua", Color(0xFF16C5E0)),
-    CERULEAN("cerulean", "Cerulean", Color(0xFF0A8FD0)),
-    COCOA("cocoa", "Cocoa", Color(0xFF8A5A33)),
     CRIMSON("crimson", "Crimson", Color(0xFFDC2342)),
-    EMERALD("emerald", "Emerald", Color(0xFF12A15E)),
     FOREST("forest", "Forest", Color(0xFF2F8F3E)),
-    GOLD("gold", "Gold", Color(0xFFE8A91C)),
     INDIGO("indigo", "Indigo", Color(0xFF4F57D8)),
     MAGENTA("magenta", "Magenta", Color(0xFFCC2FD6)),
-    MIDNIGHT("midnight", "Midnight", Color(0xFF233A8C)),
     OCEAN("ocean", "Ocean", Color(0xFF1A6FD8)),
     OLIVE("olive", "Olive", Color(0xFF7D8C17)),
     ORIGINAL("original", "Original", Color(0xFF2F5BF0)),
+    PEACH("peach", "Peach", Color(0xFFFFBAA2)),
     PLUM("plum", "Plum", Color(0xFF9C2F7C)),
-    PURPLE("purple", "Purple", Color(0xFF7536E8)),
-    SCARLET("scarlet", "Scarlet", Color(0xFFE8361E)),
-    TEAL("teal", "Teal", Color(0xFF0FA597)),
-    WHITE("white", "White", Color(0xFFF3F5F7)),
-    WINE("wine", "Wine", Color(0xFF8C1F3A));
+    PURPLE("purple", "Purple", Color(0xFF7536E8));
 
     /** Translated colour name shown on screen; [label] stays English for launcher alias names. */
     val nameRes: Int
         get() = when (this) {
             AMBER -> R.string.theme_amber
             AQUA -> R.string.theme_aqua
-            CERULEAN -> R.string.theme_cerulean
-            COCOA -> R.string.theme_cocoa
             CRIMSON -> R.string.theme_crimson
-            EMERALD -> R.string.theme_emerald
             FOREST -> R.string.theme_forest
-            GOLD -> R.string.theme_gold
             INDIGO -> R.string.theme_indigo
             MAGENTA -> R.string.theme_magenta
-            MIDNIGHT -> R.string.theme_midnight
             OCEAN -> R.string.theme_ocean
             OLIVE -> R.string.theme_olive
             ORIGINAL -> R.string.theme_original
+            PEACH -> R.string.theme_peach
             PLUM -> R.string.theme_plum
             PURPLE -> R.string.theme_purple
-            SCARLET -> R.string.theme_scarlet
-            TEAL -> R.string.theme_teal
-            WHITE -> R.string.theme_white
-            WINE -> R.string.theme_wine
         }
 
     /** The colour name in the app language, e.g. "Amber". */
@@ -67,8 +51,8 @@ enum class MoriviaTheme(val key: String, val label: String, val accent: Color) {
     val displayName: String
         @Composable get() = stringResource(R.string.theme_display_name, localName)
 
-    /** The White theme is light, so text and the M on its screens are near-black. */
-    val isLight: Boolean get() = this == WHITE
+    /** Peach is light, so text and marks that stand on its colour are near-black. */
+    val isLight: Boolean get() = this == PEACH
 
     /** Text colour on a full-screen theme backdrop. */
     val ink: Color get() = if (isLight) MoriviaColors.InkDark else Color.White
@@ -110,12 +94,17 @@ enum class MoriviaTheme(val key: String, val label: String, val accent: Color) {
         val OriginalBlue = Color(0xFF2F5BF0)
         val OriginalCyan = Color(0xFF00D0FA)
 
-        /** A theme that is gone (Bronze, Coral, Lavender, Lime, Mint, Rose, Sky, Slate) or unknown is Original. */
+        /** A theme that is gone (Bronze, Cerulean, Cocoa, Coral, Emerald, Gold, Lavender, Lime, Midnight, Mint, Rose, Scarlet, Sky,
+         *  Slate, Teal, White, Wine) or unknown is Original. */
         fun fromKey(key: String?): MoriviaTheme = entries.firstOrNull { it.key == key } ?: ORIGINAL
 
         /** The launcher tiles of themes that were removed; they stay in the manifest, switched off, so a TV that
          *  showed one of them keeps a tile until the app starts and moves it to the profile's theme. */
-        val RETIRED_LAUNCHERS = listOf("Bronze", "Coral", "Lavender", "Lime", "Mint", "Rose", "Sky", "Slate")
+        val RETIRED_LAUNCHERS = listOf(
+            "Bronze", "Coral", "Lavender", "Lime", "Mint", "Rose", "Sky", "Slate",
+            "Cerulean", "Cocoa", "Emerald", "Gold", "Midnight", "Scarlet", "Teal", "Wine",
+            "White",
+        )
     }
 }
 

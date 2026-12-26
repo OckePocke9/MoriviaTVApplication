@@ -32,6 +32,8 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 
@@ -53,7 +55,7 @@ fun FilterChip(label: String, value: String, onClick: () -> Unit, modifier: Modi
             .height(60.dp)
             .clip(RoundedCornerShape(50))
             .drawBehind { drawRect(androidx.compose.ui.graphics.lerp(MoriviaColors.GlassButton, Color.White, light)) }
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(start = 26.dp, end = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -98,6 +100,8 @@ fun ChoiceDialog(
     stays: Set<String> = emptySet(),
     /** A few quiet lines under the title, such as what a deletion takes with it (382); none when null. */
     message: String? = null,
+    /** What the choices are about is gone (see [MoriviaDialog]'s gone). */
+    gone: Boolean = false,
 ) {
     val start = choices.indexOfFirst { it.key == selected }.coerceAtLeast(0)
     val list = rememberLazyListState(initialFirstVisibleItemIndex = (start - 2).coerceAtLeast(0))
@@ -113,6 +117,7 @@ fun ChoiceDialog(
         beforeClose = if (beforeClose == null) null else ({ beforeClose(picking[0]) }),
         drawnFirst = drawnFirst,
         onOpening = onOpening,
+        gone = gone,
     ) {
         LaunchedEffect(Unit) { runCatching { requester.requestFocus() } }
         val close = LocalDialogClose.current
@@ -191,7 +196,9 @@ fun ChoiceRow(choice: Choice, chosen: Boolean, modifier: Modifier, isDefault: Bo
             .heightIn(min = 56.dp)
             .clip(RoundedCornerShape(16.dp))
             .drawBehind { drawRect(Color.White, alpha = light) }
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            // Said only of the chosen one: a menu's rows (Cancel, Delete) are not "not selected" (395).
+            .semantics { if (chosen) this.selected = true }
+            .clickable(interactionSource = interaction, indication = null, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -226,7 +233,8 @@ fun SelectChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: M
             .height(44.dp)
             .clip(RoundedCornerShape(50))
             .background(fill)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .semantics { if (selected || !opensList) this.selected = selected }
+            .clickable(interactionSource = interaction, indication = null, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = 22.dp),
         contentAlignment = Alignment.Center,
     ) {

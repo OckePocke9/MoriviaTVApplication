@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Whose word the app takes that a server is who it says it is. The two roots of Let's Encrypt come with the app: they
+    sign some of the servers posters and updates come from, and TVs with Android 7.0 (the first root) and up to
+    Android 13 (the second) do not have them. Certificates the TV's owner added are not trusted, as before.
+    Plain http stays allowed: media servers, playlists and add-ons in the home network often have nothing else.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="@raw/isrg_root_x1" />
+            <certificates src="@raw/isrg_root_x2" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

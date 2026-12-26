@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="who_title">Ποιος βλέπει;</string>
-    <string name="who_subtitle">Επιλέξτε προφίλ για να συνεχίσετε</string>
+    <string name="who_subtitle">Για συνέχεια, επιλέξτε προφίλ</string>
+    <string name="who_subtitle_none">Δημιουργήστε προφίλ για να συνεχίσετε</string>
     <string name="who_add">Προσθήκη προφίλ</string>
     <string name="editor_new_title">Προσθήκη προφίλ</string>
     <string name="editor_edit_title">Επεξεργασία προφίλ</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Επιλέξτε 4ψήφιο PIN</string>
     <string name="pin_confirm">Πληκτρολογήστε ξανά το PIN</string>
     <string name="pin_wrong">Λάθος PIN. Δοκιμάστε ξανά.</string>
+    <string name="pin_already">Αυτό το προφίλ έχει ήδη PIN. Πληκτρολογήστε πρώτα αυτό.</string>
+    <string name="pin_cant_check">Το PIN δεν μπορεί να ελεγχθεί τώρα. Δοκιμάστε ξανά.</string>
+    <string name="pin_checking">Έλεγχος…</string>
     <string name="pin_blocked">Πάρα πολλές λάθος προσπάθειες. Δοκιμάστε ξανά σε %1$s</string>
     <string name="pin_mismatch">Τα PIN δεν ταίριαξαν. Επιλέξτε ξανά PIN.</string>
     <string name="pin_cancel">Άκυρο</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">Η απλή επιλογή. Μόνο οι ρυθμίσεις που χρειάζονται οι περισσότεροι: πρόσθετα, εμφάνιση, βασική αναπαραγωγή και παρακολούθηση.</string>
     <string name="experience_advanced_card">Πλήρης έλεγχος. Κάθε ρύθμιση του Morivia, μαζί με τις λεπτές λεπτομέρειες της αναπαραγωγής και της διάταξης.</string>
     <string name="experience_pane_intro">Η αλλαγή μόνο εμφανίζει ή κρύβει σελίδες. Οι ρυθμίσεις μένουν.</string>
+    <string name="experience_change_to">Αλλαγή σε %1$s;</string>
     <string name="phone_page_plugins">Αποθετήρια plugins</string>
     <string name="more_audio_delay">Καθυστέρηση ήχου  %1$s δ</string>
     <string name="more_audio_later">Ήχος αργότερα</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Περισσότερες ψήφοι</string>
     <string name="notice_standard_player">Το MPV δυσκολεύεται με αυτό το βίντεο εδώ, οπότε το παίζει το κανονικό πρόγραμμα.</string>
     <string name="signin_sign_in">Σύνδεση</string>
-    <string name="signin_guest">Συνέχεια χωρίς λογαριασμό</string>
+    <string name="signin_guest">Χωρίς λογαριασμό</string>
     <string name="signin_sign_up">Εγγραφή</string>
     <string name="settings_sign_out">Αποσύνδεση</string>
     <string name="settings_account">Λογαριασμός</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Δείτε το email σας, επιβεβαιώστε τη διεύθυνση και συνδεθείτε.</string>
     <string name="account_bad_email">Δώστε έγκυρη διεύθυνση email.</string>
     <string name="account_password_short">Ο κωδικός θέλει τουλάχιστον 8 χαρακτήρες.</string>
+    <string name="signin_password_empty">Εισαγάγετε τον κωδικό πρόσβασης.</string>
     <string name="account_wrong">Λάθος email ή κωδικός.</string>
     <string name="account_signup_refused">Ο διακομιστής δεν δέχτηκε τον λογαριασμό. Ίσως υπάρχει ήδη.</string>
     <string name="account_failed">Ο διακομιστής λογαριασμών δεν απαντά. Δοκιμάστε ξανά.</string>
 
     <string name="account_connected_title">Ο λογαριασμός συνδέθηκε</string>
 
-    <string name="account_connected_new">Ο λογαριασμός δημιουργήθηκε</string>
 
-    <string name="account_connected_body">Ο λογαριασμός σας είναι συνδεδεμένος σε αυτή την τηλεόραση. Τα πρόσθετα, τα plugins, η Βιβλιοθήκη και η Συνέχεια θέασης έρχονται από τον λογαριασμό σας.</string>
+    <string name="welcome_back_name">Καλώς ήρθατε ξανά, %1$s</string>
+    <string name="welcome_name">Καλώς ήρθατε, %1$s</string>
+    <string name="welcome_body">Τα πρόσθετα, τα plugins, η Βιβλιοθήκη και η Συνέχεια θέασης έρχονται από τον λογαριασμό σας.</string>
 
     <string name="account_continue">Συνέχεια</string>
 
-    <string name="account_connected_in_progress">Σε εξέλιξη</string>
     <string name="account_total">Σύνολο</string>
     <string name="account_too_many">Πάρα πολλές προσπάθειες. Περιμένετε λίγο και δοκιμάστε ξανά.</string>
     <string name="account_no_network">Δεν υπάρχει σύνδεση στο διαδίκτυο. Ελέγξτε το δίκτυο και δοκιμάστε ξανά.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Κεχριμπάρι</string>
     <string name="theme_aqua">Ακουαμαρίνα</string>
     <string name="theme_crimson">Βυσσινί</string>
-    <string name="theme_emerald">Σμαραγδί</string>
-    <string name="theme_gold">Χρυσό</string>
     <string name="theme_indigo">Λουλακί</string>
     <string name="theme_magenta">Ματζέντα</string>
     <string name="theme_ocean">Ωκεανός</string>
     <string name="theme_original">Αρχικό</string>
     <string name="theme_purple">Μωβ</string>
-    <string name="theme_teal">Πετρόλ</string>
-    <string name="theme_white">Λευκό</string>
-    <string name="theme_cerulean">Γαλάζιο</string>
-    <string name="theme_cocoa">Κακάο</string>
+    <string name="theme_peach">Ροδάκινο</string>
     <string name="theme_forest">Δάσος</string>
-    <string name="theme_midnight">Μεσάνυχτα</string>
     <string name="theme_olive">Ελιά</string>
     <string name="theme_plum">Δαμάσκηνο</string>
-    <string name="theme_scarlet">Άλικο</string>
-    <string name="theme_wine">Κρασί</string>
     <string name="player_channels_mono">Μονοφωνικό</string>
     <string name="player_channels_stereo">Στερεοφωνικό</string>
     <string name="player_channels_count">%1$d καν.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">Το PIN αποθηκεύτηκε</string>
     <string name="profile_pin_changed">Το PIN άλλαξε</string>
     <string name="profile_pin_removed">Το κλείδωμα με PIN αφαιρέθηκε</string>
+    <string name="profile_pin_not_saved">Η αλλαγή του PIN δεν αποθηκεύτηκε. Ελέγξτε το δίκτυο και δοκιμάστε ξανά.</string>
     <string name="profile_settings_copied">Οι ρυθμίσεις αντιγράφηκαν</string>
     <string name="profile_keys_copied">Τα κλειδιά API αντιγράφηκαν</string>
+    <string name="profile_keys_none_missing">Δεν υπάρχουν κλειδιά API που λείπουν για αντιγραφή</string>
     <string name="editor_your_picture">Η εικόνα σας</string>
     <string name="editor_picture_on_site">Προσθέστε δική σας εικόνα στο morivia.app</string>
     <string name="addons_web_where">Σαρώστε τον κωδικό ή ανοίξτε το %1$s στο κινητό ή τον υπολογιστή και επιλέξτε %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Προστέθηκε: %1$s</string>
     <string name="home_layout_title">Πώς να φαίνεται η Αρχική;</string>
     <string name="home_layout_sub">Η διάταξη με την οποία ανοίγει η Αρχική αυτού του προφίλ.</string>
-    <string name="home_layout_spotlight">Στο προσκήνιο</string>
-    <string name="home_layout_spotlight_sub">Ένας μεγάλος προτεινόμενος τίτλος πάνω, μετά σειρές με ταινίες και σειρές</string>
+    <string name="settings_home_layout">Διάταξη αρχικής</string>
+    <string name="home_layout_classic">Κλασική</string>
+    <string name="home_layout_grid">Πλέγμα</string>
+    <string name="home_layout_modern">Σύγχρονη</string>
+    <string name="home_layout_classic_sub">Ένας προτεινόμενος τίτλος πάνω, μετά μια σειρά για κάθε κατηγορία.</string>
+    <string name="home_layout_grid_sub">Όλα σε ένα πλέγμα, με το όνομα κάθε κατηγορίας πάντα ορατό.</string>
+    <string name="home_layout_modern_sub">Μία σειρά τη φορά κάτω από μεγάλη εικόνα του επιλεγμένου τίτλου.</string>
+    <string name="home_layout_later">Έρχεται σε μελλοντική έκδοση</string>
     <string name="numbers_hours_watched">Ώρες θέασης</string>
 </resources>

@@ -33,6 +33,7 @@ data class TvLogin(
     val webUrl: String,
     /** The same page opened on "create account": a new viewer makes the account there and approves the TV. */
     val signUpUrl: String = "$webUrl#/signup",
+    /** On the clock of [TvCode.now]. */
     val expiresAtMs: Long,
     /** How often the server may be asked about the code: never more often than every two seconds. */
     val pollMs: Long,
@@ -73,6 +74,8 @@ class AccountStore(context: Context) {
         private set
 
     private var accessToken: String? = null
+    /** How far this TV's clock was ahead of the server's when [accessToken] came; null for one kept since before 395. */
+    private var clockAhead: Long? = null
     private var refreshToken: String? = null
 
     val signedIn: Boolean get() = refreshToken != null
@@ -82,6 +85,7 @@ class AccountStore(context: Context) {
 
     fun load() {
         accessToken = prefs.getString(KEY_ACCESS, null)
+        clockAhead = if (prefs.contains(KEY_AHEAD)) prefs.getLong(KEY_AHEAD, 0L) else null
         refreshToken = prefs.getString(KEY_REFRESH, null)
         accessToken?.let(::readClaims)
     }
@@ -98,13 +102,13 @@ class AccountStore(context: Context) {
             .let { Base64.encodeToString(it, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP) }
         // The TV says what it is (386): its name and the type "tv". A server without that form of the function is
         // asked once more in the old form, so a code can always be had.
-        val text = try {
-            post("/rest/v1/rpc/tv_start", JSONObject().put("p_nonce", secret).put("p_device_name", deviceName()).put("p_device_type", DEVICE_TYPE))
+        val answer = try {
+            send("/rest/v1/rpc/tv_start", JSONObject().put("p_nonce", secret).put("p_device_name", deviceName()).put("p_device_type", DEVICE_TYPE))
         } catch (e: AccountException) {
             if (!TvCode.noSuchFunction(e.code, e.body)) throw e
-            post("/rest/v1/rpc/tv_start", JSONObject().put("p_nonce", secret))
+            send("/rest/v1/rpc/tv_start", JSONObject().put("p_nonce", secret))
         }
-        val started = TvCode.parseStart(text, System.currentTimeMillis()) ?: throw AccountException("no_code")
+        val started = TvCode.parseStart(answer.text, TvCode.now(), answer.serverTime) ?: throw AccountException("no_code")
         return TvLogin(
             code = started.code,
             secret = secret,
@@ -175,10 +179,9 @@ class AccountStore(context: Context) {
     /** A valid access token, renewed first when it is about to run out; null when signed out. */
     suspend fun token(): String? = refreshLock.withLock {
         val access = accessToken ?: return@withLock null
-        val expires = expiryOf(access)
-        // The TV's clock can be off by hours (after a restart without network time, say); a token the server has
-        // called expired is renewed whatever the clock says.
-        if (access != refused && expires != null && expires - System.currentTimeMillis() > 60_000) return@withLock access
+        // The TV's clock can be off by hours (after a restart without network time, say): how far it was when the token
+        // came is kept with it. A token the server has called expired is renewed whatever the clock says.
+        if (access != refused && SessionCheck.stillGood(timeIn(access, "exp"), clockAhead, System.currentTimeMillis())) return@withLock access
         val refresh = refreshToken ?: return@withLock null
         // A renewal that just failed (no answer, a server error, asked to slow down) is not tried again by every call
         // waiting behind it: the token in hand is used until the pause is over (386).
@@ -186,13 +189,15 @@ class AccountStore(context: Context) {
         if (failedAt != 0L && android.os.SystemClock.elapsedRealtime() - failedAt < RENEW_PAUSE_MS) return@withLock access
         val before = sessions
         runCatching {
-            val body = post("/auth/v1/token?grant_type=refresh_token", JSONObject().put("refresh_token", refresh))
-            // Signed out, or signed in anew, while the answer was on its way: it belongs to the old session.
-            if (sessions == before) {
-                keepSession(body)
-                sessions = before
+            SessionCheck.toTheEnd {
+                val body = post("/auth/v1/token?grant_type=refresh_token", JSONObject().put("refresh_token", refresh))
+                // Signed out, or signed in anew, while the answer was on its way: it belongs to the old session.
+                if (sessions == before) {
+                    keepSession(body)
+                    sessions = before
+                }
+                renewFailedAt = 0L
             }
-            renewFailedAt = 0L
         }.onFailure { e ->
             if (sessions != before) return@onFailure
             renewFailedAt = android.os.SystemClock.elapsedRealtime()
@@ -216,15 +221,22 @@ class AccountStore(context: Context) {
      * (a clock that is behind), the token is renewed and [call] runs once more.
      */
     private suspend fun <T> signedIn(call: suspend (String) -> T): T {
-        val token = token() ?: throw AccountException("signed_out", 401)
-        return try {
-            call(token)
-        } catch (e: AccountException) {
-            if (!SessionCheck.tokenRanOut(e.code, e.body)) throw e
-            refused = token
-            val fresh = token()
-            if (fresh == null || fresh == token) throw e
-            call(fresh)
+        try {
+            val token = token() ?: throw AccountException("signed_out", 401)
+            return try {
+                call(token)
+            } catch (e: AccountException) {
+                if (!SessionCheck.tokenRanOut(e.code, e.body)) throw e
+                refused = token
+                val fresh = token()
+                if (fresh == null || fresh == token) throw e
+                call(fresh)
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            AccountChanges.callFailed()
+            throw e
         }
     }
 
@@ -234,6 +246,14 @@ class AccountStore(context: Context) {
     /** Calls a server function as the signed-in viewer and returns its answer. */
     suspend fun userRpc(name: String, args: JSONObject = JSONObject()): String = signedIn { token ->
         post("/rest/v1/rpc/$name", args, token)
+    }
+
+    /**
+     * The same for a call that must reach the server at most once (395): a kept connection that breaks is not followed by
+     * the network library's own second try, so the caller learns that no answer came.
+     */
+    suspend fun userRpcOnce(name: String, args: JSONObject): String = signedIn { token ->
+        post("/rest/v1/rpc/$name", args, token, onceClient)
     }
 
     /**
@@ -295,7 +315,15 @@ class AccountStore(context: Context) {
         }
     } }
 
-    private suspend fun post(path: String, json: JSONObject, bearer: String? = null): String = withContext(Dispatchers.IO) {
+    /** What the server answered, and its own time of day when it said it. */
+    private class Answer(val text: String, val serverTime: Long?)
+
+    private suspend fun post(path: String, json: JSONObject, bearer: String? = null, client: okhttp3.OkHttpClient = accountClient): String =
+        send(path, json, bearer, client).text
+
+    private suspend fun send(
+        path: String, json: JSONObject, bearer: String? = null, client: okhttp3.OkHttpClient = accountClient,
+    ): Answer = withContext(Dispatchers.IO) {
         if (!server.configured) throw AccountException("not_configured")
         val request = Request.Builder()
             .url(server.url + path)
@@ -304,13 +332,13 @@ class AccountStore(context: Context) {
             .apply { if (bearer != null) header("Authorization", "Bearer $bearer") }
             .post(json.toString().toRequestBody(JSON_TYPE))
             .build()
-        fun call(): String = try {
-            accountClient.newCall(request).execute().use { response ->
+        fun call(): Answer = try {
+            client.newCall(request).execute().use { response ->
                 val text = response.body?.string().orEmpty()
                 if (!response.isSuccessful) {
                     throw AccountException(serverMessage(text) ?: "http", response.code, text, response.header("Retry-After") != null)
                 }
-                text
+                Answer(text, response.headers.getDate("Date")?.time)
             }
         } catch (e: java.io.IOException) {
             // A connection that went dead while the TV slept or changed network would fail every
@@ -340,6 +368,9 @@ class AccountStore(context: Context) {
             .build()
     }
 
+    /** [accountClient] without the library's own second try on a connection that broke. */
+    private val onceClient by lazy { accountClient.newBuilder().retryOnConnectionFailure(false).build() }
+
     private fun serverMessage(text: String): String? = runCatching {
         val o = JSONObject(text)
         listOf("error_description", "msg", "message", "error").map { o.optString(it) }.firstOrNull { it.isNotBlank() }
@@ -353,7 +384,12 @@ class AccountStore(context: Context) {
         sessions++
         accessToken = access
         refreshToken = refresh
-        prefs.edit { putString(KEY_ACCESS, access).putString(KEY_REFRESH, refresh) }
+        val ahead = SessionCheck.clockAhead(timeIn(access, "iat"), System.currentTimeMillis())
+        clockAhead = ahead
+        prefs.edit {
+            putString(KEY_ACCESS, access).putString(KEY_REFRESH, refresh)
+            if (ahead != null) putLong(KEY_AHEAD, ahead) else remove(KEY_AHEAD)
+        }
         readClaims(access)
     }
 
@@ -369,7 +405,8 @@ class AccountStore(context: Context) {
         refreshToken = null
         email = null
         userId = null
-        prefs.edit { remove(KEY_ACCESS).remove(KEY_REFRESH) }
+        clockAhead = null
+        prefs.edit { remove(KEY_ACCESS).remove(KEY_REFRESH).remove(KEY_AHEAD) }
     }
 
     private fun readClaims(token: String) {
@@ -378,7 +415,8 @@ class AccountStore(context: Context) {
         userId = claims.optString("sub").ifBlank { null }
     }
 
-    private fun expiryOf(token: String): Long? = claims(token)?.optLong("exp")?.takeIf { it > 0 }?.times(1000)
+    /** A time the server wrote into the token: "exp", when it runs out, or "iat", when it was given. */
+    private fun timeIn(token: String, claim: String): Long? = claims(token)?.optLong(claim)?.takeIf { it > 0 }?.times(1000)
 
     private fun claims(token: String): JSONObject? = runCatching {
         val part = token.split('.')[1]
@@ -402,6 +440,7 @@ class AccountStore(context: Context) {
         internal const val DEVICE_TYPE = "tv"
         private const val KEY_ACCESS = "access"
         private const val KEY_REFRESH = "refresh"
+        private const val KEY_AHEAD = "clock_ahead"
     }
 }
 

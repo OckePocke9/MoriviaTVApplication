@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Pwy sy’n gwylio?</string>
     <string name="who_subtitle">Dewiswch broffil i barhau</string>
+    <string name="who_subtitle_none">Crëwch broffil i barhau</string>
     <string name="who_add">Ychwanegu proffil</string>
     <string name="editor_new_title">Ychwanegu proffil</string>
     <string name="editor_edit_title">Golygu proffil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Dewiswch PIN 4 digid</string>
     <string name="pin_confirm">Rhowch y PIN eto</string>
     <string name="pin_wrong">PIN anghywir. Ceisiwch eto.</string>
+    <string name="pin_already">Mae gan y proffil hwn PIN yn barod. Rhowch hwnnw yn gyntaf.</string>
+    <string name="pin_cant_check">Does dim modd gwirio’r PIN nawr. Ceisiwch eto.</string>
+    <string name="pin_checking">Yn gwirio…</string>
     <string name="pin_blocked">Gormod o gynigion anghywir. Rhowch gynnig arall ymhen %1$s</string>
     <string name="pin_mismatch">Doedd y PINau ddim yn cyfateb. Dewiswch PIN eto.</string>
     <string name="pin_cancel">Canslo</string>
@@ -609,6 +613,7 @@
     <string name="experience_essential_card">Y dewis syml. Dim ond y gosodiadau sydd eu hangen ar y rhan fwyaf: ychwanegion, golwg, chwarae sylfaenol a thracio.</string>
     <string name="experience_advanced_card">Rheolaeth lawn. Pob gosodiad yn Morivia, gan gynnwys manylion manylach chwarae a chynllun.</string>
     <string name="experience_pane_intro">Dim ond cuddio neu ddangos tudalennau mae newid. Mae eich gosodiadau’n aros fel y maen nhw.</string>
+    <string name="experience_change_to">Newid i %1$s?</string>
     <string name="phone_page_plugins">Ystorfeydd ategion</string>
     <string name="more_audio_delay">Oedi sain  %1$s e</string>
     <string name="more_audio_later">Sain yn hwyrach</string>
@@ -801,7 +806,7 @@
     <string name="tmdb_most_voted">Y mwyaf o bleidleisiau</string>
     <string name="notice_standard_player">Mae MPV yn cael trafferth gyda’r fideo hwn yma, felly mae’r chwaraewr safonol yn ei chwarae.</string>
     <string name="signin_sign_in">Mewngofnodi</string>
-    <string name="signin_guest">Parhau heb gyfrif</string>
+    <string name="signin_guest">Heb gyfrif</string>
     <string name="signin_sign_up">Cofrestru</string>
     <string name="settings_sign_out">Allgofnodi</string>
     <string name="settings_account">Cyfrif</string>
@@ -826,19 +831,20 @@
     <string name="account_check_email">Gwiriwch eich e-bost a chadarnhewch y cyfeiriad, yna mewngofnodwch.</string>
     <string name="account_bad_email">Rhowch gyfeiriad e-bost dilys.</string>
     <string name="account_password_short">Mae angen o leiaf 8 nod ar y cyfrinair.</string>
+    <string name="signin_password_empty">Rhowch eich cyfrinair.</string>
     <string name="account_wrong">E-bost neu gyfrinair anghywir.</string>
     <string name="account_signup_refused">Ni dderbyniodd y gweinydd y cyfrif hwnnw. Efallai ei fod yn bodoli eisoes.</string>
     <string name="account_failed">Methu cyrraedd gweinydd y cyfrifon. Ceisiwch eto.</string>
 
     <string name="account_connected_title">Cyfrif wedi cysylltu</string>
 
-    <string name="account_connected_new">Cyfrif wedi ei greu</string>
 
-    <string name="account_connected_body">Mae eich cyfrif wedi cysylltu ar y teledu hwn. Mae eich ychwanegion, ategion, Llyfrgell a Parhau i wylio yn dod drwy eich cyfrif.</string>
+    <string name="welcome_back_name">Croeso’n ôl, %1$s</string>
+    <string name="welcome_name">Croeso, %1$s</string>
+    <string name="welcome_body">Mae eich ychwanegion, ategion, Llyfrgell a Parhau i wylio yn dod drwy eich cyfrif.</string>
 
     <string name="account_continue">Parhau</string>
 
-    <string name="account_connected_in_progress">Ar y gweill</string>
     <string name="account_total">Cyfanswm</string>
     <string name="account_too_many">Gormod o ymdrechion. Arhoswch eiliad a rhowch gynnig arall arni.</string>
     <string name="account_no_network">Dim cysylltiad â\'r rhyngrwyd. Gwiriwch y rhwydwaith a rhowch gynnig arall arni.</string>
@@ -1124,23 +1130,15 @@
     <string name="theme_amber">Ambr</string>
     <string name="theme_aqua">Dŵr</string>
     <string name="theme_crimson">Rhuddgoch</string>
-    <string name="theme_emerald">Emrallt</string>
-    <string name="theme_gold">Aur</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Cefnfor</string>
     <string name="theme_original">Gwreiddiol</string>
     <string name="theme_purple">Porffor</string>
-    <string name="theme_teal">Gwyrddlas</string>
-    <string name="theme_white">Gwyn</string>
-    <string name="theme_cerulean">Asur</string>
-    <string name="theme_cocoa">Coco</string>
+    <string name="theme_peach">Eirinen wlanog</string>
     <string name="theme_forest">Coedwig</string>
-    <string name="theme_midnight">Canol nos</string>
     <string name="theme_olive">Olewydd</string>
     <string name="theme_plum">Eirinen</string>
-    <string name="theme_scarlet">Ysgarlad</string>
-    <string name="theme_wine">Gwin</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d sianel</string>
@@ -1215,8 +1213,10 @@
     <string name="profile_pin_saved">PIN wedi’i gadw</string>
     <string name="profile_pin_changed">PIN wedi’i newid</string>
     <string name="profile_pin_removed">Clo PIN wedi’i dynnu</string>
+    <string name="profile_pin_not_saved">Chafodd y newid PIN mo’i gadw. Gwiriwch y rhwydwaith a cheisiwch eto.</string>
     <string name="profile_settings_copied">Gosodiadau wedi’u copïo</string>
     <string name="profile_keys_copied">Allweddi API wedi’u copïo</string>
+    <string name="profile_keys_none_missing">Dim allweddi API ar goll i’w copïo</string>
     <string name="editor_your_picture">Eich llun</string>
     <string name="editor_picture_on_site">Ychwanegwch eich llun eich hun yn morivia.app</string>
     <string name="addons_web_where">Sganiwch y cod, neu ewch i %1$s ar eich ffôn neu gyfrifiadur a dewis %2$s.</string>
@@ -1227,7 +1227,13 @@
     <string name="addons_tv_page_added">Ychwanegwyd: %1$s</string>
     <string name="home_layout_title">Sut dylai’r Hafan edrych?</string>
     <string name="home_layout_sub">Y cynllun y mae Hafan y proffil hwn yn agor gydag ef.</string>
-    <string name="home_layout_spotlight">Sbotolau</string>
-    <string name="home_layout_spotlight_sub">Teitl dethol mawr ar y brig, yna rhesi o ffilmiau a chyfresi</string>
+    <string name="settings_home_layout">Cynllun yr hafan</string>
+    <string name="home_layout_classic">Clasurol</string>
+    <string name="home_layout_grid">Grid</string>
+    <string name="home_layout_modern">Modern</string>
+    <string name="home_layout_classic_sub">Teitl dethol ar y brig, yna rhes ar gyfer pob categori.</string>
+    <string name="home_layout_grid_sub">Popeth mewn un grid, gydag enw pob categori yn dal yn y golwg.</string>
+    <string name="home_layout_modern_sub">Un rhes ar y tro o dan lun mawr o’r teitl dan sylw.</string>
+    <string name="home_layout_later">Yn dod mewn fersiwn yn y dyfodol</string>
     <string name="numbers_hours_watched">Oriau wedi’u gwylio</string>
 </resources>

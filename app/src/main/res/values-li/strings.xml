@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Wie kiek d’r?</string>
     <string name="who_subtitle">Kees e perfiel um wiejer te gaon</string>
+    <string name="who_subtitle_none">Maak e perfiel um wiejer te gaon</string>
     <string name="who_add">Perfiel biedoon</string>
     <string name="editor_new_title">Perfiel biedoon</string>
     <string name="editor_edit_title">Perfiel bewirke</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Kees ’ne PIN van 4 cijfers</string>
     <string name="pin_confirm">Gef de PIN nog ins in</string>
     <string name="pin_wrong">Verkeerde PIN. Perbeer ’t opnuuj.</string>
+    <string name="pin_already">Dit perfiel haet al ’ne PIN. Gef dae ieës in.</string>
+    <string name="pin_cant_check">De PIN kin noe neet gecontroleerd waere. Perbeer ’t opnuuj.</string>
+    <string name="pin_checking">Controlere…</string>
     <string name="pin_blocked">Te väöl verkieërde pogings. Perbeer \'t euver %1$s opnuuj</string>
     <string name="pin_mismatch">De PINs kómme neet euverein. Kees opnuuj ’ne PIN.</string>
     <string name="pin_cancel">Aafbraeke</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">De einvoudige keus. Allein de instellinge die de mieste nuuedig höbbe: add-ons, oeterlik, basis aafspele en volge.</string>
     <string name="experience_advanced_card">Volledige controle. Alle instellinge in Morivia, ouch de fijn details van ’t aafspele en de opmaak.</string>
     <string name="experience_pane_intro">Wissele verstaek of tuint allein pagina’s. Dien instellinge blieve wie ze zien.</string>
+    <string name="experience_change_to">Nao %1$s wessele?</string>
     <string name="phone_page_plugins">Plugin-repositories</string>
     <string name="more_audio_delay">Vertraging geluid  %1$s s</string>
     <string name="more_audio_later">Geluid later</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Mieëste stumme</string>
     <string name="notice_standard_player">MPV haet hie problaeme mit dees video, dus de standaardspeler speelt ’m aaf.</string>
     <string name="signin_sign_in">Aanmelde</string>
-    <string name="signin_guest">Wiejer zónger account</string>
+    <string name="signin_guest">Zónger account</string>
     <string name="signin_sign_up">Registrere</string>
     <string name="settings_sign_out">Aafmelde</string>
     <string name="settings_account">Account</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Kiek in dien e-mail en bevestig ’t adres, meld dich dan aan.</string>
     <string name="account_bad_email">Gef e geldig e-mailadres in.</string>
     <string name="account_password_short">’t Wachwaord haet minstens 8 teikens nujig.</string>
+    <string name="signin_password_empty">Gaef dien wachwaord in.</string>
     <string name="account_wrong">Verkeerd e-mailadres of wachwaord.</string>
     <string name="account_signup_refused">De server haet dat account neet aangenome. Mesjiens besteit ’t al.</string>
     <string name="account_failed">De accountserver waor neet bereikbaar. Perbeer ’t opnuuj.</string>
 
     <string name="account_connected_title">Account verbónje</string>
 
-    <string name="account_connected_new">Account aangemaak</string>
 
-    <string name="account_connected_body">Dien account is verbónje op dees tv. Dien add-ons, plugins, Bibliotheek en Wiejer kieke koume mit van dien account.</string>
+    <string name="welcome_back_name">Wilkóm trök, %1$s</string>
+    <string name="welcome_name">Wilkóm, %1$s</string>
+    <string name="welcome_body">Dien add-ons, plugins, Bibliotheek en Wiejer kieke koume mit van dien account.</string>
 
     <string name="account_continue">Wiejer</string>
 
-    <string name="account_connected_in_progress">Bezig</string>
     <string name="account_total">Totaal</string>
     <string name="account_too_many">Te väöl pogings. Wach efkes en perbeer \'t opnuuj.</string>
     <string name="account_no_network">Gein internetverbinding. Controleer \'t netwerk en perbeer \'t opnuuj.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Amber</string>
     <string name="theme_aqua">Aqua</string>
     <string name="theme_crimson">Karmozijn</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Goud</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Oceaan</string>
     <string name="theme_original">Origineel</string>
     <string name="theme_purple">Paars</string>
-    <string name="theme_teal">Blauwgreun</string>
-    <string name="theme_white">Wit</string>
-    <string name="theme_cerulean">Hemelsblauw</string>
-    <string name="theme_cocoa">Cacao</string>
+    <string name="theme_peach">Perzik</string>
     <string name="theme_forest">Bos</string>
-    <string name="theme_midnight">Middernach</string>
     <string name="theme_olive">Olijf</string>
     <string name="theme_plum">Pruum</string>
-    <string name="theme_scarlet">Scharlaken</string>
-    <string name="theme_wine">Wien</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d k</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN opgeslage</string>
     <string name="profile_pin_changed">PIN veranderd</string>
     <string name="profile_pin_removed">PIN-slot eweggehaold</string>
+    <string name="profile_pin_not_saved">De PIN-wieziging is neet opgeslage. Controleer ’t netwerk en perbeer ’t opnuuj.</string>
     <string name="profile_settings_copied">Instellinge gekopieerd</string>
     <string name="profile_keys_copied">API-sleutels gekopieerd</string>
+    <string name="profile_keys_none_missing">Gein ontbrekende API-sleutels um te kopiëre</string>
     <string name="editor_your_picture">Dien foto</string>
     <string name="editor_picture_on_site">Veug ’n eige foto toe op morivia.app</string>
     <string name="addons_web_where">Scan de code, of gank op dien telefoon of computer nao %1$s en kees %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Biejgedaon: %1$s</string>
     <string name="home_layout_title">Wie mót Begin eruutzien?</string>
     <string name="home_layout_sub">De indeiling woamit Begin van dit perfiel äöpent.</string>
-    <string name="home_layout_spotlight">In de sjienwerper</string>
-    <string name="home_layout_spotlight_sub">Ein groete oetgeliechte titel baovenaan, dan rieje mit films en series</string>
+    <string name="settings_home_layout">Begin-indeiling</string>
+    <string name="home_layout_classic">Klassiek</string>
+    <string name="home_layout_grid">Raster</string>
+    <string name="home_layout_modern">Modern</string>
+    <string name="home_layout_classic_sub">Ein oetgeliechte titel baovenaan, dan ein rij per categorie.</string>
+    <string name="home_layout_grid_sub">Alles in ein raster, mit d’n naom van eder categorie in zich.</string>
+    <string name="home_layout_modern_sub">Ein rij tegeliek ónger ein groete aafbeelding van d’n gekaoze titel.</string>
+    <string name="home_layout_later">Kump in ’n toekómstige versie</string>
     <string name="numbers_hours_watched">Oere gekeke</string>
 </resources>

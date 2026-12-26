@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Cé atá ag féachaint?</string>
     <string name="who_subtitle">Roghnaigh próifíl le leanúint ar aghaidh</string>
+    <string name="who_subtitle_none">Cruthaigh próifíl le leanúint ar aghaidh</string>
     <string name="who_add">Cuir próifíl leis</string>
     <string name="editor_new_title">Cuir próifíl leis</string>
     <string name="editor_edit_title">Cuir próifíl in eagar</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Roghnaigh UAP 4 dhigit</string>
     <string name="pin_confirm">Cuir isteach an UAP arís</string>
     <string name="pin_wrong">UAP mícheart. Bain triail eile as.</string>
+    <string name="pin_already">Tá UAP ag an bpróifíl seo cheana. Cuir isteach é ar dtús.</string>
+    <string name="pin_cant_check">Ní féidir an UAP a sheiceáil anois. Bain triail eile as.</string>
+    <string name="pin_checking">Á sheiceáil…</string>
     <string name="pin_blocked">An iomarca iarrachtaí míchearta. Bain triail eile as i gceann %1$s</string>
     <string name="pin_mismatch">Níor mheaitseáil na UAPanna. Roghnaigh UAP arís.</string>
     <string name="pin_cancel">Cealaigh</string>
@@ -605,6 +609,7 @@
     <string name="experience_essential_card">An rogha shimplí. Na socruithe a theastaíonn ó fhormhór na ndaoine amháin: breiseáin, cuma, bun-athsheinm agus rianú.</string>
     <string name="experience_advanced_card">Smacht iomlán. Gach socrú in Morivia, lena n-áirítear mionsonraí an athsheinm agus an leagain amach.</string>
     <string name="experience_pane_intro">Ní dhéanann athrú ach leathanaigh a fholú nó a thaispeáint. Fanann do shocruithe mar atá siad.</string>
+    <string name="experience_change_to">Athrú go %1$s?</string>
     <string name="phone_page_plugins">Stórtha forlíontán</string>
     <string name="more_audio_delay">Moill fuaime  %1$s s</string>
     <string name="more_audio_later">Fuaim níos déanaí</string>
@@ -797,7 +802,7 @@
     <string name="tmdb_most_voted">Is mó vótaí</string>
     <string name="notice_standard_player">Tá deacrachtaí ag MPV leis an bhfíseán seo anseo, mar sin seinneann an gnáthsheinnteoir é.</string>
     <string name="signin_sign_in">Sínigh isteach</string>
-    <string name="signin_guest">Lean ar aghaidh gan chuntas</string>
+    <string name="signin_guest">Gan chuntas</string>
     <string name="signin_sign_up">Cláraigh</string>
     <string name="settings_sign_out">Sínigh amach</string>
     <string name="settings_account">Cuntas</string>
@@ -822,14 +827,15 @@
     <string name="account_check_email">Seiceáil do ríomhphost agus deimhnigh an seoladh, ansin sínigh isteach.</string>
     <string name="account_bad_email">Cuir isteach seoladh ríomhphoist bailí.</string>
     <string name="account_password_short">Teastaíonn 8 charachtar ar a laghad ón bpasfhocal.</string>
+    <string name="signin_password_empty">Cuir isteach do phasfhocal.</string>
     <string name="account_wrong">Ríomhphost nó pasfhocal mícheart.</string>
     <string name="account_signup_refused">Níor ghlac an freastalaí leis an gcuntas sin. B’fhéidir go bhfuil sé ann cheana.</string>
     <string name="account_failed">Níorbh fhéidir teacht ar fhreastalaí na gcuntas. Bain triail eile as.</string>
     <string name="account_connected_title">Cuntas ceangailte</string>
-    <string name="account_connected_new">Cuntas cruthaithe</string>
-    <string name="account_connected_body">Tá do chuntas ceangailte ar an teilifís seo. Tagann do bhreiseáin, forlíontáin, Leabharlann agus Lean ar aghaidh ag féachaint ó do chuntas.</string>
+    <string name="welcome_back_name">Fáilte ar ais, %1$s</string>
+    <string name="welcome_name">Fáilte, %1$s</string>
+    <string name="welcome_body">Tagann do bhreiseáin, forlíontáin, Leabharlann agus Lean ar aghaidh ag féachaint ó do chuntas.</string>
     <string name="account_continue">Lean ar aghaidh</string>
-    <string name="account_connected_in_progress">Ar siúl</string>
     <string name="account_total">Iomlán</string>
     <string name="account_too_many">An iomarca iarrachtaí. Fan nóiméad agus bain triail eile as.</string>
     <string name="account_no_network">Níl aon cheangal idirlín ann. Seiceáil an líonra agus bain triail eile as.</string>
@@ -1109,23 +1115,15 @@
     <string name="theme_amber">Ómra</string>
     <string name="theme_aqua">Uisce</string>
     <string name="theme_crimson">Craorag</string>
-    <string name="theme_emerald">Smaragaid</string>
-    <string name="theme_gold">Ór</string>
     <string name="theme_indigo">Indeagó</string>
     <string name="theme_magenta">Maigeanta</string>
     <string name="theme_ocean">Aigéan</string>
     <string name="theme_original">Bunaidh</string>
     <string name="theme_purple">Corcra</string>
-    <string name="theme_teal">Glasghorm</string>
-    <string name="theme_white">Bán</string>
-    <string name="theme_cerulean">Spéirghorm</string>
-    <string name="theme_cocoa">Cócó</string>
+    <string name="theme_peach">Péitseog</string>
     <string name="theme_forest">Foraois</string>
-    <string name="theme_midnight">Meán oíche</string>
     <string name="theme_olive">Ológ</string>
     <string name="theme_plum">Pluma</string>
-    <string name="theme_scarlet">Scarlóideach</string>
-    <string name="theme_wine">Fíon</string>
     <string name="player_channels_mono">Mona</string>
     <string name="player_channels_stereo">Steiréó</string>
     <string name="player_channels_count">%1$d cain.</string>
@@ -1200,8 +1198,10 @@
     <string name="profile_pin_saved">UAP sábháilte</string>
     <string name="profile_pin_changed">UAP athraithe</string>
     <string name="profile_pin_removed">Baineadh an glas UAP</string>
+    <string name="profile_pin_not_saved">Níor sábháladh athrú an UAP. Seiceáil an líonra agus bain triail eile as.</string>
     <string name="profile_settings_copied">Cóipeáladh na socruithe</string>
     <string name="profile_keys_copied">Cóipeáladh na heochracha API</string>
+    <string name="profile_keys_none_missing">Níl aon eochracha API in easnamh le cóipeáil</string>
     <string name="editor_your_picture">Do phictiúr</string>
     <string name="editor_picture_on_site">Cuir do phictiúr féin leis ag morivia.app</string>
     <string name="addons_web_where">Scan an cód, nó téigh go %1$s ar do ghuthán nó ríomhaire agus roghnaigh %2$s.</string>
@@ -1212,7 +1212,13 @@
     <string name="addons_tv_page_added">Curtha leis: %1$s</string>
     <string name="home_layout_title">Cén chuma ar cheart a bheith ar an mBaile?</string>
     <string name="home_layout_sub">An leagan amach lena n-osclaíonn Baile na próifíle seo.</string>
-    <string name="home_layout_spotlight">Spotsolas</string>
-    <string name="home_layout_spotlight_sub">Teideal mór roghnaithe ag an mbarr, ansin sraitheanna scannán agus sraitheanna</string>
+    <string name="settings_home_layout">Leagan amach an Bhaile</string>
+    <string name="home_layout_classic">Clasaiceach</string>
+    <string name="home_layout_grid">Greille</string>
+    <string name="home_layout_modern">Nua-aimseartha</string>
+    <string name="home_layout_classic_sub">Teideal roghnaithe ag an mbarr, ansin sraith do gach catagóir.</string>
+    <string name="home_layout_grid_sub">Gach rud in aon ghreille, ainm gach catagóire le feiceáil i gcónaí.</string>
+    <string name="home_layout_modern_sub">Sraith amháin ag an am faoi phictiúr mór den teideal roghnaithe.</string>
+    <string name="home_layout_later">Ag teacht i leagan amach anseo</string>
     <string name="numbers_hours_watched">Uaireanta féachana</string>
 </resources>

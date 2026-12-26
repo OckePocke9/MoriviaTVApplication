@@ -3,6 +3,7 @@
 
     <string name="who_title">Kååʹtt ǩiõčč?</string>
     <string name="who_subtitle">Vaʹllj profiil juätkkjeʹmen</string>
+    <string name="who_subtitle_none">Raaj profiil juätkkjeʹmen</string>
     <string name="who_add">Lââʹzz profiil</string>
 
     <string name="editor_new_title">Lââʹzz profiil</string>
@@ -31,6 +32,9 @@
     <string name="pin_choose">Vaʹllj 4-lååkkååʹžž PIN</string>
     <string name="pin_confirm">Ǩeeʹrjet PIN ođđest</string>
     <string name="pin_wrong">Vââr PIN. Ǩeâčč ođđest.</string>
+    <string name="pin_already">Tän profiilâst lij juʹn PIN. Ǩeeʹrjet tõn vuõššân.</string>
+    <string name="pin_cant_check">PIN ij vueiʹt ânnʼjõž tarkkeed. Ǩeâčč ođđest.</string>
+    <string name="pin_checking">Tarkkeet…</string>
     <string name="pin_blocked">Ǩeâlltem jäänab vääʹr ǩiõččlmõõžž. Ǩiõččal ođđest %1$s mõõnni</string>
     <string name="pin_mismatch">PIN-koodd jiâ leämma seämma. Vaʹllj PIN ođđest.</string>
     <string name="pin_cancel">Jõõsk</string>
@@ -606,6 +610,7 @@
     <string name="experience_essential_card">Õõlbbâs vaʹlljummuš. Tåʹlǩ tõk asetõõzz, koid jeänamõs taarbšeʹe: lââʹzzkõõzz, vuäinnmõš, vuâđđspeʹllmõš da seuʹrrmõš.</string>
     <string name="experience_advanced_card">Õhttsaž ohjjummuš. Puk Morivia asetõõzz, še speʹllmõõžž da raajõõzz ucc detaalj.</string>
     <string name="experience_pane_intro">Mollsummuš tåʹlǩ ǩeâčč leʹbe čuäʹjat siidid. Tuu asetõõzz pâʹjje nuʹtt mäʹhtt lie.</string>
+    <string name="experience_change_to">Molsseed %1$s:ʹje?</string>
     <string name="phone_page_plugins">Plugin-vuõrk</string>
     <string name="more_audio_delay">Jiõn mâŋŋnummuš  %1$s s</string>
     <string name="more_audio_later">Jiõnn mâŋŋlubust</string>
@@ -798,7 +803,7 @@
     <string name="tmdb_most_voted">Jeänmõs jiõn</string>
     <string name="notice_standard_player">MPV:st lie vaaǥǥ tän videoin tääʹst, nuʹtt što tääbla speʹlli speʹll tõn.</string>
     <string name="signin_sign_in">Seel sisa</string>
-    <string name="signin_guest">Juätkk kontteʹmeǩâni</string>
+    <string name="signin_guest">Kontteʹmeǩâni</string>
     <string name="signin_sign_up">Reǥistrõõđ</string>
     <string name="settings_sign_out">Seel olgg</string>
     <string name="settings_account">Kontt</string>
@@ -823,19 +828,20 @@
     <string name="account_check_email">Tarkkâst neʹttpooštâd da tuõđast adreʹss, mâŋŋa seel sisa.</string>
     <string name="account_bad_email">Ǩeeʹrjet toimmjeei neʹttpooštadreʹss.</string>
     <string name="account_password_short">Peässansäänast âlgg leeʹd uuccmõsân 8 mieʹrǩǩ.</string>
+    <string name="signin_password_empty">Ǩeerjtõõđ peittsääʹnned.</string>
     <string name="account_wrong">Vââr neʹttpoošt leʹbe peässansään.</string>
     <string name="account_signup_refused">Serveer ij vuäǯǯam tõn kontt. Tõt vuäitt leeʹd juʹn.</string>
     <string name="account_failed">Konttserveeʹre ij vuäitt õhttâd. Ǩeâčč ođđest.</string>
 
     <string name="account_connected_title">Tiõtt õhttuum</string>
 
-    <string name="account_connected_new">Tiõtt rajjum</string>
 
-    <string name="account_connected_body">Tuu tiõtt lij õhttuum tän TV:st. Tuu lââʹzzkõõzz, plugin, Ǩeʹrjjvuõrkk da Juätkk ǩiõččmõõžž pueʹtte tuu tiõđâst.</string>
+    <string name="welcome_back_name">Tiõrv puättem mååust, %1$s</string>
+    <string name="welcome_name">Tiõrv puättem, %1$s</string>
+    <string name="welcome_body">Tuu lââʹzzkõõzz, plugin, Ǩeʹrjjvuõrkk da Juätkk ǩiõččmõõžž pueʹtte tuu tiõđâst.</string>
 
     <string name="account_continue">Juätkk</string>
 
-    <string name="account_connected_in_progress">Joođoost</string>
     <string name="account_total">Õõutsâžže</string>
     <string name="account_too_many">Ââʹnteš määŋg ǩeâčlmõš. Vuârd ucc da ǩeâčča ođđest.</string>
     <string name="account_no_network">Ij interneʹttõhttõs. Taarkâst neʹttõhttõs da ǩeâčča ođđest.</string>
@@ -1121,23 +1127,15 @@
     <string name="theme_amber">Ambra</string>
     <string name="theme_aqua">Aqua</string>
     <string name="theme_crimson">Karmiin</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Kåʹll</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Mieʹrr</string>
     <string name="theme_original">Original</string>
     <string name="theme_purple">Lila</string>
-    <string name="theme_teal">Ruõnnǩiõʹvǧǧ</string>
-    <string name="theme_white">Vieʹlǧǧ</string>
-    <string name="theme_cerulean">Âlmmǩiõʹvǧǧ</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Persikk</string>
     <string name="theme_forest">Meäʹcc</string>
-    <string name="theme_midnight">Kõskkiʹjj</string>
     <string name="theme_olive">Oliiv</string>
     <string name="theme_plum">Pluum</string>
-    <string name="theme_scarlet">Ruõʹpsses</string>
-    <string name="theme_wine">Viin</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1212,8 +1210,10 @@
     <string name="profile_pin_saved">PIN ruõkkum</string>
     <string name="profile_pin_changed">PIN muttum</string>
     <string name="profile_pin_removed">PIN-lookkâm jaukkum</string>
+    <string name="profile_pin_not_saved">PIN-muttâs ij ruõkkâm. Tarkkâd neeʹtt da ǩeâčč ođđest.</string>
     <string name="profile_settings_copied">Asetõõzz kopiistum</string>
     <string name="profile_keys_copied">API-čõõvd kopiistum</string>
+    <string name="profile_keys_none_missing">Ij leäkku API-čååʹvdõõzz mõõk vääinee kopioʹvvâd</string>
     <string name="editor_your_picture">Tuu kartt</string>
     <string name="editor_picture_on_site">Lââʹzzet jiijjâd kaartâd morivia.app-seeidast</string>
     <string name="addons_web_where">Skannâd kood, leʹbe mõõn %1$s:ʹje telefoonâst leʹbe kompjuuterâst da vaʹlljed %2$s.</string>
@@ -1224,7 +1224,13 @@
     <string name="addons_tv_page_added">Lââʹzztum: %1$s</string>
     <string name="home_layout_title">Mäʹhtt Põʹrtt äʹšš vuäʹjjeed?</string>
     <string name="home_layout_sub">Häämm koin tän profiil Põʹrtt ääʹvet.</string>
-    <string name="home_layout_spotlight">Čuõvâs</string>
-    <string name="home_layout_spotlight_sub">Jiõnn vaʹlljum nõmm pââʹjjen, dõõzz mâŋŋa filmmi da seriaali reeʹǧǧ</string>
+    <string name="settings_home_layout">Põʹrtt-seeidas õʹrnnjummuš</string>
+    <string name="home_layout_classic">Klasslaž</string>
+    <string name="home_layout_grid">Viõkk</string>
+    <string name="home_layout_modern">Ođđ</string>
+    <string name="home_layout_classic_sub">Vaʹlljum nõmm pââʹjjen, dõõzz mâŋŋa õhtt reeʹǧǧ juʹn kategoria ǩiõtt.</string>
+    <string name="home_layout_grid_sub">Puk õhttsiõʹžžest viõkkâst, juʹn kategoria nõmm vueʹjjeemnalla.</string>
+    <string name="home_layout_modern_sub">Õhtt reeʹǧǧ õõʹnn jiõnn kooʹv vueʹlnn nõõmâst kååʹtt lij fookusâst.</string>
+    <string name="home_layout_later">Puätt puõʹtti versioʹnne</string>
     <string name="numbers_hours_watched">Ǩiõččum čiâss</string>
 </resources>

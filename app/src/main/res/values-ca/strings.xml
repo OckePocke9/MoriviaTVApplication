@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Qui mira?</string>
     <string name="who_subtitle">Tria un perfil per continuar</string>
+    <string name="who_subtitle_none">Crea un perfil per continuar</string>
     <string name="who_add">Afegeix un perfil</string>
     <string name="editor_new_title">Afegeix un perfil</string>
     <string name="editor_edit_title">Edita el perfil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Tria un PIN de 4 xifres</string>
     <string name="pin_confirm">Torna a introduir el PIN</string>
     <string name="pin_wrong">PIN incorrecte. Torna-ho a provar.</string>
+    <string name="pin_already">Aquest perfil ja té un PIN. Introdueix-lo primer.</string>
+    <string name="pin_cant_check">Ara no es pot comprovar el PIN. Torna-ho a provar.</string>
+    <string name="pin_checking">S’està comprovant…</string>
     <string name="pin_blocked">Massa intents erronis. Torna-ho a provar d\'aquí a %1$s</string>
     <string name="pin_mismatch">Els PIN no coincideixen. Torna a triar un PIN.</string>
     <string name="pin_cancel">Cancel·la</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">L’opció senzilla. Només els ajustos que necessita la majoria: complements, aspecte, reproducció bàsica i seguiment.</string>
     <string name="experience_advanced_card">Control total. Tots els ajustos de Morivia, inclosos els detalls més fins de la reproducció i la disposició.</string>
     <string name="experience_pane_intro">Canviar només amaga o mostra pàgines. La teva configuració es manté igual.</string>
+    <string name="experience_change_to">Canviar a %1$s?</string>
     <string name="phone_page_plugins">Repositoris de connectors</string>
     <string name="more_audio_delay">Retard de l’àudio  %1$s s</string>
     <string name="more_audio_later">Àudio més tard</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Més vots</string>
     <string name="notice_standard_player">MPV té problemes amb aquest vídeo aquí, així que el reprodueix el reproductor estàndard.</string>
     <string name="signin_sign_in">Inicia la sessió</string>
-    <string name="signin_guest">Continua sense compte</string>
+    <string name="signin_guest">Sense compte</string>
     <string name="signin_sign_up">Registra’t</string>
     <string name="settings_sign_out">Tanca la sessió</string>
     <string name="settings_account">Compte</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Revisa el correu i confirma l’adreça, després inicia la sessió.</string>
     <string name="account_bad_email">Introdueix una adreça de correu vàlida.</string>
     <string name="account_password_short">La contrasenya ha de tenir almenys 8 caràcters.</string>
+    <string name="signin_password_empty">Escriu la contrasenya.</string>
     <string name="account_wrong">Correu o contrasenya incorrectes.</string>
     <string name="account_signup_refused">El servidor no ha acceptat aquest compte. Potser ja existeix.</string>
     <string name="account_failed">No s’ha pogut accedir al servidor de comptes. Torna-ho a provar.</string>
 
     <string name="account_connected_title">Compte connectat</string>
 
-    <string name="account_connected_new">Compte creat</string>
 
-    <string name="account_connected_body">El teu compte està connectat en aquest televisor. Els teus complements, connectors, la Biblioteca i Continua mirant venen amb el teu compte.</string>
+    <string name="welcome_back_name">Hola de nou, %1$s</string>
+    <string name="welcome_name">Et donem la benvinguda, %1$s</string>
+    <string name="welcome_body">Els teus complements, connectors, la Biblioteca i Continua mirant venen amb el teu compte.</string>
 
     <string name="account_continue">Continua</string>
 
-    <string name="account_connected_in_progress">En curs</string>
     <string name="account_total">Total</string>
     <string name="account_too_many">Massa intents. Espera un moment i torna-ho a provar.</string>
     <string name="account_no_network">No hi ha connexió a internet. Comprova la xarxa i torna-ho a provar.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Ambre</string>
     <string name="theme_aqua">Aiguamarina</string>
     <string name="theme_crimson">Carmesí</string>
-    <string name="theme_emerald">Maragda</string>
-    <string name="theme_gold">Or</string>
     <string name="theme_indigo">Indi</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Oceà</string>
     <string name="theme_original">Original</string>
     <string name="theme_purple">Morat</string>
-    <string name="theme_teal">Verd blavós</string>
-    <string name="theme_white">Blanc</string>
-    <string name="theme_cerulean">Ceruli</string>
-    <string name="theme_cocoa">Cacau</string>
+    <string name="theme_peach">Préssec</string>
     <string name="theme_forest">Bosc</string>
-    <string name="theme_midnight">Mitjanit</string>
     <string name="theme_olive">Oliva</string>
     <string name="theme_plum">Pruna</string>
-    <string name="theme_scarlet">Escarlata</string>
-    <string name="theme_wine">Vi</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Estèreo</string>
     <string name="player_channels_count">%1$d can.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN desat</string>
     <string name="profile_pin_changed">PIN canviat</string>
     <string name="profile_pin_removed">Bloqueig amb PIN eliminat</string>
+    <string name="profile_pin_not_saved">El canvi de PIN no s’ha desat. Comprova la xarxa i torna-ho a provar.</string>
     <string name="profile_settings_copied">Configuració copiada</string>
     <string name="profile_keys_copied">Claus API copiades</string>
+    <string name="profile_keys_none_missing">No hi ha claus API que faltin per copiar</string>
     <string name="editor_your_picture">La teva imatge</string>
     <string name="editor_picture_on_site">Afegeix una imatge teva a morivia.app</string>
     <string name="addons_web_where">Escaneja el codi, o ves a %1$s al telèfon o l’ordinador i tria %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Afegit: %1$s</string>
     <string name="home_layout_title">Com ha de ser l’Inici?</string>
     <string name="home_layout_sub">La disposició amb què s’obre l’Inici d’aquest perfil.</string>
-    <string name="home_layout_spotlight">Destacat</string>
-    <string name="home_layout_spotlight_sub">Un títol destacat gran a dalt i després files de pel·lícules i sèries</string>
+    <string name="settings_home_layout">Disposició de l’inici</string>
+    <string name="home_layout_classic">Clàssica</string>
+    <string name="home_layout_grid">Graella</string>
+    <string name="home_layout_modern">Moderna</string>
+    <string name="home_layout_classic_sub">Un títol destacat a dalt i després una fila per a cada categoria.</string>
+    <string name="home_layout_grid_sub">Tot en una graella, amb el nom de cada categoria sempre a la vista.</string>
+    <string name="home_layout_modern_sub">Una fila cada vegada sota una gran imatge del títol enfocat.</string>
+    <string name="home_layout_later">Arribarà en una versió futura</string>
     <string name="numbers_hours_watched">Hores vistes</string>
 </resources>

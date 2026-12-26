@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Wie kijkt er?</string>
     <string name="who_subtitle">Kies een profiel om door te gaan</string>
+    <string name="who_subtitle_none">Maak een profiel om door te gaan</string>
     <string name="who_add">Profiel toevoegen</string>
     <string name="editor_new_title">Profiel toevoegen</string>
     <string name="editor_edit_title">Profiel bewerken</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Kies een pincode van 4 cijfers</string>
     <string name="pin_confirm">Voer de pincode nog eens in</string>
     <string name="pin_wrong">Verkeerde pincode. Probeer opnieuw.</string>
+    <string name="pin_already">Dit profiel heeft al een pincode. Voer die eerst in.</string>
+    <string name="pin_cant_check">De pincode kan nu niet worden gecontroleerd. Probeer opnieuw.</string>
+    <string name="pin_checking">Controleren…</string>
     <string name="pin_blocked">Te veel verkeerde pogingen. Probeer het over %1$s opnieuw</string>
     <string name="pin_mismatch">De pincodes kwamen niet overeen. Kies opnieuw een pincode.</string>
     <string name="pin_cancel">Annuleren</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">De eenvoudige keuze. Alleen de instellingen die de meesten nodig hebben: add-ons, uiterlijk, basis afspelen en bijhouden.</string>
     <string name="experience_advanced_card">Volledige controle. Elke instelling in Morivia, ook de fijne details van afspelen en indeling.</string>
     <string name="experience_pane_intro">Wisselen toont of verbergt alleen pagina’s. Je instellingen blijven.</string>
+    <string name="experience_change_to">Overschakelen naar %1$s?</string>
     <string name="phone_page_plugins">Plug-inrepository’s</string>
     <string name="more_audio_delay">Geluidsvertraging  %1$s s</string>
     <string name="more_audio_later">Geluid later</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Meeste stemmen</string>
     <string name="notice_standard_player">MPV heeft hier moeite met deze video, dus de standaardspeler speelt hem af.</string>
     <string name="signin_sign_in">Inloggen</string>
-    <string name="signin_guest">Doorgaan zonder account</string>
+    <string name="signin_guest">Zonder account</string>
     <string name="signin_sign_up">Registreren</string>
     <string name="settings_sign_out">Uitloggen</string>
     <string name="settings_account">Account</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Controleer je e-mail, bevestig het adres en log dan in.</string>
     <string name="account_bad_email">Voer een geldig e-mailadres in.</string>
     <string name="account_password_short">Het wachtwoord moet minstens 8 tekens hebben.</string>
+    <string name="signin_password_empty">Voer je wachtwoord in.</string>
     <string name="account_wrong">Verkeerd e-mailadres of wachtwoord.</string>
     <string name="account_signup_refused">De server accepteerde het account niet. Misschien bestaat het al.</string>
     <string name="account_failed">De accountserver is niet bereikbaar. Probeer opnieuw.</string>
 
     <string name="account_connected_title">Account gekoppeld</string>
 
-    <string name="account_connected_new">Account aangemaakt</string>
 
-    <string name="account_connected_body">Je account is gekoppeld op deze tv. Je add-ons, plug-ins, Bibliotheek en Verder kijken komen mee vanuit je account.</string>
+    <string name="welcome_back_name">Welkom terug, %1$s</string>
+    <string name="welcome_name">Welkom, %1$s</string>
+    <string name="welcome_body">Je add-ons, plug-ins, Bibliotheek en Verder kijken komen mee vanuit je account.</string>
 
     <string name="account_continue">Doorgaan</string>
 
-    <string name="account_connected_in_progress">Bezig</string>
     <string name="account_total">Totaal</string>
     <string name="account_too_many">Te veel pogingen. Wacht even en probeer het opnieuw.</string>
     <string name="account_no_network">Geen internetverbinding. Controleer het netwerk en probeer het opnieuw.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Amber</string>
     <string name="theme_aqua">Aqua</string>
     <string name="theme_crimson">Karmozijn</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Goud</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Oceaan</string>
     <string name="theme_original">Origineel</string>
     <string name="theme_purple">Paars</string>
-    <string name="theme_teal">Blauwgroen</string>
-    <string name="theme_white">Wit</string>
-    <string name="theme_cerulean">Azuur</string>
-    <string name="theme_cocoa">Cacao</string>
+    <string name="theme_peach">Perzik</string>
     <string name="theme_forest">Bos</string>
-    <string name="theme_midnight">Middernacht</string>
     <string name="theme_olive">Olijf</string>
     <string name="theme_plum">Pruim</string>
-    <string name="theme_scarlet">Scharlaken</string>
-    <string name="theme_wine">Wijn</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">Pincode opgeslagen</string>
     <string name="profile_pin_changed">Pincode gewijzigd</string>
     <string name="profile_pin_removed">Pincodeslot verwijderd</string>
+    <string name="profile_pin_not_saved">De pincodewijziging is niet opgeslagen. Controleer het netwerk en probeer opnieuw.</string>
     <string name="profile_settings_copied">Instellingen gekopieerd</string>
     <string name="profile_keys_copied">API-sleutels gekopieerd</string>
+    <string name="profile_keys_none_missing">Geen ontbrekende API-sleutels om te kopiëren</string>
     <string name="editor_your_picture">Jouw afbeelding</string>
     <string name="editor_picture_on_site">Voeg een eigen afbeelding toe op morivia.app</string>
     <string name="addons_web_where">Scan de code, of ga op je telefoon of computer naar %1$s en kies %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Toegevoegd: %1$s</string>
     <string name="home_layout_title">Hoe moet Start eruitzien?</string>
     <string name="home_layout_sub">De indeling waarmee Start van dit profiel opent.</string>
-    <string name="home_layout_spotlight">Spotlight</string>
-    <string name="home_layout_spotlight_sub">Een grote uitgelichte titel bovenaan, dan rijen met films en series</string>
+    <string name="settings_home_layout">Indeling van Start</string>
+    <string name="home_layout_classic">Klassiek</string>
+    <string name="home_layout_grid">Raster</string>
+    <string name="home_layout_modern">Modern</string>
+    <string name="home_layout_classic_sub">Een uitgelichte titel bovenaan, dan een rij per categorie.</string>
+    <string name="home_layout_grid_sub">Alles in één raster, met de naam van elke categorie in beeld.</string>
+    <string name="home_layout_modern_sub">Eén rij tegelijk onder een grote afbeelding van de gekozen titel.</string>
+    <string name="home_layout_later">Komt in een toekomstige versie</string>
     <string name="numbers_hours_watched">Uren gekeken</string>
 </resources>

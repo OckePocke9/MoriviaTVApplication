@@ -31,7 +31,7 @@ class ProfileSettingsSync(
     /** Called on the main thread with the profile whose settings came from the account. */
     var applied: (String) -> Unit = {}
 
-    private val state = context.getSharedPreferences("morivia_sync", Context.MODE_PRIVATE)
+    private val marks = SyncMarks(context.getSharedPreferences("morivia_sync", Context.MODE_PRIVATE), "own_settings_changed_", "own_settings_seen_")
     private val lock = Mutex()
     private var applying = false
     private var pushJob: Job? = null
@@ -42,7 +42,7 @@ class ProfileSettingsSync(
         if (applying) return@OnSharedPreferenceChangeListener
         val id = watched.entries.firstOrNull { it.value === prefs }?.key ?: return@OnSharedPreferenceChangeListener
         if (key != null && !ownRowSetting(key)) return@OnSharedPreferenceChangeListener
-        state.edit { putLong(changedKey(id), System.currentTimeMillis()) }
+        marks.changed(id)
         schedulePush()
     }
 
@@ -58,7 +58,7 @@ class ProfileSettingsSync(
     /** Forgets what this TV and the account last agreed on, at every sign-in and sign-out. */
     fun newSession() {
         pushJob?.cancel()
-        state.edit { state.all.keys.filter { it.startsWith(PREFIX_CHANGED) || it.startsWith(PREFIX_SEEN) }.forEach { remove(it) } }
+        marks.forgetAll()
     }
 
     private fun schedulePush() {
@@ -68,6 +68,16 @@ class ProfileSettingsSync(
             delay(PUSH_AFTER_MS)
             runCatching { sync() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
         }
+    }
+
+    /** Whether a change here was not taken by the account although its moment has come (395). */
+    fun waits(): Boolean = pushJob?.isActive != true && marks.unsent { numberOf(it) != null }
+
+    /** Before Sign out (395): a change still waiting its moment, or not taken by the account before, goes now. */
+    suspend fun sendLast() {
+        if (pushJob?.isActive != true && !marks.unsent()) return
+        pushJob?.cancel()
+        sync()
     }
 
     /** Brings both sides up to date for every profile but the first. */
@@ -85,21 +95,24 @@ class ProfileSettingsSync(
                 val prefs = context.getSharedPreferences("morivia_settings_${profile.id}", Context.MODE_PRIVATE)
                 val theirs = remote[n]
                 val theirAt = theirs?.let { accountTime(it.optString("updated_at")) } ?: 0L
-                val changedAt = state.getLong(changedKey(profile.id), 0L)
-                val seenAt = state.getLong(seenKey(profile.id), 0L)
+                marks.found(profile.id, theirs?.optJSONObject("data"), theirAt)
+                // Read before the values: a change that comes after them moves it.
+                val changedAt = marks.changedAt(profile.id)
                 val mine = encodeOwnRow(prefs.all)
-                when (sharedStep(theirs != null, theirAt, seenAt, changedAt, mine.length() == 0)) {
+                val theirsHold = theirs?.optJSONObject("data")?.let { decodeValues(it, ::ownRowSetting).isNotEmpty() } == true
+                when (sharedStep(theirs != null, theirAt, marks.seenAt(profile.id), changedAt, mine.length() == 0, theirsHold)) {
                     SharedStep.Nothing -> Unit
                     SharedStep.Take -> {
-                        val data = theirs?.optJSONObject("data") ?: JSONObject()
+                        val data = theirs?.optJSONObject("data") ?: mine // Not a row this app can read: what is here stays.
                         if (data.toString() != mine.toString()) {
                             applying = true
                             try { decodeOwnRow(prefs, data) } finally { applying = false }
                             kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { applied(profile.id) }
                         }
-                        state.edit { putLong(seenKey(profile.id), theirAt).putLong(changedKey(profile.id), theirAt) }
+                        marks.taken(profile.id, theirAt)
                     }
                     SharedStep.Send -> {
+                        marks.sending(profile.id, mine, changedAt)
                         val answer = OwnWrites.around {
                             account.userRpc(
                                 "sync_push_profile_settings",
@@ -107,7 +120,7 @@ class ProfileSettingsSync(
                             )
                         }
                         val at = accountTime(answer.trim().trim('"')).takeIf { it > 0 } ?: System.currentTimeMillis()
-                        state.edit { putLong(seenKey(profile.id), at).putLong(changedKey(profile.id), at) }
+                        marks.sent(profile.id, at)
                     }
                 }
             }
@@ -115,12 +128,7 @@ class ProfileSettingsSync(
     }
 
     /** A deleted profile's marks go with it; the account removes its row with the profile. */
-    fun forget(profileId: String) {
-        state.edit { remove(changedKey(profileId)).remove(seenKey(profileId)) }
-    }
-
-    private fun changedKey(id: String) = PREFIX_CHANGED + id
-    private fun seenKey(id: String) = PREFIX_SEEN + id
+    fun forget(profileId: String) = marks.forget(profileId)
 
     private fun decodeOwnRow(prefs: SharedPreferences, data: JSONObject) {
         prefs.edit(commit = true) {
@@ -142,8 +150,6 @@ class ProfileSettingsSync(
 
     companion object {
         private const val PUSH_AFTER_MS = 2_000L
-        private const val PREFIX_CHANGED = "own_settings_changed_"
-        private const val PREFIX_SEEN = "own_settings_seen_"
 
         /** Whether a setting of a profile 2–6 goes to its row: as the first profile's, but no keys and no Live TV. */
         fun ownRowSetting(key: String): Boolean =

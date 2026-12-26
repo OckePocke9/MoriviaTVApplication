@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Кто смотрит?</string>
     <string name="who_subtitle">Выберите профиль, чтобы продолжить</string>
+    <string name="who_subtitle_none">Создайте профиль, чтобы продолжить</string>
     <string name="who_add">Добавить профиль</string>
     <string name="editor_new_title">Добавить профиль</string>
     <string name="editor_edit_title">Изменить профиль</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Придумайте PIN-код из 4 цифр</string>
     <string name="pin_confirm">Введите PIN-код ещё раз</string>
     <string name="pin_wrong">Неверный PIN-код. Попробуйте снова.</string>
+    <string name="pin_already">У этого профиля уже есть PIN-код. Сначала введите его.</string>
+    <string name="pin_cant_check">Сейчас невозможно проверить PIN-код. Попробуйте снова.</string>
+    <string name="pin_checking">Проверка…</string>
     <string name="pin_blocked">Слишком много неверных попыток. Повторите через %1$s</string>
     <string name="pin_mismatch">PIN-коды не совпали. Придумайте PIN-код заново.</string>
     <string name="pin_cancel">Отмена</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">Простой выбор. Только настройки, нужные большинству: дополнения, оформление, основное воспроизведение и отслеживание.</string>
     <string name="experience_advanced_card">Полный контроль. Все настройки Morivia, включая тонкие детали воспроизведения и раскладки.</string>
     <string name="experience_pane_intro">Смена режима только показывает или скрывает страницы. Настройки сохраняются.</string>
+    <string name="experience_change_to">Перейти на %1$s?</string>
     <string name="phone_page_plugins">Репозитории плагинов</string>
     <string name="more_audio_delay">Задержка звука  %1$s с</string>
     <string name="more_audio_later">Звук позже</string>
@@ -795,7 +800,7 @@
     <string name="tmdb_most_voted">Больше всего голосов</string>
     <string name="notice_standard_player">MPV здесь плохо справляется с этим видео, поэтому его показывает стандартный плеер.</string>
     <string name="signin_sign_in">Войти</string>
-    <string name="signin_guest">Продолжить без аккаунта</string>
+    <string name="signin_guest">Без аккаунта</string>
     <string name="signin_sign_up">Зарегистрироваться</string>
     <string name="settings_sign_out">Выйти</string>
     <string name="settings_account">Аккаунт</string>
@@ -820,19 +825,20 @@
     <string name="account_check_email">Проверьте почту, подтвердите адрес и войдите.</string>
     <string name="account_bad_email">Введите правильный адрес почты.</string>
     <string name="account_password_short">Пароль должен быть не короче 8 символов.</string>
+    <string name="signin_password_empty">Введите пароль.</string>
     <string name="account_wrong">Неверная почта или пароль.</string>
     <string name="account_signup_refused">Сервер не принял аккаунт. Возможно, он уже есть.</string>
     <string name="account_failed">Сервер аккаунтов недоступен. Попробуйте снова.</string>
 
     <string name="account_connected_title">Аккаунт подключён</string>
 
-    <string name="account_connected_new">Аккаунт создан</string>
 
-    <string name="account_connected_body">Ваш аккаунт подключён на этом телевизоре. Ваши дополнения, плагины, Библиотека и Продолжить просмотр переносятся из аккаунта.</string>
+    <string name="welcome_back_name">С возвращением, %1$s</string>
+    <string name="welcome_name">Добро пожаловать, %1$s</string>
+    <string name="welcome_body">Ваши дополнения, плагины, Библиотека и Продолжить просмотр переносятся из аккаунта.</string>
 
     <string name="account_continue">Продолжить</string>
 
-    <string name="account_connected_in_progress">В процессе</string>
     <string name="account_total">Всего</string>
     <string name="account_too_many">Слишком много попыток. Подождите немного и попробуйте снова.</string>
     <string name="account_no_network">Нет подключения к интернету. Проверьте сеть и попробуйте снова.</string>
@@ -1118,23 +1124,15 @@
     <string name="theme_amber">Янтарь</string>
     <string name="theme_aqua">Аква</string>
     <string name="theme_crimson">Малиновый</string>
-    <string name="theme_emerald">Изумруд</string>
-    <string name="theme_gold">Золото</string>
     <string name="theme_indigo">Индиго</string>
     <string name="theme_magenta">Пурпур</string>
     <string name="theme_ocean">Океан</string>
     <string name="theme_original">Оригинал</string>
     <string name="theme_purple">Фиолетовый</string>
-    <string name="theme_teal">Бирюза</string>
-    <string name="theme_white">Белый</string>
-    <string name="theme_cerulean">Лазурь</string>
-    <string name="theme_cocoa">Какао</string>
+    <string name="theme_peach">Персик</string>
     <string name="theme_forest">Лес</string>
-    <string name="theme_midnight">Полночь</string>
     <string name="theme_olive">Олива</string>
     <string name="theme_plum">Слива</string>
-    <string name="theme_scarlet">Алый</string>
-    <string name="theme_wine">Вино</string>
     <string name="player_channels_mono">Моно</string>
     <string name="player_channels_stereo">Стерео</string>
     <string name="player_channels_count">%1$d кан.</string>
@@ -1209,8 +1207,10 @@
     <string name="profile_pin_saved">PIN-код сохранён</string>
     <string name="profile_pin_changed">PIN-код изменён</string>
     <string name="profile_pin_removed">Защита PIN-кодом снята</string>
+    <string name="profile_pin_not_saved">Изменение PIN-кода не сохранено. Проверьте сеть и попробуйте снова.</string>
     <string name="profile_settings_copied">Настройки скопированы</string>
     <string name="profile_keys_copied">Ключи API скопированы</string>
+    <string name="profile_keys_none_missing">Нет недостающих ключей API для копирования</string>
     <string name="editor_your_picture">Ваша картинка</string>
     <string name="editor_picture_on_site">Добавьте свою картинку на morivia.app</string>
     <string name="addons_web_where">Отсканируйте код или откройте %1$s на телефоне или компьютере и выберите %2$s.</string>
@@ -1221,7 +1221,13 @@
     <string name="addons_tv_page_added">Добавлено: %1$s</string>
     <string name="home_layout_title">Как должна выглядеть главная?</string>
     <string name="home_layout_sub">Макет, с которым открывается главная этого профиля.</string>
-    <string name="home_layout_spotlight">В центре внимания</string>
-    <string name="home_layout_spotlight_sub">Большой избранный тайтл вверху, затем ряды фильмов и сериалов</string>
+    <string name="settings_home_layout">Макет главной</string>
+    <string name="home_layout_classic">Классический</string>
+    <string name="home_layout_grid">Сетка</string>
+    <string name="home_layout_modern">Современный</string>
+    <string name="home_layout_classic_sub">Избранный тайтл вверху, затем по ряду на каждую категорию.</string>
+    <string name="home_layout_grid_sub">Всё в одной сетке, название каждой категории всегда на виду.</string>
+    <string name="home_layout_modern_sub">По одному ряду под большой картинкой выбранного тайтла.</string>
+    <string name="home_layout_later">Появится в одной из следующих версий</string>
     <string name="numbers_hours_watched">Часов просмотрено</string>
 </resources>

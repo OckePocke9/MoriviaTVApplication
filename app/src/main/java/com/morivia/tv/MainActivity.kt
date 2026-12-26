@@ -13,6 +13,7 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -23,8 +24,10 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.runtime.setValue
+import com.morivia.tv.design.keysAfterTyping
 import com.morivia.tv.design.moriviaGlow
-import com.morivia.tv.design.PictureCrossfade
+import com.morivia.tv.design.ScreenCrossfade
+import com.morivia.tv.design.steadyTo
 import com.morivia.tv.design.LocalMoriviaTheme
 import com.morivia.tv.design.LocalMoriviaSurfaces
 import com.morivia.tv.design.MoriviaSurfaces
@@ -81,7 +84,7 @@ class MainActivity : ComponentActivity() {
         ExternalPlayer.launcher = { externalPlayer.launch(it) }
         AppGraph.recreateScreen = { recreate() }
         // Only a fresh opening follows a link; coming back from Recents does not repeat it.
-        if (savedInstanceState == null && intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) takeLink(intent)
+        if (savedInstanceState == null) takeLink(intent.takeIf { it.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 })
         // Opened again after it was left, while it still ran: it starts as a cold start would.
         if (savedInstanceState == null) AppGraph.reopened()
         // The start screens' light and the mark are painted ahead on another thread while the window opens: painted
@@ -114,27 +117,16 @@ class MainActivity : ComponentActivity() {
         debugBlock(intent)
         // Debug builds only: walks the after-sign-in pages again with the session already here (383 test aid).
         if (BuildConfig.DEBUG && intent.getBooleanExtra("morivia_debug_replay_sign_in", false)) AppGraph.debugReplaySignIn()
-        // Back from the TV home screen through the app tile: with two or more profiles the app opens on
-        // Who is watching, as it does at a fresh start; with one profile it carries on where it was, and so it
-        // does with "Open last profile at start" on.
-        val graph = AppGraph
-        if (intent.getBooleanExtra(EXTRA_FROM_TILE, false) && wasStopped && graph.playing == null &&
-            graph.profiles.profiles.size >= 2 && graph.screen == Screen.Main && !graph.staysOnReturn
-        ) {
-            graph.screen = Screen.WhoIsWatching
-        }
-        wasStopped = false
+        // Back from the TV home screen through the app tile, the app carries on where it was (391).
     }
 
-    private var wasStopped = false
-
-    private fun takeLink(intent: Intent) {
-        intent.data?.takeIf { it.scheme == HomeScreenRow.SCHEME }?.let { AppGraph.pendingLink = it }
+    // Opened in any other way, a title pressed before that and still waiting is no longer wanted (395).
+    private fun takeLink(intent: Intent?) {
+        AppGraph.pendingLink = intent?.data?.takeIf { it.scheme == HomeScreenRow.SCHEME }
     }
 
     override fun onStop() {
         super.onStop()
-        wasStopped = true
         AppGraph.publishHomeRow()
         AppGraph.sync.foreground(false)
     }
@@ -232,7 +224,6 @@ class MainActivity : ComponentActivity() {
     }
 
     companion object {
-        const val EXTRA_FROM_TILE = "com.morivia.tv.FROM_TILE"
         /** Debug builds only: see [debugBlock]. */
         const val EXTRA_DEBUG_BLOCK = "morivia_debug_block_ms"
         /** How long a direction pressed while a setting comes back waits for it. */
@@ -286,12 +277,14 @@ private fun MoriviaRoot() {
     // Large text scales the type only; cards and spacing keep their size.
     val density = androidx.compose.ui.platform.LocalDensity.current
     val textScale = if (AppGraph.settings.largeText) LARGE_TEXT_SCALE else 1f
-    val scaled = androidx.compose.ui.unit.Density(density.density, density.fontScale * textScale)
+    // The TV's own text size counts up to 115 %, where every page still has room for its buttons (395); Morivia's
+    // Large text comes on top of it.
+    val scaled = androidx.compose.ui.unit.Density(density.density, minOf(density.fontScale, SYSTEM_TEXT_MOST) * textScale)
     CompositionLocalProvider(LocalMoriviaTheme provides theme, LocalMoriviaSurfaces provides surfaces, androidx.compose.ui.platform.LocalDensity provides scaled) {
         // The stage, when fully lit, paints every pixel itself: the background under it is then left out, one
         // full-screen layer less for the graphics chip on every frame of the stage screens.
         val stageCovers = androidx.compose.runtime.remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-        Box(Modifier.fillMaxSize().drawBehind { if (stageCovers.floatValue < 1f) drawRect(surfaces.background) }) {
+        Box(Modifier.fillMaxSize().keysAfterTyping().drawBehind { if (stageCovers.floatValue < 1f) drawRect(surfaces.background) }) {
             // The sign-in pages are one screen here: the wall keeps gliding while its pages change on top of it.
             val wanted = graph.screen.let { if (it.signIn) Screen.SignInMenu else it }
             // Into and out of the sign-in pages a picture of the screen left stays on top while the next one is built
@@ -307,27 +300,29 @@ private fun MoriviaRoot() {
                 val crossing = (wanted == Screen.SignInMenu) != (shown == Screen.SignInMenu)
                 // A picture of the loading screen is taken only once its line has finished its sweep.
                 if (crossing && shown == Screen.Loading) com.morivia.tv.design.LoadingSweep.finish()
-                val bitmap = if (crossing && !graph.settings.reduceMotion) runCatching { rootPicture.toImageBitmap() }.getOrNull() else null
+                val bitmap = if (crossing && !graph.settings.reduceMotion) wholePicture(rootPicture) else null
                 if (bitmap == null) {
                     coverCut = false
                     shown = wanted
                     if (wanted == Screen.SignInMenu) graph.startMenuShown()
                     if (cover != null) {
-                        coverAlpha.animateTo(0f, androidx.compose.animation.core.tween(COVER_FADE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                        coverAlpha.steadyTo(0f, COVER_FADE_MS)
                         cover = null
                         graph.coverUp = false
                     }
                     return@LaunchedEffect
                 }
-                coverAlpha.snapTo(1f)
+                // A hair from whole, so the graphics chip has drawn it see-through before the fade starts (395).
+                coverAlpha.snapTo(COVER_HELD)
                 cover = bitmap
                 graph.coverUp = true
                 coverCut = true
                 shown = wanted
                 if (wanted == Screen.SignInMenu) graph.startMenuShown()
-                // The new screen's heavy first frames pass unseen under the picture; then the picture fades.
-                com.morivia.tv.design.settle()
-                coverAlpha.animateTo(0f, androidx.compose.animation.core.tween(COVER_FADE_MS, easing = androidx.compose.animation.core.FastOutSlowInEasing))
+                // The new screen's heavy first frames pass unseen under the picture; then the picture fades, only as
+                // fast as frames are drawn, so a late one never makes it leap (395).
+                com.morivia.tv.design.settle(COVER_CALM_FRAMES)
+                coverAlpha.steadyTo(0f, COVER_FADE_MS)
                 cover = null
                 graph.coverUp = false
                 coverCut = false
@@ -400,12 +395,10 @@ private fun MoriviaRoot() {
                         .moriviaGlow(com.morivia.tv.design.SharedStage.theme ?: graph.profiles.lastTheme, warmAhead = true),
                 )
             }
-            PictureCrossfade(
+            ScreenCrossfade(
                 shown,
                 Modifier.fillMaxSize(),
-                durationMs = 420,
-                prepare = true,
-                cut = { _, _ -> coverCut },
+                cut = { coverCut },
                 // From the stage into Home, the stage page stays until Home's big picture is there, so Home never
                 // shows without it and then has it pop in. At most a moment, if no picture comes. Only after a profile
                 // was chosen on Who's watching: never at the start of the app, nor around signing in or out.
@@ -442,20 +435,19 @@ private fun MoriviaRoot() {
                 settleFirst = { from, to -> stageOrMain(from) && stageOrMain(to) },
                 onShown = { fadedIn.value = it; com.morivia.tv.design.RootFade.finished(it) },
                 onFadeStart = { fadingIn.value = it; com.morivia.tv.design.RootFade.started(it) },
-                motion = { from, to ->
+                durationMs = { from, to ->
                     if ((from == Screen.Main) != (to == Screen.Main) && stageOrMain(from) && stageOrMain(to) && !graph.settings.reduceMotion) {
                         // Loading into Home fades in the splash time (380); the other changes keep theirs.
-                        val ms = if (from == Screen.Loading) LOADING_OUT_MS else MAIN_STAGE_FADE_MS
-                        androidx.compose.animation.core.tween(ms, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                        if (from == Screen.Loading) LOADING_OUT_MS else MAIN_STAGE_FADE_MS
                     } else {
-                        null
+                        SCREEN_FADE_MS
                     }
                 },
             ) { screen ->
               CompositionLocalProvider(com.morivia.tv.design.LocalSharedStage provides screen.takeIf { it == Screen.Loading || it == Screen.WhoIsWatching || it is Screen.ProfileEditor }) {
                 when (screen) {
                     Screen.Loading -> LoadingScreen(graph.profiles.lastTheme)
-                    Screen.SignInMenu, Screen.SignInQr, Screen.SignUpQr, is Screen.SignInEmail, is Screen.SignInConnected -> com.morivia.tv.start.SignInPages()
+                    Screen.SignInMenu, Screen.SignInQr, Screen.SignUpQr, is Screen.SignInEmail -> com.morivia.tv.start.SignInPages()
                     Screen.WhoIsWatching -> WhoIsWatchingScreen()
                     is Screen.ProfileEditor -> ProfileEditorScreen(screen.profileId, screen.fromSettings)
                     Screen.Main -> MainShell()
@@ -468,7 +460,10 @@ private fun MoriviaRoot() {
                     bitmap = picture,
                     contentDescription = null,
                     contentScale = androidx.compose.ui.layout.ContentScale.FillBounds,
-                    modifier = Modifier.fillMaxSize().graphicsLayer { alpha = coverAlpha.value },
+                    modifier = Modifier.fillMaxSize().graphicsLayer {
+                        alpha = coverAlpha.value
+                        compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                    },
                 )
             }
             if (graph.askExit) {
@@ -485,10 +480,37 @@ private fun MoriviaRoot() {
     }
 }
 
+/**
+ * A picture of [layer], all of it (395): now and then the graphics chip hands one over with its lower part still empty,
+ * and the next screen then showed there at once. Such a picture is taken again, a few times at most.
+ */
+private suspend fun wholePicture(layer: androidx.compose.ui.graphics.layer.GraphicsLayer): androidx.compose.ui.graphics.ImageBitmap? {
+    var picture: androidx.compose.ui.graphics.ImageBitmap? = null
+    repeat(PICTURE_TRIES) {
+        val taken = runCatching { layer.toImageBitmap() }.getOrNull() ?: return picture
+        picture = taken
+        if (kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { runCatching { isWhole(taken.asAndroidBitmap()) }.getOrDefault(true) }) return taken
+    }
+    return picture
+}
+
+/** False when the picture's last line is empty and its first is not. */
+private fun isWhole(picture: android.graphics.Bitmap): Boolean {
+    val readable = picture.copy(android.graphics.Bitmap.Config.ARGB_8888, false) ?: return true
+    fun empty(line: Int) = (1..3).all { android.graphics.Color.alpha(readable.getPixel(readable.width * it / 4, line)) == 0 }
+    return (!empty(readable.height - 1) || empty(0)).also { if (readable !== picture) readable.recycle() }
+}
+
+private const val PICTURE_TRIES = 3
 private const val LOADING_MIN_MS = 1200L
 /** The picture of the screen left fades away over the next one in this long. */
 private const val COVER_FADE_MS = 460
-/** The shared stage fades as fast as the old page fades out under [PictureCrossfade] (half of its 420 ms). */
+private const val COVER_HELD = 254f / 255f
+/** So many frames on time in a row under the picture before it fades. */
+private const val COVER_CALM_FRAMES = 4
+/** One screen changes into another in this long, unless named below. */
+private const val SCREEN_FADE_MS = 420
+/** The shared stage fades as fast as the old page fades out under [ScreenCrossfade] (half of its 420 ms). */
 private const val STAGE_FADE_MS = 210
 /** How long the stage's light holds when a page off the stage comes: the few unseen frames and the old page's fade. */
 private const val STAGE_HOLD_MS = 280
@@ -511,3 +533,5 @@ private fun stageOrMain(screen: Screen): Boolean =
 private const val BACK_HOLD_MS = 500L
 
 private const val LARGE_TEXT_SCALE = 1.18f
+/** The most of the TV's own text size that counts (395). */
+private const val SYSTEM_TEXT_MOST = 1.15f

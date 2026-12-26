@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Qual agacha?</string>
     <string name="who_subtitle">Causissètz un perfil per contunhar</string>
+    <string name="who_subtitle_none">Creatz un perfil per contunhar</string>
     <string name="who_add">Apondre un perfil</string>
     <string name="editor_new_title">Apondre un perfil</string>
     <string name="editor_edit_title">Modificar lo perfil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Causissètz un PIN de 4 chifras</string>
     <string name="pin_confirm">Picatz lo PIN tornamai</string>
     <string name="pin_wrong">PIN incorrècte. Tornatz ensajar.</string>
+    <string name="pin_already">Aqueste perfil a ja un PIN. Picatz-lo d’en primièr.</string>
+    <string name="pin_cant_check">Lo PIN se pòt pas verificar ara. Tornatz ensajar.</string>
+    <string name="pin_checking">Verificacion…</string>
     <string name="pin_blocked">Tròp d\'ensages falses. Tornatz ensajar dins %1$s</string>
     <string name="pin_mismatch">Los PIN correspondon pas. Causissètz un PIN tornamai.</string>
     <string name="pin_cancel">Anullar</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">La causida simpla. Sonque los paramètres que la màger part an besonh : extensions, aparéncia, lectura de basa e seguiment.</string>
     <string name="experience_advanced_card">Contraròtle total. Totes los paramètres de Morivia, amb los detalhs mai fins de la lectura e de la disposicion.</string>
     <string name="experience_pane_intro">Cambiar fa pas qu’amagar o mostrar de paginas. Vòstres paramètres demòran coma son.</string>
+    <string name="experience_change_to">Passar a %1$s ?</string>
     <string name="phone_page_plugins">Depauses d’empeutons</string>
     <string name="more_audio_delay">Retard del son  %1$s s</string>
     <string name="more_audio_later">Son mai tard</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Mai votats</string>
     <string name="notice_standard_player">MPV a de problèmas amb aquesta vidèo aicí, alara es lo lector estandard que la legís.</string>
     <string name="signin_sign_in">Se connectar</string>
-    <string name="signin_guest">Contunhar sens compte</string>
+    <string name="signin_guest">Sens compte</string>
     <string name="signin_sign_up">S’inscriure</string>
     <string name="settings_sign_out">Se desconnectar</string>
     <string name="settings_account">Compte</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Verificatz vòstre corrièl e confirmatz l’adreça, puèi connectatz-vos.</string>
     <string name="account_bad_email">Picatz una adreça electronica valida.</string>
     <string name="account_password_short">Lo senhal deu aver al mens 8 caractèrs.</string>
+    <string name="signin_password_empty">Picatz vòstre senhal.</string>
     <string name="account_wrong">Corrièl o senhal incorrècte.</string>
     <string name="account_signup_refused">Lo servidor a pas acceptat aqueste compte. Benlèu qu’existís ja.</string>
     <string name="account_failed">Impossible de jónher lo servidor de comptes. Tornatz ensajar.</string>
 
     <string name="account_connected_title">Compte connectat</string>
 
-    <string name="account_connected_new">Compte creat</string>
 
-    <string name="account_connected_body">Vòstre compte es connectat sus aquesta television. Vòstras extensions, empeutons, la Bibliotèca e lo seguit de lectura venon de vòstre compte.</string>
+    <string name="welcome_back_name">Bonjorn tornamai, %1$s</string>
+    <string name="welcome_name">Vos desiram la benvenguda, %1$s</string>
+    <string name="welcome_body">Vòstras extensions, empeutons, la Bibliotèca e lo seguit de lectura venon de vòstre compte.</string>
 
     <string name="account_continue">Contunhar</string>
 
-    <string name="account_connected_in_progress">En cors</string>
     <string name="account_total">Total</string>
     <string name="account_too_many">Tròp d\'ensages. Esperatz un moment e tornatz ensajar.</string>
     <string name="account_no_network">Pas de connexion a internet. Verificatz la ret e tornatz ensajar.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Ambre</string>
     <string name="theme_aqua">Aiga</string>
     <string name="theme_crimson">Cremesin</string>
-    <string name="theme_emerald">Esmerauda</string>
-    <string name="theme_gold">Aur</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Ocean</string>
     <string name="theme_original">Original</string>
     <string name="theme_purple">Violet</string>
-    <string name="theme_teal">Bluverd</string>
-    <string name="theme_white">Blanc</string>
-    <string name="theme_cerulean">Cerulèu</string>
-    <string name="theme_cocoa">Cacau</string>
+    <string name="theme_peach">Persec</string>
     <string name="theme_forest">Forèst</string>
-    <string name="theme_midnight">Mièjanuèch</string>
     <string name="theme_olive">Oliva</string>
     <string name="theme_plum">Pruna</string>
-    <string name="theme_scarlet">Escarlata</string>
-    <string name="theme_wine">Vin</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Estereo</string>
     <string name="player_channels_count">%1$d canals</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN enregistrat</string>
     <string name="profile_pin_changed">PIN cambiat</string>
     <string name="profile_pin_removed">Verrolhatge per PIN levat</string>
+    <string name="profile_pin_not_saved">Lo cambiament de PIN es pas estat enregistrat. Verificatz lo malhum e tornatz ensajar.</string>
     <string name="profile_settings_copied">Paramètres copiats</string>
     <string name="profile_keys_copied">Claus API copiadas</string>
+    <string name="profile_keys_none_missing">Cap de clau API mancanta de copiar</string>
     <string name="editor_your_picture">Vòstre imatge</string>
     <string name="editor_picture_on_site">Apondètz un imatge vòstre sus morivia.app</string>
     <string name="addons_web_where">Escanejatz lo còdi, o anatz sus %1$s dempuèi lo telefòn o l’ordenador e causissètz %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Apondut: %1$s</string>
     <string name="home_layout_title">Cossí deu èsser l’Acuèlh?</string>
     <string name="home_layout_sub">La disposicion amb la quala se dobrís l’Acuèlh d’aqueste perfil.</string>
-    <string name="home_layout_spotlight">En avant</string>
-    <string name="home_layout_spotlight_sub">Un grand títol en avant en naut, puèi de rengs de filmes e de series</string>
+    <string name="settings_home_layout">Disposicion de l’acuèlh</string>
+    <string name="home_layout_classic">Classica</string>
+    <string name="home_layout_grid">Grasilha</string>
+    <string name="home_layout_modern">Modèrna</string>
+    <string name="home_layout_classic_sub">Un títol en avant en naut, puèi un reng per categoria.</string>
+    <string name="home_layout_grid_sub">Tot dins una grasilha, amb lo nom de cada categoria totjorn visible.</string>
+    <string name="home_layout_modern_sub">Un reng a l’encòp jos un grand imatge del títol seleccionat.</string>
+    <string name="home_layout_later">Arribarà dins una version futura</string>
     <string name="numbers_hours_watched">Oras agachadas</string>
 </resources>

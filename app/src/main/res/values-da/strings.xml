@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="who_title">Hvem ser med?</string>
-    <string name="who_subtitle">Vælg en profil for at fortsætte</string>
+    <string name="who_subtitle">Vælg en profil for at gå videre</string>
+    <string name="who_subtitle_none">Opret en profil for at fortsætte</string>
     <string name="who_add">Tilføj profil</string>
     <string name="editor_new_title">Tilføj profil</string>
     <string name="editor_edit_title">Rediger profil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Vælg en 4-cifret pinkode</string>
     <string name="pin_confirm">Indtast pinkoden igen</string>
     <string name="pin_wrong">Forkert pinkode. Prøv igen.</string>
+    <string name="pin_already">Profilen har allerede en pinkode. Indtast den først.</string>
+    <string name="pin_cant_check">Pinkoden kan ikke kontrolleres lige nu. Prøv igen.</string>
+    <string name="pin_checking">Kontrollerer…</string>
     <string name="pin_blocked">For mange forkerte forsøg. Prøv igen om %1$s</string>
     <string name="pin_mismatch">Pinkoderne var ikke ens. Vælg en pinkode igen.</string>
     <string name="pin_cancel">Annuller</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">Det enkle valg. Kun de indstillinger, de fleste har brug for: tilføjelser, udseende, grundlæggende afspilning og sporing.</string>
     <string name="experience_advanced_card">Fuld kontrol. Alle indstillinger i Morivia, også de fine detaljer i afspilning og layout.</string>
     <string name="experience_pane_intro">Skiftet viser eller skjuler kun sider. Dine indstillinger bliver.</string>
+    <string name="experience_change_to">Skift til %1$s?</string>
     <string name="phone_page_plugins">Pluginarkiver</string>
     <string name="more_audio_delay">Lydforsinkelse  %1$s s</string>
     <string name="more_audio_later">Lyd senere</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Flest stemmer</string>
     <string name="notice_standard_player">MPV har problemer med denne video her, så standardafspilleren afspiller den.</string>
     <string name="signin_sign_in">Log ind</string>
-    <string name="signin_guest">Fortsæt uden konto</string>
+    <string name="signin_guest">Uden konto</string>
     <string name="signin_sign_up">Opret konto</string>
     <string name="settings_sign_out">Log ud</string>
     <string name="settings_account">Konto</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Tjek din e-mail, bekræft adressen, og log derefter ind.</string>
     <string name="account_bad_email">Indtast en gyldig e-mailadresse.</string>
     <string name="account_password_short">Adgangskoden skal have mindst 8 tegn.</string>
+    <string name="signin_password_empty">Indtast din adgangskode.</string>
     <string name="account_wrong">Forkert e-mail eller adgangskode.</string>
     <string name="account_signup_refused">Serveren godtog ikke kontoen. Måske findes den allerede.</string>
     <string name="account_failed">Kontoserveren kunne ikke nås. Prøv igen.</string>
 
     <string name="account_connected_title">Konto forbundet</string>
 
-    <string name="account_connected_new">Konto oprettet</string>
 
-    <string name="account_connected_body">Din konto er forbundet på dette tv. Dine tilføjelser, plugins, Bibliotek og Se videre følger med fra din konto.</string>
+    <string name="welcome_back_name">Velkommen tilbage, %1$s</string>
+    <string name="welcome_name">Velkommen, %1$s</string>
+    <string name="welcome_body">Dine tilføjelser, plugins, Bibliotek og Se videre følger med fra din konto.</string>
 
     <string name="account_continue">Fortsæt</string>
 
-    <string name="account_connected_in_progress">I gang</string>
     <string name="account_total">I alt</string>
     <string name="account_too_many">For mange forsøg. Vent et øjeblik, og prøv igen.</string>
     <string name="account_no_network">Ingen internetforbindelse. Tjek netværket, og prøv igen.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Rav</string>
     <string name="theme_aqua">Akva</string>
     <string name="theme_crimson">Karmoisin</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Guld</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Hav</string>
     <string name="theme_original">Original</string>
     <string name="theme_purple">Lilla</string>
-    <string name="theme_teal">Blågrøn</string>
-    <string name="theme_white">Hvid</string>
-    <string name="theme_cerulean">Azur</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Fersken</string>
     <string name="theme_forest">Skov</string>
-    <string name="theme_midnight">Midnat</string>
     <string name="theme_olive">Oliven</string>
     <string name="theme_plum">Blomme</string>
-    <string name="theme_scarlet">Skarlagen</string>
-    <string name="theme_wine">Vin</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN gemt</string>
     <string name="profile_pin_changed">PIN ændret</string>
     <string name="profile_pin_removed">PIN-lås fjernet</string>
+    <string name="profile_pin_not_saved">Ændringen af pinkoden blev ikke gemt. Tjek netværket, og prøv igen.</string>
     <string name="profile_settings_copied">Indstillinger kopieret</string>
     <string name="profile_keys_copied">API-nøgler kopieret</string>
+    <string name="profile_keys_none_missing">Ingen manglende API-nøgler at kopiere</string>
     <string name="editor_your_picture">Dit billede</string>
     <string name="editor_picture_on_site">Tilføj dit eget billede på morivia.app</string>
     <string name="addons_web_where">Scan koden, eller gå til %1$s på din telefon eller computer, og vælg %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Tilføjet: %1$s</string>
     <string name="home_layout_title">Hvordan skal Hjem se ud?</string>
     <string name="home_layout_sub">Layoutet, som denne profils Hjem åbner med.</string>
-    <string name="home_layout_spotlight">Spotlight</string>
-    <string name="home_layout_spotlight_sub">En stor udvalgt titel øverst, derefter rækker med film og serier</string>
+    <string name="settings_home_layout">Hjem-layout</string>
+    <string name="home_layout_classic">Klassisk</string>
+    <string name="home_layout_grid">Gitter</string>
+    <string name="home_layout_modern">Moderne</string>
+    <string name="home_layout_classic_sub">En udvalgt titel øverst, derefter en række for hver kategori.</string>
+    <string name="home_layout_grid_sub">Alt i ét gitter, med hver kategoris navn altid i syne.</string>
+    <string name="home_layout_modern_sub">Én række ad gangen under et stort billede af titlen i fokus.</string>
+    <string name="home_layout_later">Kommer i en kommende version</string>
     <string name="numbers_hours_watched">Timer set</string>
 </resources>

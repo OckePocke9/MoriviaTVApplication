@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Quis spectat?</string>
     <string name="who_subtitle">Elige profilum ut pergas</string>
+    <string name="who_subtitle_none">Crea profilum ut pergas</string>
     <string name="who_add">Adde profilum</string>
     <string name="editor_new_title">Adde profilum</string>
     <string name="editor_edit_title">Muta profilum</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Elige PIN quattuor numerorum</string>
     <string name="pin_confirm">Inscribe PIN iterum</string>
     <string name="pin_wrong">PIN falsum. Iterum conare.</string>
+    <string name="pin_already">Hoc profilum iam PIN habet. Primum id inscribe.</string>
+    <string name="pin_cant_check">PIN nunc probari non potest. Iterum conare.</string>
+    <string name="pin_checking">Probatur…</string>
     <string name="pin_blocked">Nimis multi conatus errati. Rursus conare post %1$s</string>
     <string name="pin_mismatch">PIN non congruebant. Elige PIN iterum.</string>
     <string name="pin_cancel">Abroga</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">Electio simplex. Tantum optiones quibus plerique egent: additamenta, species, reproductio fundamentalis et vestigatio.</string>
     <string name="experience_advanced_card">Plena potestas. Omnes optiones Moriviae, etiam subtiliora reproductionis et dispositionis.</string>
     <string name="experience_pane_intro">Mutatio solum paginas celat vel monstrat. Optiones tuae ut sunt manent.</string>
+    <string name="experience_change_to">Mutarene ad %1$s?</string>
     <string name="phone_page_plugins">Repositoria plugins</string>
     <string name="more_audio_delay">Mora soni  %1$s s</string>
     <string name="more_audio_later">Sonus serius</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Plurimis suffragiis</string>
     <string name="notice_standard_player">MPV hic cum hoc video laborat, itaque lector usitatus id reproducit.</string>
     <string name="signin_sign_in">Ini</string>
-    <string name="signin_guest">Perge sine ratione</string>
+    <string name="signin_guest">Sine ratione</string>
     <string name="signin_sign_up">Inscribe te</string>
     <string name="settings_sign_out">Exi</string>
     <string name="settings_account">Ratio</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Inspice epistulas tuas et inscriptionem confirma, deinde ini.</string>
     <string name="account_bad_email">Inscribe inscriptionem electronicam validam.</string>
     <string name="account_password_short">Tessera saltem octo characteres requirit.</string>
+    <string name="signin_password_empty">Tesseram tuam insere.</string>
     <string name="account_wrong">Inscriptio electronica vel tessera falsa.</string>
     <string name="account_signup_refused">Servitrum illam rationem non accepit. Fortasse iam exstat.</string>
     <string name="account_failed">Servitrum rationum attingi non potuit. Iterum conare.</string>
 
     <string name="account_connected_title">Ratio coniuncta</string>
 
-    <string name="account_connected_new">Ratio creata</string>
 
-    <string name="account_connected_body">Ratio tua in hac televisione coniuncta est. Additamenta tua, plugins, Bibliotheca et Perge spectare ex ratione tua veniunt.</string>
+    <string name="welcome_back_name">Salve iterum, %1$s</string>
+    <string name="welcome_name">Salve, %1$s</string>
+    <string name="welcome_body">Additamenta tua, plugins, Bibliotheca et Perge spectare ex ratione tua veniunt.</string>
 
     <string name="account_continue">Perge</string>
 
-    <string name="account_connected_in_progress">In cursu</string>
     <string name="account_total">Summa</string>
     <string name="account_too_many">Nimis multa conata. Paulum exspecta et iterum tempta.</string>
     <string name="account_no_network">Nulla conexio interretialis. Retem inspice et iterum tempta.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Sucinum</string>
     <string name="theme_aqua">Aqua</string>
     <string name="theme_crimson">Coccineum</string>
-    <string name="theme_emerald">Smaragdus</string>
-    <string name="theme_gold">Aurum</string>
     <string name="theme_indigo">Indicum</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Oceanus</string>
     <string name="theme_original">Originale</string>
     <string name="theme_purple">Purpura</string>
-    <string name="theme_teal">Cyaneum</string>
-    <string name="theme_white">Album</string>
-    <string name="theme_cerulean">Caeruleum</string>
-    <string name="theme_cocoa">Cacao</string>
+    <string name="theme_peach">Persicum</string>
     <string name="theme_forest">Silva</string>
-    <string name="theme_midnight">Media nox</string>
     <string name="theme_olive">Oliva</string>
     <string name="theme_plum">Prunum</string>
-    <string name="theme_scarlet">Puniceum</string>
-    <string name="theme_wine">Vinum</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d can.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN servatum</string>
     <string name="profile_pin_changed">PIN mutatum</string>
     <string name="profile_pin_removed">Sera PIN remota</string>
+    <string name="profile_pin_not_saved">Mutatio PIN servata non est. Rete inspice et iterum conare.</string>
     <string name="profile_settings_copied">Optiones exscriptae</string>
     <string name="profile_keys_copied">Claves API exscriptae</string>
+    <string name="profile_keys_none_missing">Nullae claves API desunt quae exscribantur</string>
     <string name="editor_your_picture">Imago tua</string>
     <string name="editor_picture_on_site">Adde imaginem tuam in morivia.app</string>
     <string name="addons_web_where">Lege codicem, vel adi %1$s in telephono aut computatro et elige %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Additum: %1$s</string>
     <string name="home_layout_title">Qualis Domus esse debet?</string>
     <string name="home_layout_sub">Dispositio qua Domus huius profili aperitur.</string>
-    <string name="home_layout_spotlight">In luce</string>
-    <string name="home_layout_spotlight_sub">Titulus praecipuus magnus in summo, deinde ordines pellicularum et seriarum</string>
+    <string name="settings_home_layout">Dispositio domus</string>
+    <string name="home_layout_classic">Classica</string>
+    <string name="home_layout_grid">Clathrum</string>
+    <string name="home_layout_modern">Moderna</string>
+    <string name="home_layout_classic_sub">Titulus praecipuus in summo, deinde ordo pro quaque categoria.</string>
+    <string name="home_layout_grid_sub">Omnia in uno clathro, nomine cuiusque categoriae semper in conspectu.</string>
+    <string name="home_layout_modern_sub">Unus ordo simul sub magna imagine tituli electi.</string>
+    <string name="home_layout_later">In versione futura adveniet</string>
     <string name="numbers_hours_watched">Horae spectatae</string>
 </resources>

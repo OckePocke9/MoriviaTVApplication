@@ -11,9 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
-import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -64,6 +62,7 @@ import com.morivia.tv.design.MoriviaField
 import com.morivia.tv.design.MoriviaSpinner
 import com.morivia.tv.design.MoriviaText
 import com.morivia.tv.design.QrCode
+import com.morivia.tv.design.announced
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -73,15 +72,22 @@ private val ErrorColor = Color(0xFFFF8A8A)
 @Composable
 private fun AnimatedVisibilityScope.SignInBackdrop(content: @Composable BoxScope.() -> Unit) {
     // The dim over the wall is [SignInPages]'s, shared by every dialog, so it stays put while one dialog gives way to another.
-    Box(Modifier.fillMaxSize().then(pageFade())) {
+    val come = pageComing()
+    Box(Modifier.fillMaxSize().then(pageFade(come))) {
         Box(
             Modifier
                 .align(Alignment.Center)
                 .animateEnterExit(
-                    enter = scaleIn(tween(PAGE_IN_MS, delayMillis = PAGE_IN_DELAY_MS, easing = FastOutSlowInEasing), initialScale = 0.94f) +
-                        slideInVertically(tween(PAGE_IN_MS, delayMillis = PAGE_IN_DELAY_MS, easing = FastOutSlowInEasing)) { it / 14 },
+                    enter = androidx.compose.animation.EnterTransition.None,
                     exit = scaleOut(tween(PAGE_OUT_MS, easing = FastOutSlowInEasing), targetScale = 0.97f),
                 )
+                .graphicsLayer {
+                    val t = come.value
+                    scaleX = 0.94f + 0.06f * t
+                    scaleY = scaleX
+                    translationY = (1f - t) * size.height / 14f
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                }
                 .clip(RoundedCornerShape(24.dp))
                 .background(MoriviaColors.Dialog.copy(alpha = 0.97f))
                 .padding(36.dp),
@@ -106,7 +112,7 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
     val ahead = remember { graph.takeTvLogin() }
     var login by remember { mutableStateOf(ahead) }
     var phase by remember { mutableStateOf(if (ahead != null) QrPhase.Waiting else QrPhase.Loading) }
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(com.morivia.tv.data.TvCode.now()) }
     // What the last failure was (386): the page says it in its own words instead of one general error.
     var problem by remember { mutableStateOf<com.morivia.tv.data.SignInError?>(null) }
     // Focus starts on New code (the owner's choice); Email and password is one step down.
@@ -148,9 +154,15 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
             phase = QrPhase.Loading
         }
         problem = null
+        // Opened while a code made ahead is on its way (395): that one is waited for, as the first of the tries.
+        val coming = attempt == 0 && current == null && graph.tvLoginComing
+        if (coming) {
+            current = graph.comingTvLogin()
+            if (current == null) delay(900)
+        }
         // One lost answer must not show an error: the code is asked for again, a new one each time. Asked to slow
         // down, the page asks no more (386).
-        for (round in 1..CODE_TRIES) {
+        for (round in com.morivia.tv.data.TvCodeAhead.firstOwnTry(coming)..CODE_TRIES) {
             if (current != null) break
             current = runCatching { account.startTvLogin() }.onFailure { e ->
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -167,7 +179,7 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
         }
         // On screen a code always counts down from a full five minutes (the server gives it ten).
         if (attempt != 0 || current !== ahead) {
-            current = current.copy(expiresAtMs = com.morivia.tv.data.TvCodeAhead.shownUntil(current.expiresAtMs, System.currentTimeMillis()))
+            current = current.copy(expiresAtMs = com.morivia.tv.data.TvCodeAhead.shownUntil(current.expiresAtMs, com.morivia.tv.data.TvCode.now()))
         }
         shown[0]?.takeIf { it.code != current.code }?.let(graph::dropTvLogin)
         shown[0] = current
@@ -177,7 +189,7 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
         while (true) {
             // Asked no more often than the server allows, and never more often than every two seconds.
             delay(current.pollMs.coerceAtLeast(com.morivia.tv.data.TvCode.POLL_FLOOR_MS))
-            if (System.currentTimeMillis() >= current.expiresAtMs) {
+            if (com.morivia.tv.data.TvCode.now() >= current.expiresAtMs) {
                 // On screen, the next code comes by itself with the same soft change as "New code"; this one's
                 // questions to the server end here, before the next code is made.
                 if (renewal.onExpired(lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED))) {
@@ -195,12 +207,13 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
             if (status.isFailure) {
                 status.exceptionOrNull()?.let { e ->
                     if (e is kotlinx.coroutines.CancellationException) throw e
-                    // Asked to slow down: the next question waits for the time the server named (AccountCooldown).
+                    // Asked to slow down: until the time the server named has passed the question gets no answer, and
+                    // that says nothing about the code (AccountCooldown).
                     problem = codePageError(e)
                     android.util.Log.w("MoriviaAccount", "No answer about the code", e)
                 }
                 // One dropped answer must not end the sign-in; several in a row do.
-                if (++failures >= POLL_FAILURES) {
+                if (problem != com.morivia.tv.data.SignInError.TOO_MANY && ++failures >= POLL_FAILURES) {
                     phase = QrPhase.Failed
                     return@LaunchedEffect
                 }
@@ -246,7 +259,7 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
 
     LaunchedEffect(login) {
         while (login != null) {
-            now = System.currentTimeMillis()
+            now = com.morivia.tv.data.TvCode.now()
             delay(500)
         }
     }
@@ -305,7 +318,9 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
                     style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary),
                 )
                 Spacer(Modifier.height(22.dp))
-                Crossfade(if (expired) "— — —" else login?.code ?: " ", animationSpec = tween(SOFT_MS, easing = FastOutSlowInEasing), label = "code") { shownCode ->
+                // A code nobody asks the account about any more, as no new one came, goes like one that ran out (395).
+                val over = expired || phase == QrPhase.Failed && login != null
+                Crossfade(if (over) "— — —" else login?.code ?: " ", animationSpec = tween(SOFT_MS, easing = FastOutSlowInEasing), label = "code") { shownCode ->
                 BasicText(
                     shownCode,
                     // The server's codes can be long; those are set smaller so they stay on one or two lines.
@@ -326,7 +341,18 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
                 val lineAt = if (expired) QrPhase.Expired else if (phase == QrPhase.Approved) QrPhase.Waiting else phase
                 // One line of room; a longer message (some languages) runs on into the gap below it, so nothing under
                 // it moves (386).
-                OneLineRoom(MoriviaText.Body) {
+                OneLineRoom(
+                    MoriviaText.Body,
+                    // Said by a screen reader when the state changes, never the running time (395): the new code letter by
+                    // letter, that the TV was approved, that the code ran out, or what went wrong.
+                    spoken = when (lineAt) {
+                        QrPhase.Waiting -> if (phase == QrPhase.Approved) stringResource(R.string.account_connected_title) else login?.code?.toList()?.joinToString(" ")
+                        QrPhase.NotConfigured -> stringResource(R.string.account_not_configured)
+                        QrPhase.Failed -> stringResource(problem?.let(::errorText) ?: R.string.account_failed)
+                        QrPhase.Expired -> stringResource(R.string.account_qr_expired)
+                        else -> null
+                    },
+                ) {
                 val lineKey: Any = when (lineAt) {
                     QrPhase.Failed -> problem ?: lineAt
                     QrPhase.Waiting -> CodeLine(login?.code)
@@ -371,6 +397,8 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
                             attempt++
                         },
                         height = 44.dp,
+                        // In a long language the words of these pages' buttons get smaller instead of being cut (395).
+                        fit = true,
                         modifier = Modifier.fillMaxWidth()
                             .graphicsLayer { alpha = renewShown }
                             .focusProperties { canFocus = renew }
@@ -380,6 +408,7 @@ internal fun AnimatedVisibilityScope.SignInQrScreen(signUp: Boolean) {
                         stringResource(R.string.account_use_email),
                         onClick = { graph.screen = Screen.SignInEmail(signUp) },
                         height = 44.dp,
+                        fit = true,
                         modifier = Modifier.fillMaxWidth().focusRequester(email),
                     )
                 }
@@ -395,13 +424,13 @@ private data class CodeLine(val code: String?)
 private var backFromEmail = false
 /**
  * Takes the room of one line of [style] whatever [content] needs: a second line of it is drawn on below, over room that
- * is empty then, so nothing after it moves (386).
+ * is empty then, so nothing after it moves (386). A screen reader reads [spoken] out once each time it changes (395).
  */
 @Composable
-private fun OneLineRoom(style: androidx.compose.ui.text.TextStyle, content: @Composable () -> Unit) {
+private fun OneLineRoom(style: androidx.compose.ui.text.TextStyle, spoken: String? = null, content: @Composable () -> Unit) {
     val measurer = androidx.compose.ui.text.rememberTextMeasurer()
     val height = with(androidx.compose.ui.platform.LocalDensity.current) { measurer.measure(" ", style).size.height.toDp() }
-    Box(Modifier.fillMaxWidth().height(height)) {
+    Box(Modifier.fillMaxWidth().height(height).announced(spoken)) {
         Box(Modifier.fillMaxWidth().wrapContentHeight(Alignment.Top, unbounded = true)) { content() }
     }
 }
@@ -455,7 +484,9 @@ internal fun AnimatedVisibilityScope.EmailSignInScreen(signUp: Boolean) {
     val after = remember { FocusRequester() }
     val codePage = if (signUp) Screen.SignUpQr else Screen.SignInQr
 
-    BackHandler(enabled = !busy) {
+    // While the account answers, Back does nothing: left to the system it closed the app in the middle of the sign-in (395).
+    BackHandler {
+        if (busy) return@BackHandler
         backFromEmail = true
         graph.screen = codePage
     }
@@ -469,6 +500,11 @@ internal fun AnimatedVisibilityScope.EmailSignInScreen(signUp: Boolean) {
             !address.contains('@') || address.length < 5 -> error = R.string.account_bad_email
             // As on morivia.app: a new account's password has at least eight characters; signing in asks only for one.
             signUp && password.length < SIGN_UP_PASSWORD -> error = R.string.account_password_short
+            // Signing in with no password says so on the message line and goes to the password field (394).
+            !signUp && password.isEmpty() -> {
+                error = R.string.signin_password_empty
+                runCatching { passwordField.requestFocus() }
+            }
             password.isEmpty() -> return
             else -> {
                 busy = true
@@ -477,10 +513,17 @@ internal fun AnimatedVisibilityScope.EmailSignInScreen(signUp: Boolean) {
                     val result = runCatching {
                         if (signUp) account.signUp(address, password) else account.signIn(address, password).let { true }
                     }
-                    busy = false
                     result.onSuccess { signedIn ->
-                        if (signedIn) graph.accountSignedIn() else done = true
+                        // Signed in, the account's profiles are fetched before this page goes: until then the wheel
+                        // stays and nothing here can be pressed once more (395).
+                        if (signedIn) {
+                            graph.accountSignedIn()
+                        } else {
+                            busy = false
+                            done = true
+                        }
                     }.onFailure { e ->
+                        busy = false
                         error = errorText(com.morivia.tv.data.SignInError.of(e, signUp))
                     }
                 }
@@ -511,6 +554,7 @@ internal fun AnimatedVisibilityScope.EmailSignInScreen(signUp: Boolean) {
                 CapsuleButton(
                     stringResource(R.string.account_sign_in),
                     onClick = { graph.screen = Screen.SignInEmail(signUp = false) },
+                    fit = true,
                     modifier = Modifier.focusRequester(after),
                 )
                 LaunchedEffect(Unit) { runCatching { after.requestFocus() } }
@@ -538,7 +582,7 @@ internal fun AnimatedVisibilityScope.EmailSignInScreen(signUp: Boolean) {
             Spacer(Modifier.height(10.dp))
             // A message fades in and out in its own line, which is always there.
             // A longer message (some languages) runs on into the room under its line, so the buttons never move (386).
-            OneLineRoom(MoriviaText.Small) {
+            OneLineRoom(MoriviaText.Small, spoken = error?.let { stringResource(it) }) {
                 Crossfade(error, animationSpec = tween(SOFT_MS, easing = FastOutSlowInEasing), label = "form error") { shown ->
                     BasicText(
                         shown?.let { stringResource(it) } ?: " ",
@@ -553,9 +597,10 @@ internal fun AnimatedVisibilityScope.EmailSignInScreen(signUp: Boolean) {
                 CapsuleButton(
                     stringResource(if (signUp) R.string.account_create else R.string.account_sign_in),
                     onClick = { submit() },
+                    fit = true,
                     modifier = Modifier.focusRequester(confirm),
                 )
-                CapsuleButton(stringResource(R.string.player_back), onClick = {
+                CapsuleButton(stringResource(R.string.player_back), fit = true, onClick = {
                     if (!busy) {
                         backFromEmail = true
                         graph.screen = codePage
@@ -569,67 +614,6 @@ internal fun AnimatedVisibilityScope.EmailSignInScreen(signUp: Boolean) {
             }
             }
             }
-        }
-    }
-}
-
-/**
- * After signing in or up, on the TV or with a code (383): the account is connected on this TV and what
- * comes along from it is named. Continue (or Back) opens Who's watching with the account's profiles, or Add profile.
- */
-@Composable
-internal fun AnimatedVisibilityScope.ConnectedScreen(signUp: Boolean) {
-    val graph = AppGraph
-    val go = remember { FocusRequester() }
-    BackHandler { graph.continueAfterConnected() }
-    var focused by remember { mutableStateOf(false) }
-    // The page may come in while the page before still holds focus: Continue asks again until it has it.
-    LaunchedEffect(Unit) {
-        repeat(20) {
-            if (focused) return@LaunchedEffect
-            runCatching { go.requestFocus() }
-            kotlinx.coroutines.delay(50)
-        }
-    }
-    SignInBackdrop {
-        Column(Modifier.width(440.dp)) {
-            BasicText(
-                stringResource(if (signUp) R.string.account_connected_new else R.string.account_connected_title),
-                style = MoriviaText.Display.copy(color = Color.White),
-            )
-            Spacer(Modifier.height(12.dp))
-            BasicText(stringResource(R.string.account_connected_body), style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary))
-            Spacer(Modifier.height(22.dp))
-            // What came along: room for the four numbers from the first frame, each fading in when known; Continue
-            // works before they arrive.
-            val counts = graph.connectedCounts
-            androidx.compose.foundation.layout.Row(Modifier.fillMaxWidth()) {
-                listOf(
-                    R.string.addons_title to counts?.addons,
-                    R.string.plugins_title to counts?.plugins,
-                    R.string.tab_library to counts?.library,
-                    R.string.account_connected_in_progress to counts?.progress,
-                ).forEach { (label, number) ->
-                    Column(Modifier.weight(1f)) {
-                        androidx.compose.animation.Crossfade(number, animationSpec = com.morivia.tv.design.railMotion(), label = "connectedCount") { shown ->
-                            BasicText(
-                                shown?.toString() ?: "–",
-                                style = MoriviaText.Title.copy(color = if (shown == null) MoriviaColors.TextTertiary else Color.White),
-                            )
-                        }
-                        Spacer(Modifier.height(2.dp))
-                        BasicText(stringResource(label), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary), maxLines = 1)
-                    }
-                }
-            }
-            Spacer(Modifier.height(28.dp))
-            CapsuleButton(
-                stringResource(R.string.account_continue),
-                onClick = { graph.continueAfterConnected() },
-                height = 44.dp,
-                modifier = Modifier.width(320.dp).focusRequester(go)
-                    .onFocusChanged { focused = it.isFocused },
-            )
         }
     }
 }

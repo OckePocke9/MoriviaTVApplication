@@ -10,7 +10,6 @@ import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
@@ -52,6 +51,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import com.morivia.tv.design.startToEnd
+import com.morivia.tv.design.steadyTo
 import com.morivia.tv.design.shadePicture
 import com.morivia.tv.design.MoriviaText
 import androidx.compose.ui.text.style.LineHeightStyle
@@ -166,7 +166,7 @@ fun SignInPages() {
                     Screen.SignInQr -> SignInQrScreen(signUp = false)
                     Screen.SignUpQr -> SignInQrScreen(signUp = true)
                     is Screen.SignInEmail -> EmailSignInScreen(page.signUp)
-                    is Screen.SignInConnected -> ConnectedScreen(page.signUp)
+
                     else -> SignInMenuScreen()
                 }
             }
@@ -223,23 +223,46 @@ internal const val PAGE_IN_MS = 380
 internal const val PAGE_OUT_MS = 240
 /** The page coming in starts after a few frames, once it has been built, so building it is never part of the fade. */
 internal const val PAGE_IN_DELAY_MS = 60
+/** The frames a page is given to be built, unseen, before it starts to come in. */
+private const val PAGE_BUILD_FRAMES = 3
 
 /**
- * A sign-in page's fade in and out: its parts drawn with the alpha one by one (ModulateAlpha), which costs nothing
- * extra, instead of the whole page first into an offscreen picture of the screen.
+ * How far a sign-in page has come in, 0 to 1. It starts once the page is built, and moves on only as frames are drawn
+ * (395): a page that took longer to build than a fixed wait leapt in half-way.
+ * The page's fade and its movement both follow it. The first page is there at once; what is above it brings it in.
  */
 @OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
 @Composable
-internal fun AnimatedVisibilityScope.pageFade(): Modifier {
-    val alpha = transition.animateFloat(
+internal fun AnimatedVisibilityScope.pageComing(): androidx.compose.runtime.State<Float> {
+    val come = remember {
+        androidx.compose.animation.core.Animatable(if (transition.currentState == EnterExitState.Visible) 1f else 0f)
+    }
+    val wanted = transition.targetState == EnterExitState.Visible
+    LaunchedEffect(wanted) {
+        if (!wanted || come.value == 1f) return@LaunchedEffect
+        // Only a few frames: the motion takes late ones as they come, and the page never lags behind the keyboard.
+        repeat(PAGE_BUILD_FRAMES) { withFrameNanos { } }
+        come.steadyTo(1f, PAGE_IN_MS)
+    }
+    return come.asState()
+}
+
+/**
+ * A sign-in page's fade in ([come]) and out: its parts drawn with the alpha one by one (ModulateAlpha), which costs
+ * nothing extra, instead of the whole page first into an offscreen picture of the screen.
+ */
+@OptIn(androidx.compose.animation.ExperimentalAnimationApi::class)
+@Composable
+internal fun AnimatedVisibilityScope.pageFade(come: androidx.compose.runtime.State<Float>): Modifier {
+    val stay = transition.animateFloat(
         transitionSpec = {
-            if (targetState == EnterExitState.Visible) tween(PAGE_IN_MS, delayMillis = PAGE_IN_DELAY_MS, easing = FastOutSlowInEasing)
+            if (targetState == EnterExitState.Visible) tween(PAGE_IN_MS, easing = FastOutSlowInEasing)
             else tween(PAGE_OUT_MS, easing = FastOutSlowInEasing)
         },
         label = "page fade",
-    ) { if (it == EnterExitState.Visible) 1f else 0f }
+    ) { if (it == EnterExitState.PostExit) 0f else 1f }
     return Modifier.graphicsLayer {
-        this.alpha = alpha.value
+        this.alpha = stay.value * come.value.coerceAtLeast(com.morivia.tv.design.BARELY_THERE)
         compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
     }
 }
@@ -312,8 +335,11 @@ internal fun AnimatedVisibilityScope.SignInMenuScreen() {
         settled = true
     }
 
+    // The words come in from the edge they stand at, also when the page is mirrored (395).
+    val edge = if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) 1 else -1
     // The shade under the words (solid on the left, open over the posters on the right) is drawn by [SignInPages].
-    Box(Modifier.fillMaxSize().then(pageFade())) {
+    val come = pageComing()
+    Box(Modifier.fillMaxSize().then(pageFade(come))) {
         Column(
             Modifier.align(Alignment.CenterStart).padding(start = 64.dp).width(450.dp)
                 .onPreviewKeyEvent { event ->
@@ -321,9 +347,13 @@ internal fun AnimatedVisibilityScope.SignInMenuScreen() {
                     false
                 }
                 .animateEnterExit(
-                enter = slideInHorizontally(tween(PAGE_IN_MS, delayMillis = PAGE_IN_DELAY_MS, easing = FastOutSlowInEasing)) { -it / 12 },
-                exit = slideOutHorizontally(tween(PAGE_OUT_MS, easing = FastOutSlowInEasing)) { -it / 16 },
-            ),
+                    enter = EnterTransition.None,
+                    exit = slideOutHorizontally(tween(PAGE_OUT_MS, easing = FastOutSlowInEasing)) { edge * it / 16 },
+                )
+                .graphicsLayer {
+                    translationX = edge * size.width / 12f * (1f - come.value)
+                    compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.ModulateAlpha
+                },
         ) {
             MoriviaWordmark(markSize = com.morivia.tv.design.START_MARK_SIZE, textSize = com.morivia.tv.design.START_MARK_TEXT)
             Spacer(Modifier.height(30.dp))
@@ -348,6 +378,8 @@ internal fun AnimatedVisibilityScope.SignInMenuScreen() {
             labels.forEachIndexed { index, label ->
                 CapsuleButton(
                     text = stringResource(label),
+                    // In a long language the words get smaller instead of being cut (395).
+                    fit = true,
                     modifier = Modifier
                         .width(320.dp)
                         .focusRequester(requesters[index])
@@ -375,7 +407,7 @@ internal fun AnimatedVisibilityScope.SignInMenuScreen() {
 
 /**
  * The wall behind every sign-in page: the films most watched right now, gliding down to the right.
- * A film comes in at the top left and leaves at the bottom right. Where the wall stands follows the
+ * A film comes in at the top left and leaves at the bottom right (mirrored in right-to-left). Where the wall stands follows the
  * clock, not the app, so it has moved on while the app was closed and never starts over.
  */
 @Composable
@@ -398,6 +430,9 @@ internal fun PosterWall(posters: List<String>) {
     val tileWidth = stepX * WALL_COLUMNS
     val tileHeight = stepY * rows
     val shape = RoundedCornerShape(10.dp)
+    // Mirrored, the posters stand from the right edge, so the wall comes in at the top right and leaves at the bottom
+    // left (395): its open side stays the one away from the words.
+    val onward = if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) -1f else 1f
 
     // Each poster is its own layer that only moves: nothing is drawn again while the wall glides. A poster
     // that has left at the bottom right comes back in at the top left, outside the screen both times.
@@ -416,7 +451,7 @@ internal fun PosterWall(posters: List<String>) {
                     .size(width = WALL_POSTER, height = WALL_POSTER * 1.5f)
                     .graphicsLayer {
                         val seconds = startedAt + elapsed.longValue / 1e9
-                        translationX = ((homeX + seconds * speedX) % tileWidth).toFloat() - stepX
+                        translationX = onward * (((homeX + seconds * speedX) % tileWidth).toFloat() - stepX)
                         translationY = ((homeY + seconds * speedY) % tileHeight).toFloat() - stepY
                         this.shape = shape
                         clip = true

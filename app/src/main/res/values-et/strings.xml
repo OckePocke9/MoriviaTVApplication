@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Kes vaatab?</string>
     <string name="who_subtitle">Jätkamiseks vali profiil</string>
+    <string name="who_subtitle_none">Jätkamiseks loo profiil</string>
     <string name="who_add">Lisa profiil</string>
     <string name="editor_new_title">Lisa profiil</string>
     <string name="editor_edit_title">Muuda profiili</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Vali 4-kohaline PIN-kood</string>
     <string name="pin_confirm">Sisesta PIN-kood uuesti</string>
     <string name="pin_wrong">Vale PIN-kood. Proovi uuesti.</string>
+    <string name="pin_already">Sellel profiilil on juba PIN-kood. Sisesta esmalt see.</string>
+    <string name="pin_cant_check">PIN-koodi ei saa praegu kontrollida. Proovi uuesti.</string>
+    <string name="pin_checking">Kontrollimine…</string>
     <string name="pin_blocked">Liiga palju valesid katseid. Proovi uuesti %1$s pärast</string>
     <string name="pin_mismatch">PIN-koodid ei kattunud. Vali PIN-kood uuesti.</string>
     <string name="pin_cancel">Tühista</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">Lihtne valik. Ainult seaded, mida enamik vajab: lisandmoodulid, välimus, põhiline taasesitus ja jälgimine.</string>
     <string name="experience_advanced_card">Täielik kontroll. Kõik Morivia seaded, sealhulgas taasesituse ja paigutuse peened üksikasjad.</string>
     <string name="experience_pane_intro">Vahetamine ainult peidab või näitab lehti. Sinu seaded jäävad samaks.</string>
+    <string name="experience_change_to">Kas lülituda režiimile %1$s?</string>
     <string name="phone_page_plugins">Pluginahoidlad</string>
     <string name="more_audio_delay">Heli viivitus  %1$s s</string>
     <string name="more_audio_later">Heli hiljem</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Enim hääli</string>
     <string name="notice_standard_player">MPV-l on selle videoga siin probleeme, nii et seda esitab tavaline mängija.</string>
     <string name="signin_sign_in">Logi sisse</string>
-    <string name="signin_guest">Jätka ilma kontota</string>
+    <string name="signin_guest">Ilma kontota</string>
     <string name="signin_sign_up">Registreeru</string>
     <string name="settings_sign_out">Logi välja</string>
     <string name="settings_account">Konto</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Kontrolli oma e-posti ja kinnita aadress, seejärel logi sisse.</string>
     <string name="account_bad_email">Sisesta kehtiv e-posti aadress.</string>
     <string name="account_password_short">Paroolis peab olema vähemalt 8 märki.</string>
+    <string name="signin_password_empty">Sisesta oma parool.</string>
     <string name="account_wrong">Vale e-post või parool.</string>
     <string name="account_signup_refused">Server ei võtnud seda kontot vastu. Võib-olla on see juba olemas.</string>
     <string name="account_failed">Kontoserverit ei õnnestunud tabada. Proovi uuesti.</string>
 
     <string name="account_connected_title">Konto ühendatud</string>
 
-    <string name="account_connected_new">Konto loodud</string>
 
-    <string name="account_connected_body">Sinu konto on selles teleris ühendatud. Sinu lisandmoodulid, pluginad, Kogu ja Jätka vaatamist tulevad sinu kontolt kaasa.</string>
+    <string name="welcome_back_name">Tere tulemast tagasi, %1$s</string>
+    <string name="welcome_name">Tere tulemast, %1$s</string>
+    <string name="welcome_body">Sinu lisandmoodulid, pluginad, Kogu ja Jätka vaatamist tulevad sinu kontolt kaasa.</string>
 
     <string name="account_continue">Jätka</string>
 
-    <string name="account_connected_in_progress">Pooleli</string>
     <string name="account_total">Kokku</string>
     <string name="account_too_many">Liiga palju katseid. Oota hetk ja proovi uuesti.</string>
     <string name="account_no_network">Internetiühendus puudub. Kontrolli võrku ja proovi uuesti.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Merevaik</string>
     <string name="theme_aqua">Akva</string>
     <string name="theme_crimson">Karmiin</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Kuld</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Ookean</string>
     <string name="theme_original">Algne</string>
     <string name="theme_purple">Lilla</string>
-    <string name="theme_teal">Sinakasroheline</string>
-    <string name="theme_white">Valge</string>
-    <string name="theme_cerulean">Taevasinine</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Virsik</string>
     <string name="theme_forest">Mets</string>
-    <string name="theme_midnight">Kesköö</string>
     <string name="theme_olive">Oliiv</string>
     <string name="theme_plum">Ploom</string>
-    <string name="theme_scarlet">Sarlakpunane</string>
-    <string name="theme_wine">Vein</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN-kood salvestatud</string>
     <string name="profile_pin_changed">PIN-kood muudetud</string>
     <string name="profile_pin_removed">PIN-lukk eemaldatud</string>
+    <string name="profile_pin_not_saved">PIN-koodi muudatust ei salvestatud. Kontrolli võrku ja proovi uuesti.</string>
     <string name="profile_settings_copied">Seaded kopeeritud</string>
     <string name="profile_keys_copied">API-võtmed kopeeritud</string>
+    <string name="profile_keys_none_missing">Puuduvaid API-võtmeid kopeerimiseks pole</string>
     <string name="editor_your_picture">Sinu pilt</string>
     <string name="editor_picture_on_site">Lisa oma pilt aadressil morivia.app</string>
     <string name="addons_web_where">Skanni kood või ava telefonis või arvutis %1$s ja vali %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Lisatud: %1$s</string>
     <string name="home_layout_title">Milline peaks Avaleht olema?</string>
     <string name="home_layout_sub">Paigutus, millega selle profiili Avaleht avaneb.</string>
-    <string name="home_layout_spotlight">Tähelepanu all</string>
-    <string name="home_layout_spotlight_sub">Üleval suur esiletõstetud pealkiri, siis filmide ja sarjade read</string>
+    <string name="settings_home_layout">Avalehe paigutus</string>
+    <string name="home_layout_classic">Klassikaline</string>
+    <string name="home_layout_grid">Ruudustik</string>
+    <string name="home_layout_modern">Moodne</string>
+    <string name="home_layout_classic_sub">Üleval esiletõstetud pealkiri, siis iga kategooria jaoks üks rida.</string>
+    <string name="home_layout_grid_sub">Kõik ühes ruudustikus, iga kategooria nimi jääb nähtavale.</string>
+    <string name="home_layout_modern_sub">Üks rida korraga valitud pealkirja suure pildi all.</string>
+    <string name="home_layout_later">Tuleb mõnes tulevases versioonis</string>
     <string name="numbers_hours_watched">Vaadatud tunnid</string>
 </resources>

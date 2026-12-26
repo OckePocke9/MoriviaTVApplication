@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Hvør hyggur?</string>
     <string name="who_subtitle">Vel ein vanga fyri at halda fram</string>
+    <string name="who_subtitle_none">Ger ein vanga fyri at halda fram</string>
     <string name="who_add">Legg vanga afturat</string>
     <string name="editor_new_title">Legg vanga afturat</string>
     <string name="editor_edit_title">Broyt vanga</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Vel ein 4-tøls PIN-kotu</string>
     <string name="pin_confirm">Skriva PIN-kotuna aftur</string>
     <string name="pin_wrong">Skeiv PIN-kota. Royn aftur.</string>
+    <string name="pin_already">Hesin vangin hevur longu eina PIN-kotu. Skriva hana fyrst.</string>
+    <string name="pin_cant_check">PIN-kotan kann ikki eftirkannast júst nú. Royn aftur.</string>
+    <string name="pin_checking">Eftirkannar…</string>
     <string name="pin_blocked">Ov nógvar skeivar royndir. Royn aftur um %1$s</string>
     <string name="pin_mismatch">PIN-koturnar vóru ikki eins. Vel ein PIN-kotu aftur.</string>
     <string name="pin_cancel">Angra</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">Einfalda valið. Bert tær stillingar, sum flestu hava brúk fyri: ískoyti, útsjónd, grundleggjandi avspæling og sporing.</string>
     <string name="experience_advanced_card">Full stýring. Allar stillingar í Morivia, eisini tey fínu smálutirnar í avspæling og uppsetan.</string>
     <string name="experience_pane_intro">At skifta fjalir ella vísir bert síður. Tínar stillingar verða sum tær eru.</string>
+    <string name="experience_change_to">Skifta til %1$s?</string>
     <string name="phone_page_plugins">Viðbótagoymslur</string>
     <string name="more_audio_delay">Ljóðseinking  %1$s s</string>
     <string name="more_audio_later">Ljóð seinni</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Flest atkvøður</string>
     <string name="notice_standard_player">MPV hevur trupulleikar við hesum videoi her, so vanligi spælarin spælir tað.</string>
     <string name="signin_sign_in">Rita inn</string>
-    <string name="signin_guest">Halt fram uttan kontu</string>
+    <string name="signin_guest">Uttan kontu</string>
     <string name="signin_sign_up">Skráset teg</string>
     <string name="settings_sign_out">Rita út</string>
     <string name="settings_account">Konta</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Kanna teldupost tín og vátta bústaðin, og rita so inn.</string>
     <string name="account_bad_email">Skriva ein gildan teldupostbústað.</string>
     <string name="account_password_short">Loyniorðið krevur í minsta lagi 8 tekn.</string>
+    <string name="signin_password_empty">Skriva títt loyniorð.</string>
     <string name="account_wrong">Skeivur teldupostur ella loyniorð.</string>
     <string name="account_signup_refused">Ambætarin tók ikki ímóti hesi kontu. Kanska er hon longu til.</string>
     <string name="account_failed">Kundi ikki røkka kontuambætaranum. Royn aftur.</string>
 
     <string name="account_connected_title">Konta tengd</string>
 
-    <string name="account_connected_new">Konta stovnað</string>
 
-    <string name="account_connected_body">Kontan hjá tær er tengd á hesum sjónvarpi. Tíni ískoyti, viðbøtur, Savn og Hygg víðari koma við frá kontuni.</string>
+    <string name="welcome_back_name">Vælkomin aftur, %1$s</string>
+    <string name="welcome_name">Vælkomin, %1$s</string>
+    <string name="welcome_body">Tíni ískoyti, viðbøtur, Savn og Hygg víðari koma við frá kontuni.</string>
 
     <string name="account_continue">Halt fram</string>
 
-    <string name="account_connected_in_progress">Í gongd</string>
     <string name="account_total">Í alt</string>
     <string name="account_too_many">Ov nógvar royndir. Bíða eina løtu og royn aftur.</string>
     <string name="account_no_network">Einki internetsamband. Kanna netið og royn aftur.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Rav</string>
     <string name="theme_aqua">Akva</string>
     <string name="theme_crimson">Karmosin</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Gull</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Hav</string>
     <string name="theme_original">Upprunaligt</string>
     <string name="theme_purple">Lilla</string>
-    <string name="theme_teal">Bláligrønt</string>
-    <string name="theme_white">Hvítt</string>
-    <string name="theme_cerulean">Himmalblátt</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Ferska</string>
     <string name="theme_forest">Skógur</string>
-    <string name="theme_midnight">Midnátt</string>
     <string name="theme_olive">Olivin</string>
     <string name="theme_plum">Plomma</string>
-    <string name="theme_scarlet">Skarlak</string>
-    <string name="theme_wine">Vín</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d rásir</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN-kota goymd</string>
     <string name="profile_pin_changed">PIN-kota broytt</string>
     <string name="profile_pin_removed">PIN-lás tikin burtur</string>
+    <string name="profile_pin_not_saved">Broytingin av PIN-kotuni varð ikki goymd. Kanna netið og royn aftur.</string>
     <string name="profile_settings_copied">Stillingar avritaðar</string>
     <string name="profile_keys_copied">API-lyklar avritaðir</string>
+    <string name="profile_keys_none_missing">Ongir manglandi API-lyklar at avrita</string>
     <string name="editor_your_picture">Tín mynd</string>
     <string name="editor_picture_on_site">Legg tína egnu mynd afturat á morivia.app</string>
     <string name="addons_web_where">Skanna kotuna, ella far á %1$s á telefonini ella telduni og vel %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Lagt afturat: %1$s</string>
     <string name="home_layout_title">Hvussu skal Heim síggja út?</string>
     <string name="home_layout_sub">Uppsetingin, sum Heim á hesum vanga letur upp við.</string>
-    <string name="home_layout_spotlight">Ljóskast</string>
-    <string name="home_layout_spotlight_sub">Eitt stórt útvalt heiti ovast, síðan røðir við filmum og røðum</string>
+    <string name="settings_home_layout">Heimauppseting</string>
+    <string name="home_layout_classic">Klassisk</string>
+    <string name="home_layout_grid">Rutanet</string>
+    <string name="home_layout_modern">Nýmótans</string>
+    <string name="home_layout_classic_sub">Eitt útvalt heiti ovast, síðan ein røð fyri hvønn bólk.</string>
+    <string name="home_layout_grid_sub">Alt í einum rutaneti, við navninum á hvørjum bólki altíð sjónligum.</string>
+    <string name="home_layout_modern_sub">Ein røð í senn undir stórari mynd av valda heitinum.</string>
+    <string name="home_layout_later">Kemur í eini komandi útgávu</string>
     <string name="numbers_hours_watched">Tímar hugt</string>
 </resources>

@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Chie est abbaidende?</string>
     <string name="who_subtitle">Sèbera unu profilu pro sighire</string>
+    <string name="who_subtitle_none">Crea unu profilu pro sighire</string>
     <string name="who_add">Agiunghe profilu</string>
     <string name="editor_new_title">Agiunghe profilu</string>
     <string name="editor_edit_title">Modìfica profilu</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Sèbera unu PIN de 4 tzifras</string>
     <string name="pin_confirm">Inserta torra su PIN</string>
     <string name="pin_wrong">PIN isballiadu. Torra a proare.</string>
+    <string name="pin_already">Custu profilu tenet giai unu PIN. In antis inserta cussu.</string>
+    <string name="pin_cant_check">Como su PIN no si podet verificare. Torra a proare.</string>
+    <string name="pin_checking">Verìfica…</string>
     <string name="pin_blocked">Tropu tentativos isballiados. Torra a proare intro de %1$s</string>
     <string name="pin_mismatch">Sos PIN no currispondent. Sèbera torra unu PIN.</string>
     <string name="pin_cancel">Annulla</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">S’issèberu simple. Isceti sas impostatziones chi bisòngiant a sa parte prus manna: add-on, aspetu, riprodutzione de base e sighidura.</string>
     <string name="experience_advanced_card">Controllu totale. Totu sas impostatziones de Morivia, fintzas sos detàllios prus finos de sa riprodutzione e de sa dispositzione.</string>
     <string name="experience_pane_intro">Cambiende si cuant o s’ammustrant isceti pàginas. Sas cunfiguratziones tuas abarrant comente sunt.</string>
+    <string name="experience_change_to">Passare a %1$s?</string>
     <string name="phone_page_plugins">Depòsitos de plugin</string>
     <string name="more_audio_delay">Ritardu de su sonu  %1$s s</string>
     <string name="more_audio_later">Sonu a pustis</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Prus votados</string>
     <string name="notice_standard_player">MPV tenet problemas cun custu vìdeu inoghe, duncas lu riproduit su riproduidore istandard.</string>
     <string name="signin_sign_in">Intra</string>
-    <string name="signin_guest">Sighi sena contu</string>
+    <string name="signin_guest">Sena contu</string>
     <string name="signin_sign_up">Registra·ti</string>
     <string name="settings_sign_out">Essi</string>
     <string name="settings_account">Contu</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Controlla sa posta eletrònica e cunfirma s’indiritzu, pustis intra.</string>
     <string name="account_bad_email">Inserta un’indiritzu de posta eletrònica vàlidu.</string>
     <string name="account_password_short">Sa crae de atzessu depet tènnere a su mancu 8 caràteres.</string>
+    <string name="signin_password_empty">Inserta sa crae tua.</string>
     <string name="account_wrong">Posta eletrònica o crae de atzessu isballiadas.</string>
     <string name="account_signup_refused">Su serbidore no at atzetadu cussu contu. Forsis esistit giai.</string>
     <string name="account_failed">Impossìbile cuntatare su serbidore de sos contos. Torra a proare.</string>
 
     <string name="account_connected_title">Contu connètidu</string>
 
-    <string name="account_connected_new">Contu creadu</string>
 
-    <string name="account_connected_body">Su contu tuo est connètidu in custa televisione. Sos add-on, plugin, sa Biblioteca e Sighi a abbaidare benint dae su contu tuo.</string>
+    <string name="welcome_back_name">Salude torra, %1$s</string>
+    <string name="welcome_name">Ti donamus su benebènnidu, %1$s</string>
+    <string name="welcome_body">Sos add-on, plugin, sa Biblioteca e Sighi a abbaidare benint dae su contu tuo.</string>
 
     <string name="account_continue">Sighi</string>
 
-    <string name="account_connected_in_progress">In cursu</string>
     <string name="account_total">Totale</string>
     <string name="account_too_many">Tropu tentativos. Iseta unu momentu e torra a proare.</string>
     <string name="account_no_network">Non b\'at connessione a internet. Controlla sa rete e torra a proare.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Ambra</string>
     <string name="theme_aqua">Àcua</string>
     <string name="theme_crimson">Carminu</string>
-    <string name="theme_emerald">Ismeralda</string>
-    <string name="theme_gold">Oro</string>
     <string name="theme_indigo">Ìndacu</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Otzèanu</string>
     <string name="theme_original">Originale</string>
     <string name="theme_purple">Purpùreu</string>
-    <string name="theme_teal">Birde-blu</string>
-    <string name="theme_white">Biancu</string>
-    <string name="theme_cerulean">Cerùleu</string>
-    <string name="theme_cocoa">Cacau</string>
+    <string name="theme_peach">Pèssighe</string>
     <string name="theme_forest">Padente</string>
-    <string name="theme_midnight">Mesanote</string>
     <string name="theme_olive">Olia</string>
     <string name="theme_plum">Pruna</string>
-    <string name="theme_scarlet">Iscarlatu</string>
-    <string name="theme_wine">Binu</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d can.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN sarvadu</string>
     <string name="profile_pin_changed">PIN cambiadu</string>
     <string name="profile_pin_removed">Blocu cun PIN bogadu</string>
+    <string name="profile_pin_not_saved">Su càmbiu de PIN no est istadu sarvadu. Verìfica sa retza e torra a proare.</string>
     <string name="profile_settings_copied">Cunfiguratziones copiadas</string>
     <string name="profile_keys_copied">Craes API copiadas</string>
+    <string name="profile_keys_none_missing">Non b’at craes API chi mancant de copiare</string>
     <string name="editor_your_picture">S’immàgine tua</string>
     <string name="editor_picture_on_site">Annanghe un’immàgine tua in morivia.app</string>
     <string name="addons_web_where">Iscansiona su còdighe, o bae a %1$s dae su telèfonu o s’elaboradore e sèbera %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Agiuntu: %1$s</string>
     <string name="home_layout_title">Comente depet èssere s’Incumintzu?</string>
     <string name="home_layout_sub">Sa dispositzione cun sa cale s’aberit s’Incumintzu de custu profilu.</string>
-    <string name="home_layout_spotlight">In evidèntzia</string>
-    <string name="home_layout_spotlight_sub">Unu tìtulu mannu in evidèntzia in artu, posca filas de film e sèries</string>
+    <string name="settings_home_layout">Dispositzione de s’incumintzu</string>
+    <string name="home_layout_classic">Clàssica</string>
+    <string name="home_layout_grid">Grìllia</string>
+    <string name="home_layout_modern">Moderna</string>
+    <string name="home_layout_classic_sub">Unu tìtulu in evidèntzia in artu, posca una fila pro cada categoria.</string>
+    <string name="home_layout_grid_sub">Totu in una grìllia, cun su nòmine de cada categoria semper a sa vista.</string>
+    <string name="home_layout_modern_sub">Una fila a sa bia suta de un’immàgine manna de su tìtulu seletzionadu.</string>
+    <string name="home_layout_later">At a arribare in una versione benidora</string>
     <string name="numbers_hours_watched">Oras abbaidadas</string>
 </resources>

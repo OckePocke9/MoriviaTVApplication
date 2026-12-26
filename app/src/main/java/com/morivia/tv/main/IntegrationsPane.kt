@@ -597,7 +597,7 @@ private fun WhoseLogin(login: SharedLogin) {
     val shared = !profiles.ownsLogin(id, login)
     SettingRow(
         title = stringResource(R.string.login_whose),
-        subtitle = if (shared) stringResource(R.string.login_same_as, first) else stringResource(R.string.login_own),
+        subtitle = if (shared) stringResource(R.string.login_same_as, com.morivia.tv.design.ownDirection(first)) else stringResource(R.string.login_own),
         onClick = { AppGraph.changeOwnLogin(login, own = shared) },
     )
 }

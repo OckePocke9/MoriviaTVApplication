@@ -45,6 +45,24 @@ class Build379Test {
         assertFalse("other" in out)
     }
 
+    // Copy settings (391) leaves the catalog order and the box's playback settings as the target has them.
+    @Test fun copyKeepsTargetsCatalogsAndPlayback() {
+        val source = mapOf(
+            "theme" to "dark", "catalog_order" to "a\nb", "hidden_catalogs" to setOf("c"), "player" to "mpv",
+            "audio_delay_hdmi" to 120, "buffer_ahead" to 240, "subtitle_size" to 3, "live_sources" to "x",
+        )
+        val target = mapOf("theme" to "light", "catalog_order" to "b\na", "player" to "internal", "live_sources" to "y")
+        val out = OwnSettings.copied(source, target, OwnSettings::keptOnCopy)
+        assertEquals("dark", out["theme"])
+        assertEquals(3, out["subtitle_size"])
+        assertEquals("b\na", out["catalog_order"])
+        assertEquals("internal", out["player"])
+        assertEquals("y", out["live_sources"])
+        assertFalse("hidden_catalogs" in out)
+        assertFalse("audio_delay_hdmi" in out)
+        assertFalse("buffer_ahead" in out)
+    }
+
     @Test fun ownRowHasNoKeysOrLive() {
         assertFalse(ProfileSettingsSync.ownRowSetting("introdb_key"))
         assertFalse(ProfileSettingsSync.ownRowSetting("anime_skip_id"))

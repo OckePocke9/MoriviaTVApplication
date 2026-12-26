@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Cine se uită?</string>
     <string name="who_subtitle">Alege un profil pentru a continua</string>
+    <string name="who_subtitle_none">Creează un profil pentru a continua</string>
     <string name="who_add">Adaugă profil</string>
     <string name="editor_new_title">Adaugă profil</string>
     <string name="editor_edit_title">Editează profilul</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Alege un PIN de 4 cifre</string>
     <string name="pin_confirm">Introdu din nou PIN-ul</string>
     <string name="pin_wrong">PIN greșit. Încearcă din nou.</string>
+    <string name="pin_already">Acest profil are deja un PIN. Introdu-l mai întâi.</string>
+    <string name="pin_cant_check">PIN-ul nu poate fi verificat acum. Încearcă din nou.</string>
+    <string name="pin_checking">Se verifică…</string>
     <string name="pin_blocked">Prea multe încercări greșite. Încearcă din nou peste %1$s</string>
     <string name="pin_mismatch">PIN-urile nu au coincis. Alege din nou un PIN.</string>
     <string name="pin_cancel">Anulează</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">Alegerea simplă. Doar setările de care are nevoie majoritatea: suplimente, aspect, redare de bază și urmărire.</string>
     <string name="experience_advanced_card">Control total. Fiecare setare din Morivia, inclusiv detaliile fine ale redării și ale aranjării.</string>
     <string name="experience_pane_intro">Schimbarea doar arată sau ascunde pagini. Setările rămân.</string>
+    <string name="experience_change_to">Treci la %1$s?</string>
     <string name="phone_page_plugins">Depozite de pluginuri</string>
     <string name="more_audio_delay">Întârziere sunet  %1$s s</string>
     <string name="more_audio_later">Sunet mai târziu</string>
@@ -792,7 +797,7 @@
     <string name="tmdb_most_voted">Cele mai multe voturi</string>
     <string name="notice_standard_player">MPV are probleme cu acest videoclip aici, așa că îl redă playerul standard.</string>
     <string name="signin_sign_in">Conectare</string>
-    <string name="signin_guest">Continuă fără cont</string>
+    <string name="signin_guest">Fără cont</string>
     <string name="signin_sign_up">Înregistrare</string>
     <string name="settings_sign_out">Deconectare</string>
     <string name="settings_account">Cont</string>
@@ -817,19 +822,20 @@
     <string name="account_check_email">Verifică e-mailul, confirmă adresa, apoi conectează-te.</string>
     <string name="account_bad_email">Introdu o adresă de e-mail validă.</string>
     <string name="account_password_short">Parola trebuie să aibă cel puțin 8 caractere.</string>
+    <string name="signin_password_empty">Introdu parola.</string>
     <string name="account_wrong">E-mail sau parolă greșită.</string>
     <string name="account_signup_refused">Serverul nu a acceptat contul. Poate există deja.</string>
     <string name="account_failed">Serverul de conturi nu poate fi accesat. Încearcă din nou.</string>
 
     <string name="account_connected_title">Cont conectat</string>
 
-    <string name="account_connected_new">Cont creat</string>
 
-    <string name="account_connected_body">Contul tău este conectat pe acest televizor. Suplimentele, pluginurile, Biblioteca și Continuă vizionarea vin din contul tău.</string>
+    <string name="welcome_back_name">Bine ai revenit, %1$s</string>
+    <string name="welcome_name">Bine ai venit, %1$s</string>
+    <string name="welcome_body">Suplimentele, pluginurile, Biblioteca și Continuă vizionarea vin din contul tău.</string>
 
     <string name="account_continue">Continuă</string>
 
-    <string name="account_connected_in_progress">În curs</string>
     <string name="account_total">Total</string>
     <string name="account_too_many">Prea multe încercări. Așteaptă puțin și încearcă din nou.</string>
     <string name="account_no_network">Nu există conexiune la internet. Verifică rețeaua și încearcă din nou.</string>
@@ -1115,23 +1121,15 @@
     <string name="theme_amber">Chihlimbar</string>
     <string name="theme_aqua">Acva</string>
     <string name="theme_crimson">Carmin</string>
-    <string name="theme_emerald">Smarald</string>
-    <string name="theme_gold">Auriu</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Ocean</string>
     <string name="theme_original">Original</string>
     <string name="theme_purple">Mov</string>
-    <string name="theme_teal">Turcoaz închis</string>
-    <string name="theme_white">Alb</string>
-    <string name="theme_cerulean">Azuriu</string>
-    <string name="theme_cocoa">Cacao</string>
+    <string name="theme_peach">Piersică</string>
     <string name="theme_forest">Pădure</string>
-    <string name="theme_midnight">Miez de noapte</string>
     <string name="theme_olive">Măslină</string>
     <string name="theme_plum">Prună</string>
-    <string name="theme_scarlet">Stacojiu</string>
-    <string name="theme_wine">Vin</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d can.</string>
@@ -1206,8 +1204,10 @@
     <string name="profile_pin_saved">PIN salvat</string>
     <string name="profile_pin_changed">PIN schimbat</string>
     <string name="profile_pin_removed">Blocarea cu PIN a fost eliminată</string>
+    <string name="profile_pin_not_saved">Schimbarea PIN-ului nu a fost salvată. Verifică rețeaua și încearcă din nou.</string>
     <string name="profile_settings_copied">Setări copiate</string>
     <string name="profile_keys_copied">Chei API copiate</string>
+    <string name="profile_keys_none_missing">Nu există chei API lipsă de copiat</string>
     <string name="editor_your_picture">Imaginea ta</string>
     <string name="editor_picture_on_site">Adaugă o imagine proprie pe morivia.app</string>
     <string name="addons_web_where">Scanează codul sau deschide %1$s pe telefon sau calculator și alege %2$s.</string>
@@ -1218,7 +1218,13 @@
     <string name="addons_tv_page_added">Adăugat: %1$s</string>
     <string name="home_layout_title">Cum să arate Acasă?</string>
     <string name="home_layout_sub">Aspectul cu care se deschide Acasă pentru acest profil.</string>
-    <string name="home_layout_spotlight">În prim-plan</string>
-    <string name="home_layout_spotlight_sub">Un titlu mare recomandat sus, apoi rânduri cu filme și seriale</string>
+    <string name="settings_home_layout">Aranjarea paginii Acasă</string>
+    <string name="home_layout_classic">Clasic</string>
+    <string name="home_layout_grid">Grilă</string>
+    <string name="home_layout_modern">Modern</string>
+    <string name="home_layout_classic_sub">Un titlu recomandat sus, apoi câte un rând pentru fiecare categorie.</string>
+    <string name="home_layout_grid_sub">Totul într-o grilă, cu numele fiecărei categorii mereu la vedere.</string>
+    <string name="home_layout_modern_sub">Câte un rând sub o imagine mare a titlului selectat.</string>
+    <string name="home_layout_later">Vine într-o versiune viitoare</string>
     <string name="numbers_hours_watched">Ore vizionate</string>
 </resources>

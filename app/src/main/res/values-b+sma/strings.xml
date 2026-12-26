@@ -3,6 +3,7 @@
 
     <string name="who_title">Gie vuartesje?</string>
     <string name="who_subtitle">Veeljh profijlem juktie jåarhkedh</string>
+    <string name="who_subtitle_none">Darjoeh profijlem juktie jåarhkedh</string>
     <string name="who_add">Lissieh profijlem</string>
 
     <string name="editor_new_title">Lissieh profijlem</string>
@@ -31,6 +32,9 @@
     <string name="pin_choose">Veeljh PIN-koodem 4 taalh</string>
     <string name="pin_confirm">Tjaelieh PIN-koodem vihth</string>
     <string name="pin_wrong">Båajhtode PIN. Pryövh vihth.</string>
+    <string name="pin_already">Daan profijlen joe PIN-koode. Tjaelieh dam voestes.</string>
+    <string name="pin_cant_check">PIN ij maehtieh daelie goerehtidh. Pryövh vihth.</string>
+    <string name="pin_checking">Goerehte…</string>
     <string name="pin_blocked">Fer jïjnjh vïerhtege pryövoeh. Pryövh vihth %1$s mænngan</string>
     <string name="pin_mismatch">PIN-kooderh eah sjïeht. Veeljh PIN-koodem vihth.</string>
     <string name="pin_cancel">Gaskesjh</string>
@@ -607,6 +611,7 @@
     <string name="experience_essential_card">Aelhkie veeljeme. Ajve dah tsiehkieh mejtie jeenjesh daarpesieh: lissiebielieh, vuajnoe, vuepsie speelemen jïh dåehkiehtimmie.</string>
     <string name="experience_advanced_card">Abpe reereme. Gaajhkh tsiehkieh Morivia:sne, aaj speelemen jïh öörnemen smaave detaljh.</string>
     <string name="experience_pane_intro">Målsoeme ajve bielieh tjeakoeste jallh vuesehte. Dov sjiehtesjimmieh årroeh guktie leah.</string>
+    <string name="experience_change_to">%1$s:se jarkelidh?</string>
     <string name="phone_page_plugins">Plugin-repositorijh</string>
     <string name="more_audio_delay">Tjoejen maadtoe  %1$s s</string>
     <string name="more_audio_later">Tjoeje minngebe</string>
@@ -799,7 +804,7 @@
     <string name="tmdb_most_voted">Jïjnjemes jienah</string>
     <string name="notice_standard_player">MPV:esne gïehpeslaakan daan videojne daesnie, dan åvteste sïejhme speelije dam speala.</string>
     <string name="signin_sign_in">Tjaangh sïjse</string>
-    <string name="signin_guest">Jåarhkh kontoen namhtah</string>
+    <string name="signin_guest">Kontoen namhtah</string>
     <string name="signin_sign_up">Tjaelieh sïjse</string>
     <string name="settings_sign_out">Tjaangh olkese</string>
     <string name="settings_account">Konto</string>
@@ -824,19 +829,20 @@
     <string name="account_check_email">Gïehtjh dov e-påastem jïh nænnoesth adressem, dan mænngan tjaangh sïjse.</string>
     <string name="account_bad_email">Tjaelieh gustovs e-påasteadressem.</string>
     <string name="account_password_short">Tjiejhkeles baakoe unnemes 8 bokstavh daarpesje.</string>
+    <string name="signin_password_empty">Tjaelieh dov baakoem.</string>
     <string name="account_wrong">Båajhtode e-påaste jallh tjiejhkeles baakoe.</string>
     <string name="account_signup_refused">Servere idtji dam kontoem dåastoehth. Vuajnoe joe gååvnese.</string>
     <string name="account_failed">Idtji maehtieh kontoeserverem jaksedh. Pryövh vihth.</string>
 
     <string name="account_connected_title">Åasside ektiedamme</string>
 
-    <string name="account_connected_new">Åasside sjugniedamme</string>
 
-    <string name="account_connected_body">Dov åasside lea ektiedamme daennie TV:sne. Dov lissiebielieh, plugin:h, Vöörhkoe jïh Jåarhkh vuartasjidh båetieh dov åassiedistie.</string>
+    <string name="welcome_back_name">Buerie båeteme bååstede, %1$s</string>
+    <string name="welcome_name">Buerie båeteme, %1$s</string>
+    <string name="welcome_body">Dov lissiebielieh, plugin:h, Vöörhkoe jïh Jåarhkh vuartasjidh båetieh dov åassiedistie.</string>
 
     <string name="account_continue">Jåarhkh</string>
 
-    <string name="account_connected_in_progress">Jåarhkesne</string>
     <string name="account_total">Gaajhkh</string>
     <string name="account_too_many">Fer jïjnjh pryövoeh. Vuartesjh vielie jïh pryövh vihth.</string>
     <string name="account_no_network">Ij gaskeviermie-ektievoete. Goerehth viermiem jïh pryövh vihth.</string>
@@ -1122,23 +1128,15 @@
     <string name="theme_amber">Raavte</string>
     <string name="theme_aqua">Tjaetsie</string>
     <string name="theme_crimson">Mïrhkes rööpses</string>
-    <string name="theme_emerald">Smaragde</string>
-    <string name="theme_gold">Gålle</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Mearoe</string>
     <string name="theme_original">Aalkoe</string>
     <string name="theme_purple">Lillaa</string>
-    <string name="theme_teal">Plaavesruana</string>
-    <string name="theme_white">Veelkes</string>
-    <string name="theme_cerulean">Elmie</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Persika</string>
     <string name="theme_forest">Vuevtie</string>
-    <string name="theme_midnight">Gaskeijje</string>
     <string name="theme_olive">Olijve</string>
     <string name="theme_plum">Ploome</string>
-    <string name="theme_scarlet">Tjoevkeles rööpses</string>
-    <string name="theme_wine">Vijne</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d k</string>
@@ -1213,8 +1211,10 @@
     <string name="profile_pin_saved">PIN vöörhkesovveme</string>
     <string name="profile_pin_changed">PIN jeatjahtahteme</string>
     <string name="profile_pin_removed">PIN-loohke vaalteme</string>
+    <string name="profile_pin_not_saved">PIN-jarkelimmie ij vöörhkesovvh. Goerehth viermiem jïh pryövh vihth.</string>
     <string name="profile_settings_copied">Sjiehtesjimmieh kopijeereme</string>
     <string name="profile_keys_copied">API-tjoevtenjh kopijeereme</string>
+    <string name="profile_keys_none_missing">Ij naan fååtesieh API-tjoevtenh maam kopijeradh</string>
     <string name="editor_your_picture">Dov guvvie</string>
     <string name="editor_picture_on_site">Lissiehth jïjtjedth guvviem morivia.app sijjesne</string>
     <string name="addons_web_where">Skanneerh kodem, jallh mïnnh %1$s:se telefovnesne jallh datovresne jïh veeljh %2$s.</string>
@@ -1225,7 +1225,13 @@
     <string name="addons_tv_page_added">Lissiehtamme: %1$s</string>
     <string name="home_layout_title">Guktie Gåetie edtja vuejnedh?</string>
     <string name="home_layout_sub">Öörnedimmie mejnie daan profijlen Gåetie rïhpasåvva.</string>
-    <string name="home_layout_spotlight">Bijjiedimmie</string>
-    <string name="home_layout_spotlight_sub">Stoerre bijjiedimmie-tïjtele bijjielisnie, dan raajroeh filmigujmie jïh serijigujmie</string>
+    <string name="settings_home_layout">Gåetien bïejeme</string>
+    <string name="home_layout_classic">Klassihke</string>
+    <string name="home_layout_grid">Viermie</string>
+    <string name="home_layout_modern">Daaletje</string>
+    <string name="home_layout_classic_sub">Bijjiedimmie-tïjtele bijjielisnie, dan akte raajroe fïereguhtese juekemasse.</string>
+    <string name="home_layout_grid_sub">Gaajhke akten viermesne, fïereguhten juekemen nomme vååjnesne.</string>
+    <string name="home_layout_modern_sub">Akte raajroe ikth stoerre guvviej nuelesne tïjtelistie mij lea fokusisnie.</string>
+    <string name="home_layout_later">Båata båetije versjovnesne</string>
     <string name="numbers_hours_watched">Vuartasjamme tæjmoeh</string>
 </resources>

@@ -22,7 +22,13 @@ object TvCode {
     /** The longest a code can live (the server keeps one for ten minutes). */
     const val LONGEST_MS = 10 * 60_000L
 
-    /** What `tv_start` gave: the code, when it runs out (device clock) and how often it may be asked about. */
+    /**
+     * The clock every code is counted on (395): the time since the TV started, which nobody sets. A TV whose time of day
+     * was ahead of the server's took each new code for one that had already run out, and could not sign in with it.
+     */
+    fun now(): Long = android.os.SystemClock.elapsedRealtime()
+
+    /** What `tv_start` gave: the code, when it runs out (on the clock of [now]) and how often it may be asked about. */
     data class Started(val code: String, val expiresAtMs: Long, val pollMs: Long)
 
     /** What `tv_status` said about a code. */
@@ -33,14 +39,18 @@ object TvCode {
         data object Expired : Status
     }
 
-    /** Reads `tv_start`'s answer (one row, as a list or an object); null when it holds no code. */
-    fun parseStart(text: String, nowMs: Long): Started? {
+    /**
+     * Reads `tv_start`'s answer (one row, as a list or an object); null when it holds no code. [nowMs]: when it came, on
+     * the clock of [now]; [serverNowMs]: the server's own time of day in the same answer, when it said one.
+     */
+    fun parseStart(text: String, nowMs: Long, serverNowMs: Long?): Started? {
         val row = firstRow(text) ?: return null
         val code = row.optString("code").trim()
         if (code.isEmpty() || code == "null") return null
         val expires = parseTime(row.optString("expires_at"))
-        // The device clock may differ from the server's: the time left is kept between nothing and ten minutes.
-        val left = ((expires ?: (nowMs + LONGEST_MS)) - nowMs).coerceIn(0L, LONGEST_MS)
+        // Both times are the server's, so the TV's own does not count. A code just made has not run out: a time left
+        // that says so, or none, is taken as the ten minutes the server gives; it says itself when a code is over.
+        val left = if (expires != null && serverNowMs != null) (expires - serverNowMs).takeIf { it > 0 }?.coerceAtMost(LONGEST_MS) ?: LONGEST_MS else LONGEST_MS
         val poll = row.optLong("poll_interval_ms", POLL_FLOOR_MS).coerceAtLeast(POLL_FLOOR_MS)
         return Started(code, nowMs + left, poll)
     }
@@ -97,15 +107,22 @@ suspend fun tryTimes(
     gapMs: Long,
     sleep: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
     work: suspend () -> Unit,
+): Boolean = tryAfter(List(attempts - 1) { gapMs }, sleep, work)
+
+/** The same with a pause of its own before each new try (395): one try more than there are [gaps]. */
+suspend fun tryAfter(
+    gaps: List<Long>,
+    sleep: suspend (Long) -> Unit = { kotlinx.coroutines.delay(it) },
+    work: suspend () -> Unit,
 ): Boolean {
-    for (attempt in 1..attempts) {
+    for (attempt in 0..gaps.size) {
         try {
             work()
             return true
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (attempt < attempts) sleep(gapMs)
+            if (attempt < gaps.size) sleep(gaps[attempt])
         }
     }
     return false

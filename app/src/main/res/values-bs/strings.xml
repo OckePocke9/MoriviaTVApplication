@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Ko gleda?</string>
     <string name="who_subtitle">Odaberite profil za nastavak</string>
+    <string name="who_subtitle_none">Napravite profil za nastavak</string>
     <string name="who_add">Dodaj profil</string>
     <string name="editor_new_title">Dodaj profil</string>
     <string name="editor_edit_title">Uredi profil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Odaberite PIN od 4 znamenke</string>
     <string name="pin_confirm">Ponovo unesite PIN</string>
     <string name="pin_wrong">Pogrešan PIN. Pokušajte ponovo.</string>
+    <string name="pin_already">Ovaj profil već ima PIN. Prvo ga unesite.</string>
+    <string name="pin_cant_check">PIN se trenutno ne može provjeriti. Pokušajte ponovo.</string>
+    <string name="pin_checking">Provjerava se…</string>
     <string name="pin_blocked">Previše pogrešnih pokušaja. Pokušajte ponovo za %1$s</string>
     <string name="pin_mismatch">PIN-ovi se nisu podudarali. Ponovo odaberite PIN.</string>
     <string name="pin_cancel">Odustani</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">Jednostavan izbor. Samo postavke koje treba većini: dodaci, izgled, osnovna reprodukcija i praćenje.</string>
     <string name="experience_advanced_card">Potpuna kontrola. Sve postavke u Moriviji, uključujući i fine detalje reprodukcije i rasporeda.</string>
     <string name="experience_pane_intro">Promjena samo prikazuje ili skriva stranice. Postavke ostaju.</string>
+    <string name="experience_change_to">Preći na %1$s?</string>
     <string name="phone_page_plugins">Repozitoriji priključaka</string>
     <string name="more_audio_delay">Kašnjenje zvuka  %1$s s</string>
     <string name="more_audio_later">Zvuk kasnije</string>
@@ -792,7 +797,7 @@
     <string name="tmdb_most_voted">Najviše glasova</string>
     <string name="notice_standard_player">MPV ima poteškoća s ovim videom ovdje, pa ga reproducira standardni reproduktor.</string>
     <string name="signin_sign_in">Prijava</string>
-    <string name="signin_guest">Nastavi bez računa</string>
+    <string name="signin_guest">Bez računa</string>
     <string name="signin_sign_up">Registracija</string>
     <string name="settings_sign_out">Odjava</string>
     <string name="settings_account">Račun</string>
@@ -817,19 +822,20 @@
     <string name="account_check_email">Provjerite e-poštu, potvrdite adresu pa se prijavite.</string>
     <string name="account_bad_email">Unesite ispravnu adresu e-pošte.</string>
     <string name="account_password_short">Lozinka mora imati barem 8 znakova.</string>
+    <string name="signin_password_empty">Unesite lozinku.</string>
     <string name="account_wrong">Pogrešna e-pošta ili lozinka.</string>
     <string name="account_signup_refused">Server nije prihvatio račun. Možda već postoji.</string>
     <string name="account_failed">Server računa nije dostupan. Pokušajte ponovo.</string>
 
     <string name="account_connected_title">Račun povezan</string>
 
-    <string name="account_connected_new">Račun kreiran</string>
 
-    <string name="account_connected_body">Vaš račun je povezan na ovom TV-u. Vaši dodaci, priključci, Biblioteka i Nastavi gledati dolaze s vašeg računa.</string>
+    <string name="welcome_back_name">Dobro došli nazad, %1$s</string>
+    <string name="welcome_name">Dobro došli, %1$s</string>
+    <string name="welcome_body">Vaši dodaci, priključci, Biblioteka i Nastavi gledati dolaze s vašeg računa.</string>
 
     <string name="account_continue">Nastavi</string>
 
-    <string name="account_connected_in_progress">U toku</string>
     <string name="account_total">Ukupno</string>
     <string name="account_too_many">Previše pokušaja. Sačekajte trenutak i pokušajte ponovo.</string>
     <string name="account_no_network">Nema internet veze. Provjerite mrežu i pokušajte ponovo.</string>
@@ -1115,23 +1121,15 @@
     <string name="theme_amber">Ćilibar</string>
     <string name="theme_aqua">Akva</string>
     <string name="theme_crimson">Grimizna</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Zlatna</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Okean</string>
     <string name="theme_original">Originalna</string>
     <string name="theme_purple">Ljubičasta</string>
-    <string name="theme_teal">Plavozelena</string>
-    <string name="theme_white">Bijela</string>
-    <string name="theme_cerulean">Azurna</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Breskva</string>
     <string name="theme_forest">Šuma</string>
-    <string name="theme_midnight">Ponoć</string>
     <string name="theme_olive">Maslina</string>
     <string name="theme_plum">Šljiva</string>
-    <string name="theme_scarlet">Skerlet</string>
-    <string name="theme_wine">Vino</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1206,8 +1204,10 @@
     <string name="profile_pin_saved">PIN je sačuvan</string>
     <string name="profile_pin_changed">PIN je promijenjen</string>
     <string name="profile_pin_removed">Zaključavanje PIN-om je uklonjeno</string>
+    <string name="profile_pin_not_saved">Promjena PIN-a nije sačuvana. Provjerite mrežu i pokušajte ponovo.</string>
     <string name="profile_settings_copied">Postavke su kopirane</string>
     <string name="profile_keys_copied">API ključevi su kopirani</string>
+    <string name="profile_keys_none_missing">Nema API ključeva koji nedostaju za kopiranje</string>
     <string name="editor_your_picture">Vaša slika</string>
     <string name="editor_picture_on_site">Dodajte vlastitu sliku na morivia.app</string>
     <string name="addons_web_where">Skenirajte kod ili na telefonu ili računaru idite na %1$s i odaberite %2$s.</string>
@@ -1218,7 +1218,13 @@
     <string name="addons_tv_page_added">Dodano: %1$s</string>
     <string name="home_layout_title">Kako da izgleda Početna?</string>
     <string name="home_layout_sub">Raspored s kojim se otvara Početna ovog profila.</string>
-    <string name="home_layout_spotlight">U fokusu</string>
-    <string name="home_layout_spotlight_sub">Veliki istaknuti naslov na vrhu, pa redovi filmova i serija</string>
+    <string name="settings_home_layout">Raspored početne</string>
+    <string name="home_layout_classic">Klasični</string>
+    <string name="home_layout_grid">Mreža</string>
+    <string name="home_layout_modern">Moderni</string>
+    <string name="home_layout_classic_sub">Istaknuti naslov na vrhu, pa po jedan red za svaku kategoriju.</string>
+    <string name="home_layout_grid_sub">Sve u jednoj mreži, a naziv svake kategorije ostaje vidljiv.</string>
+    <string name="home_layout_modern_sub">Jedan po jedan red ispod velike slike naslova u fokusu.</string>
+    <string name="home_layout_later">Stiže u nekoj od narednih verzija</string>
     <string name="numbers_hours_watched">Odgledani sati</string>
 </resources>

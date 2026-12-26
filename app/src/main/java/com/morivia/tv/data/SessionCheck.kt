@@ -32,6 +32,26 @@ object SessionCheck {
     fun tokenRanOut(code: Int?, body: String?): Boolean =
         code == 401 || code == 403 && body.orEmpty().lowercase().let { "bad_jwt" in it || "token is expired" in it }
 
+    /**
+     * How far the TV's time of day was ahead of the server's when a token came (395; negative: behind): the server
+     * writes into it when it was given ([issuedMs]). Null when it does not say.
+     */
+    fun clockAhead(issuedMs: Long?, nowMs: Long): Long? = issuedMs?.let { nowMs - it }
+
+    /**
+     * Whether a token that runs out at [expiresMs], the server's time, is still good for a minute. [ahead] takes the
+     * TV's own error off its clock: a TV an hour or more ahead renewed its session at every single request (395).
+     */
+    fun stillGood(expiresMs: Long?, ahead: Long?, nowMs: Long): Boolean =
+        expiresMs != null && expiresMs - (nowMs - (ahead ?: 0L)) > 60_000
+
+    /**
+     * Runs a renewal to its end also when what asked for it is given up meanwhile (395: a setting changed again, the app
+     * left): the server has replaced the sign-in by then, and an answer thrown away left this TV with the used one.
+     */
+    suspend fun <T> toTheEnd(renewal: suspend () -> T): T =
+        kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) { renewal() }
+
     enum class Verdict { ALIVE, GONE, UNKNOWN }
 
     /**

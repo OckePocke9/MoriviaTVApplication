@@ -24,6 +24,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
@@ -55,6 +56,9 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -102,7 +106,25 @@ private fun WhoIsWatchingPage() {
     // step, and the new order is written once, when the move ends.
     var hidden by remember { mutableStateOf(emptySet<String>()) }
     var order by remember { mutableStateOf<List<String>?>(null) }
-    val profiles = store.profiles.filter { it.id !in hidden }.let { list ->
+    // A profile removed on the account or another TV while the page shows (395): its card fades out where it stands
+    // before the others glide together, as for one deleted here. What was open for it closes softly, with its name.
+    val going = remember { androidx.compose.runtime.mutableStateMapOf<String, Pair<Int, Profile>>() }
+    val deletedHere = remember { HashSet<String>() }
+    val lastSeen = remember { HashMap<String, Profile>() }
+    val before = remember { arrayOf(store.profiles.toList()) }
+    val stored = store.profiles.toList()
+    before[0].forEachIndexed { i, p -> if (p.id !in deletedHere && stored.none { it.id == p.id }) going[p.id] = i to p }
+    before[0] = stored
+    stored.forEach { lastSeen[it.id] = it }
+    LaunchedEffect(going.size) {
+        if (going.isEmpty()) return@LaunchedEffect
+        if (!graph.settings.reduceMotion) kotlinx.coroutines.delay(com.morivia.tv.design.RAIL_MS.toLong())
+        going.clear()
+    }
+    val shown = if (going.isEmpty()) stored else stored.toMutableList().apply {
+        going.values.sortedBy { it.first }.forEach { (at, p) -> if (none { it.id == p.id }) add(at.coerceAtMost(size), p) }
+    }
+    val profiles = shown.filter { it.id !in hidden }.let { list ->
         val o = order ?: return@let list
         list.sortedBy { p -> o.indexOf(p.id).let { if (it < 0) Int.MAX_VALUE else it } }
     }
@@ -130,6 +152,7 @@ private fun WhoIsWatchingPage() {
     var pinError by remember { mutableStateOf<String?>(null) }
     var pinAttempt by remember { mutableIntStateOf(0) }
     val wrongPin = stringResource(R.string.pin_wrong)
+    val cantCheckPin = stringResource(R.string.pin_cant_check)
     val pinMismatch = stringResource(R.string.pin_mismatch)
     val pinScope = androidx.compose.runtime.rememberCoroutineScope()
     var menuFor by remember { mutableStateOf<String?>(null) }
@@ -146,10 +169,16 @@ private fun WhoIsWatchingPage() {
     // Remove PIN lock: the profile whose PIN is asked for before its lock comes off, and the running check.
     var unpinFor by remember { mutableStateOf<String?>(null) }
     var unpinCheck by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    // True while a typed PIN is checked, so the pad can say so if it takes a while (391).
+    var pinWaiting by remember { mutableStateOf(false) }
     // Change PIN asks for the PIN the profile has now first (the same pad as Remove PIN lock), then a new one twice;
     // the account checks the old one again when the new one goes up (378).
     var changeAfter by remember { mutableStateOf(false) }
     val currentPin = remember { arrayOfNulls<String>(1) }
+    // A first PIN chosen here while the profile got one on another TV (395): kept while the pad asks for that one.
+    val chosenPin = remember { arrayOfNulls<String>(1) }
+    val lockAsked = remember { arrayOfNulls<kotlinx.coroutines.Deferred<Boolean>>(1) }
+    val pinAlready = stringResource(R.string.pin_already)
     var pinCheck by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     val overlay = pinTarget != null || menuFor != null || deleteFor != null || newPinFor != null || unpinFor != null || copyFor != null
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -179,7 +208,27 @@ private fun WhoIsWatchingPage() {
 
     fun find(id: String?) = store.profiles.firstOrNull { it.id == id }
 
+    /** The profile something is open for; one that is gone as it last was, so that can close softly (395). */
+    fun findOrLast(id: String?) = find(id) ?: id?.let { lastSeen[it] }
+
+    // Nothing stays open, or waits, for a profile that is gone (395): the menu and the questions close themselves (gone).
+    LaunchedEffect(stored.map { it.id }) {
+        fun isGone(id: String?) = id != null && find(id) == null
+        if (isGone(pinTarget?.first?.id)) { pinCheck?.cancel(); pinTarget = null; pinError = null }
+        if (isGone(unpinFor) || isGone(newPinFor)) {
+            unpinCheck?.cancel()
+            unpinFor = null
+            newPinFor = null
+            changeAfter = false
+            currentPin[0] = null
+            chosenPin[0] = null
+            pinError = null
+        }
+        if (isGone(movingId)) movingId = null
+    }
+
     fun enter(profile: Profile) {
+        if (find(profile.id) == null) return
         // Home's big picture is waited for again on the way in (see MainActivity), unless a page other than Home opens.
         if (profile.id != store.activeId || graph.mainTab == com.morivia.tv.main.MainTab.HOME.name) {
             com.morivia.tv.design.SharedStage.homePicture = false
@@ -202,6 +251,7 @@ private fun WhoIsWatchingPage() {
             removingId = null
             if (still) kotlinx.coroutines.delay((MOVE_MS + SETTLE_MS).toLong())
             requesters.remove(id)
+            deletedHere += id
             graph.deleteProfile(id)
             hidden = hidden - id
             deleting = null
@@ -224,6 +274,7 @@ private fun WhoIsWatchingPage() {
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { keepOrder() } }
 
     BackHandler {
+        graph.pendingLink = null
         // Opened from Settings with a profile still in use: Back goes back to Settings, where it was.
         if (graph.whoFromSettings && store.active != null) {
             graph.whoFromSettings = false
@@ -241,9 +292,12 @@ private fun WhoIsWatchingPage() {
     // A card always holds focus while the page shows: right after launch (slower after an install) the window
     // may take focus late or drop it again, and OK would then do nothing. Nothing else on the page takes focus.
     val gotFocus = remember { booleanArrayOf(false) }
+    // Where the card in focus stands: when its profile is removed elsewhere, focus goes to the one beside it (395).
+    val focusAt = remember { intArrayOf(0) }
+    if (focusKey !in going) profiles.indexOfFirst { it.id == focusKey }.let { if (it >= 0) focusAt[0] = it }
     /** When a held Left or Right last took a step (see the row). */
     val heldStep = remember { longArrayOf(0L) }
-    LaunchedEffect(profiles.size, overlay) {
+    LaunchedEffect(profiles.size, stored.size, overlay) {
         if (!overlay) {
             // From Settings, focus stays where it is until the fade starts: Settings then stands still while this page
             // is built unseen, instead of the setting's light fading out across those first heavy frames.
@@ -253,8 +307,9 @@ private fun WhoIsWatchingPage() {
             // Only while the page is the one shown: fading out under the next page, it leaves focus to that one.
             while (graph.screen == com.morivia.tv.Screen.WhoIsWatching) {
                 if (!gotFocus[0]) {
-                    val key = focusKey.takeIf { k -> profiles.any { it.id == k } || (k == ADD_KEY && canAdd) }
-                        ?: profiles.firstOrNull()?.id ?: ADD_KEY
+                    val key = focusKey.takeIf { k -> stored.any { it.id == k && it.id !in hidden } || (k == ADD_KEY && canAdd) }
+                        ?: stored.getOrNull(focusAt[0].coerceAtMost(stored.lastIndex)).takeIf { focusKey !in deletedHere && focusKey !in hidden }?.id
+                        ?: stored.firstOrNull { it.id !in hidden }?.id ?: ADD_KEY
                     runCatching { requesters[key]?.requestFocus() }
                 }
                 kotlinx.coroutines.delay(FOCUS_RETRY_MS)
@@ -296,10 +351,21 @@ private fun WhoIsWatchingPage() {
             Spacer(Modifier.height(8.dp))
             BasicText(stringResource(R.string.who_title), style = com.morivia.tv.design.heldStyle(MoriviaText.Display, heading = true).copy(fontSize = 36.sp, color = Color.White))
             Spacer(Modifier.height(8.dp))
-            BasicText(
-                stringResource(R.string.who_subtitle),
-                style = com.morivia.tv.design.heldStyle(MoriviaText.Body, heading = false).copy(fontSize = 15.sp, color = MoriviaColors.TextSecondary),
-            )
+            // With profiles the viewer picks one; with none, one is made first. A change while the page shows crossfades
+            // in the same line, which keeps the room of the longer of the two.
+            val subtitleStyle = com.morivia.tv.design.heldStyle(MoriviaText.Body, heading = false).copy(fontSize = 15.sp, color = MoriviaColors.TextSecondary, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            Box(contentAlignment = Alignment.Center) {
+                listOf(R.string.who_subtitle, R.string.who_subtitle_none).forEach { room ->
+                    BasicText(stringResource(room), style = subtitleStyle, modifier = Modifier.graphicsLayer { alpha = 0f })
+                }
+                androidx.compose.animation.Crossfade(
+                    if (profiles.isEmpty()) R.string.who_subtitle_none else R.string.who_subtitle,
+                    animationSpec = com.morivia.tv.design.railMotion(),
+                    label = "whoSubtitle",
+                ) { text ->
+                    BasicText(stringResource(text), style = subtitleStyle)
+                }
+            }
             Spacer(Modifier.height(40.dp))
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 // The profiles and Add Profile stand together in the middle; the profiles get narrower to fit.
@@ -312,6 +378,13 @@ private fun WhoIsWatchingPage() {
                 val rowWidth = cardWidth * profiles.size + CARD_GAP * (profiles.size - 1).coerceAtLeast(0) +
                     if (canAdd) (if (profiles.isEmpty()) CARD_WIDTH else CARD_GAP + CARD_WIDTH) else 0.dp
                 val firstPx = with(density) { ((maxWidth - rowWidth) / 2).toPx() }
+                // What comes while the page is seen fades in where it stands; what was there from the start does not (395).
+                val rowSeen = remember { booleanArrayOf(false) }
+                LaunchedEffect(built) {
+                    if (!built) return@LaunchedEffect
+                    repeat(2) { androidx.compose.runtime.withFrameNanos { } }
+                    rowSeen[0] = true
+                }
                 val cards: @Composable () -> Unit = {
                     profiles.forEach { profile ->
                         key(profile.id) {
@@ -321,19 +394,20 @@ private fun WhoIsWatchingPage() {
                             // the others when a profile is deleted or comes from the account.
                             val index = profiles.indexOf(profile)
                             val slide = glideTo(firstPx + index * stepPx)
-                            val leaving by animateFloatAsState(if (removingId == profile.id) 0f else 1f, com.morivia.tv.design.railMotion(), label = "cardLeaving")
+                            val leaving by animateFloatAsState(if (removingId == profile.id || profile.id in going) 0f else 1f, com.morivia.tv.design.railMotion(), label = "cardLeaving")
+                            val coming = comingIn(late = rowSeen[0])
                             Box(
                                 Modifier
                                     .zIndex(if (movingId == profile.id) 1f else 0f)
                                     .graphicsLayer {
                                         translationX = slide() * if (rtl) -1 else 1
-                                        alpha = leaving
+                                        alpha = leaving * coming()
                                     },
                             ) {
                             ProfileCard(
                                 profile = profile,
                                 width = cardWidth,
-                                enabled = !overlay && removingId == null,
+                                enabled = !overlay && removingId == null && profile.id !in going,
                                 moving = movingId == profile.id,
                                 focusRequester = requester,
                                 onFocused = { focusedTheme = profile.theme; focusKey = profile.id; if (movingId != profile.id) movingId = null },
@@ -380,7 +454,8 @@ private fun WhoIsWatchingPage() {
                     cards()
                     if (canAdd) {
                         val slide = glideTo(firstPx + profiles.size * stepPx)
-                        Box(Modifier.graphicsLayer { translationX = slide() * if (rtl) -1 else 1 }) {
+                        val coming = comingIn(late = rowSeen[0])
+                        Box(Modifier.graphicsLayer { translationX = slide() * if (rtl) -1 else 1; alpha = coming() }) {
                             AddProfileCard(
                                 enabled = !overlay && removingId == null,
                                 theme = homeTheme,
@@ -390,6 +465,24 @@ private fun WhoIsWatchingPage() {
                                 onSelect = { graph.screen = Screen.ProfileEditor(null) },
                             )
                         }
+                    }
+                }
+                // The last place taken by a profile from another device: Add Profile fades out where it stood (395).
+                val addPlace = remember { floatArrayOf(0f) }
+                if (canAdd) addPlace[0] = firstPx + profiles.size * stepPx
+                // Whole in the very frame it leaves the row, so nothing blinks.
+                val addLight = remember(canAdd) {
+                    androidx.compose.animation.core.Animatable(if (!canAdd && rowSeen[0] && !graph.settings.reduceMotion) 1f else 0f)
+                }
+                LaunchedEffect(addLight) { if (addLight.value > 0f) addLight.animateTo(0f, com.morivia.tv.design.railMotion()) }
+                val addGoes by remember(addLight) { androidx.compose.runtime.derivedStateOf { addLight.value > 0f } }
+                if (addGoes) {
+                    Box(
+                        Modifier.align(Alignment.CenterStart)
+                            .graphicsLayer { translationX = addPlace[0] * if (rtl) -1 else 1; alpha = addLight.value }
+                            .clearAndSetSemantics { },
+                    ) {
+                        AddProfileCard(enabled = false, theme = homeTheme, focusRequester = remember { FocusRequester() }, onFocused = {}, onSelect = {})
                     }
                 }
             }
@@ -420,7 +513,7 @@ private fun WhoIsWatchingPage() {
 
         // The menu and the questions after it are opened by holding OK: the held key's repeats and its release pick
         // nothing in them. Their cards fade over the page's dim, which never blinks between one and the next.
-        find(menuFor)?.let { profile ->
+        findOrLast(menuFor)?.let { profile ->
             val choices = buildList {
                 add(Choice(MENU_EDIT, stringResource(R.string.editor_edit_title)))
                 // As in the editor, from another profile (386); only when there is one to copy from.
@@ -431,7 +524,7 @@ private fun WhoIsWatchingPage() {
                 if (profiles.size > 1) add(Choice(MENU_MOVE, stringResource(R.string.who_move)))
             }
             ChoiceDialog(
-                title = profile.name,
+                title = com.morivia.tv.design.ownDirection(profile.name),
                 choices = choices,
                 selected = MENU_EDIT,
                 mark = false,
@@ -472,6 +565,7 @@ private fun WhoIsWatchingPage() {
                             deleteLocked -> pinTarget = profile to picked
                             picked == MENU_PIN && !profile.locked -> {
                                 currentPin[0] = null
+                                lockAsked[0] = graph.askLock(profile.id)
                                 firstPin = ""
                                 newPinStep = 1
                                 newPinFor = profile.id
@@ -485,8 +579,11 @@ private fun WhoIsWatchingPage() {
                     }
                 },
                 onDismiss = { menuFor = null },
+                gone = find(profile.id) == null,
                 onPick = { picked ->
                     menuFor = null
+                    // Gone while the card faded (395): Edit, whose page is there already, closes itself.
+                    if (find(profile.id) == null && picked != MENU_EDIT) { undim = true; return@ChoiceDialog }
                     when (picked) {
                         MENU_EDIT -> com.morivia.tv.profiles.EditorBuild.hold?.complete(Unit)
                         MENU_PIN, MENU_UNPIN -> Unit
@@ -504,8 +601,9 @@ private fun WhoIsWatchingPage() {
 
         // Copy settings (386): the editor's two questions, one after the other over the same dim, then the copy is made
         // exactly as the editor's Save makes it, with the same notices.
-        find(copyFor)?.let { profile ->
+        findOrLast(copyFor)?.let { profile ->
             val others = store.profiles.filter { it.id != profile.id }
+            val gone = find(profile.id) == null
             if (copyStep == 1) {
                 CopyFromDialog(
                     keys = false,
@@ -517,6 +615,7 @@ private fun WhoIsWatchingPage() {
                     onClosing = { picked -> if (picked == null) undim = true },
                     onPick = { from -> copySettingsFrom = from; copyStep = 2 },
                     onDismiss = { copyFor = null; copyStep = 0 },
+                    gone = gone,
                 )
             } else if (copyStep == 2) {
                 CopyFromDialog(
@@ -526,37 +625,44 @@ private fun WhoIsWatchingPage() {
                     dim = DialogDim.Outside,
                     onOpening = { dialogOpening = true },
                     onClosing = { undim = true },
-                    onPick = { keysFrom ->
-                        val settingsFrom = copySettingsFrom
+                    onPick = { picked ->
+                        // A profile picked to copy from that is gone since gives nothing (395).
+                        val settingsFrom = find(copySettingsFrom)?.id
+                        val keysFrom = find(picked)?.id
                         copyFor = null
                         copyStep = 0
                         copySettingsFrom = null
-                        if (settingsFrom == null && keysFrom == null) return@CopyFromDialog
+                        if (settingsFrom == null && keysFrom == null || find(profile.id) == null) return@CopyFromDialog
                         // Once the card has faded out, so that work never falls inside its motion.
                         graph.scope.launch {
                             if (!graph.settings.reduceMotion) kotlinx.coroutines.delay((com.morivia.tv.design.RAIL_MS + SETTLE_MS).toLong())
                             settingsFrom?.let { graph.copySettings(it, profile.id) }
-                            keysFrom?.let { graph.copyKeys(it, profile.id) }
+                            val keysFilled = keysFrom?.let { graph.copyKeys(it, profile.id) }
                             graph.sync.profilesChanged()
                             graph.showNotices(
                                 com.morivia.tv.data.ProfileNotices.afterSave(
                                     pinSet = false, wasLocked = false, pinRemoved = false,
-                                    settingsCopied = settingsFrom != null, keysCopied = keysFrom != null,
+                                    settingsCopied = settingsFrom != null, keysCopied = (keysFilled ?: 0) > 0,
+                                    keysMissingNone = keysFilled == 0,
                                 ).map { notice ->
-                                    if (notice == com.morivia.tv.data.ProfileNotices.Notice.KEYS_COPIED) R.string.profile_keys_copied
-                                    else R.string.profile_settings_copied
+                                    when (notice) {
+                                        com.morivia.tv.data.ProfileNotices.Notice.KEYS_COPIED -> R.string.profile_keys_copied
+                                        com.morivia.tv.data.ProfileNotices.Notice.NO_KEYS_MISSING -> R.string.profile_keys_none_missing
+                                        else -> R.string.profile_settings_copied
+                                    }
                                 },
                             )
                         }
                     },
                     onDismiss = { copyFor = null; copyStep = 0; copySettingsFrom = null },
+                    gone = gone,
                 )
             }
         }
 
-        find(deleteFor)?.let { profile ->
+        findOrLast(deleteFor)?.let { profile ->
             ChoiceDialog(
-                title = stringResource(R.string.who_delete_title, profile.name),
+                title = stringResource(R.string.who_delete_title, com.morivia.tv.design.ownDirection(profile.name)),
                 // What goes with it, and, for the first profile, that what everyone shares stays for the next one (382).
                 message = stringResource(R.string.profile_delete_body) +
                     if (profile.id == store.primaryId && store.profiles.size > 1) "\n" + stringResource(R.string.profile_delete_first) else "",
@@ -572,9 +678,10 @@ private fun WhoIsWatchingPage() {
                 onOpening = { dialogOpening = true },
                 onClosing = { undim = true },
                 onDismiss = { deleteFor = null },
+                gone = find(profile.id) == null,
                 onPick = { picked ->
                     deleteFor = null
-                    if (picked == MENU_DELETE) { removingId = profile.id; deleting = profile.id }
+                    if (picked == MENU_DELETE && find(profile.id) != null) { removingId = profile.id; deleting = profile.id }
                 },
             )
         }
@@ -594,6 +701,18 @@ private fun WhoIsWatchingPage() {
             if (padKey.second == PAD_CHECK_STEP) padWithCheck[0] = true else if (!padWasOpen[0]) padWithCheck[0] = false
         }
         padWasOpen[0] = padKey != null
+        // The PIN is stored once the pad has faded out, so that work never falls inside its motion; on the app's own scope,
+        // so leaving the page at once still keeps it. On an account the lock is the account's, so the site and every TV ask
+        // for the same PIN; a PIN changed there needs the one it had, which the account checks. The lock here changes only
+        // once the account has said yes (391).
+        fun keepPin(profileId: String, pin: String, current: String?) {
+            graph.scope.launch {
+                if (!graph.settings.reduceMotion) kotlinx.coroutines.delay((com.morivia.tv.design.RAIL_MS + SETTLE_MS).toLong())
+                find(profileId) ?: return@launch
+                val notSaved = graph.changePin(profileId, pin, current = current)
+                graph.showNotices(listOf(notSaved ?: if (current != null) R.string.profile_pin_changed else R.string.profile_pin_saved))
+            }
+        }
         Lingering(padKey) { (profile, mode), open ->
             val checking = mode == PAD_CHECK_STEP
             PinPad(
@@ -601,7 +720,7 @@ private fun WhoIsWatchingPage() {
                 ignoreHeldKey = true,
                 scrim = false,
                 title = when (mode) {
-                    PAD_CHECK_STEP -> stringResource(R.string.pin_enter_for, profile.name)
+                    PAD_CHECK_STEP -> stringResource(R.string.pin_enter_for, com.morivia.tv.design.ownDirection(profile.name))
                     1 -> stringResource(R.string.pin_choose)
                     else -> stringResource(R.string.pin_confirm)
                 },
@@ -611,15 +730,24 @@ private fun WhoIsWatchingPage() {
                 note = if (checking || padWithCheck[0]) stringResource(R.string.pin_forgot) else null,
                 // A guest has no account to reset the PIN on, so the line stays hidden in its kept room (388).
                 noteShown = checking && !graph.guest,
+                checking = pinWaiting,
                 onComplete = { pin ->
                     if (checking) {
                         if (unpinCheck?.isActive == true) return@PinPad
                         unpinCheck = pinScope.launch {
                             // A lock from the account is checked there; offline, the last PIN that was right.
-                            val answer = graph.checkPin(profile, pin)
+                            pinWaiting = true
+                            val answer = try { graph.checkPin(profile, pin) } finally { pinWaiting = false }
                             // Closed with Back while the account was asked: the answer changes nothing.
                             if (unpinFor != profile.id) return@launch
-                            if (answer.ok && changeAfter) {
+                            val chosen = chosenPin[0]
+                            if (answer.ok && chosen != null) {
+                                // The PIN set elsewhere was right: the one chosen before takes its place.
+                                chosenPin[0] = null
+                                unpinFor = null
+                                pinError = null
+                                keepPin(profile.id, chosen, current = pin)
+                            } else if (answer.ok && changeAfter) {
                                 // Change PIN: the old one was right, now a new one, chosen twice.
                                 currentPin[0] = pin
                                 changeAfter = false
@@ -636,14 +764,14 @@ private fun WhoIsWatchingPage() {
                                 // the pad has faded out, so that work never falls inside its motion.
                                 graph.scope.launch {
                                     if (!graph.settings.reduceMotion) kotlinx.coroutines.delay((com.morivia.tv.design.RAIL_MS + SETTLE_MS).toLong())
-                                    val now = find(profile.id) ?: return@launch
-                                    store.update(now.withPin(null))
+                                    find(profile.id) ?: return@launch
                                     graph.sync.profilesChanged()
-                                    graph.sync.setPin(profile.id, null, current = pin)
-                                    graph.showNotices(listOf(R.string.profile_pin_removed))
+                                    // On an account the lock goes only once the account has said yes (391).
+                                    val notSaved = graph.changePin(profile.id, null, current = pin)
+                                    graph.showNotices(listOf(notSaved ?: R.string.profile_pin_removed))
                                 }
                             } else {
-                                pinError = if (answer.blockedUntil > 0L) null else wrongPin
+                                pinError = if (answer.blockedUntil > 0L) null else if (answer.unchecked) cantCheckPin else wrongPin
                                 pinAttempt++
                             }
                         }
@@ -654,20 +782,27 @@ private fun WhoIsWatchingPage() {
                             newPinStep = 2
                             pinAttempt++
                         } else if (pin == firstPin) {
-                            newPinFor = null
-                            pinError = null
-                            // Stored once the pad has faded out, so that work never falls inside its motion; on the app's
-                            // own scope, so leaving the page at once still keeps the PIN.
-                            graph.scope.launch {
-                                if (!graph.settings.reduceMotion) kotlinx.coroutines.delay((com.morivia.tv.design.RAIL_MS + SETTLE_MS).toLong())
-                                val now = find(profile.id) ?: return@launch
-                                store.update(now.withPin(pin))
-                                // On an account the lock is the account's, so the site and every TV ask for the same PIN;
-                                // a PIN changed there needs the one it had, which the account checks.
-                                val changed = currentPin[0] != null
-                                graph.sync.setPin(profile.id, pin, current = currentPin[0])
-                                graph.showNotices(listOf(if (changed) R.string.profile_pin_changed else R.string.profile_pin_saved))
+                            if (unpinCheck?.isActive == true) return@PinPad
+                            unpinCheck = pinScope.launch {
+                                val current = currentPin[0]
+                                // A first PIN, while the profile got one on another TV meanwhile (395): the pad asks for that
+                                // one, and the PIN just chosen takes its place after.
+                                pinWaiting = true
+                                val elsewhere = try { current == null && graph.lockedElsewhere(lockAsked[0]) } finally { pinWaiting = false }
+                                // Closed with Back meanwhile: nothing is stored.
+                                if (newPinFor != profile.id) return@launch
                                 currentPin[0] = null
+                                if (elsewhere) {
+                                    chosenPin[0] = pin
+                                    pinError = pinAlready
+                                    pinAttempt++
+                                    unpinFor = profile.id
+                                    newPinFor = null
+                                } else {
+                                    newPinFor = null
+                                    pinError = null
+                                    keepPin(profile.id, pin, current)
+                                }
                             }
                         } else {
                             pinError = pinMismatch
@@ -677,7 +812,8 @@ private fun WhoIsWatchingPage() {
                     }
                 },
                 onCancel = {
-                    if (checking) { unpinCheck?.cancel(); unpinFor = null; changeAfter = false; pinError = null }
+                    unpinCheck?.cancel()
+                    if (checking) { unpinFor = null; changeAfter = false; chosenPin[0] = null; pinError = null }
                     else { newPinFor = null; pinError = null; currentPin[0] = null }
                 },
             )
@@ -688,19 +824,21 @@ private fun WhoIsWatchingPage() {
                 open = open,
                 ignoreHeldKey = true,
                 scrim = false,
-                title = stringResource(R.string.pin_enter_for, profile.name),
+                title = stringResource(R.string.pin_enter_for, com.morivia.tv.design.ownDirection(profile.name)),
                 error = pinError,
                 resetKey = pinAttempt,
                 blockedUntil = graph.pinGuard.blockedUntil(profile.id),
                 note = stringResource(R.string.pin_forgot),
                 // A guest has no account to reset the PIN on, so the line stays hidden in its kept room (388).
                 noteShown = !graph.guest,
+                checking = pinWaiting,
                 onComplete = { pin ->
                     if (pinCheck?.isActive == true) return@PinPad
                     pinCheck = pinScope.launch {
                         // A lock from the account is checked there (five wrong tries lock it for three minutes, 386);
                         // offline, the last PIN that was right opens it, under the same rule.
-                        val answer = graph.checkPin(profile, pin)
+                        pinWaiting = true
+                        val answer = try { graph.checkPin(profile, pin) } finally { pinWaiting = false }
                         if (pinTarget?.first?.id != profile.id) return@launch
                         if (answer.ok) {
                             pinTarget = null
@@ -715,7 +853,7 @@ private fun WhoIsWatchingPage() {
                                 else -> enter(find(profile.id) ?: profile)
                             }
                         } else {
-                            pinError = if (answer.blockedUntil > 0L) null else wrongPin
+                            pinError = if (answer.blockedUntil > 0L) null else if (answer.unchecked) cantCheckPin else wrongPin
                             pinAttempt++
                         }
                     }
@@ -748,9 +886,13 @@ private fun ProfileCard(
     val focused by interaction.collectIsFocusedAsState()
     // A held key carries the profile at the even pace a held Left or Right has in Add and Edit profile (390).
     val heldMove = remember { longArrayOf(0L) }
+    // When OK went down on the card, by the key's own clock.
+    val okDown = remember { longArrayOf(0L) }
+    val holdMs = androidx.compose.ui.platform.LocalViewConfiguration.current.longPressTimeoutMillis
     val picture = 84.dp * (width / CARD_WIDTH)
+    val lockedText = stringResource(R.string.settings_locked)
     CardFrame(
-        label = profile.name,
+        label = com.morivia.tv.design.ownDirection(profile.name),
         theme = profile.theme,
         focused = focused,
         width = width,
@@ -758,6 +900,15 @@ private fun ProfileCard(
         modifier = Modifier
             .focusRequester(focusRequester)
             .onFocusChanged { if (it.isFocused) onFocused() }
+            .onPreviewKeyEvent {
+                // OK held long enough opens the menu even when the TV was busy as the key went down (395): counted from
+                // when the app got to it, such a hold passed for a press and opened the profile. The press is not told
+                // that the key was let go, so the hold it is waiting for comes true.
+                if (it.key != Key.DirectionCenter && it.key != Key.Enter && it.key != Key.NumPadEnter) return@onPreviewKeyEvent false
+                val k = it.nativeKeyEvent
+                if (it.type == KeyEventType.KeyDown && k.repeatCount == 0) okDown[0] = k.eventTime
+                it.type == KeyEventType.KeyUp && !moving && okDown[0] > 0L && k.eventTime - okDown[0] >= holdMs
+            }
             .onPreviewKeyEvent {
                 // While it is being moved, Left and Right carry the profile along instead of the focus.
                 if (!moving || (it.key != Key.DirectionLeft && it.key != Key.DirectionRight)) false
@@ -773,10 +924,13 @@ private fun ProfileCard(
             .onKeyEvent {
                 if (!moving && it.type == KeyEventType.KeyUp && it.key == Key.Menu) { onMenu(); true } else false
             }
+            // A screen reader says that the profile is locked, with its name (395).
+            .semantics { if (profile.locked) stateDescription = lockedText }
             .combinedClickable(
                 interactionSource = interaction,
                 indication = null,
                 enabled = enabled,
+                role = androidx.compose.ui.semantics.Role.Button,
                 onLongClick = { if (!moving) onMenu() },
                 onClick = onSelect,
             ),
@@ -808,13 +962,14 @@ private fun AddProfileCard(
     val focused by interaction.collectIsFocusedAsState()
     CardFrame(
         label = stringResource(R.string.who_add),
+        fit = true,
         theme = theme,
         focused = focused,
         width = CARD_WIDTH,
         modifier = Modifier
             .focusRequester(focusRequester)
             .onFocusChanged { if (it.isFocused) onFocused() }
-            .combinedClickable(enabled = enabled, interactionSource = interaction, indication = null, onClick = onSelect),
+            .combinedClickable(enabled = enabled, interactionSource = interaction, indication = null, role = androidx.compose.ui.semantics.Role.Button, onClick = onSelect),
     ) {
         Box(
             Modifier.size(84.dp).clip(CircleShape).background(MoriviaColors.GlassButton),
@@ -842,6 +997,8 @@ private fun CardFrame(
     width: Dp,
     modifier: Modifier,
     lifted: Boolean = false,
+    /** Words of the app's own, too long for the card in some languages, get smaller instead of being cut (395). */
+    fit: Boolean = false,
     picture: @Composable () -> Unit,
 ) {
     val scale by animateFloatAsState(focusZoom(focused, if (lifted) 1.13f else 1.07f), com.morivia.tv.design.railMotion(), label = "cardScale")
@@ -888,16 +1045,35 @@ private fun CardFrame(
     ) {
         picture()
         Spacer(Modifier.height(if (tight) 10.dp else 16.dp))
-        BasicText(
-            label,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = if (tight) 6.dp else 10.dp),
-            style = com.morivia.tv.design.heldStyle(MoriviaText.RowTitle, heading = false).copy(
-                textAlign = TextAlign.Center,
-            ).let { if (tight) it.copy(fontSize = 12.sp) else it },
-            color = { androidx.compose.ui.graphics.lerp(MoriviaColors.TextSecondary, Color.White, light.value) },
-        )
+        val labelStyle = com.morivia.tv.design.heldStyle(MoriviaText.RowTitle, heading = false).copy(
+            textAlign = TextAlign.Center,
+        ).let { if (tight) it.copy(fontSize = 12.sp) else it }
+        val side = if (tight) 6.dp else 10.dp
+        val smallest = labelStyle.copy(fontSize = 9.sp, lineHeight = 10.5.sp)
+        val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+        val room = with(androidx.compose.ui.platform.LocalDensity.current) { (width - side * 2).roundToPx() }
+        // Words that do not fit on one line even then stand on two, in the height of the one.
+        val two = fit && measurer.measure(label, smallest, softWrap = false, maxLines = 1).size.width > room
+        Box(contentAlignment = Alignment.Center) {
+            // An empty line at the full size: the card stays as high as the ones beside it.
+            if (fit) BasicText("", if (two) Modifier.fillMaxWidth() else Modifier, style = labelStyle)
+            if (two) BasicText(
+                label,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.matchParentSize().wrapContentHeight(unbounded = true).padding(horizontal = side),
+                style = smallest,
+                color = { androidx.compose.ui.graphics.lerp(MoriviaColors.TextSecondary, Color.White, light.value) },
+            ) else BasicText(
+                label,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(horizontal = side),
+                style = labelStyle,
+                color = { androidx.compose.ui.graphics.lerp(MoriviaColors.TextSecondary, Color.White, light.value) },
+                autoSize = if (fit) com.morivia.tv.design.fitText(9.sp, labelStyle.fontSize) else null,
+            )
+        }
         Spacer(Modifier.height(10.dp))
         Box(
             Modifier
@@ -974,6 +1150,14 @@ private fun LinkedPicture(link: String, size: Dp, backdrop: androidx.compose.ui.
 }
 
 private const val LINK_FADE_MS = 240
+
+/** How strong a card is drawn: whole when it was there from the start; one that came [late] fades in (395). */
+@Composable
+private fun comingIn(late: Boolean): () -> Float {
+    val light = remember { androidx.compose.animation.core.Animatable(if (late && !AppGraph.settings.reduceMotion) 0f else 1f) }
+    LaunchedEffect(Unit) { if (light.value < 1f) light.animateTo(1f, com.morivia.tv.design.railMotion()) }
+    return { light.value }
+}
 
 /**
  * How far a card still is from [target], its place in pixels from the row's start edge: when the place changes (a

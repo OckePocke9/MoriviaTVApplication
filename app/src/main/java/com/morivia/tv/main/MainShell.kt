@@ -80,6 +80,9 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.morivia.tv.design.startToEnd
 import com.morivia.tv.design.pageFade
@@ -260,9 +263,9 @@ fun MainShell() {
               .focusRequester(pageRequester).focusRestorer().onFocusChanged { pageFocused = it.hasFocus }.focusGroup(),
       ) {
         if ((AppGraph.experience.mode == null || AppGraph.experience.askOnce) && !playing) {
-            // A profile's first-time pages (385): its numbers (with an account), then Essential or Advanced. The Home
-            // layout choice will come after them, once Home's looks are built; nothing is shown for it yet.
-            androidx.compose.animation.Crossfade(AppGraph.showsNumbers, animationSpec = com.morivia.tv.design.railMotion(), label = "firstTime") { numbers ->
+            // A profile's first-time pages (385): its numbers (with an account), then Essential or Advanced, then
+            // the Home layout (395).
+            com.morivia.tv.design.SteadyCrossfade(AppGraph.showsNumbers) { numbers ->
                 if (numbers) ProfileNumbers() else ExperienceSetup()
             }
         } else {
@@ -367,7 +370,7 @@ fun MainShell() {
         }
       }
         // A cross draws the picture whole on the page colour, so the screen under it never shows through its gaps.
-        com.morivia.tv.design.ScreenLeaveOverlay(backdrop = if (com.morivia.tv.design.ScreenLeave.crossing) com.morivia.tv.design.LocalMoriviaSurfaces.current.background else null)
+        com.morivia.tv.design.ScreenLeaveOverlay(backdrop = if (com.morivia.tv.design.ScreenLeave.crossing || com.morivia.tv.design.crossingSteadily) com.morivia.tv.design.LocalMoriviaSurfaces.current.background else null)
         // In the player the bottom holds the controls, so messages show at the top there.
         // A trailer plays over whatever page opened it; Back returns to that page as it was.
         // It opens in a window of its own, above the app's fades: a video drawn under them can stay black.
@@ -481,7 +484,7 @@ private fun Rail(
                 }
                 AnimatedVisibility(avatarNamed, enter = fadeIn(railMotion()), exit = fadeOut(railMotion())) {
                     BasicText(
-                        profile.name,
+                        com.morivia.tv.design.ownDirection(profile.name),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(start = 12.dp),
@@ -494,7 +497,7 @@ private fun Rail(
             if (AppGraph.settings.railLabels) {
                 val shown by animateFloatAsState(if (avatarNamed) 0f else 1f, railMotion(), label = "avatarName")
                 BasicText(
-                    profile.name,
+                    com.morivia.tv.design.ownDirection(profile.name),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = 10.5.sp, stepSize = 0.5.sp),
@@ -565,7 +568,7 @@ private fun RailItem(tab: MainTab, selected: Boolean, open: Boolean, labelled: B
     // How far the rail has unfolded. It is read only while drawing (never while composing), so the rail opening
     // and closing costs no new composition of its items on any frame: only the light of the one in focus composes.
     val openness = animateFloatAsState(if (open) 1f else 0f, railMotion(), label = "railOpenness")
-    val idleTint = if (selected) (if (theme.isLight) Color.White else theme.accent) else MoriviaColors.TextSecondary
+    val idleTint = if (selected) theme.accent else MoriviaColors.TextSecondary
     val idleText = if (selected) Color.White else MoriviaColors.TextSecondary
     // The same height open and closed, so nothing moves up or down as the rail unfolds. Nine pages with names
     // under their icons fit a 540 dp high screen with this height.
@@ -664,11 +667,15 @@ private fun RailItem(tab: MainTab, selected: Boolean, open: Boolean, labelled: B
 /** How the rail moves: unfolding, folding, its veil and its lights, all on one easing. */
 /** A short message in a glass pill at the bottom of the screen (on Who's watching, in place of its hint: 382). */
 @Composable
-internal fun Notice(modifier: Modifier, bottom: androidx.compose.ui.unit.Dp = 36.dp) {
-    val notice = AppGraph.notice
+internal fun Notice(modifier: Modifier, bottom: androidx.compose.ui.unit.Dp = 36.dp) =
+    NoticePill(AppGraph.notice, modifier.padding(bottom = if (AppGraph.playing != null) 0.dp else bottom))
+
+/** The pill of [Notice] with a message of a page's own (395): it fades in with [notice] and out once that is null. */
+@Composable
+internal fun NoticePill(notice: Int?, modifier: Modifier) {
     var shown by remember { mutableStateOf(notice) }
     if (notice != null) shown = notice
-    AnimatedVisibility(notice != null, modifier = modifier.padding(bottom = if (AppGraph.playing != null) 0.dp else bottom), enter = fadeIn(railMotion()), exit = fadeOut(railMotion())) {
+    AnimatedVisibility(notice != null, modifier = modifier, enter = fadeIn(railMotion()), exit = fadeOut(railMotion())) {
         Box(
             Modifier
                 .clip(RoundedCornerShape(50))
@@ -676,7 +683,8 @@ internal fun Notice(modifier: Modifier, bottom: androidx.compose.ui.unit.Dp = 36
                 .padding(horizontal = 26.dp, vertical = 14.dp),
         ) {
             // A longer message (what a deletion takes with it) wraps onto a second line, centred (382).
-            shown?.let { BasicText(stringResource(it), style = MoriviaText.Body.copy(color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center), modifier = Modifier.widthIn(max = NOTICE_MAX_WIDTH)) }
+            // A screen reader reads it out when it comes, without breaking off what it is saying (395).
+            shown?.let { BasicText(stringResource(it), style = MoriviaText.Body.copy(color = Color.White, textAlign = androidx.compose.ui.text.style.TextAlign.Center), modifier = Modifier.widthIn(max = NOTICE_MAX_WIDTH).semantics { liveRegion = LiveRegionMode.Polite }) }
         }
     }
 }
@@ -706,7 +714,7 @@ private const val CLOSE_FULLY_AFTER_MS = 3_000L
 internal fun ExitDialog(onExit: () -> Unit, onDismiss: () -> Unit, openedByHold: Boolean = false) {
     val stay = remember { FocusRequester() }
     var held by remember { mutableStateOf(openedByHold) }
-    MoriviaDialog(onDismiss = onDismiss) {
+    MoriviaDialog(onDismiss = onDismiss, dim = com.morivia.tv.design.DialogDim.Soft, drawnFirst = true) {
         LaunchedEffect(Unit) { runCatching { stay.requestFocus() } }
         BasicText(stringResource(R.string.exit_title), style = MoriviaText.Title.copy(color = Color.White))
         Spacer(Modifier.height(22.dp))

@@ -4,8 +4,21 @@ import android.content.Context
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.core.content.edit
 
-/** What a PIN check answered: right or not, and until when (wall clock, ms) the profile's PIN takes no tries. */
-data class PinAnswer(val ok: Boolean, val blockedUntil: Long = 0L)
+/**
+ * What a PIN check answered: right or not, and until when (wall clock, ms) the profile's PIN takes no tries.
+ * [unchecked]: the PIN could not be checked at all (391), which is not a wrong try; or the account did not answer and
+ * the PIN is not the last right one known here (395), which counts as a try, although the account may have another by now.
+ */
+data class PinAnswer(val ok: Boolean, val blockedUntil: Long = 0L, val unchecked: Boolean = false)
+
+/**
+ * Whether this TV can check a PIN by itself when the account cannot be asked (391): a lock of its own, or an
+ * account's lock whose last right PIN is kept here. An account's lock never opened on this TV cannot be checked.
+ */
+fun pinCheckableHere(accountPin: Boolean, keptHash: String?): Boolean = !accountPin || keptHash != null
+
+/** [here], checked on this TV because the account did not answer: a PIN of the account's that is not known here may still be right. */
+fun withoutAccount(accountPin: Boolean, here: PinAnswer): PinAnswer = if (accountPin && !here.ok) here.copy(unchecked = true) else here
 
 /** One profile's wrong tries on this TV: [fails] in a row, and the end of a lockout (0 when none). */
 data class PinTries(val fails: Int = 0, val blockedUntil: Long = 0L)
