@@ -110,11 +110,6 @@ jobs:
         continue-on-error: true
         run: bash scripts/screenshots.sh build/sim/Build/Products/Debug-appletvsimulator/MoriviaTV.app out/screenshots
 
-      - name: Walk through the app (trial)
-        continue-on-error: true
-        timeout-minutes: 30
-        run: bash scripts/tour.sh out/screenshots
-
       - name: Show what was made
         run: |
           for f in out/ipa/*.ipa; do
@@ -129,7 +124,7 @@ jobs:
           # Small copies of the screenshots in the log, so they can be checked without downloading the run's files.
           for f in out/screenshots/*.png; do
             [ -e "$f" ] || continue
-            sips -Z 800 -s format jpeg -s formatOptions 60 "$f" --out /tmp/small.jpg >/dev/null
+            sips -Z 960 -s format jpeg -s formatOptions 70 "$f" --out /tmp/small.jpg >/dev/null
             echo "SCREENSHOT-BEGIN $(basename "$f" .png)"
             base64 -i /tmp/small.jpg | fold -w 4000
             echo "SCREENSHOT-END"
