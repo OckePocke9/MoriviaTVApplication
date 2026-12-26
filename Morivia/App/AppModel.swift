@@ -1325,6 +1325,8 @@ enum AppPrefs {
     /// Whether each opening of the app goes straight to Home as the profile used last, instead of Who's watching.
     static let rememberLastProfileKey = "remember_last_profile"
     static let closeFullyKey = "close_fully"
+    static let betaUpdatesKey = "beta_updates"
+    static let showBuildKey = "show_build"
 
     static var startupSplash: Bool { UserDefaults.standard.object(forKey: startupSplashKey) as? Bool ?? true }
 
@@ -1336,6 +1338,16 @@ enum AppPrefs {
     static var closeFully: Bool { UserDefaults.standard.bool(forKey: closeFullyKey) }
 
     static func changeCloseFully(_ on: Bool) { UserDefaults.standard.set(on, forKey: closeFullyKey) }
+
+    /// Whether the look for new versions also takes test versions.
+    static var betaUpdates: Bool { UserDefaults.standard.bool(forKey: betaUpdatesKey) }
+
+    static func changeBetaUpdates(_ on: Bool) { UserDefaults.standard.set(on, forKey: betaUpdatesKey) }
+
+    /// Whether About shows the build number beside the version, on this Apple TV only.
+    static var showBuild: Bool { UserDefaults.standard.bool(forKey: showBuildKey) }
+
+    static func changeShowBuild(_ on: Bool) { UserDefaults.standard.set(on, forKey: showBuildKey) }
 }
 
 /// Runs [work] and gives up on it after [limit]; true when it finished in time. What [work] waits for may go on behind.

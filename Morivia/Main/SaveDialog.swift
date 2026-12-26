@@ -135,20 +135,23 @@ struct RateDialog: View {
     @FocusState private var focus: Int?
 
     var body: some View {
-        MoriviaDialog(width: dp(640), onDismiss: onDismiss) {
+        MoriviaDialog(width: dp(640), spacing: 0, onDismiss: onDismiss) {
             Text(name).font(MoriviaText.title).foregroundStyle(.white).lineLimit(2)
-            Text("★ \(pointed) / 10").font(MoriviaText.heading).foregroundStyle(theme.accent)
-            HStack(spacing: dp(8)) {
-                ForEach(1...10, id: \.self) { stars in
-                    FocusButton(action: { onRate(stars) }) { focused in
-                        StarBall(stars: stars, lit: stars <= pointed, focused: focused)
+            Text("★ \(pointed) / 10").font(MoriviaText.heading).foregroundStyle(theme.accent).padding(.top, dp(6))
+            DialogCloser { close in
+                HStack(spacing: dp(8)) {
+                    ForEach(1...10, id: \.self) { stars in
+                        FocusButton(action: { close { onRate(stars) } }) { focused in
+                            StarBall(stars: stars, lit: stars <= pointed, focused: focused)
+                        }
+                        .focused($focus, equals: stars)
                     }
-                    .focused($focus, equals: stars)
                 }
             }
+            .padding(.top, dp(18))
             .focusSection()
             if current != nil {
-                CapsuleButton(L("rate_remove")) { onRate(nil) }
+                ClosingButton(L("rate_remove")) { onRate(nil) }.padding(.top, dp(20))
             }
         }
         .onAppear {

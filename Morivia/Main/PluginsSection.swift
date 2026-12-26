@@ -16,7 +16,7 @@ struct PluginsSection: View {
     /// The provider being tested, and what the test found.
     @State private var testing: String?
     @State private var result: String?
-    @FocusState private var addFocused: Bool
+    @Environment(\.settingsPlace) private var place
 
     var body: some View {
         let store: PluginStore = app.plugins
@@ -28,7 +28,7 @@ struct PluginsSection: View {
                 SettingToggle(title: L("plugins_use"), checked: store.enabled) { store.changeEnabled($0) }
             }
             ForEach(store.repositories) { repository in
-                SettingRow(title: repository.name, subtitle: summary(repository)) {
+                SettingRow(title: repository.name, subtitle: summary(repository), name: "plugins:" + repository.url) {
                     openUrl = repository.url
                     ask = .repository
                 }
@@ -37,14 +37,9 @@ struct PluginsSection: View {
                 error = nil
                 ask = .add
             }
-            .focused($addFocused)
         }
-        .fullScreenCover(isPresented: Binding(get: { ask != .none }, set: { if !$0 { ask = .none } })) {
-            // Each window is its own, so focus starts afresh when one replaces another.
-            dialog
-                .id(ask)
-                .presentationBackground(.clear)
-        }
+        // Each window is its own, so focus starts afresh when one replaces another.
+        .overDialog(ask == .none ? nil : ask) { now in dialog.id(now) }
     }
 
     private func summary(_ repository: PluginRepository) -> String {
@@ -87,7 +82,8 @@ struct PluginsSection: View {
     @ViewBuilder
     private var repositoryWindow: some View {
         if let r = repository {
-            ChoiceDialog(title: r.name, choices: repositoryChoices(r), mark: false, onDismiss: {
+            // Refresh says "Refreshing…" and then any fault in place, so the menu stays open for it.
+            ChoiceDialog(title: r.name, choices: repositoryChoices(r), mark: false, stays: ["refresh"], onDismiss: {
                 openUrl = nil
                 error = nil
                 ask = .none
@@ -143,11 +139,8 @@ struct PluginsSection: View {
             app.plugins.remove(r)
             openUrl = nil
             ask = .none
-            // Focus goes to "Add repository" once the window has closed.
-            Task {
-                try? await Task.sleep(for: .milliseconds(400))
-                addFocused = true
-            }
+            // Its row took the focus with it.
+            place?.give(L("plugins_add"))
         }
     }
 

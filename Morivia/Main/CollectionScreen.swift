@@ -226,9 +226,8 @@ private struct CollectionRows: View {
         RowsPage(places: places, spacing: dp(26), top: dp(8), bottom: dp(48)) {
             ForEach(lists) { CatalogRow(row: $0, focus: $focus) }
         }
-        .cardPage(places, $focus)
+        .cardPage(places, $focus, opens: true)
         .onChange(of: focus) { _, now in if let now { PageMemory.cards[page] = now } }
-        .task { await takeFocus({ focus != nil }, { focus = places.last ?? places.home }) }
     }
 }
 

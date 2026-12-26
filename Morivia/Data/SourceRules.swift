@@ -277,6 +277,13 @@ struct SourceRules: Equatable, Sendable {
 
     func pick(_ part: ReleasePart) -> Pick { picks[part.key] ?? Pick() }
 
+    /// These rules with [pick] for [part]; one that says nothing is not kept.
+    func with(_ part: ReleasePart, _ pick: Pick) -> SourceRules {
+        var made = self
+        made.picks[part.key] = pick.empty ? nil : pick
+        return made
+    }
+
     static func valuesOf(_ part: ReleasePart, _ stream: Stream, _ r: Release) -> Set<String> {
         switch part {
         case .resolution: return [r.resolution]
@@ -421,6 +428,9 @@ struct SourceRules: Equatable, Sendable {
         default: return true
         }
     }
+
+    /// What a line can be written with.
+    static let fields = ["name", "addon", "resolution", "quality", "visual", "audio", "channels", "encode", "languages", "group", "size"]
 
     private static let field: NSRegularExpression = compiledRegex(#"\{(\w+)\}"#, ignoreCase: false)
     private static let gaps: NSRegularExpression = compiledRegex(#"(\s*[·|•,-]\s*){2,}|\s{2,}"#, ignoreCase: false)

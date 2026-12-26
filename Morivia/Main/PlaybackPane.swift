@@ -65,6 +65,14 @@ private func after<T: Equatable>(_ values: [T], _ current: T) -> T {
 
 private func decibels(_ db: Int) -> String { db > 0 ? "+\(db) dB" : "\(db) dB" }
 
+/// The languages something can be spoken or written in, by their names in the app's language.
+@MainActor
+func spokenLanguageChoices() -> [Choice] {
+    let unknown: String = L("player_unknown_language")
+    let choices: [Choice] = playbackLanguages.map { Choice(id: $0, label: Languages.name($0, unknown: unknown)) }
+    return choices.sorted { $0.label.compare($1.label, locale: Strings.locale) == .orderedAscending }
+}
+
 /// Settings → Playback: how a source is chosen, which player opens it, languages, the player's extras, buffers,
 /// picture, sound and how subtitles look. The same as `PlaybackPane`, `AutoplayRules`, `BufferRows`
 /// and `SubtitleStyleRows`, with the same rows, order and keys.
@@ -124,10 +132,10 @@ struct PlaybackPane: View {
                 subtitleStyleRows
             }
         }
-        .fullScreenCover(isPresented: Binding(get: { !dialog.isEmpty }, set: { if !$0 { dialog = "" } })) {
-            chooser.presentationBackground(.clear)
+        .overDialog(dialog.isEmpty ? nil : dialog) { _ in
+            chooser
         }
-        .fullScreenCover(isPresented: $consent) {
+        .overDialog(when: consent) {
             MoriviaDialog(onDismiss: { consent = false }) {
                 Text(L("p2p_title")).font(MoriviaText.title).foregroundStyle(.white)
                 Text(L("p2p_body")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
@@ -139,7 +147,6 @@ struct PlaybackPane: View {
                     }
                 }
             }
-            .presentationBackground(.clear)
         }
     }
 
@@ -188,7 +195,6 @@ struct PlaybackPane: View {
                   key: "skip_auto_credits", checked: s.skipCreditsAuto)
         KeyToggle(title: L("playback_external_skips"), subtitle: L("playback_external_skips_sub"),
                   key: "external_skip_times", checked: s.externalSkipTimes)
-        KeyToggle(title: L("playback_frame_rate"), subtitle: L("playback_frame_rate_sub"), key: "match_frame_rate", checked: s.matchFrameRate)
         SettingRow(title: L("playback_boost"), subtitle: boostLabel(s.volumeBoost)) {
             let next: Int = s.volumeBoost >= 9 ? 0 : s.volumeBoost + 3
             s.set("volume_boost", next)
@@ -299,11 +305,14 @@ struct PlaybackPane: View {
         let s = app.settings
         let style: SubtitleStyle = s.subtitleStyle
         SubtitlePreview(settings: s)
-        SettingRow(title: L("subtitle_font"), subtitle: named(subtitleFonts, style.font)) {
+        let own: String? = SubtitleFont.shared.name
+        let fonts = own == nil ? subtitleFonts : subtitleFonts + [(SubtitleStyle.fontOwn, "subtitle_font_own")]
+        SettingRow(title: L("subtitle_font"), subtitle: named(fonts, style.font)) {
             var n: SubtitleStyle = style
-            n.font = nextKey(subtitleFonts, style.font)
+            n.font = nextKey(fonts, style.font)
             s.changeSubtitleStyle(n)
         }
+        SettingRow(title: L("subtitle_font_phone"), subtitle: own ?? L("subtitle_font_none")) { dialog = "font" }
         SettingRow(title: L("playback_subtitle_color"), subtitle: named(textColors, s.subtitleColor)) {
             s.set("subtitle_color", nextKey(textColors, s.subtitleColor))
         }
@@ -368,11 +377,27 @@ struct PlaybackPane: View {
 
     // MARK: Dialogs
 
+    private func chooseFont(_ font: String) {
+        var style: SubtitleStyle = app.settings.subtitleStyle
+        style.font = font
+        app.settings.changeSubtitleStyle(style)
+    }
+
     @ViewBuilder
     private var chooser: some View {
         let s = app.settings
         let close: () -> Void = { dialog = "" }
         switch dialog {
+        case "font":
+            FontFromPhone(onKept: {
+                close()
+                chooseFont(SubtitleStyle.fontOwn)
+                app.showNotice("phone_font_done")
+            }, onRemove: {
+                close()
+                SubtitleFont.shared.remove()
+                if s.subtitleStyle.font == SubtitleStyle.fontOwn { chooseFont(SubtitleStyle.fontApp) }
+            }, onDismiss: close)
         case "autoplay":
             ChoiceDialog(title: L("playback_autoplay"), choices: [
                 Choice(id: ProfileSettings.autoplayManual, label: L("playback_autoplay_manual"), detail: L("playback_autoplay_manual_sub")),
@@ -415,7 +440,7 @@ struct PlaybackPane: View {
             ChoiceDialog(title: L("playback_player"), choices: [
                 Choice(id: ProfileSettings.playerInternal, label: L("playback_player_internal")),
                 Choice(id: ProfileSettings.playerMpv, label: L("playback_player_mpv")),
-                Choice(id: ProfileSettings.playerExternal, label: ExternalPlayers.Target.infuse.name),
+            ] + ExternalPlayers.lasting + [
                 Choice(id: ProfileSettings.playerAsk, label: L("playback_player_ask")),
             ], selected: s.playerChoice, onDismiss: close) { picked in
                 s.set(ProfileSettings.playerKey, picked)
@@ -441,7 +466,7 @@ struct PlaybackPane: View {
                 Choice(id: ProfileSettings.languageAuto, label: L("playback_language_auto"), detail: L("playback_language_auto_sub")),
                 Choice(id: ProfileSettings.languageOff, label: L("player_off")),
                 Choice(id: ProfileSettings.languageDevice, label: L("playback_language_device")),
-            ] + languageChoices(), selected: s.subtitleLanguage, onDismiss: close) { picked in
+            ] + spokenLanguageChoices(), selected: s.subtitleLanguage, onDismiss: close) { picked in
                 s.set("subtitle_language", picked)
                 close()
             }
@@ -449,7 +474,7 @@ struct PlaybackPane: View {
             ChoiceDialog(title: L("playback_second_subtitles"), choices: [
                 Choice(id: ProfileSettings.languageOff, label: L("player_off")),
                 Choice(id: ProfileSettings.languageDevice, label: L("playback_language_device")),
-            ] + languageChoices(), selected: s.secondSubtitleLanguage, onDismiss: close) { picked in
+            ] + spokenLanguageChoices(), selected: s.secondSubtitleLanguage, onDismiss: close) { picked in
                 s.set("subtitle_language_2", picked)
                 close()
             }
@@ -457,7 +482,7 @@ struct PlaybackPane: View {
             ChoiceDialog(title: L("player_audio"), choices: [
                 Choice(id: ProfileSettings.languageAuto, label: L("playback_language_auto"), detail: L("playback_language_auto_sub")),
                 Choice(id: ProfileSettings.languageDevice, label: L("playback_language_device")),
-            ] + languageChoices(), selected: s.audioLanguage, onDismiss: close) { picked in
+            ] + spokenLanguageChoices(), selected: s.audioLanguage, onDismiss: close) { picked in
                 s.set("audio_language", picked)
                 close()
             }
@@ -538,9 +563,8 @@ struct PlaybackPane: View {
     private func playerLabel(_ choice: String) -> String {
         switch choice {
         case ProfileSettings.playerMpv: return L("playback_player_mpv")
-        case ProfileSettings.playerExternal: return ExternalPlayers.Target.infuse.name
         case ProfileSettings.playerAsk: return L("playback_player_ask")
-        default: return L("playback_player_internal")
+        default: return ExternalPlayers.chosen(choice)?.name ?? L("playback_player_internal")
         }
     }
 
@@ -567,12 +591,6 @@ struct PlaybackPane: View {
     }
 
     /// The languages named in the app's language, in its alphabetical order.
-    private func languageChoices() -> [Choice] {
-        let unknown: String = L("player_unknown_language")
-        let choices: [Choice] = playbackLanguages.map { Choice(id: $0, label: Languages.name($0, unknown: unknown)) }
-        return choices.sorted { $0.label.compare($1.label, locale: Strings.locale) == .orderedAscending }
-    }
-
     private func boostLabel(_ db: Int) -> String { db == 0 ? L("player_off") : "+\(db) dB" }
 
     private func stillLabel(_ episodes: Int) -> String { episodes == 0 ? L("player_off") : L("playback_still_after", episodes) }
@@ -755,9 +773,7 @@ private struct SubtitlePreview: View {
     var body: some View {
         ZStack(alignment: .bottom) {
             LinearGradient(colors: [Color(hex: 0x2B4A63), Color(hex: 0xB08A62), Color(hex: 0x1B1F2A)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            SubtitleWords(text: L("subtitle_preview"), scale: CGFloat(settings.subtitleSize) / 100, style: settings.subtitleStyle,
-                          color: settings.subtitleColor, bold: settings.subtitleBold,
-                          outline: settings.subtitleOutline, background: settings.subtitleBackground)
+            SubtitleWords(text: L("subtitle_preview"), settings: settings)
                 .padding(.bottom, dp(CGFloat(14 + settings.subtitleRaise * 20)))
         }
         .frame(maxWidth: .infinity)

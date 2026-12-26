@@ -191,7 +191,7 @@ struct PlayerScreen: View {
         ZStack {
             Color.black.ignoresSafeArea()
             videoView
-            SubtitleLayer(text: engine.subtitleText, lift: shown ? dp(190) : dp(44))
+            SubtitleLayer(text: engine.subtitleText, lift: shown ? dp(190) : dp(44), hdr: engine.hdr)
             overlays
             if engine.buffering && engine.error == nil {
                 MoriviaSpinner()
@@ -530,30 +530,30 @@ struct PlayerScreen: View {
         let going: Bool = engine.meantToPlay
         let speed: Float = engine.speed
         return HStack(spacing: dp(10)) {
-            PlayerButton(symbol: going ? "pause.fill" : "play.fill", label: L(going ? "player_pause" : "player_play")) { togglePlay() }
+            PlayerButton(icon: going ? MoriviaIcons.pause : MoriviaIcons.play, label: L(going ? "player_pause" : "player_play")) { togglePlay() }
                 .focused($focus, equals: Self.playKey)
             if let meta = request.meta, let next = request.nextVideo {
-                PlayerButton(symbol: "forward.end.fill", label: L("player_next")) { playNext(meta, next) }
+                PlayerButton(icon: MoriviaIcons.next, label: L("player_next")) { playNext(meta, next) }
                     .focused($focus, equals: Self.nextKey)
             }
             Spacer().frame(width: dp(14))
-            panelButton(.subtitles, symbol: "captions.bubble", key: "player_subtitles")
-            panelButton(.audio, symbol: "speaker.wave.2", key: "player_audio")
-            panelButton(.speed, symbol: "gauge.with.dots.needle.50percent", key: "player_speed", badge: speed == 1 ? nil : speedLabel(speed))
-            panelButton(.aspect, symbol: "aspectratio", key: "player_aspect")
+            panelButton(.subtitles, MoriviaIcons.subtitles, key: "player_subtitles")
+            panelButton(.audio, MoriviaIcons.audio, key: "player_audio")
+            panelButton(.speed, MoriviaIcons.speed, key: "player_speed", badge: speed == 1 ? nil : speedLabel(speed))
+            panelButton(.aspect, MoriviaIcons.aspect, key: "player_aspect")
             if playableCount(atLeast: 1) > 0 {
-                panelButton(.sources, symbol: "square.stack.3d.up", key: "player_sources")
+                panelButton(.sources, MoriviaIcons.sources, key: "player_sources")
             }
             if !engine.chapters.isEmpty {
-                panelButton(.chapters, symbol: "list.bullet", key: "player_chapters")
+                panelButton(.chapters, MoriviaIcons.chapters, key: "player_chapters")
             }
             if hasEpisodes {
-                panelButton(.episodes, symbol: "rectangle.stack", key: "player_episodes")
+                panelButton(.episodes, MoriviaIcons.episodes, key: "player_episodes")
             }
             if partyButtonShown(app) {
-                panelButton(.party, symbol: "person.2", key: "party_title", badge: partyBadge(app.party))
+                panelButton(.party, MoriviaIcons.people, key: "party_title", badge: partyBadge(app.party))
             }
-            panelButton(.more, symbol: "ellipsis", key: "player_more")
+            panelButton(.more, MoriviaIcons.more, key: "player_more")
             Spacer(minLength: 0)
         }
         .focusSection()
@@ -562,8 +562,8 @@ struct PlayerScreen: View {
         }
     }
 
-    private func panelButton(_ which: PlayerPanel, symbol: String, key: String, badge: String? = nil) -> some View {
-        PlayerButton(symbol: symbol, label: L(key), badge: badge) { open(which) }
+    private func panelButton(_ which: PlayerPanel, _ icon: MoriviaGlyph, key: String, badge: String? = nil) -> some View {
+        PlayerButton(icon: icon, label: L(key), badge: badge) { open(which) }
             .focused($focus, equals: which.button)
     }
 

@@ -73,6 +73,12 @@ enum Ease {
 /// So faint that nobody sees it, yet drawn: a page at 0 is left out, and its first real frame is then the heavy one.
 let barelyThere = 0.002
 
+extension View {
+    /// Fades all of this as one picture. [opacity] alone fades each thing by itself, so what lies under another shows through it
+    /// on the way.
+    func fadedWhole(_ strength: Double) -> some View { compositingGroup().opacity(strength) }
+}
+
 /// The screen's frames, for work that waits until something heavy has been drawn.
 @MainActor
 final class Frames: NSObject {
@@ -182,7 +188,7 @@ struct HalfFade: ViewModifier, Animatable {
 
     func body(content: Content) -> some View {
         FadeNow.along = along
-        return content.opacity(Self.strength(along, leaving: leaving, unseenTo: unseenTo))
+        return content.fadedWhole(Self.strength(along, leaving: leaving, unseenTo: unseenTo))
     }
 }
 
@@ -337,7 +343,7 @@ struct SteadyCrossfade<Target: Hashable, Page: View>: View {
         ZStack {
             ForEach(pages, id: \.self) { page in
                 content(page)
-                    .opacity(max(light[page] ?? 0, barelyThere))
+                    .fadedWhole(max(light[page] ?? 0, barelyThere))
                     // The page on its way out takes no more keys.
                     .disabled(page != target)
             }

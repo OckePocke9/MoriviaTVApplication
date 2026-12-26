@@ -36,7 +36,7 @@ struct MediaServersSection: View {
             Text(L("media_title")).font(MoriviaText.rowTitle).foregroundStyle(.white)
             Text(L("media_intro")).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
             ForEach(media.servers) { server in
-                SettingRow(title: server.name, subtitle: subtitleOf(server)) { step = .manage(server.id) }
+                SettingRow(title: server.name, subtitle: subtitleOf(server), name: "server:" + server.id) { step = .manage(server.id) }
             }
             SettingRow(title: L("media_add")) { step = .kind }
             if !media.servers.isEmpty {
@@ -44,12 +44,8 @@ struct MediaServersSection: View {
                               checked: media.addonMetadata) { media.changeAddonMetadata($0) }
             }
         }
-        .fullScreenCover(isPresented: Binding(get: { step != .none }, set: { if !$0 { step = .none } })) {
-            // Each window is its own, so focus starts afresh when one replaces another.
-            dialog
-                .id(step)
-                .presentationBackground(.clear)
-        }
+        // Each window is its own, so focus starts afresh when one replaces another.
+        .overDialog(step == .none ? nil : step) { now in dialog.id(now) }
         .onChange(of: step) { _, _ in
             busy = false
             entryError = nil
@@ -95,9 +91,9 @@ struct MediaServersSection: View {
             }
         case .password(let kind, let address, let user):
             // Jellyfin and Emby users may have no password at all.
-            SecretEntryDialog(title: user, message: L("media_password_note"), hint: L("media_password"),
-                              confirmLabel: L("debrid_connect"), busy: busy, failure: entryError, allowBlank: true,
-                              onDismiss: { close() }) { password in
+            TextEntryDialog(title: user, message: L("media_password_note"), hint: L("media_password"),
+                            confirmLabel: L("debrid_connect"), busy: busy, error: entryError, password: true, allowBlank: true,
+                            onDismiss: { close() }) { password in
                 signIn(kind, address, user, password)
             }
         case .plexCode:
@@ -110,8 +106,8 @@ struct MediaServersSection: View {
                 pickPerson(token, users, uuid)
             }
         case .plexPinEntry(let token, let user):
-            SecretEntryDialog(title: user.name, message: nil, hint: "PIN", confirmLabel: L("media_next"), busy: busy,
-                              failure: entryError, allowBlank: false, onDismiss: { close() }) { pin in
+            TextEntryDialog(title: user.name, hint: "PIN", confirmLabel: L("media_next"), busy: busy, error: entryError, password: true,
+                            onDismiss: { close() }) { pin in
                 switchPerson(token, user, pin)
             }
         case .plexPick(let token):
@@ -124,7 +120,9 @@ struct MediaServersSection: View {
     @ViewBuilder
     private func manageWindow(_ id: String) -> some View {
         if let server = app.media.servers.first(where: { $0.id == id }) {
-            ChoiceDialog(title: server.name, choices: manageChoices(server), selected: "", onDismiss: { close() }) { picked in
+            // A library switches on or off in place, so the list stays open with its new mark.
+            ChoiceDialog(title: server.name, choices: manageChoices(server), selected: "", stays: Set(server.libraries.map(\.id)),
+                         onDismiss: { close() }) { picked in
                 pickManage(server, picked)
             }
         }
@@ -313,7 +311,8 @@ private struct PlexServerDialog: View {
     }
 
     var body: some View {
-        ChoiceDialog(title: ServerKind.plex.label, choices: choices, selected: "", onDismiss: onDone) { url in
+        // "Looking…" picks nothing, so it leaves the list open until the servers are found.
+        ChoiceDialog(title: ServerKind.plex.label, choices: choices, selected: "", stays: found == nil ? [""] : [], onDismiss: onDone) { url in
             pick(url)
         }
         .task {
@@ -334,43 +333,5 @@ private struct PlexServerDialog: View {
                 model.showNotice("media_failed")
             }
         }
-    }
-}
-
-/// A question with a hidden line to type (a password or a PIN), busy while it is checked.
-private struct SecretEntryDialog: View {
-    let title: String
-    let message: String?
-    let hint: String
-    let confirmLabel: String
-    let busy: Bool
-    let failure: String?
-    let allowBlank: Bool
-    let onDismiss: () -> Void
-    let onConfirm: (String) -> Void
-    @State private var text = ""
-    @FocusState private var field: Bool
-
-    var body: some View {
-        MoriviaDialog(width: dp(560), onDismiss: onDismiss) {
-            Text(title).font(MoriviaText.title).foregroundStyle(.white)
-            if let message { Text(message).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary) }
-            SecureField(hint, text: $text).focused($field)
-            if let failure { Text(failure).font(MoriviaText.small).foregroundStyle(Color(hex: 0xFF8A8A)) }
-            HStack(spacing: dp(12)) {
-                if busy {
-                    MoriviaSpinner()
-                } else {
-                    CapsuleButton(confirmLabel, primary: true) { confirm() }
-                }
-                CapsuleButton(L("pin_cancel"), action: onDismiss)
-            }
-        }
-        .onAppear { field = true }
-    }
-
-    private func confirm() {
-        let value: String = text.trimmed
-        if allowBlank || !value.isEmpty { onConfirm(value) }
     }
 }

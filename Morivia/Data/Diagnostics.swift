@@ -55,12 +55,14 @@ enum Diagnostics {
     // MARK: Problem reports
 
     /// A problem the viewer reported from the player. It is kept on this device only and holds no addresses.
-    struct ProblemReport: Identifiable {
+    struct ProblemReport: Identifiable, Equatable {
         let time: Int64
         let reason: String
         let title: String
         let lines: [(String, String)]
         var id: Int64 { time }
+
+        static func == (one: ProblemReport, other: ProblemReport) -> Bool { one.time == other.time }
 
         var json: JSONObject {
             ["time": time, "reason": reason, "title": title, "lines": lines.map { [$0.0, $0.1] }]

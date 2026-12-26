@@ -83,6 +83,8 @@ targets:
               - morivia
         LSApplicationQueriesSchemes:
           - infuse
+          - open-vidhub
+          - senplayer
           - vlc-x-callback
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true

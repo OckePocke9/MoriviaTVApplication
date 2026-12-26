@@ -31,15 +31,19 @@ struct RemoteInputPageTexts {
     var importLabel: String = ""
     let send: String
     let sent: String
+    /// Said instead of [sent] when the page was made for lists that have changed since.
+    var stale: String = ""
     var plugins: String = ""
     var key: String = ""
     var keyWhere: String = ""
+    var font: String = ""
+    var fontBad: String = ""
 }
 
 /**
  * A small web page on the TV for another device. It only runs while its dialog is open, its address holds a random part,
  * and nothing changes until the change is confirmed on the TV. It serves two pages: the page for the
- * lists, and the page with one field.
+ * lists, the page with one field, and the page that takes a font.
  */
 final class RemoteInputServer: @unchecked Sendable {
     private let texts: RemoteInputPageTexts
@@ -48,6 +52,10 @@ final class RemoteInputServer: @unchecked Sendable {
     private let plugins: [RemoteInputEntry]
     /// Set when the page is for sending one text (a key, say) instead.
     private let onKey: (@MainActor (String) -> KeyAnswer)?
+    /// Set when the page is for sending a font instead; true when the TV could use it.
+    private let onFont: (@MainActor (Data) -> Bool)?
+    /// False when what was sent is not for this page's lists: nothing happens then, and the other device is told so.
+    private let accepts: @Sendable (RemoteInputChange) -> Bool
     /// Where the service shows the key, without "https://".
     private let keyAddress: String
     private let onChange: @MainActor (RemoteInputChange) -> Void
@@ -60,14 +68,17 @@ final class RemoteInputServer: @unchecked Sendable {
     private var told = false
 
     init(texts: RemoteInputPageTexts, addons: [RemoteInputEntry], collections: [RemoteInputEntry], plugins: [RemoteInputEntry],
-         onKey: (@MainActor (String) -> KeyAnswer)? = nil, keyAddress: String = "",
+         onKey: (@MainActor (String) -> KeyAnswer)? = nil, keyAddress: String = "", onFont: (@MainActor (Data) -> Bool)? = nil,
+         accepts: @escaping @Sendable (RemoteInputChange) -> Bool = { _ in true },
          onChange: @escaping @MainActor (RemoteInputChange) -> Void) {
         self.texts = texts
         self.addons = addons
         self.collections = collections
         self.plugins = plugins
         self.onKey = onKey
+        self.onFont = onFont
         self.keyAddress = keyAddress
+        self.accepts = accepts
         self.onChange = onChange
         let letters: [Character] = Array(RemoteInputServer.alphabet)
         var made = ""
@@ -152,7 +163,7 @@ final class RemoteInputServer: @unchecked Sendable {
             }
             var got: Data = had
             if let data { got.append(data) }
-            switch RemoteInputServer.read(got) {
+            switch RemoteInputServer.read(got, most: self.onFont == nil ? RemoteInputServer.maxBody : SubtitleFont.mostBytes) {
             case .more:
                 if isComplete || error != nil {
                     connection.cancel()
@@ -169,7 +180,7 @@ final class RemoteInputServer: @unchecked Sendable {
 
     /// The request in [got] once all of it is here: its method, path (without "?…" and a closing "/"), stated length
     /// and body. A body larger than the page ever sends is not waited for: it gets "400 Bad Request".
-    private static func read(_ got: Data) -> Read {
+    private static func read(_ got: Data, most: Int) -> Read {
         guard let end = got.range(of: Data("\r\n\r\n".utf8)) else {
             return got.count > headLimit ? .bad : .more
         }
@@ -186,7 +197,7 @@ final class RemoteInputServer: @unchecked Sendable {
         while path.hasSuffix("/") { path.removeLast() }
         let bodyStart: Data.Index = end.upperBound
         let available: Int = got.count - (bodyStart - got.startIndex)
-        if length <= 0 || length > maxBody {
+        if length <= 0 || length > most {
             return .request(method: parts[0], path: path, length: length, body: Data())
         }
         if available < length { return .more }
@@ -195,12 +206,19 @@ final class RemoteInputServer: @unchecked Sendable {
     }
 
     private func answer(_ connection: NWConnection, method: String, path: String, length: Int, body: Data) {
+        if let onFont, path == "/\(token)/font", method == "POST", !body.isEmpty {
+            Task { @MainActor in
+                let taken = onFont(body)
+                self.queue.async { self.send(connection, "200 OK", self.escape(taken ? self.texts.sent : self.texts.fontBad)) }
+            }
+            return
+        }
         if path != "/\(token)" {
             send(connection, "404 Not Found", "")
             return
         }
         if method == "GET" {
-            send(connection, "200 OK", onKey != nil ? keyPage("") : page())
+            send(connection, "200 OK", onKey != nil ? keyPage("") : onFont != nil ? fontPage() : page())
             return
         }
         if let onKey, method == "POST", length >= 1 && length <= RemoteInputServer.maxKeyBody {
@@ -218,11 +236,14 @@ final class RemoteInputServer: @unchecked Sendable {
             }
             return
         }
-        if onKey == nil && method == "POST" && length >= 1 && length <= RemoteInputServer.maxBody {
+        if onKey == nil && onFont == nil && method == "POST" && length >= 1 && length <= RemoteInputServer.maxBody {
             let change: RemoteInputChange = RemoteInputServer.parse(String(decoding: body, as: UTF8.self))
-            let onChange = self.onChange
-            Task { @MainActor in onChange(change) }
-            send(connection, "200 OK", shell("<p>\(escape(texts.sent))</p>"))
+            let taken = accepts(change)
+            if taken {
+                let onChange = self.onChange
+                Task { @MainActor in onChange(change) }
+            }
+            send(connection, "200 OK", shell("<p>\(escape(taken ? texts.sent : texts.stale))</p>"))
             return
         }
         send(connection, "400 Bad Request", "")
@@ -283,6 +304,28 @@ final class RemoteInputServer: @unchecked Sendable {
         """#)
     }
 
+    /// A file chosen on the other device goes to the TV as it is; what the TV says about it shows under the button.
+    private func fontPage() -> String {
+        shell(#"""
+        <label>\#(escape(texts.font))<input id="chosen" type="file" accept=".ttf,.otf"></label>
+        <button class="send" id="go">\#(escape(texts.send))</button>
+        <p id="said" data-bad="\#(escape(texts.fontBad))"></p>
+        <script>
+        var said = document.getElementById('said');
+        document.getElementById('go').addEventListener('click', async function () {
+          var font = document.getElementById('chosen').files[0];
+          if (!font) return;
+          said.textContent = '…';
+          try {
+            var reply = await fetch('/\#(token)/font', { method: 'POST', body: font });
+            if (!reply.ok) throw reply.status;
+            said.innerHTML = await reply.text();
+          } catch (e) { said.textContent = said.dataset.bad; }
+        });
+        </script>
+        """#)
+    }
+
     private func rows(_ name: String, _ entries: [RemoteInputEntry]) -> String {
         entries.map { entry -> String in
             "<li><input type=\"hidden\" name=\"\(name)\" value=\"\(escape(entry.key))\"><span>\(escape(entry.name))</span>"
@@ -339,7 +382,7 @@ final class RemoteInputServer: @unchecked Sendable {
         ul{list-style:none;padding:0}li{display:flex;gap:8px;align-items:center;background:#1c1c1f;border-radius:14px;padding:10px 12px;margin:8px 0}
         li span{flex:1;overflow-wrap:anywhere}button{background:#2c2c30;color:#fff;border:0;border-radius:10px;padding:9px 13px;font:inherit}
         input[type=url],input[type=text],textarea{box-sizing:border-box;background:#1c1c1f;color:#fff;border:1px solid #333;border-radius:12px;padding:11px;font:inherit;width:100%}
-        .new{display:flex;gap:8px}label{display:block;margin-top:18px}a{color:#5fd4c4}.send{display:block;width:100%;margin-top:20px;background:#12a594;padding:14px;font-weight:600}
+        .new{display:flex;gap:8px}.new input{flex:1;min-width:0}label{display:block;margin-top:18px}a{color:#5fd4c4}.send{display:block;width:100%;margin-top:20px;background:#12a594;padding:14px;font-weight:600}
         </style></head><body><h1>\#(title)</h1>\#(content)</body></html>
         """#
     }

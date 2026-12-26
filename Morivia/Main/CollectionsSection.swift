@@ -68,7 +68,11 @@ struct CollectionsSection: View {
     @State private var error: String?
     @State private var pending: [TitleCollection] = []
     @State private var files: [ImportFile] = []
-    @FocusState private var newFocused: Bool
+    @Environment(\.settingsPlace) private var place
+
+    /// A collection's menu choices that change it in place: the menu stays open and shows them as they are now. So does the
+    /// first press on Delete, which only asks.
+    private static let inPlace: Set<String> = ["combine", "glow", "pin"]
 
     var body: some View {
         let store: CollectionStore = app.collections
@@ -77,14 +81,13 @@ struct CollectionsSection: View {
             Text(L("collections_title")).font(MoriviaText.rowTitle).foregroundStyle(.white)
             Text(L("collections_intro")).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
             ForEach(store.collections) { c in
-                SettingRow(title: c.title, subtitle: subtitleOf(c)) {
+                SettingRow(title: c.title, subtitle: subtitleOf(c), name: "collection:" + c.id) {
                     openId = c.id
                     menuAt = "catalogs"
                     ask = .menu
                 }
             }
             SettingRow(title: L("collections_new")) { ask = .name }
-                .focused($newFocused)
             SettingRow(title: L("collections_import")) {
                 error = nil
                 ask = .importFrom
@@ -96,12 +99,8 @@ struct CollectionsSection: View {
                 }
             }
         }
-        .fullScreenCover(isPresented: Binding(get: { ask != .none }, set: { if !$0 { ask = .none } })) {
-            // Each window is its own, so focus starts afresh when one replaces another.
-            dialog
-                .id(ask)
-                .presentationBackground(.clear)
-        }
+        // Each window is its own, so focus starts afresh when one replaces another.
+        .overDialog(ask == .none ? nil : ask) { now in dialog.id(now) }
         .onChange(of: ask) { _, _ in confirmDelete = false }
     }
 
@@ -187,7 +186,8 @@ struct CollectionsSection: View {
         if let c = open {
             switch ask {
             case .menu:
-                ChoiceDialog(title: c.title, choices: menuChoices(c), selected: menuAt, mark: false, onDismiss: { ask = .none }) { picked in
+                ChoiceDialog(title: c.title, choices: menuChoices(c), selected: menuAt, mark: false,
+                             stays: confirmDelete ? Self.inPlace : Self.inPlace.union(["delete"]), onDismiss: { ask = .none }) { picked in
                     pickMenu(picked, c)
                 }
             case .catalogs:
@@ -313,11 +313,8 @@ struct CollectionsSection: View {
             if confirmDelete {
                 app.collections.remove(c.id)
                 ask = .none
-                // Focus goes to "New collection" once the window has closed.
-                Task {
-                    try? await Task.sleep(for: .milliseconds(400))
-                    newFocused = true
-                }
+                // Its row took the focus with it.
+                place?.give(L("collections_new"))
             } else {
                 confirmDelete = true
             }
@@ -336,7 +333,8 @@ struct CollectionsSection: View {
                                               detail: collectionCount("collections_catalogs", f.catalogs.count)),
                                        Choice(id: "rename", label: L("collections_rename")),
                                        Choice(id: "delete", label: confirmDelete ? L("addons_remove_confirm") : L("collections_folder_delete"))],
-                             selected: "catalogs", mark: false, onDismiss: { ask = .folders }) { picked in
+                             selected: "catalogs", mark: false, stays: confirmDelete ? [] : ["delete"],
+                             onDismiss: { ask = .folders }) { picked in
                     switch picked {
                     case "catalogs": ask = .folderCatalogs
                     case "rename": ask = .renameFolder
@@ -436,22 +434,20 @@ private struct CatalogPickDialog: View {
         MoriviaDialog(width: dp(560), onDismiss: onDismiss) {
             Text(title).font(MoriviaText.title).foregroundStyle(.white).lineLimit(2)
             if choices.isEmpty {
-                CapsuleButton(L("addons_close"), primary: true, action: onDismiss)
+                ClosingButton(L("addons_close"), primary: true, action: onDismiss)
                     .focused($focus, equals: "\u{0}close")
             } else {
-                ScrollView {
+                FittingScroll(most: dp(340)) {
                     VStack(spacing: dp(8)) {
                         ForEach(choices) { c in
                             row(c, on: chosen.contains(c.id))
                                 .focused($focus, equals: c.id)
                         }
                     }
-                    .padding(dp(6))
                 }
-                .frame(maxHeight: dp(340))
             }
         }
-        .onAppear { focus = choices.first?.id ?? "\u{0}close" }
+        .task { await takeFocus({ focus != nil }, { focus = choices.first?.id ?? "\u{0}close" }) }
     }
 
     private func row(_ c: Choice, on: Bool) -> some View {

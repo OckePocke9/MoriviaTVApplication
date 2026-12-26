@@ -88,13 +88,8 @@ struct ContinueAllScreen: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .neighbourTakesOver(entries.map(\.id), row: gridRow, $focus)
-        .cardPage(places, $focus)
-        .task {
-            guard let first = entries.first else { return }
-            let goal = CardKey(row: gridRow, card: first.id)
-            places.home = goal
-            await takeFocus({ focus != nil }, { focus = goal })
-        }
+        .onAppear { places.home = entries.first.map { CardKey(row: gridRow, card: $0.id) } }
+        .cardPage(places, $focus, opens: true)
     }
 }
 

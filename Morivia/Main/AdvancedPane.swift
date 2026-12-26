@@ -59,19 +59,17 @@ struct AdvancedPane: View {
             }
         }
         .onAppear { facts = deviceFacts() }
-        .fullScreenCover(isPresented: Binding(get: { reach != nil }, set: { if !$0 { reach = nil } })) {
+        .overDialog(when: reach != nil) {
             // A list to read: any choice closes it.
             let results: [Diagnostics.Reach] = reach ?? []
             ChoiceDialog(title: L("advanced_check"), choices: results.enumerated().map { i, r in
                 Choice(id: String(i), label: r.name, detail: r.ms.map { L("advanced_latency", $0) } ?? L("advanced_check_down"))
             }, selected: "0", mark: false, onDismiss: { reach = nil }) { _ in reach = nil }
-            .presentationBackground(.clear)
         }
-        .fullScreenCover(item: $openReport) { report in
+        .overDialog(openReport) { report in
             ReportDetailsDialog(report: report) { openReport = nil }
-                .presentationBackground(.clear)
         }
-        .fullScreenCover(isPresented: $askDeleteReports) {
+        .overDialog(when: askDeleteReports) {
             ChoiceDialog(title: L("report_delete"), choices: [
                 Choice(id: "keep", label: L("pin_cancel")), Choice(id: "delete", label: L("report_delete_confirm")),
             ], selected: "keep", mark: false, onDismiss: { askDeleteReports = false }) { picked in
@@ -81,9 +79,8 @@ struct AdvancedPane: View {
                 }
                 askDeleteReports = false
             }
-            .presentationBackground(.clear)
         }
-        .fullScreenCover(isPresented: $askClear) {
+        .overDialog(when: askClear) {
             ChoiceDialog(title: L("advanced_clear_continue"), choices: [
                 Choice(id: "keep", label: L("pin_cancel")), Choice(id: "clear", label: L("advanced_clear")),
             ], selected: "keep", mark: false, onDismiss: { askClear = false }) { picked in
@@ -93,7 +90,6 @@ struct AdvancedPane: View {
                 }
                 askClear = false
             }
-            .presentationBackground(.clear)
         }
     }
 

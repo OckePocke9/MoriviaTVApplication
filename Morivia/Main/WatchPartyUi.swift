@@ -303,9 +303,8 @@ struct WatchPartyPane: View {
                 firstFocused = true
             }
         }
-        .fullScreenCover(isPresented: $joining) {
+        .overDialog(when: joining) {
             PartyJoinDialog { joining = false }
-                .presentationBackground(.clear)
         }
     }
 
@@ -372,18 +371,16 @@ struct PartyPanel: View {
         }
         // A party starting or ending builds the panel anew, so the focus lands on its first row.
         .id(code == nil)
-        .fullScreenCover(isPresented: $joining) {
+        .overDialog(when: joining) {
             PartyJoinDialog { joining = false }
-                .presentationBackground(.clear)
         }
-        .fullScreenCover(isPresented: $saying) {
+        .overDialog(when: saying) {
             TextEntryDialog(title: L("party_say"), hint: "", confirmLabel: L("party_send"),
                             onDismiss: { saying = false },
                             onConfirm: { text in
                                 party.say(text)
                                 saying = false
                             })
-                .presentationBackground(.clear)
         }
     }
 
@@ -626,9 +623,8 @@ private struct PartyPlaybackLayer: View {
         .task(id: off) { await settleChip() }
         // Something someone else said shows over the picture for a few seconds.
         .task(id: newestId) { await showHeard() }
-        .fullScreenCover(isPresented: Binding(get: { questionShown }, set: { if !$0 { asking = false } })) {
+        .overDialog(when: questionShown) {
             question
-                .presentationBackground(.clear)
         }
     }
 
@@ -832,9 +828,8 @@ struct PartyHost: View {
                 // Already playing or choosing a source for it: nothing to ask.
                 if let invitation = party.invitation, alreadyThere(invitation) { party.invitation = nil }
             }
-            .fullScreenCover(isPresented: Binding(get: { asking }, set: { if !$0 { party.invitation = nil } })) {
+            .overDialog(when: asking) {
                 invitationQuestion
-                    .presentationBackground(.clear)
             }
     }
 

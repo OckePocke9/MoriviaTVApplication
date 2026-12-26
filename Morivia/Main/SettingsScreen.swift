@@ -70,6 +70,8 @@ struct SettingsScreen: View {
     /// The first setting of the section shown, and the one last in focus there.
     @State private var firstSetting: String?
     @State private var lastSetting: String?
+    /// What had focus last on the page.
+    @State private var left: String?
     /// How far the list of sections is scrolled.
     @State private var scrolled: CGFloat = 0
 
@@ -105,9 +107,11 @@ struct SettingsScreen: View {
             }
         }
         .task(id: inFront) { if inFront { await land() } }
+        .focusReturns({ focus != nil }, { focus = left ?? Self.row(current) })
         .onAppear { if built == nil { built = current } }
         .onChange(of: focus) { _, now in
             guard let now else { return }
+            left = now
             if let section = SettingsSection.allCases.first(where: { Self.row($0) == now }) {
                 app.settingsSection = section.rawValue
             } else if now.hasPrefix(shown.rawValue + "/") {
@@ -380,6 +384,9 @@ private struct AccountPane: View {
                 SettingRow(title: L("sync_now"), subtitle: syncLine(app.sync), softSubtitle: true) { pressSync(app.sync) }
                 Spacer().frame(height: dp(10))
             }
+            // More here than the account takes: said quietly where the syncing is, until everything fits (397).
+            Reveal(visible: !guest && app.sync.addonsOver > 0) { roomNote(L("addons_title"), AccountLimits.addons) }
+            Reveal(visible: !guest && !app.history.libraryLeft.isEmpty) { roomNote(L("tab_library"), AccountLimits.library) }
             // Without an account the first profile may sign in, straight to the code page; what is saved on this TV stays.
             Reveal(visible: guest && active != nil && active == app.profiles.primaryId) {
                 SettingRow(title: L("account_sign_in"), subtitle: L("account_sign_in_hint")) {
@@ -426,6 +433,14 @@ private struct AccountPane: View {
                 if picked == "out" { app.signOutHere() }
             }
         }
+    }
+
+    /// The account's limit for [what], the number written as the app's language writes it.
+    private func roomNote(_ what: String, _ most: Int) -> some View {
+        Text(L("account_room", what, most.formatted(.number.locale(Strings.locale))))
+            .font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
+            .padding(.horizontal, dp(20))
+            .padding(.bottom, dp(10))
     }
 
     private func accountLine(_ guest: Bool) -> String {
@@ -805,21 +820,35 @@ private let licences: [(String, String)] = [
 ]
 
 private struct AboutPane: View {
+    @Environment(\.settingsPlace) private var place
+    @State private var presses = VersionPresses()
+    @State private var showBuild = AppPrefs.showBuild
+
+    /// The app itself: its name is the row's title.
+    private static let appRow = "Morivia"
+
     var body: some View {
-        let info = Bundle.main.infoDictionary ?? [:]
-        let version: String = info["CFBundleShortVersionString"] as? String ?? ""
-        let build: String = info["CFBundleVersion"] as? String ?? ""
+        let version = VersionPresses.shown(UpdateStore.currentVersion(), build: UpdateStore.currentBuild(), withBuild: showBuild)
         VStack(alignment: .leading, spacing: dp(10)) {
             PaneTitle(text: L("settings_about"))
-            SettingRow(title: "Morivia", subtitle: L("about_built_appletv") + "  ·  " + L("settings_version", version, Int(build) ?? 0)) {}
+            SettingRow(title: Self.appRow, subtitle: L("about_built_appletv") + "  ·  " + L("settings_version_name", version),
+                       badge: .morivia, softSubtitle: true) {
+                guard presses.press() else { return }
+                showBuild.toggle()
+                AppPrefs.changeShowBuild(showBuild)
+            }
             UpdateRows()
             PaneHeading(text: L("about_privacy"))
             Text(L("about_privacy_text")).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
             PaneHeading(text: L("about_licences"))
-            // TMDB asks for this sentence wherever its data is used.
+            // TMDB asks for its logo and this sentence wherever its data is used.
+            Image("TmdbWordmark").resizable().scaledToFit().frame(height: dp(18)).accessibilityLabel("TMDB")
             Text("This product uses the TMDB API but is not endorsed or certified by TMDB.")
                 .font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
             ForEach(licences, id: \.0) { item in SettingRow(title: item.0, subtitle: item.1) {} }
+        }
+        .onChange(of: place?.focus.wrappedValue) { _, now in
+            if now != place?.key(Self.appRow) { presses.leave() }
         }
     }
 }
@@ -827,11 +856,16 @@ private struct AboutPane: View {
 /// Looking for a new version. tvOS cannot install one from here, so a newer build is only told about, with its notes.
 private struct UpdateRows: View {
     @Environment(AppModel.self) private var app
+    @State private var beta = AppPrefs.betaUpdates
 
     var body: some View {
         let state: UpdateState = app.updates.state
         let notes: String = notesOf(state)
         SettingRow(title: L("update_check"), subtitle: status(state)) { app.updates.check() }
+        SettingToggle(title: L("update_beta"), subtitle: L("update_beta_sub"), checked: beta) { on in
+            beta = on
+            AppPrefs.changeBetaUpdates(on)
+        }
         if !notes.isEmpty {
             Text(notes).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
         }
@@ -848,7 +882,7 @@ private struct UpdateRows: View {
         case .checking: return L("update_checking")
         case .current: return L("update_current")
         case .failed: return L("update_failed")
-        case .available(let release): return L("settings_version", release.version, Int(release.build) ?? 0)
+        case .available(let release): return L("settings_version_name", release.version)
         }
     }
 }

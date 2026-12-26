@@ -3,12 +3,16 @@ import SwiftUI
 /// Settings → Content & discovery: the installed add-ons and their order.
 struct ContentPane: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.settingsPlace) private var place
     @State private var installing = false
     @State private var installBusy = false
     @State private var installError: String?
     @State private var refreshing = false
     @State private var openAddonId: String?
-    @State private var remoteInput = false
+    /// Where the phone goes to manage the add-ons, while that dialog is open.
+    @State private var remoteInput: PhoneWay?
+
+    private enum PhoneWay: Equatable { case account(Int), here }
 
     var body: some View {
         let store = app.addons
@@ -21,7 +25,7 @@ struct ContentPane: View {
                 installError = nil
                 installing = true
             }
-            SettingRow(title: L("addons_refresh"), subtitle: L(refreshing ? "addons_refreshing" : "addons_refresh_sub")) {
+            SettingRow(title: L("addons_refresh"), subtitle: L(refreshing ? "addons_refreshing" : "addons_refresh_sub"), busy: refreshing) {
                 guard !refreshing else { return }
                 refreshing = true
                 Task {
@@ -31,7 +35,9 @@ struct ContentPane: View {
                 }
             }
             // Add-ons, plugins and collections from another device, through a page on this TV.
-            SettingRow(title: L("phone_title"), subtitle: L("phone_sub")) { remoteInput = true }
+            SettingRow(title: L("phone_title"), subtitle: L("phone_sub")) {
+                remoteInput = app.sync.addonPageNumber().map { .account($0) } ?? .here
+            }
             Spacer().frame(height: dp(8))
             if store.addons.isEmpty {
                 Text(L("addons_none")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
@@ -46,11 +52,14 @@ struct ContentPane: View {
                 CatalogArrangement()
             }
         }
-        .fullScreenCover(isPresented: $remoteInput) {
-            RemoteInputDialog { remoteInput = false }
-                .presentationBackground(.clear)
+        .overDialog(remoteInput) { way in
+            // With an account the add-ons are managed on morivia.app; without one, on a page of the TV's own.
+            switch way {
+            case .account(let profile): AddonPhoneDialog(title: L("phone_title"), profile: profile) { remoteInput = nil }
+            case .here: RemoteInputDialog { remoteInput = nil }
+            }
         }
-        .fullScreenCover(isPresented: $installing) {
+        .overDialog(when: installing) {
             TextEntryDialog(title: L("addons_install"), message: L("addons_install_message"), hint: L("addons_install_hint"),
                             confirmLabel: L("addons_install_button"), busy: installBusy, error: installError,
                             onDismiss: { installing = false }) { url in
@@ -67,19 +76,17 @@ struct ContentPane: View {
                     installBusy = false
                 }
             }
-            .presentationBackground(.clear)
         }
-        .fullScreenCover(isPresented: Binding(get: { openAddonId != nil }, set: { if !$0 { openAddonId = nil } })) {
-            if let open = store.addons.first(where: { $0.id == openAddonId }) {
-                AddonDialog(addon: open, position: store.addons.firstIndex(of: open) ?? 0, count: store.addons.count,
-                            onMove: { store.move(open, $0) },
-                            onRemove: {
-                                store.removeByUser(open)
-                                openAddonId = nil
-                            },
-                            onDismiss: { openAddonId = nil })
-                    .presentationBackground(.clear)
-            }
+        .overDialog(store.addons.first { $0.id == openAddonId }) { open in
+            AddonDialog(addon: open, position: store.addons.firstIndex { $0.id == open.id } ?? 0, count: store.addons.count,
+                        onMove: { store.move(open, $0) },
+                        onRemove: {
+                            store.removeByUser(open)
+                            openAddonId = nil
+                            // Its row took the focus with it.
+                            place?.give(L("addons_install"))
+                        },
+                        onDismiss: { openAddonId = nil })
         }
     }
 }
@@ -113,22 +120,13 @@ private struct AddonRow: View {
 
     var body: some View {
         FocusButton(action: action) { focused in
-            HStack(spacing: dp(16)) {
-                AddonLogo(addon: addon)
-                VStack(alignment: .leading, spacing: dp(3)) {
-                    Text(addon.name).font(MoriviaText.rowTitle).lineLimit(1)
-                    Text(addonSummary(addon)).font(MoriviaText.small).opacity(focused ? 0.75 : 0.62).lineLimit(2)
-                }
-                Spacer(minLength: dp(12))
+            RowFace(title: addon.name, subtitle: addonSummary(addon), softSubtitle: false, focused: focused,
+                    leading: AnyView(AddonLogo(addon: addon))) {
                 Text("\(number)").font(MoriviaText.small)
                     .foregroundStyle(focused ? MoriviaColors.inkDark.opacity(0.6) : MoriviaColors.textTertiary)
             }
-            .foregroundStyle(focused ? MoriviaColors.inkDark : .white)
-            .padding(.horizontal, dp(20))
-            .padding(.vertical, dp(12))
-            .frame(maxWidth: .infinity, minHeight: dp(56), alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: dp(14)).fill(focused ? Color.white : MoriviaColors.glassRest))
         }
+        .settingsFocus("addon:" + addon.id)
     }
 }
 
@@ -139,20 +137,21 @@ private struct AddonLogo: View {
     var body: some View {
         ZStack {
             RoundedRectangle(cornerRadius: dp(10)).fill(Color.black.opacity(0.55))
-            Text(addon.name.prefix(1).uppercased()).font(MoriviaText.rowTitle).foregroundStyle(.white)
+            // The initial stands in until the logo has loaded, so a see-through logo never shows it behind.
             if let logo = addon.logo, let url = URL(string: logo) {
                 AsyncImage(url: url) { phase in
-                    if let image = phase.image {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: dp(10)).fill(Color.black.opacity(0.55))
-                            image.resizable().scaledToFit()
-                        }
-                    }
+                    if let image = phase.image { image.resizable().scaledToFit() } else { initial }
                 }
+            } else {
+                initial
             }
         }
         .frame(width: dp(40), height: dp(40))
         .clipShape(RoundedRectangle(cornerRadius: dp(10)))
+    }
+
+    private var initial: some View {
+        Text(addon.name.prefix(1).uppercased()).font(MoriviaText.rowTitle).foregroundStyle(.white)
     }
 }
 
@@ -165,9 +164,13 @@ private struct AddonDialog: View {
     let onRemove: () -> Void
     let onDismiss: () -> Void
     @State private var confirmRemove = false
+    @FocusState private var first: Bool
+
+    /// The card's width less its edges.
+    private static let wide = dp(456)
 
     var body: some View {
-        MoriviaDialog(onDismiss: onDismiss) {
+        MoriviaDialog(spacing: 0, onDismiss: onDismiss) {
             HStack(spacing: dp(14)) {
                 AddonLogo(addon: addon)
                 VStack(alignment: .leading, spacing: 0) {
@@ -176,20 +179,26 @@ private struct AddonDialog: View {
                 }
             }
             if !addon.description.isEmpty {
-                Text(addon.description).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary).lineLimit(4)
+                Text(ownDirection(addon.description)).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary).lineLimit(4)
+                    .padding(.top, dp(14))
             }
             VStack(alignment: .leading, spacing: dp(6)) {
-                Text(addon.manifestUrl).font(MoriviaText.small).foregroundStyle(MoriviaColors.textTertiary).lineLimit(1).truncationMode(.middle)
+                Text(addon.manifestUrl).font(MoriviaText.small).foregroundStyle(MoriviaColors.textTertiary).lineLimit(1)
                 Text(L("addons_position", position + 1, count)).font(MoriviaText.small).foregroundStyle(MoriviaColors.textTertiary)
             }
-            VStack(spacing: dp(10)) {
-                CapsuleButton(L("addons_move_up"), width: dp(396)) { onMove(-1) }
-                CapsuleButton(L("addons_move_down"), width: dp(396)) { onMove(1) }
-                CapsuleButton(L(confirmRemove ? "addons_remove_confirm" : "addons_remove"), width: dp(396)) {
-                    if confirmRemove { onRemove() } else { confirmRemove = true }
+            .padding(.top, dp(8))
+            DialogCloser { close in
+                VStack(spacing: dp(10)) {
+                    CapsuleButton(L("addons_move_up"), width: Self.wide) { onMove(-1) }.focused($first)
+                    CapsuleButton(L("addons_move_down"), width: Self.wide) { onMove(1) }
+                    CapsuleButton(L(confirmRemove ? "addons_remove_confirm" : "addons_remove"), width: Self.wide, softText: true) {
+                        if confirmRemove { close(onRemove) } else { confirmRemove = true }
+                    }
+                    CapsuleButton(L("addons_close"), width: Self.wide) { close(onDismiss) }
                 }
-                CapsuleButton(L("addons_close"), width: dp(396), action: onDismiss)
             }
+            .padding(.top, dp(22))
         }
+        .task { await takeFocus({ first }, { first = true }) }
     }
 }

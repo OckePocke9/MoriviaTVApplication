@@ -30,14 +30,14 @@ enum AspectMode: String, CaseIterable {
 /// A player control, as the title page's actions: round, opening into a pill with its name in focus. A setting away
 /// from normal, such as the speed, shows as a tag on it.
 struct PlayerButton: View {
-    let symbol: String
+    let icon: MoriviaGlyph
     let label: String
     var badge: String? = nil
     let action: () -> Void
     @Environment(\.moriviaTheme) private var theme
 
     var body: some View {
-        ActionBall(symbol: symbol, label: label, action: action)
+        ActionBall(icon, label, action: action)
             .overlay(alignment: .topTrailing) { tag }
     }
 
@@ -285,9 +285,7 @@ struct ReportIssueDialog: View {
     }
 
     private func save(_ reason: String) {
-        let info = Bundle.main.infoDictionary ?? [:]
-        let version: String = (info["CFBundleShortVersionString"] as? String) ?? ""
-        let build: String = (info["CFBundleVersion"] as? String) ?? ""
+        let version = VersionPresses.shown(UpdateStore.currentVersion(), build: UpdateStore.currentBuild(), withBuild: AppPrefs.showBuild)
         let source: String = [request.stream.addon, request.stream.name].filter { !$0.trimmed.isEmpty }.distinct { $0 }.joined(separator: "  ·  ")
         let raw: [(String, String)] = [
             (L("report_reason"), reason),
@@ -295,7 +293,7 @@ struct ReportIssueDialog: View {
             (L("playback_player"), L(mpv ? "playback_player_mpv" : "playback_player_internal")),
             (L("report_position"), playerClock(positionMs)),
             (L("report_error"), error ?? ""),
-            (L("report_app"), "Morivia \(version) (\(build))"),
+            (L("report_app"), "Morivia \(version)"),
             (L("advanced_model"), Diagnostics.device()),
             (L("advanced_screen"), Diagnostics.screen()),
         ]

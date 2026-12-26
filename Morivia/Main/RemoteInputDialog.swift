@@ -1,38 +1,22 @@
 import SwiftUI
 
-/// A QR code on white for the remote input page, with the address under the words beside it.
+/// The page's code and address, on a line of their own once the page runs. The row keeps its room meanwhile, so nothing
+/// moves; a TV that is on no network says so there.
 private struct RemoteInputAddress: View {
-    let url: String
-    let words: String
-
-    var body: some View {
-        HStack(alignment: .center, spacing: dp(24)) {
-            ZStack {
-                RoundedRectangle(cornerRadius: dp(14)).fill(Color.white)
-                QrCode(text: url).padding(dp(14))
-            }
-            .frame(width: dp(190), height: dp(190))
-            VStack(alignment: .leading, spacing: dp(12)) {
-                Text(words).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
-                Text(url).font(MoriviaText.small).foregroundStyle(.white).lineLimit(2)
-            }
-        }
-    }
-}
-
-/// The page on the TV's own network, while it starts, once it runs, or when the TV is on no network.
-private struct RemoteInputAddressState: View {
     let started: Bool
     let url: String?
-    let words: String
 
     var body: some View {
-        if !started {
-            MoriviaSpinner()
-        } else if let url {
-            RemoteInputAddress(url: url, words: words)
-        } else {
-            Text(L("phone_no_network")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
+        SoftChange(value: started ? url ?? "" : nil, alignment: .leading) { (address: String?) in
+            if let address, !address.isEmpty {
+                HStack(spacing: dp(24)) {
+                    PhoneCode(text: address)
+                    Text(address).font(MoriviaText.small).foregroundStyle(.white).lineLimit(2)
+                }
+            } else {
+                Text(address == nil ? " " : L("phone_no_network")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
+                    .frame(height: address == nil ? dp(190) : nil)
+            }
         }
     }
 }
@@ -72,10 +56,7 @@ struct RemoteInputDialog: View {
             pageView
         }
         .task(id: round) { await serve() }
-        .onAppear { buttonFocused = true }
-        .onChange(of: stage) { _, _ in
-            Task { @MainActor in buttonFocused = true }
-        }
+        .task(id: stage) { await takeFocus({ buttonFocused }, { buttonFocused = true }) }
     }
 
     @ViewBuilder
@@ -83,13 +64,15 @@ struct RemoteInputDialog: View {
         if !failed.isEmpty {
             Text(L("phone_title")).font(MoriviaText.title).foregroundStyle(.white)
             Text(L("phone_failed", failed.joined(separator: "\n"))).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
-            CapsuleButton(L("addons_close"), primary: true, action: onDone).focused($buttonFocused)
+            ClosingButton(L("addons_close"), primary: true, action: onDone).focused($buttonFocused)
         } else if let pending = change {
             confirmView(pending)
         } else {
             Text(L("phone_title")).font(MoriviaText.title).foregroundStyle(.white)
-            RemoteInputAddressState(started: started, url: url, words: L("phone_scan"))
-            CapsuleButton(L("addons_close"), action: onDone).focused($buttonFocused)
+            Text(L("addons_tv_page_here")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
+            RemoteInputAddress(started: started, url: url)
+            Text(L("addons_tv_page_account")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
+            ClosingButton(L("addons_close"), action: onDone).focused($buttonFocused)
         }
     }
 
@@ -124,12 +107,25 @@ struct RemoteInputDialog: View {
         started = false
         let texts = RemoteInputPageTexts(title: "Morivia", addons: L("addons_title"), address: L("phone_page_url"), add: L("phone_page_add"),
                                    collections: L("phone_page_collections"), importLabel: L("phone_page_import"),
-                                   send: L("phone_page_send"), sent: L("phone_page_sent"), plugins: L("phone_page_plugins"))
-        let addonEntries: [RemoteInputEntry] = app.addons.addons.map { RemoteInputEntry(key: $0.manifestUrl, name: $0.name) }
+                                   send: L("phone_page_send"), sent: L("phone_page_sent"), stale: L("phone_page_stale"),
+                                   plugins: L("phone_page_plugins"))
+        let addons = app.addons.addons
+        let repositories = app.plugins.repositories
+        let addonRows = RemoteRows("#addon-", addons.map(\.manifestUrl))
+        let pluginRows = RemoteRows("#plugin-", repositories.map(\.url))
+        let addonEntries: [RemoteInputEntry] = zip(addonRows.ids, addons).map { id, addon in
+            RemoteInputEntry(key: id, name: RemoteRows.shown(addon.name, addon.manifestUrl))
+        }
         let collectionEntries: [RemoteInputEntry] = app.collections.collections.map { RemoteInputEntry(key: $0.id, name: $0.title) }
-        let pluginEntries: [RemoteInputEntry] = app.plugins.repositories.map { RemoteInputEntry(key: $0.url, name: $0.name) }
+        let pluginEntries: [RemoteInputEntry] = zip(pluginRows.ids, repositories).map { id, repository in
+            RemoteInputEntry(key: id, name: RemoteRows.shown(repository.name, repository.url))
+        }
         let server = RemoteInputServer(texts: texts, addons: addonEntries, collections: collectionEntries, plugins: pluginEntries,
-                                 onChange: { got in change = got })
+                                 accepts: { sent in addonRows.know(sent.addons) && pluginRows.know(sent.plugins) },
+                                 onChange: { sent in
+                                     change = RemoteInputChange(addons: addonRows.read(sent.addons), plugins: pluginRows.read(sent.plugins),
+                                                                collections: sent.collections, imported: sent.imported)
+                                 })
         server.start { address in
             url = address
             started = true
@@ -211,6 +207,55 @@ struct RemoteInputDialog: View {
     }
 }
 
+/// A code to scan; the page it opens on the other device sends a font file to the TV.
+struct FontFromPhone: View {
+    let onKept: () -> Void
+    let onRemove: () -> Void
+    let onDismiss: () -> Void
+    @State private var url: String?
+    @State private var started = false
+    @State private var kept = false
+    @FocusState private var close: Bool
+
+    /// The page's answer reaches the other device before the page goes.
+    private static let answered: Duration = .milliseconds(800)
+
+    var body: some View {
+        MoriviaDialog(width: dp(640), onDismiss: onDismiss) {
+            Text(L("subtitle_font_phone")).font(MoriviaText.title).foregroundStyle(.white)
+            Text(L("phone_font_scan")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
+            RemoteInputAddress(started: started, url: url)
+            HStack(spacing: dp(12)) {
+                ClosingButton(L("addons_close"), action: onDismiss).focused($close)
+                if SubtitleFont.shared.name != nil && !kept { ClosingButton(L("subtitle_font_remove"), action: onRemove) }
+            }
+        }
+        .task { await serve() }
+        .task { await takeFocus({ close }, { close = true }) }
+        .task(id: kept) {
+            guard kept, (try? await Task.sleep(for: Self.answered)) != nil else { return }
+            onKept()
+        }
+    }
+
+    @MainActor
+    private func serve() async {
+        let texts = RemoteInputPageTexts(title: "Morivia", send: L("phone_page_send"), sent: L("phone_font_done"), font: L("phone_font_pick"),
+                                         fontBad: L("phone_font_bad"))
+        let server = RemoteInputServer(texts: texts, addons: [], collections: [], plugins: [], onFont: { data in
+            let taken = SubtitleFont.shared.keep(data)
+            if taken { kept = true }
+            return taken
+        }, onChange: { _ in })
+        server.start { address in
+            url = address
+            started = true
+        }
+        while !Task.isCancelled { try? await Task.sleep(for: .seconds(60)) }
+        server.close()
+    }
+}
+
 /**
  * Typing a field on another device: a page on the TV's own network, opened with the QR code, with one field. What is sent
  * fills the TV's field; nothing leaves the home network.
@@ -226,11 +271,12 @@ struct RemoteTextDialog: View {
     var body: some View {
         MoriviaDialog(width: dp(640), onDismiss: onDismiss) {
             Text(L("phone_text_title")).font(MoriviaText.title).foregroundStyle(.white)
-            RemoteInputAddressState(started: started, url: url, words: L("phone_text_scan"))
-            CapsuleButton(L("addons_close"), action: onDismiss).focused($buttonFocused)
+            Text(L("phone_text_scan")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
+            RemoteInputAddress(started: started, url: url)
+            ClosingButton(L("addons_close"), action: onDismiss).focused($buttonFocused)
         }
         .task { await serve() }
-        .onAppear { buttonFocused = true }
+        .task { await takeFocus({ buttonFocused }, { buttonFocused = true }) }
     }
 
     @MainActor

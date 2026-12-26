@@ -45,7 +45,7 @@ struct SignInPages: View {
                 pageView(page.screen)
                     .environment(\.signInCome, page.come)
                     .environment(\.signInStay, page.stay)
-                    .opacity(page.stay)
+                    .fadedWhole(page.stay)
                     .opacity(max(page.come, barelyThere))
                     // A page on its way out takes no focus and no presses (377): a press while it fades goes to the page coming
                     // in, never to the one leaving.
@@ -491,7 +491,7 @@ extension SignInError {
 /// Set when Email and password goes back to its code page, which then puts focus on Email and password (387).
 @MainActor private enum FromEmail { static var back = false }
 
-private enum QrPhase { case loading, waiting, approved, expired, failed, notConfigured }
+enum QrPhase { case loading, waiting, approved, expired, failed, notConfigured }
 
 private let errorColor = Color(hex: 0xFF8A8A)
 
@@ -519,8 +519,6 @@ struct SignInQrScreen: View {
     /// The time each code last showed, so the line of a code going away keeps its own time while the new one fades in at its
     /// full five minutes (387): the countdown starts again in one soft change, not with a jump.
     @State private var lastTimes: [String: Int64] = [:]
-    /// A code renewed by itself keeps focus where the viewer left it.
-    @State private var keepFocus = false
     @State private var focusedOnce = false
     /// Back from Email and password lands on Email and password, not on New code (387).
     @State private var fromEmail = false
@@ -665,7 +663,6 @@ struct SignInQrScreen: View {
                 // Approved, the sign-in goes on: the button stays as it was but asks for nothing.
                 guard renew, phase != .approved else { return }
                 renewal.onManual()
-                keepFocus = false
                 attempt += 1
             }
             .opacity(renew ? 1 : 0)
@@ -686,14 +683,20 @@ struct SignInQrScreen: View {
         return String(format: "%02d:%02d", Int(seconds / 60), Int(seconds % 60))
     }
 
-    /// On opening, and when the code could not be made or ran out, focus goes to New code; otherwise it stays where
-    /// the viewer has it. Without a server there is no code to ask for, so Email and password.
     private func placeFocus(_ at: QrPhase) {
-        if keepFocus { return }
-        if at == .notConfigured { focus = 1 }
-        else if !focusedOnce && fromEmail { focus = 1 }
-        else if !focusedOnce || at == .failed || at == .expired { focus = 0 }
+        if let button = Self.focus(at, opening: !focusedOnce, fromEmail: fromEmail) { focus = button }
         focusedOnce = true
+    }
+
+    /// The button focus goes to: on opening, and when no code could be made or the last one ran out, New code (0); without a
+    /// server there is no code to ask for, so Email and password (1). nil: it stays where the viewer has it, also as one code
+    /// gives way to the next (397).
+    static func focus(_ at: QrPhase, opening: Bool, fromEmail: Bool) -> Int? {
+        switch at {
+        case .notConfigured: 1
+        case .failed, .expired: 0
+        default: opening ? (fromEmail ? 1 : 0) : nil
+        }
     }
 
     /// The page without its code, for typing on a phone or computer.
@@ -728,7 +731,6 @@ struct SignInQrScreen: View {
     /// renewals are left; the last code of the row goes from the server and the page says so.
     private func ranOut() {
         if renewal.onExpired(onScreen: scenePhase == .active) {
-            keepFocus = true
             attempt += 1
         } else {
             dropShown()

@@ -21,9 +21,8 @@ enum UpdateState: Equatable {
 }
 
 /**
- * Looks for new versions in Morivia's GitHub releases. Only the Apple TV builds count:
- * their tags are "appletv-v<version>.<build>" and they are marked as pre-releases so other apps pass them by.
- * tvOS cannot install an app by itself, so a newer build is only told about.
+ * Looks for new versions in Morivia's GitHub releases: those that carry an Apple TV app (an .ipa), test versions only when
+ * asked for. tvOS cannot install an app by itself, so a newer one is only told about.
  */
 @MainActor @Observable final class UpdateStore {
     static let releasesUrl = "https://api.github.com/repos/OckePocke9/MoriviaTVApplication/releases"
@@ -64,17 +63,17 @@ enum UpdateState: Equatable {
         }
     }
 
-    /// The newest Apple TV build above this one, or nil. Drafts, other apps' releases and tags that are not a version are skipped.
+    /// The newest release above this one with an Apple TV app in it, or nil. Drafts and tags that are not a version are skipped.
     private static func newest() async throws -> AppRelease? {
         let releases: [Any] = try await MoriviaHttp.getArray(releasesUrl)
-        let current: [Int] = parts(currentVersion() + "." + currentBuild())
         var best: AppRelease?
         var bestParts: [Int] = []
         for case let release as JSONObject in releases {
-            if release.bool("draft") { continue }
+            if release.bool("draft") || (release.bool("prerelease") && !AppPrefs.betaUpdates) { continue }
             guard let tagged = appleVersion(release.str("tag_name")) else { continue }
+            // A tag without a build number is newer only when its version is.
             let these: [Int] = parts(tagged.0 + "." + tagged.1)
-            if !isNewer(these, current) { continue }
+            if !isNewer(these, parts(currentVersion() + "." + (tagged.1.isEmpty ? "" : currentBuild()))) { continue }
             if best != nil && !isNewer(these, bestParts) { continue }
             // Only a release that carries the app itself.
             let files: [JSONObject] = release.objects("assets")
@@ -87,13 +86,14 @@ enum UpdateState: Equatable {
         return best
     }
 
-    /// "appletv-v0.1.123" gives ("0.1", "123"); tags of other apps give nil.
+    /// "v0.2" and "0.2-beta" give ("0.2", ""), "appletv-v0.1.123" gives ("0.1", "123"); tags of other apps give nil.
     static func appleVersion(_ tag: String) -> (String, String)? {
         let t: String = tag.trimmingCharacters(in: .whitespaces).lowercased()
-        guard t.hasPrefix(tagPrefix) else { return nil }
-        let bare: String = String(t.dropFirst(tagPrefix.count))
+        let own: Bool = t.hasPrefix(tagPrefix)
+        let named: String = own ? String(t.dropFirst(tagPrefix.count)) : t.hasPrefix("v") ? String(t.dropFirst()) : t
+        let bare: String = named.components(separatedBy: "-").first ?? named
         guard let first = bare.first, first.isNumber else { return nil }
-        guard let dot = bare.lastIndex(of: ".") else { return (bare, "0") }
+        guard own, bare.filter({ $0 == "." }).count > 1, let dot = bare.lastIndex(of: ".") else { return (bare, "") }
         let version: String = String(bare[..<dot])
         let build: String = String(bare[bare.index(after: dot)...])
         return (version, build)

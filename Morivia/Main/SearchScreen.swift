@@ -79,10 +79,9 @@ struct SearchScreen: View {
         }
         .animation(Soft.motion(), value: model.result)
         .animation(Soft.motion(), value: recent)
-        .cardPage(places, $focus)
+        .cardPage(places, $focus, opens: true)
         .onAppear {
             places.first(SearchSpot.field.card, of: SearchSpot.head)
-            if focus == nil { Task { await takeFocus({ focus != nil }, { focus = places.last ?? SearchSpot.field }) } }
         }
         .onChange(of: focus) { _, now in if now?.row == SearchSpot.head { awaiting = false } }
         .onChange(of: model.result) { _, now in
@@ -343,11 +342,7 @@ private struct SearchAllGrid: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .cardPage(places, $focus)
-        .task {
-            guard let first = group.items.first else { return }
-            places.home = CardKey(row: gridRow, card: first.id)
-            await takeFocus({ focus != nil }, { focus = places.last ?? places.home })
-        }
+        .onAppear { places.home = group.items.first.map { CardKey(row: gridRow, card: $0.id) } }
+        .cardPage(places, $focus, opens: true)
     }
 }

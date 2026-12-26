@@ -74,199 +74,196 @@ final class Trail {
 /// A person's page, or a company's or network's titles. The port of `EntityScreen`.
 struct EntityScreen: View {
     let page: EntityPage
+    @Environment(AppModel.self) private var app
     @Environment(\.moriviaSurfaces) private var surfaces
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             surfaces.background.ignoresSafeArea()
             switch page {
-            case .person(let id, let name): PersonPage(id: id, name: name)
-            case .company(let id, let name, let network): CompanyPage(id: id, name: name, network: network)
+            case .person(let id, let name): PersonPage(id: id, name: name, visit: app.trail.visit, key: "\(id)|\(app.tmdb.revision)")
+            case .company(let id, let name, let network): CompanyPage(id: id, name: name, network: network, visit: app.trail.visit)
             }
         }
+        .ignoresSafeArea()
+        .onExitCommand { ScreenLeave.shared.run { app.trail.back() } }
     }
 }
 
-/// What was fetched, and which card had focus on each visit, stay for the way back.
+/// What was fetched, and how each visit was left, stay for the way back.
 @MainActor
 private enum EntityMemory {
     static var people: [String: TmdbPersonPage] = [:]
     static var pagers: [String: CatalogPager] = [:]
-    static var focus: [Int: String] = [:]
+    static var cards: [Int: CardKey] = [:]
+    /// The films or series picked on a visit, and the order picked.
+    static var kinds: [Int: String] = [:]
+    static var sorts: [Int: String] = [:]
 }
+
+/// The buttons and choices over the titles: with focus on one the page shows from its very top.
+private enum EntitySpot: String {
+    case more, back, all, movie, series, popular, top, recent
+
+    var key: CardKey { CardKey(row: PagePlaces.hero, card: rawValue) }
+}
+
+/// Where the cards of a visit were left; the first titles, while they fit on the screen with the top, move nothing.
+@MainActor
+private func entityPlaces(_ visit: Int) -> PagePlaces {
+    let places = PagePlaces(start: EntityMemory.cards[visit])
+    places.staysAtTop = true
+    return places
+}
+
+private let entityTop = dp(40), entitySide = dp(64)
 
 // MARK: - Person
 
 private struct PersonPage: View {
     let id: Int
     let name: String
+    let visit: Int
+    /// What the person is remembered by: asked for anew once TMDB is set up otherwise.
+    let key: String
     @Environment(AppModel.self) private var app
     @Environment(\.moriviaSurfaces) private var surfaces
     @State private var person: TmdbPersonPage?
     @State private var failed = false
     @State private var reading = false
     /// Films and series apart, when the person has both.
-    @State private var kind = ""
-    @FocusState private var focus: String?
+    @State private var kind: String
+    /// How far what was fetched has come up, once it is there.
+    @State private var light: Double
+    @State private var places: PagePlaces
+    @FocusState private var focus: CardKey?
 
-    var body: some View {
-        let settings = app.settings
-        let columns: Int = posterColumnCount(settings)
-        let shown: TmdbPersonPage? = person
-        let all: [MetaPreview] = shown?.titles ?? []
-        let titles: [MetaPreview] = all.filter { kind.isEmpty || $0.type == kind }
-        let kinds: [String] = all.map(\.type).distinct { $0 }
-        GeometryReader { geo in
-            let width: CGFloat = posterGridCardWidth(total: geo.size.width, columns: columns, sidePadding: dp(64))
-            ScrollView(.vertical) {
-                LazyVStack(alignment: .leading, spacing: dp(22)) {
-                    header(shown)
-                    if shown == nil && !failed {
-                        MoriviaSpinner(size: dp(30)).frame(maxWidth: .infinity).padding(dp(24))
-                    }
-                    if kinds.contains("movie") && kinds.contains("series") {
-                        HStack(spacing: dp(10)) {
-                            SelectChip(text: L("streams_all"), selected: kind.isEmpty) { kind = "" }
-                            SelectChip(text: typeLabel("movie"), selected: kind == "movie") { kind = "movie" }
-                            SelectChip(text: typeLabel("series"), selected: kind == "series") { kind = "series" }
-                        }
-                        .focusSection()
-                    }
-                    if shown != nil {
-                        LazyVGrid(columns: posterGridColumns(settings), alignment: .leading, spacing: dp(22)) {
-                            ForEach(titles, id: \.listKey) { title in
-                                let key: String = "title|" + title.listKey
-                                PosterCard(item: title, width: width, onFocused: { EntityMemory.focus[app.trail.visit] = key }) {
-                                    app.openTitle(title)
-                                }
-                                .focused($focus, equals: key)
-                            }
-                        }
-                    }
-                }
-                .padding(.horizontal, dp(64))
-                .padding(.top, dp(40))
-                .padding(.bottom, dp(48))
-            }
-            .scrollClipDisabled()
-        }
-        .overlay {
-            if reading, let shown, let biography = shown.biography {
-                BiographyDialog(name: shown.name, text: biography) { reading = false }
-            }
-        }
-        .onExitCommand(perform: reading ? nil : { app.trail.back() })
-        .task(id: "\(id)|\(app.tmdb.revision)") { await load() }
+    init(id: Int, name: String, visit: Int, key: String) {
+        self.id = id
+        self.name = name
+        self.visit = visit
+        self.key = key
+        let known: TmdbPersonPage? = EntityMemory.people[key]
+        _person = State(initialValue: known)
+        _light = State(initialValue: known == nil ? 0 : 1)
+        _kind = State(initialValue: EntityMemory.kinds[visit] ?? "")
+        _places = State(initialValue: entityPlaces(visit))
     }
 
-    @ViewBuilder
-    private func header(_ shown: TmdbPersonPage?) -> some View {
+    /// A person's films and series can share a number; type and number together are one title's own.
+    private struct Title: Identifiable {
+        let item: MetaPreview
+        var id: String { item.type + "/" + item.id }
+    }
+
+    var body: some View {
+        let all: [MetaPreview] = person?.titles ?? []
+        let titles: [Title] = all.filter { kind.isEmpty || $0.type == kind }.map { Title(item: $0) }
+        let both: Bool = all.contains { $0.type == "movie" } && all.contains { $0.type == "series" }
+        CardGrid(items: titles, columns: posterColumnCount(app.settings), places: places, focus: $focus, top: entityTop, side: entitySide,
+                 strength: light) { title, width in
+            PosterCard(item: title.item, width: width)
+        } head: {
+            VStack(alignment: .leading, spacing: dp(22)) {
+                top
+                if both { kinds.fadedWhole(light) }
+            }
+        } foot: {
+            EmptyView()
+        }
+        .overlay(alignment: .top) {
+            // While the page is on its way, where the titles come.
+            if person == nil && !failed { MoriviaSpinner(size: dp(30)).padding(.top, entityTop + dp(255 + 22 + 24)).transition(.opacity) }
+        }
+        .restingSpot(home(titles) == nil)
+        .cardPage(places, $focus)
+        .onChange(of: focus) { _, now in if let now { EntityMemory.cards[visit] = now } }
+        .onChange(of: kind) { _, now in EntityMemory.kinds[visit] = now }
+        .overDialog(when: reading) { BiographyDialog(name: shownName, text: person?.biography ?? "") { reading = false } }
+        .task(id: key) { await load() }
+    }
+
+    /// What takes focus first: the button under the person's facts, or without a biography the first title.
+    private func home(_ titles: [Title]) -> CardKey? {
+        if person?.biography != nil { return EntitySpot.more.key }
+        if failed { return EntitySpot.back.key }
+        return titles.first.map { CardKey(row: gridRow, card: $0.id) }
+    }
+
+    private var shownName: String { person.map { $0.name.isEmpty ? name : $0.name } ?? name }
+
+    private var top: some View {
         HStack(alignment: .top, spacing: dp(28)) {
             // While loading, the picture's place is kept, so the name does not move when it arrives.
-            if shown?.photo != nil || (shown == nil && !failed) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: dp(14)).fill(surfaces.cardRest)
-                    if let photo = shown?.photo { CachedPicture(url: photo) }
-                }
-                .frame(width: dp(170), height: dp(255))
-                .clipShape(RoundedRectangle(cornerRadius: dp(14)))
+            if person?.photo != nil || (person == nil && !failed) {
+                ZStack { if let photo = person?.photo { CachedPicture(url: photo).opacity(light) } }
+                    .frame(width: dp(170), height: dp(255))
+                    .background(surfaces.cardRest)
+                    .clipShape(RoundedRectangle(cornerRadius: dp(14)))
             }
             VStack(alignment: .leading, spacing: 0) {
-                Text(displayName(shown)).font(MoriviaText.display).foregroundStyle(.white)
-                details(shown)
+                Text(shownName).font(MoriviaText.display).foregroundStyle(.white)
+                about.fadedWhole(light)
             }
             .frame(width: dp(640), alignment: .leading)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .focusSection()
     }
 
     @ViewBuilder
-    private func details(_ shown: TmdbPersonPage?) -> some View {
-        let born: String? = shown?.born
-        let bornDay: String? = born.flatMap { mediumDay($0) }
-        let birthplace: String? = shown?.birthplace
-        let facts: [String] = [bornDay, birthplace].compactMap { $0 }
-        if !facts.isEmpty {
-            Spacer().frame(height: dp(8))
-            Text(joinFacts(facts)).font(MoriviaText.small).foregroundStyle(MoriviaColors.textTertiary)
-        }
-        if let biography = shown?.biography {
-            Spacer().frame(height: dp(12))
-            Text(biography)
-                .font(MoriviaText.body)
-                .lineSpacing(dp(4))
-                .foregroundStyle(MoriviaColors.textSecondary)
-                .lineLimit(6)
-        }
-        if failed {
-            Spacer().frame(height: dp(12))
-            Text(L("entity_failed")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
-        }
-        Spacer().frame(height: dp(16))
-        if shown?.biography != nil {
-            CapsuleButton(L("detail_more")) { reading = true }
-                .focused($focus, equals: "more")
-        } else if failed {
-            CapsuleButton(L("entity_back")) { app.trail.back() }
-                .focused($focus, equals: "back")
+    private var about: some View {
+        let facts: [String] = [formatDay(person?.born), person?.birthplace].compactMap { $0 }
+        VStack(alignment: .leading, spacing: 0) {
+            if !facts.isEmpty {
+                Text(joinFacts(facts)).font(MoriviaText.small).foregroundStyle(MoriviaColors.textTertiary).padding(.top, dp(8))
+            }
+            if let biography = person?.biography {
+                Text(ownDirection(biography))
+                    .font(MoriviaText.body)
+                    .lineSpacing(dp(3))
+                    .foregroundStyle(MoriviaColors.textSecondary)
+                    .lineLimit(6)
+                    .padding(.top, dp(12))
+                CapsuleButton(L("detail_more")) { reading = true }.card(EntitySpot.more.key, $focus).padding(.top, dp(16))
+            } else if failed {
+                Text(L("entity_failed")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary).padding(.top, dp(12))
+                CapsuleButton(L("entity_back")) { ScreenLeave.shared.run { app.trail.back() } }.card(EntitySpot.back.key, $focus).padding(.top, dp(16))
+            }
         }
     }
 
-    private func displayName(_ shown: TmdbPersonPage?) -> String {
-        let fetched: String = shown?.name ?? ""
-        return fetched.isEmpty ? name : fetched
+    private var kinds: some View {
+        HStack(spacing: dp(10)) {
+            SelectChip(text: L("streams_all"), selected: kind.isEmpty) { kind = "" }.card(EntitySpot.all.key, $focus)
+            SelectChip(text: typeLabel("movie"), selected: kind == "movie") { kind = "movie" }.card(EntitySpot.movie.key, $focus)
+            SelectChip(text: typeLabel("series"), selected: kind == "series") { kind = "series" }.card(EntitySpot.series.key, $focus)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .focusSection()
+        .defaultFocus($focus, EntitySpot.all.key, priority: .userInitiated)
     }
 
     private func load() async {
-        let key = "\(id)|\(app.tmdb.revision)"
-        let restore: String? = EntityMemory.focus[app.trail.visit]
-        if let kept = EntityMemory.people[key] {
-            person = kept
+        if let known = EntityMemory.people[key] {
+            person = known
+            light = 1
         } else {
             person = nil
             failed = false
+            light = 0
             let found: TmdbPersonPage? = await app.tmdb.personPage(id)
-            guard !Task.isCancelled else { return }
+            if Task.isCancelled { return }
+            EntityMemory.people[key] = found
+            person = found
+            failed = found == nil
             // What is fetched after the page has opened comes up gently instead of appearing all at once.
-            let motion: Animation? = app.settings.reduceMotion ? nil : .easeOut(duration: 0.3)
-            withAnimation(motion) {
-                if let found {
-                    EntityMemory.people[key] = found
-                    person = found
-                } else {
-                    failed = true
-                }
-            }
+            await Frames.next()
+            withAnimation(Soft.motion()) { light = 1 }
         }
-        if let restore {
-            focus = restore
-        } else if person?.biography != nil {
-            focus = "more"
-        } else if failed {
-            focus = "back"
-        } else if let first = person?.titles.first {
-            // Without a biography the first title takes focus.
-            focus = "title|" + first.listKey
-        }
+        places.home = home((person?.titles ?? []).filter { kind.isEmpty || $0.type == kind }.map { Title(item: $0) })
+        if let goal = places.last ?? places.home { await takeFocus({ focus != nil }, { focus = goal }) }
     }
-}
-
-private extension MetaPreview {
-    /// A person's films and series can share a number; type and id together are unique.
-    var listKey: String { type + "/" + id }
-}
-
-/// "1971-03-02" as the device's own medium date.
-private func mediumDay(_ value: String) -> String? {
-    let reader = DateFormatter()
-    reader.locale = Locale(identifier: "en_US_POSIX")
-    reader.dateFormat = "yyyy-MM-dd"
-    guard let parsed = reader.date(from: value) else { return nil }
-    let writer = DateFormatter()
-    writer.locale = Strings.locale
-    writer.dateStyle = .medium
-    writer.timeStyle = .none
-    return writer.string(from: parsed)
 }
 
 /// The whole biography, to read through.
@@ -277,17 +274,13 @@ private struct BiographyDialog: View {
     @FocusState private var close: Bool
 
     var body: some View {
-        MoriviaDialog(width: dp(680), onDismiss: onDismiss) {
+        MoriviaDialog(width: dp(680), spacing: 0, onDismiss: onDismiss) {
             Text(name).font(MoriviaText.title).foregroundStyle(.white)
-            ScrollView {
-                Text(text)
-                    .font(MoriviaText.body)
-                    .lineSpacing(dp(4))
-                    .foregroundStyle(MoriviaColors.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+            ScrollArea(most: dp(300)) {
+                Text(ownDirection(text)).font(MoriviaText.body).lineSpacing(dp(4)).foregroundStyle(MoriviaColors.textSecondary)
             }
-            .frame(maxHeight: dp(300))
-            CapsuleButton(L("addons_close"), action: onDismiss).focused($close)
+            .padding(.top, dp(14))
+            ClosingButton(L("addons_close"), action: onDismiss).focused($close).padding(.top, dp(22))
         }
         .onAppear { close = true }
     }
@@ -299,107 +292,102 @@ private struct CompanyPage: View {
     let id: Int
     let name: String
     let network: Bool
+    let visit: Int
     @Environment(AppModel.self) private var app
-    @State private var type = ""
-    @State private var sort = "popular"
-    @State private var pager: CatalogPager?
-    @FocusState private var focus: String?
+    @State private var type: String
+    @State private var sort: String
+    @State private var places: PagePlaces
+    @State private var shown = ShownPager()
+    @FocusState private var focus: CardKey?
 
-    /// A network only broadcasts series.
-    private var shownType: String { type.isEmpty ? (network ? "series" : "movie") : type }
+    init(id: Int, name: String, network: Bool, visit: Int) {
+        self.id = id
+        self.name = name
+        self.network = network
+        self.visit = visit
+        _type = State(initialValue: EntityMemory.kinds[visit] ?? (network ? "series" : "movie"))
+        _sort = State(initialValue: EntityMemory.sorts[visit] ?? "popular")
+        let places = entityPlaces(visit)
+        places.home = (network ? EntitySpot.popular : EntitySpot.movie).key
+        _places = State(initialValue: places)
+    }
+
+    private var key: String { "\(network)/\(id)/\(type)/\(sort)/\(app.tmdb.revision)" }
 
     var body: some View {
-        let settings = app.settings
-        let columns: Int = posterColumnCount(settings)
-        let key = "\(network)/\(id)/\(shownType)/\(sort)/\(app.tmdb.revision)"
-        let items: [MetaPreview] = pager?.items ?? []
-        GeometryReader { geo in
-            let width: CGFloat = posterGridCardWidth(total: geo.size.width, columns: columns, sidePadding: dp(64))
-            ScrollView(.vertical) {
-                LazyVStack(alignment: .leading, spacing: dp(22)) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Text(name).font(MoriviaText.display).foregroundStyle(.white)
-                        Spacer().frame(height: dp(18))
-                        chips
-                        Spacer().frame(height: dp(8))
-                    }
-                    LazyVGrid(columns: posterGridColumns(settings), alignment: .leading, spacing: dp(22)) {
-                        ForEach(Array(items.enumerated()), id: \.element.id) { index, title in
-                            let cardKey: String = "title|" + title.id
-                            PosterCard(item: title, width: width, onFocused: { EntityMemory.focus[app.trail.visit] = cardKey }) {
-                                app.openTitle(title)
-                            }
-                            .focused($focus, equals: cardKey)
-                            .onAppear { if index >= items.count - columns * 2 { more() } }
-                        }
-                    }
-                    footer
-                }
-                .padding(.horizontal, dp(64))
-                .padding(.top, dp(40))
-                .padding(.bottom, dp(48))
+        let pager: CatalogPager = shown.pager(key, make)
+        CardGrid(items: pager.items, columns: posterColumnCount(app.settings), places: places, focus: $focus, top: entityTop, side: entitySide,
+                 seed: ObjectIdentifier(pager), more: readOn(pager)) { item, width in
+            PosterCard(item: item, width: width).transition(.opacity)
+        } head: {
+            VStack(alignment: .leading, spacing: dp(18)) {
+                Text(name).font(MoriviaText.display).foregroundStyle(.white)
+                choices
             }
-            .scrollClipDisabled()
-        }
-        .onExitCommand { app.trail.back() }
-        .onAppear {
-            if let restore = EntityMemory.focus[app.trail.visit] { focus = restore } else { focus = network ? "popular" : "movie" }
-        }
-        .task(id: key) {
-            let found: CatalogPager = pagerFor(key)
-            pager = found
-            if found.items.isEmpty { await found.loadMore() }
-        }
-    }
-
-    private var chips: some View {
-        HStack(spacing: dp(10)) {
-            if !network {
-                SelectChip(text: typeLabel("movie"), selected: shownType == "movie") { type = "movie" }
-                    .focused($focus, equals: "movie")
-                SelectChip(text: typeLabel("series"), selected: shownType == "series") { type = "series" }
-                    .focused($focus, equals: "series")
-                Spacer().frame(width: dp(24))
-            }
-            SelectChip(text: L("entity_popular"), selected: sort == "popular") { sort = "popular" }
-                .focused($focus, equals: "popular")
-            SelectChip(text: L("entity_top"), selected: sort == "top_rated") { sort = "top_rated" }
-            SelectChip(text: L("entity_recent"), selected: sort == "recent") { sort = "recent" }
-        }
-        .focusSection()
-    }
-
-    @ViewBuilder
-    private var footer: some View {
-        if let pager {
+            .padding(.bottom, dp(8))
+        } foot: {
             if pager.loading {
                 MoriviaSpinner(size: dp(30)).frame(maxWidth: .infinity).padding(dp(24))
             } else if pager.items.isEmpty && pager.ended {
-                Text(L(pager.failed ? "entity_failed" : "discover_empty"))
-                    .font(MoriviaText.body)
-                    .foregroundStyle(MoriviaColors.textSecondary)
+                Text(L(pager.failed ? "entity_failed" : "discover_empty")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
             }
-        } else {
-            MoriviaSpinner(size: dp(30)).frame(maxWidth: .infinity).padding(dp(24))
+        }
+        .cardPage(places, $focus, opens: true)
+        .onChange(of: focus) { _, now in if let now { EntityMemory.cards[visit] = now } }
+        .onChange(of: type) { _, now in EntityMemory.kinds[visit] = now }
+        .onChange(of: sort) { _, now in EntityMemory.sorts[visit] = now }
+        .task(id: key) { if pager.items.isEmpty { await pager.loadMore() } }
+    }
+
+    private var choices: some View {
+        HStack(spacing: dp(10)) {
+            // A network only broadcasts series.
+            if !network {
+                SelectChip(text: typeLabel("movie"), selected: type == "movie") { type = "movie" }.card(EntitySpot.movie.key, $focus)
+                SelectChip(text: typeLabel("series"), selected: type == "series") { type = "series" }.card(EntitySpot.series.key, $focus)
+                    .padding(.trailing, dp(34))
+            }
+            SelectChip(text: L("entity_popular"), selected: sort == "popular") { sort = "popular" }.card(EntitySpot.popular.key, $focus)
+            SelectChip(text: L("entity_top"), selected: sort == "top_rated") { sort = "top_rated" }.card(EntitySpot.top.key, $focus)
+            SelectChip(text: L("entity_recent"), selected: sort == "recent") { sort = "recent" }.card(EntitySpot.recent.key, $focus)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .focusSection()
+        .defaultFocus($focus, (network ? EntitySpot.popular : EntitySpot.movie).key, priority: .userInitiated)
+    }
+
+    private func make() -> CatalogPager {
+        let source: Addon = app.tmdb.source
+        let listed: AddonCatalog? = source.catalogs.first { $0.type == type && $0.id == sort }
+        return CatalogPager(addon: source, catalog: listed ?? AddonCatalog(type: type, id: sort, name: "", extras: []),
+                            extras: [(network ? "network" : "company", String(id))], store: app.addons)
+    }
+
+    private func readOn(_ pager: CatalogPager) -> (() async -> Bool)? {
+        if pager.ended || pager.items.isEmpty { return nil }
+        return {
+            let before: Int = pager.items.count
+            await pager.loadMore()
+            return pager.items.count > before
         }
     }
+}
 
-    /// The list for these choices; one that failed to load is asked for again instead of showing the failure for good.
-    private func pagerFor(_ key: String) -> CatalogPager {
-        if let kept = EntityMemory.pagers[key], !(kept.failed && kept.items.isEmpty) { return kept }
-        let source: Addon = app.tmdb.source
-        let wanted: String = shownType
-        let sorting: String = sort
-        let listed: AddonCatalog? = source.catalogs.first(where: { $0.type == wanted && $0.id == sorting })
-        let catalog: AddonCatalog = listed ?? AddonCatalog(type: wanted, id: sorting, name: "", extras: [])
-        let extra: (String, String) = (network ? "network" : "company", String(id))
-        let made = CatalogPager(addon: source, catalog: catalog, extras: [extra], store: app.addons)
-        EntityMemory.pagers[key] = made
-        return made
-    }
+/// The list a company's page shows for its choices, kept for the next visit. One that failed to load is asked for again the
+/// next time it is chosen instead of showing the failure for good.
+@MainActor
+private final class ShownPager {
+    private var key = ""
+    private var pager: CatalogPager?
 
-    private func more() {
-        guard let pager, !pager.ended, !pager.loading, !pager.items.isEmpty else { return }
-        Task { await pager.loadMore() }
+    func pager(_ wanted: String, _ make: () -> CatalogPager) -> CatalogPager {
+        if let pager, key == wanted { return pager }
+        var found: CatalogPager? = EntityMemory.pagers[wanted]
+        if let known = found, known.failed, known.items.isEmpty { found = nil }
+        let shown: CatalogPager = found ?? make()
+        EntityMemory.pagers[wanted] = shown
+        key = wanted
+        pager = shown
+        return shown
     }
 }

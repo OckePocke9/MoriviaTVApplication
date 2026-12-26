@@ -248,7 +248,6 @@ struct ProfileEditorScreen: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(L(existing == nil ? "editor_new_title" : "editor_edit_title"))
                         .font(MoriviaText.title).foregroundStyle(.white)
-                        .id(Self.top)
                     Spacer().frame(height: dp(24))
                     label("editor_name")
                     Spacer().frame(height: dp(8))
@@ -270,6 +269,8 @@ struct ProfileEditorScreen: View {
                     buttons
                 }
                 .padding(dp(32))
+                // The panel's own top, with the room over the heading.
+                .id(Self.top)
             }
             .onChange(of: focus) { _, now in
                 // The name and the initial stand in the panel's first half: the panel glides back to its top, so the heading

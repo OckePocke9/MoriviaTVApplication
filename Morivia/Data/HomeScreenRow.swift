@@ -96,7 +96,7 @@ extension AppModel {
     /// until a profile is open and then followed.
     func takeLink(_ url: URL) {
         guard url.scheme == HomeScreenRow.scheme else { return }
-        if url.host() == ExternalPlayers.playedHost || url.host() == ExternalPlayers.failedHost {
+        if ExternalPlayers.calledBack(url) {
             takeHandBack(url)
             return
         }

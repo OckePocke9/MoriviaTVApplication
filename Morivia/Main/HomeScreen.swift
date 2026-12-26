@@ -171,8 +171,7 @@ private struct HomeMessage: View {
         }
         .padding(dp(48))
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .task { await takeFocus({ focused }, { focused = true }) }
-        .focusReturns({ focused }, { focused = true })
+        .firstFocus({ focused }, { focused = true })
     }
 }
 
@@ -338,7 +337,7 @@ struct HeroPage<Content: View>: View {
         .onChange(of: goal, initial: true) { _, now in places.home = now }
         // The first visit starts on the hero, or on the first card without one; it comes when what it is drawn from has.
         .task(id: goal) {
-            guard goal != nil, places.last == nil else { return }
+            guard goal != nil, places.last == nil, !covered else { return }
             await takeFocus({ focus != nil }, { focus = goal })
         }
         // A new set of featured titles starts again from its first.
@@ -402,22 +401,25 @@ private struct HeroBackdrop: View {
     var body: some View {
         let whole = app.settings.fullHero
         ZStack {
-            PictureCrossfade(item.background) { url in
-                // The loading screen waits a moment for the first of these, so Home never shows without it; one that cannot be
-                // had is not waited for.
-                CachedPicture(url: url, alignment: .top, onLoaded: { SharedStage.shared.homePicture = true },
-                              onFailed: { SharedStage.shared.homePicture = true })
+            ZStack {
+                PictureCrossfade(item.background) { url in
+                    // The loading screen waits a moment for the first of these, so Home never shows without it; one that cannot
+                    // be had is not waited for.
+                    CachedPicture(url: url, alignment: .top, onLoaded: { SharedStage.shared.homePicture = true },
+                                  onFailed: { SharedStage.shared.homePicture = true })
+                }
+                if let trailer, light.strength >= 1 {
+                    BackgroundTrailer(id: trailer, muted: app.settings.heroTrailersMuted, onEnd: onTrailerEnd).id(trailer)
+                }
             }
-            if let trailer, light.strength >= 1 {
-                BackgroundTrailer(id: trailer, muted: app.settings.heroTrailersMuted, onEnd: onTrailerEnd).id(trailer)
-            }
+            // The picture fades under its shade, which stays whole: fading the two together lets the picture's edges show.
+            .opacity(light.strength)
             shade(whole)
         }
         .frame(maxWidth: .infinity)
         .frame(height: whole ? nil : Self.height)
         .frame(maxHeight: whole ? .infinity : nil)
         .clipped()
-        .opacity(light.strength)
         .ignoresSafeArea()
         .accessibilityHidden(true)
         // The next title's picture is read ahead, so moving on to it does not wait for it.

@@ -65,9 +65,51 @@ private func partLabel(_ part: TmdbPart) -> String {
 /// Empty clears the key; anything else must look like an IntroDB key.
 private func introDbKeyLooksRight(_ key: String) -> Bool { key.trimmed.isEmpty || key.trimmed.hasPrefix("idb_") }
 
+private extension AppModel {
+    /// The profile in use signs in to [login] with the first profile's account.
+    func usesFirstLogin(_ login: SharedLogin) -> Bool {
+        guard let id = profiles.activeId else { return false }
+        return id != profiles.primaryId && !profiles.ownsLogin(id, login)
+    }
+}
+
+/**
+ * For every profile but the first: whether this integration uses the first profile's login or one of this profile's own. The
+ * first profile's login is the shared one, so it has no such choice.
+ */
+private struct WhoseLogin: View {
+    let login: SharedLogin
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        if let id = app.profiles.activeId, id != app.profiles.primaryId {
+            let shared = app.usesFirstLogin(login)
+            let first: String = app.profiles.profiles.first?.name ?? ""
+            SettingRow(title: L("login_whose"), subtitle: shared ? L("login_same_as", ownDirection(first)) : L("login_own"),
+                       name: "whose:" + login.key) { app.changeOwnLogin(login, shared) }
+        }
+    }
+}
+
+/// A login shown but not changeable here: it belongs to the first profile.
+private struct SharedStatus: View {
+    let title: String
+    let status: String
+
+    var body: some View {
+        Text("\(title)  ·  \(status)")
+            .font(MoriviaText.small)
+            .foregroundStyle(MoriviaColors.textSecondary)
+            .padding(.horizontal, dp(20))
+            .padding(.vertical, dp(4))
+    }
+}
+
 struct IntegrationsPane: View {
     @Environment(AppModel.self) private var app
     @State private var dialog: IntegrationDialog?
+    /// What is wrong with the IntroDB key typed last.
+    @State private var introDbError: String?
     // TMDB and MDBList open like the cards in Tracking, each on its own, once they have a key.
     @State private var opened: Set<String> = []
 
@@ -81,9 +123,11 @@ struct IntegrationsPane: View {
                         onConnect: { dialog = .mdblistKey }, onLeave: { dialog = .mdblistLeave })
             skipSection
             debridSection
+            PaneHeading(text: L("sources_title"))
+            SourceSettings()
         }
-        .fullScreenCover(isPresented: Binding(get: { dialog != nil }, set: { if !$0 { dialog = nil } })) {
-            dialogView.presentationBackground(.clear)
+        .overDialog(dialog) { _ in
+            dialogView
         }
     }
 
@@ -95,8 +139,14 @@ struct IntegrationsPane: View {
         let introStatus: String = L(settings.introDbKey.trimmed.isEmpty ? "introdb_none" : "introdb_set")
         Group {
             PaneHeading(text: "Anime-Skip")
-            SettingRow(title: L("animeskip_id"), subtitle: animeStatus) { dialog = .animeSkip }
-            SettingRow(title: L("introdb_key"), subtitle: introStatus) { dialog = .introDb }
+            WhoseLogin(login: .skipTimes)
+            if app.usesFirstLogin(.skipTimes) {
+                SharedStatus(title: L("animeskip_id"), status: animeStatus)
+                SharedStatus(title: L("introdb_key"), status: introStatus)
+            } else {
+                SettingRow(title: L("animeskip_id"), subtitle: animeStatus) { dialog = .animeSkip }
+                SettingRow(title: L("introdb_key"), subtitle: introStatus) { dialog = .introDb }
+            }
         }
     }
 
@@ -104,18 +154,25 @@ struct IntegrationsPane: View {
     @ViewBuilder
     private var debridSection: some View {
         let debrid: DebridStore = app.debrid
+        let shared: Bool = app.usesFirstLogin(.debrid)
         Group {
             PaneHeading(text: L("debrid_title"))
             Text(L("debrid_intro")).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
+            WhoseLogin(login: .debrid)
             ForEach(DebridService.allCases, id: \.self) { service in
-                debridRow(service)
+                // A profile on the first profile's login sees it, but signing in or out is the first profile's.
+                if shared {
+                    SharedStatus(title: service.label, status: debridStatus(debrid.accounts[service]))
+                } else {
+                    debridRow(service)
+                }
             }
-            if debrid.connected {
+            Reveal(visible: debrid.connected && !shared) {
                 SettingToggle(title: L("debrid_resolve"), subtitle: L("debrid_resolve_sub"), checked: debrid.resolveOn) {
                     debrid.changeResolveOn($0)
                 }
             }
-            if debrid.resolving {
+            Reveal(visible: debrid.resolving) {
                 let prepare: String = debrid.prepareCount == 0 ? L("player_off") : countLabel("player_sources", debrid.prepareCount)
                 SettingRow(title: L("debrid_prepare"), subtitle: prepare) { dialog = .prepare }
             }
@@ -145,7 +202,10 @@ struct IntegrationsPane: View {
         return name.trimmed.isEmpty ? L("tracking_connected") : L("tracking_connected_as", name)
     }
 
-    private func close() { dialog = nil }
+    private func close() {
+        dialog = nil
+        introDbError = nil
+    }
 
     @ViewBuilder
     private var dialogView: some View {
@@ -237,23 +297,24 @@ struct IntegrationsPane: View {
 
     /// The IntroDB key typed with the remote; empty clears it.
     private var introDbEntry: some View {
-        KeyEntryDialog(title: L("introdb_key"), message: L("introdb_message"), hint: "idb_…",
-                       initial: app.settings.introDbKey, secret: true, onDismiss: close) { typed in
+        TextEntryDialog(title: L("introdb_key"), message: L("introdb_message"), hint: "idb_…", initial: app.settings.introDbKey,
+                        confirmLabel: L("playback_save"), error: introDbError, password: true, allowBlank: true, onDismiss: close) { typed in
             // IntroDB turns down any key that does not start with idb_, so such a key is not kept.
-            if !introDbKeyLooksRight(typed) { return L("debrid_key_wrong") }
-            app.settings.changeIntroDbKey(typed.trimmed)
+            guard introDbKeyLooksRight(typed) else {
+                introDbError = L("debrid_key_wrong")
+                return
+            }
+            app.settings.changeIntroDbKey(typed)
             close()
-            return nil
         }
     }
 
     /// The Anime-Skip id typed with the remote; empty clears it.
     private var animeSkipEntry: some View {
-        KeyEntryDialog(title: L("animeskip_id"), message: nil, hint: L("animeskip_hint"),
-                       initial: app.settings.animeSkipId, secret: false, onDismiss: close) { typed in
+        TextEntryDialog(title: L("animeskip_id"), hint: L("animeskip_hint"), initial: app.settings.animeSkipId,
+                        confirmLabel: L("playback_save"), allowBlank: true, onDismiss: close) { typed in
             app.settings.changeAnimeSkipId(typed)
             close()
-            return nil
         }
     }
 
@@ -317,12 +378,15 @@ private struct TmdbCard: View {
 
     var body: some View {
         let tmdb: TmdbStore = app.tmdb
-        let statusKey: String = tmdb.connected ? "tracking_connected" : "tracking_connect_key"
+        // A profile on the first profile's key sees it, but adding or removing it is the first profile's.
+        let shared: Bool = app.usesFirstLogin(.tmdb)
+        let statusKey: String = tmdb.connected ? "tracking_connected" : shared ? "tracking_not_connected" : "tracking_connect_key"
         let language: String = tmdbLanguages().first { $0.id == tmdb.language }?.label ?? L("tmdb_language_app")
         VStack(alignment: .leading, spacing: dp(10)) {
+            WhoseLogin(login: .tmdb)
             ServiceCardFrame(title: "TMDB", status: L(statusKey), mark: .tmdb, open: open && tmdb.connected, opens: tmdb.connected,
                              onClick: {
-                                 if tmdb.connected { onToggle() } else { onConnect() }
+                                 if tmdb.connected { onToggle() } else if !shared { onConnect() }
                              }) { _ in
                 EmptyView()
             } inner: {
@@ -336,8 +400,10 @@ private struct TmdbCard: View {
                     ForEach(TmdbPart.allCases, id: \.self) { part in
                         SettingToggle(title: partLabel(part), checked: tmdb.partOn(part)) { tmdb.change(part, $0) }
                     }
-                    Spacer().frame(height: dp(6))
-                    CapsuleButton(L("tracking_disconnect"), action: onLeave)
+                    if !shared {
+                        Spacer().frame(height: dp(6))
+                        CapsuleButton(L("tracking_disconnect"), action: onLeave)
+                    }
                 }
             }
         }
@@ -364,13 +430,16 @@ private struct MdblistCard: View {
 
     var body: some View {
         let mdblist: MdblistStore = app.mdblist
+        // The key may be the first profile's; the account in Tracking is always the profile's own.
+        let shared: Bool = app.usesFirstLogin(.mdblistKey)
         let names: [String: String] = siteNames
         let order: String = mdblist.siteOrder.map { names[$0] ?? $0 }.joined(separator: " · ")
         VStack(alignment: .leading, spacing: dp(10)) {
-            ServiceCardFrame(title: "MDBList", status: status(mdblist), mark: .mdblist, open: open && mdblist.keyConnected,
+            WhoseLogin(login: .mdblistKey)
+            ServiceCardFrame(title: "MDBList", status: status(mdblist, shared), mark: .mdblist, open: open && mdblist.keyConnected,
                              opens: mdblist.keyConnected,
                              onClick: {
-                                 if mdblist.keyConnected { onToggle() } else { onConnect() }
+                                 if mdblist.keyConnected { onToggle() } else if !shared { onConnect() }
                              }) { _ in
                 EmptyView()
             } inner: {
@@ -387,25 +456,26 @@ private struct MdblistCard: View {
                     ForEach(mdblist.siteOrder, id: \.self) { id in
                         SettingToggle(title: names[id] ?? id, checked: !mdblist.sitesOff.contains(id)) { mdblist.changeSite(id, on: $0) }
                     }
-                    Spacer().frame(height: dp(6))
-                    CapsuleButton(L("tracking_disconnect"), action: onLeave)
+                    if !shared {
+                        Spacer().frame(height: dp(6))
+                        CapsuleButton(L("tracking_disconnect"), action: onLeave)
+                    }
                 }
             }
         }
-        .fullScreenCover(isPresented: $orderOpen) {
+        .overDialog(when: orderOpen) {
             // Picking a site puts it first; the list stays open so a whole order can be set in one go.
             ChoiceDialog(title: L("mdblist_first"), choices: mdblist.siteOrder.map { Choice(id: $0, label: names[$0] ?? $0) },
-                         selected: mdblist.siteOrder.first, mark: false, onDismiss: { orderOpen = false }) { picked in
+                         selected: mdblist.siteOrder.first, mark: false, stays: Set(mdblist.siteOrder), onDismiss: { orderOpen = false }) { picked in
                 mdblist.moveSiteFirst(picked)
             }
-            .presentationBackground(.clear)
         }
     }
 
-    private func status(_ mdblist: MdblistStore) -> String {
+    private func status(_ mdblist: MdblistStore, _ shared: Bool) -> String {
         if mdblist.keyConnected && !mdblist.keyUser.trimmed.isEmpty { return L("tracking_connected_as", mdblist.keyUser) }
         if mdblist.keyConnected { return L("tracking_connected") }
-        return L("tracking_connect_key")
+        return L(shared ? "tracking_not_connected" : "tracking_connect_key")
     }
 }
 
@@ -470,46 +540,6 @@ struct TypedKeyDialog: View {
                 busy = false
                 if let problem { error = problem } else { onDone() }
             }
-        }
-    }
-}
-
-/// A key typed with the remote that may be left empty to clear it. [onSave] returns what is wrong with it, or nil.
-private struct KeyEntryDialog: View {
-    let title: String
-    let message: String?
-    let hint: String
-    let initial: String
-    let secret: Bool
-    let onDismiss: () -> Void
-    let onSave: (String) -> String?
-    @State private var text = ""
-    @State private var error: String?
-    @FocusState private var field: Bool
-
-    var body: some View {
-        MoriviaDialog(width: dp(560), onDismiss: onDismiss) {
-            Text(title).font(MoriviaText.title).foregroundStyle(.white)
-            if let message { Text(message).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary) }
-            entry
-            if let error { Text(error).font(MoriviaText.small).foregroundStyle(Color(hex: 0xFF8A8A)) }
-            HStack(spacing: dp(12)) {
-                CapsuleButton(L("playback_save"), primary: true) { error = onSave(text.trimmed) }
-                CapsuleButton(L("pin_cancel"), action: onDismiss)
-            }
-        }
-        .onAppear {
-            text = initial
-            field = true
-        }
-    }
-
-    @ViewBuilder
-    private var entry: some View {
-        if secret {
-            SecureField(hint, text: $text).focused($field)
-        } else {
-            TextField(hint, text: $text).focused($field).autocorrectionDisabled().textInputAutocapitalization(.never)
         }
     }
 }

@@ -117,7 +117,7 @@ final class Tour: XCTestCase {
         look("menu-left-behind")
     }
 
-    func test9NewProfile() {
+    func test9zNewProfile() {
         openApp()
         press(.left, 3, wait: 0.8)
         press(.up, 9, wait: 0.6)
@@ -146,6 +146,9 @@ final class Tour: XCTestCase {
     func test3Search() {
         openApp("SEARCH")
         look("search")
+        // Opened by itself the page leaves focus in the menu: Right goes into it.
+        if focus.label != "Movies and series" { press(.right, wait: 1) }
+        look("search-in")
         press(.select, wait: 2)
         look("search-keyboard")
         type("batman")
@@ -163,6 +166,131 @@ final class Tour: XCTestCase {
         look("search-title")
         press(.menu, wait: 2)
         look("search-after-title")
+    }
+
+    /// OK on Search in the open menu: the page is to come and take focus. Written every tenth of a second or so.
+    func test2SearchFromTheMenu() {
+        openApp()
+        press(.left, 3, wait: 0.8)
+        seek("Search", .down, most: 3)
+        look("menu-on-search")
+        XCUIRemote.shared.press(.select)
+        for step in 1...10 { look("menu-search-ok-\(step)", picture: false) }
+        look("menu-search-page")
+    }
+
+    /// A series' page from top to bottom, an episode's menu, the ratings, a name searched for, and Back all the way.
+    func test8SeriesTitle() {
+        openApp("SERIES")
+        press(.down, 2, wait: 1)
+        look("title-from")
+        XCUIRemote.shared.press(.select)
+        for step in 1...6 { look("title-opens-\(step)", picture: step % 2 == 0) }
+        pause(3)
+        look("title")
+        steps("title-buttons", .right, 6, wait: 0.5)
+        look("title-last-button")
+        press(.down, wait: 1.2)
+        look("title-seasons")
+        press(.right, 2, wait: 0.6)
+        press(.select, wait: 1.5)
+        look("title-season-picked")
+        press(.down, wait: 1.2)
+        look("title-ratings-chip")
+        press(.select, wait: 4)
+        look("title-ratings")
+        press(.up, wait: 0.8)
+        look("title-ratings-list")
+        press(.down, 3, wait: 0.8)
+        look("title-ratings-list-down")
+        press(.menu, wait: 1.5)
+        press(.down, wait: 1.2)
+        look("title-episodes")
+        press(.right, 3, wait: 0.6)
+        look("title-episodes-3")
+        XCUIRemote.shared.press(.select, forDuration: 1.2)
+        pause(1.5)
+        look("title-episode-menu")
+        press(.down, 6, wait: 0.4)
+        look("title-episode-menu-end")
+        press(.select, wait: 4)
+        look("title-episode-comments")
+        press(.menu, wait: 1.5)
+        look("title-episode-after")
+        for row in 1...6 {
+            press(.down, wait: 1.3)
+            look("title-row-\(row)")
+            press(.right, 2, wait: 0.5)
+            look("title-row-\(row)-right", picture: false)
+        }
+        press(.up, 12, wait: 0.5)
+        look("title-top-again")
+        press(.select, wait: 5)
+        look("title-sources")
+        press(.menu, wait: 2)
+        look("title-after-sources")
+        press(.menu, wait: 2)
+        look("title-left")
+    }
+
+    /// A film's page: its description in full, marked as watched and back, a comment opened, a person's name searched for.
+    func test9aFilmTitle() {
+        openApp("MOVIES")
+        press(.down, 2, wait: 1)
+        press(.right, wait: 0.8)
+        press(.select, wait: 5)
+        look("film")
+        if seek("Mark watched", .right, most: 5) {
+            press(.select, wait: 1.5)
+            look("film-watched")
+            press(.select, wait: 1.5)
+            look("film-unwatched")
+        }
+        if seek("Read more", .right, most: 5) {
+            press(.select, wait: 1.5)
+            look("film-more")
+            press(.menu, wait: 1.5)
+            look("film-more-closed")
+        }
+        press(.down, wait: 1.3)
+        look("film-people")
+        press(.right, wait: 0.6)
+        press(.select, wait: 6)
+        look("film-name-searched")
+        press(.down, 2, wait: 1)
+        look("film-name-found")
+    }
+
+    /// The Apple TV's own Home screen with the app on it: its icon, and the picture above the apps when it stands in the top
+    /// row. It is taken there if it is not: OK held, then whatever the system offers, each step in a picture.
+    func test9yHomeScreen() {
+        openApp()
+        XCUIRemote.shared.press(.home)
+        pause(4)
+        shot("apple-home")
+        XCUIRemote.shared.press(.select, forDuration: 2)
+        pause(2)
+        shot("apple-home-held")
+        press(.select, wait: 2)
+        shot("apple-home-moving")
+        press(.up, 4, wait: 0.8)
+        shot("apple-home-up")
+        press(.select, wait: 1.5)
+        XCUIRemote.shared.press(.menu)
+        pause(3)
+        shot("apple-home-placed")
+        press(.up, 3, wait: 0.8)
+        shot("apple-home-top")
+        press(.left, 6, wait: 0.8)
+        shot("apple-home-top-left")
+    }
+
+    /// A picture of whatever is on the screen, the system's own pages too.
+    private func shot(_ name: String) {
+        Self.count += 1
+        let number = String(format: "%03d", Self.count)
+        write("\(number) \(name) | the system's own page")
+        try? XCUIScreen.main.screenshot().pngRepresentation.write(to: Self.folder.appendingPathComponent("\(number)-\(name).png"))
     }
 
     func test4Discover() {

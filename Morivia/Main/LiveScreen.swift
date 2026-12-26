@@ -18,6 +18,11 @@ struct LiveScreen: View {
     @State private var restoreKey: String?
     @FocusState private var focusedKey: String?
     @FocusState private var addFocused: Bool
+    @FocusState private var chip: String?
+    /// The channel or the choice over the list that had focus last.
+    @State private var lastKey: String?
+    @State private var lastChip: String?
+    private static let manage = "\u{1}sources"
     // The clock the now-and-next lines follow.
     @State private var now: Int64 = nowMs()
     // Read on entering, and again at once when a source is added or taken away.
@@ -49,24 +54,36 @@ struct LiveScreen: View {
             }
         }
         .onAppear { if restoreKey == nil { restoreKey = live.lastChannel } }
+        .onChange(of: focusedKey) { _, now in if let now { (lastKey, lastChip) = (now, nil) } }
+        .onChange(of: chip) { _, now in if let now { (lastKey, lastChip) = (nil, now) } }
+        .focusReturns({ focusedKey != nil || addFocused || chip != nil }, back)
         .onChange(of: app.playing == nil) { _, closed in
             if closed, let key = live.lastChannel { restoreKey = key }
         }
-        .fullScreenCover(isPresented: $managing) {
+        .overDialog(when: managing) {
             SourcesFlow(startAdding: addFirst) {
                 managing = false
                 addFirst = false
                 restoreKey = live.lastChannel ?? ""
                 Task { await live.refresh(force: true) }
             }
-            .presentationBackground(.clear)
         }
-        .fullScreenCover(item: $guideFor) { channel in
+        .overDialog(guideFor) { channel in
             ChannelGuide(channel: channel) {
                 guideFor = nil
                 restoreKey = channel.key
             }
-            .presentationBackground(.clear)
+        }
+    }
+
+    /// Focus back where it was, or on the first choice over the list.
+    private func back() {
+        if app.live.sources.isEmpty {
+            addFocused = true
+        } else if let lastKey {
+            focusedKey = lastKey
+        } else {
+            chip = lastChip ?? allGroup
         }
     }
 
@@ -103,15 +120,19 @@ struct LiveScreen: View {
         ScrollView(.horizontal) {
             LazyHStack(spacing: dp(10)) {
                 SelectChip(text: L("streams_all"), selected: group == allGroup) { group = allGroup }
+                    .focused($chip, equals: allGroup)
                 if !live.favourites.isEmpty {
                     SelectChip(text: L("live_favourites"), selected: group == favouritesGroup) { group = favouritesGroup }
+                        .focused($chip, equals: favouritesGroup)
                 }
                 ForEach(groups, id: \.self) { g in
                     SelectChip(text: g, selected: group == g) { group = g }
+                        .focused($chip, equals: g)
                 }
                 // Set a little apart, like Manage lists in Library.
                 Spacer().frame(width: dp(16))
                 SelectChip(text: L("live_sources"), selected: false) { managing = true }
+                    .focused($chip, equals: Self.manage)
             }
             .padding(.horizontal, dp(48))
             .padding(.vertical, dp(6))
@@ -413,15 +434,13 @@ private struct SourcesFlow: View {
         MoriviaDialog(width: dp(640), onDismiss: onDismiss) {
             Text(L("live_sources")).font(MoriviaText.title).foregroundStyle(.white)
             Text(L("live_own_sources")).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
-            ScrollView {
+            FittingScroll(most: dp(320)) {
                 VStack(spacing: dp(8)) {
                     ForEach(app.live.sources) { s in
                         SettingRow(title: s.name, subtitle: sourceLine(s)) { stage = .removing(s) }
                     }
                 }
-                .padding(dp(6))
             }
-            .frame(maxHeight: dp(320))
             CapsuleButton(L("live_add_source"), primary: true) { stage = .kind }
         }
     }
@@ -478,10 +497,9 @@ private struct SourcesFlow: View {
     private var fieldDialog: some View {
         let guideStep: Bool = step == lastStep
         let message: String? = step == 0 ? L("live_own_sources") : (guideStep ? L("live_field_guide_sub") : nil)
-        return SourceFieldDialog(title: fieldTitle, message: message, hint: fieldHint,
-                                 confirmLabel: L(guideStep ? "live_add_source" : "live_next"),
-                                 secure: xtream && step == 3, words: step == 0 || (xtream && step == 2),
-                                 allowBlank: guideStep, onDismiss: addingDone) { value in
+        return TextEntryDialog(title: fieldTitle, message: message, hint: fieldHint, confirmLabel: L(guideStep ? "live_add_source" : "live_next"),
+                               password: xtream && step == 3, words: step == 0 || (xtream && step == 2), allowBlank: guideStep,
+                               onDismiss: addingDone) { value in
             confirm(value, guideStep: guideStep)
         }
     }
@@ -501,50 +519,6 @@ private struct SourcesFlow: View {
                                 user: user, password: password, guide: value.trimmed)
         app.live.add(source)
         addingDone()
-    }
-}
-
-/// One line to type on the TV's keyboard: hidden for a password, and the guide may be left empty.
-private struct SourceFieldDialog: View {
-    let title: String
-    let message: String?
-    let hint: String
-    let confirmLabel: String
-    let secure: Bool
-    let words: Bool
-    let allowBlank: Bool
-    let onDismiss: () -> Void
-    let onConfirm: (String) -> Void
-    @State private var text = ""
-    @FocusState private var field: Bool
-
-    var body: some View {
-        MoriviaDialog(width: dp(560), onDismiss: onDismiss) {
-            Text(title).font(MoriviaText.title).foregroundStyle(.white)
-            if let message {
-                Text(message).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
-            }
-            entry
-            HStack(spacing: dp(12)) {
-                CapsuleButton(confirmLabel, primary: true) {
-                    if allowBlank || !text.trimmed.isEmpty { onConfirm(text) }
-                }
-                CapsuleButton(L("pin_cancel"), action: onDismiss)
-            }
-        }
-        .onAppear { field = true }
-    }
-
-    @ViewBuilder
-    private var entry: some View {
-        if secure {
-            SecureField(hint, text: $text).focused($field)
-        } else {
-            TextField(hint, text: $text)
-                .focused($field)
-                .autocorrectionDisabled()
-                .textInputAutocapitalization(words ? .words : .never)
-        }
     }
 }
 

@@ -49,13 +49,9 @@ struct CatalogGrid: View {
         CardGrid(items: items, columns: posterColumnCount(app.settings), places: places, focus: $focus, more: ended ? nil : readOn) { item, width in
             PosterCard(item: item, width: width)
         }
-        .cardPage(places, $focus)
+        .onAppear { places.home = items.first.map { CardKey(row: gridRow, card: $0.id) } }
+        .cardPage(places, $focus, opens: takesFocus)
         .onChange(of: focus) { _, now in if let now { PageMemory.cards[row.id] = now } }
-        .task {
-            guard let first = items.first else { return }
-            places.home = CardKey(row: gridRow, card: first.id)
-            if takesFocus { await takeFocus({ focus != nil }, { focus = places.last ?? places.home }) }
-        }
     }
 
     /// The next page; false when there is no more.

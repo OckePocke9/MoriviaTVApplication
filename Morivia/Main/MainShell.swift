@@ -6,19 +6,30 @@ struct MainShell: View {
     @Environment(AppModel.self) private var app
     @Environment(\.moriviaSurfaces) private var surfaces
 
-    /// The profile in use has first-time pages to show (385): its numbers (with an account), then Essential or Advanced, then
-    /// the Home layout (395).
-    private var firstTime: Bool { (app.experience.mode == nil || app.experience.askOnce) && app.playing == nil }
+    /// What fills the app: a profile's first-time pages (385) or the app itself.
+    private enum Stage { case numbers, setup, pages }
+
+    /// The stage that showed when the app was left: it stays as it is while it fades out, also when the profile it was for has
+    /// gone (397).
+    @State private var left: Stage?
+
+    /// The profile in use has first-time pages to show: its numbers (with an account), then Essential or Advanced, then the Home
+    /// layout (395).
+    private var now: Stage {
+        guard (app.experience.mode == nil || app.experience.askOnce) && app.playing == nil else { return .pages }
+        return app.showsNumbers ? .numbers : .setup
+    }
 
     var body: some View {
+        let stage: Stage = app.screen == .main ? now : left ?? now
         ZStack {
             surfaces.background.ignoresSafeArea()
-            if firstTime {
-                SteadyCrossfade(app.showsNumbers) { numbers in
-                    if numbers { ProfileNumbers() } else { ExperienceSetup() }
-                }
+            if stage == .pages {
+                MainPages(opens: app.mainTab)
             } else {
-                MainPages()
+                SteadyCrossfade(stage) { one in
+                    if one == .numbers { ProfileNumbers() } else { ExperienceSetup() }
+                }
             }
             ScreenLeaveOverlay()
             // In the player the bottom holds the controls, so messages show at the top there.
@@ -26,6 +37,7 @@ struct MainShell: View {
                 .padding(app.playing == nil ? .bottom : .top, dp(36))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: app.playing == nil ? .bottom : .top)
         }
+        .onChange(of: stage, initial: true) { _, now in if app.screen == .main { left = now } }
     }
 }
 
@@ -55,17 +67,25 @@ private struct MainPages: View {
     @State private var askExit = false
     /// Every tab once opened stays built, hidden, so coming back to it keeps its place and costs nothing.
     @State private var kept: [MainTab] = []
-    @State private var change = PageChange<BesidePage>(.of(.home))
+    @State private var change: PageChange<BesidePage>
     /// Just after a page closed over this one, focus belongs to the page and never falls to the menu.
     @State private var railShut = false
+    /// A page picked in the menu can be seen and takes focus from it.
+    @State private var picked = false
+
+    init(opens tab: MainTab) { _change = State(initialValue: PageChange(.of(tab))) }
 
     static let railWidth = dp(72)
     static let railOpenWidth = dp(196)
+    /// How far the menu's icons stand to the right, so their gap to the screen's edge and to the page is the same.
+    static let railShift = dp(24)
     /// The closed rail is a little wider when it names its icons, so the names fit under them.
     static let railLabelledWidth = dp(92)
     private static let railShutFor: Duration = .milliseconds(400)
 
-    private var railOpen: Bool { railFocus != nil }
+    private var railOpen: Bool { railFocus != nil && railFocus != .beside }
+    /// Past the open menu: where Right from it leads.
+    private static let besideMenu = railOpenWidth + railShift
     private var pageStart: CGFloat { app.settings.sidebarNames ? Self.railOpenWidth : Self.closedWidth(app.settings) }
     /// With Live TV switched off its tab is gone, and Home shows in its place.
     private var tab: MainTab { app.mainTab == .live && !app.settings.liveTv ? .home : app.mainTab }
@@ -133,14 +153,16 @@ private struct MainPages: View {
             ZStack {
                 ForEach(built, id: \.self) { page in
                     BesideContent(page: page)
-                        .beneath(!change.isFront(page))
+                        .beneath(page != change.holder)
                         .background(surfaces.background.ignoresSafeArea())
-                        .opacity(change.pages.contains(page) ? change.strength(page) : 0)
+                        .fadedWhole(change.pages.contains(page) ? change.strength(page) : 0)
                         .zIndex(Double(change.pages.firstIndex(of: page) ?? -1))
                 }
             }
-            .padding(.leading, pageStart)
+            // With the menu open nothing on the pages takes focus, so Up and Down never find a card that lies under the menu.
+            .closedToFocus(railOpen && !picked, returning: railFocus == .beside)
             .focusSection()
+            .padding(.leading, pageStart)
 
             // With the menu open the page fades out behind it, so the names read cleanly.
             startToEnd([
@@ -154,6 +176,16 @@ private struct MainPages: View {
             .animation(Soft.motion(), value: unfolded)
             .allowsHitTesting(false)
 
+            // Right from any item comes here, and focus goes on to where it was on the page.
+            Color.clear
+                .contentShape(Rectangle())
+                .frame(width: dp(40))
+                .focusable(railFocus != nil)
+                .focused($railFocus, equals: .beside)
+                .accessibilityHidden(true)
+                .padding(.leading, Self.besideMenu)
+                .ignoresSafeArea()
+
             Rail(current: tab, open: railOpen, unfolded: unfolded, focus: $railFocus, onSelect: select)
                 .disabled(railShut)
         }
@@ -165,6 +197,14 @@ private struct MainPages: View {
             keep(now)
             // Pages with much to build (See all, a collection, all of Continue Watching) are waited for a little longer.
             change.show(now, slowly: now.tab == nil || change.front.tab == nil, atOnce: Soft.still() || RootFade.shared.fading)
+        }
+        // One page giving way to the next hands focus on by itself; the menu is not to catch it on the way.
+        .onChange(of: change.holder) { _, _ in
+            if railOpen { picked = true } else { Task { await shutRail() } }
+        }
+        .onChange(of: railFocus) { _, now in
+            if now == nil { picked = false }
+            if now == .beside { Task { await shutRail() } }
         }
         .onChange(of: covered) { was, now in if was && !now { Task { await shutRail() } } }
         .task(id: railOpen) {
@@ -269,6 +309,10 @@ private struct BesideContent: View {
 private enum RailSpot: Hashable {
     case profile
     case tab(MainTab)
+    /// Past the first and the last thing in the menu: focus that comes here goes straight back, so Up and Down end in the menu.
+    case above, below
+    /// Beside the menu, on the way back into the page.
+    case beside
 
     var tab: MainTab? { if case .tab(let one) = self { return one } else { return nil } }
 }
@@ -287,29 +331,27 @@ private struct Rail: View {
 
     /// The room above the profile picture; below it the name's place and the icons' own room make up the same again.
     private static let gap = dp(36), gapLabelled = dp(27), gapPlain = dp(25)
-    /// How far the menu's icons stand to the right, so their gap to the screen's edge and to the page is the same.
-    private static let shift = dp(24)
 
     private var labelled: Bool { app.settings.railLabels }
     private var pinned: Bool { app.settings.sidebarNames }
     private var named: Bool { unfolded || pinned }
     private var closedWidth: CGFloat { MainPages.closedWidth(app.settings) }
     private var tabs: [MainTab] { MainTab.allCases.filter { $0 != .live || app.settings.liveTv } }
-    private var lit: MainTab? { focus.wrappedValue?.tab }
+    private var lit: MainTab? { focus.wrappedValue == .below ? tabs.last : focus.wrappedValue?.tab }
 
     var body: some View {
         let width = named ? MainPages.railOpenWidth : closedWidth
         VStack(alignment: .leading, spacing: 0) {
+            stop(.above).frame(height: Self.gap)
             if let profile = app.profiles.active { profilePart(profile) }
             // Measured to what can be seen: from the name under the picture (or the picture itself) to the Home icon it is as
             // far as from the top of the screen to the picture.
             Spacer().frame(height: labelled ? Self.gapLabelled : Self.gapPlain)
             items
-            Spacer(minLength: 0)
+            stop(.below).frame(maxHeight: .infinity)
         }
         .frame(width: width - dp(24))
-        .padding(.leading, dp(12) + Self.shift)
-        .padding(.top, Self.gap)
+        .padding(.leading, dp(12) + MainPages.railShift)
         .padding(.bottom, dp(20))
         .frame(width: width, alignment: .leading)
         .frame(maxHeight: .infinity, alignment: .top)
@@ -329,6 +371,25 @@ private struct Rail: View {
             if !now { lastLit = nil }
         }
         .onChange(of: lit) { _, now in if let now { lastLit = now } }
+        .onChange(of: focus.wrappedValue) { was, now in
+            if let back = turned(was, now) { Task { await takeFocus({ focus.wrappedValue != now }, { focus.wrappedValue = back }) } }
+        }
+    }
+
+    /// One end of the menu, there for focus only while the menu is open.
+    private func stop(_ end: RailSpot) -> some View {
+        Color.clear.contentShape(Rectangle()).focusable(open).focused(focus, equals: end).accessibilityHidden(true)
+    }
+
+    /// Where focus that went from [was] to [now] belongs instead; nil when it is right where it is. The picture is only ever
+    /// reached from the first item: focus that falls to it from elsewhere, as when a page is still on its way in, goes back.
+    private func turned(_ was: RailSpot?, _ now: RailSpot?) -> RailSpot? {
+        switch now {
+        case .above: app.profiles.active != nil ? .profile : tabs.first.map(RailSpot.tab)
+        case .below: tabs.last.map(RailSpot.tab)
+        case .profile: if case .tab(let one) = was, one != tabs.first { .tab(one) } else { nil }
+        default: nil
+        }
     }
 
     // The profile's picture and name follow focus, not how the menu is drawn.
@@ -340,7 +401,8 @@ private struct Rail: View {
             // Back on Who's watching comes back here, into the app, as from Settings > Switch profile (378).
             app.whoFromSettings = true
             app.screen = .whoIsWatching
-        }) { focused in
+        }) { has in
+            let focused = has || focus.wrappedValue == .above
             HStack(spacing: 0) {
                 ProfileAvatar(profile, size: dp(40)).frame(width: dp(44), height: dp(44))
                 if beside {
@@ -379,7 +441,7 @@ private struct Rail: View {
         let at = shown.firstIndex(of: lit ?? (open ? lastLit : nil) ?? current) ?? 0
         return VStack(spacing: space) {
             ForEach(shown, id: \.self) { t in
-                RailItem(tab: t, selected: t == current, open: named, labelled: labelled) { onSelect(t) }
+                RailItem(tab: t, selected: t == current, lit: t == lit, open: named, labelled: labelled) { onSelect(t) }
                     .focused(focus, equals: .tab(t))
             }
         }
@@ -398,6 +460,8 @@ private struct Rail: View {
 private struct RailItem: View {
     let tab: MainTab
     let selected: Bool
+    /// The menu's light is on it.
+    let lit: Bool
     let open: Bool
     let labelled: Bool
     let onClick: () -> Void
@@ -415,10 +479,10 @@ private struct RailItem: View {
     var body: some View {
         let high = Self.height(labelled)
         let name = L(tab.labelKey)
-        FocusButton(action: onClick) { focused in
+        FocusButton(action: onClick) { _ in
             // The light itself is the menu's one pill, which slides behind the items.
-            let iconInk: Color = focused ? MoriviaColors.inkDark : (selected ? theme.accent : MoriviaColors.textSecondary)
-            let textInk: Color = focused ? MoriviaColors.inkDark : (selected ? .white : MoriviaColors.textSecondary)
+            let iconInk: Color = lit ? MoriviaColors.inkDark : (selected ? theme.accent : MoriviaColors.textSecondary)
+            let textInk: Color = lit ? MoriviaColors.inkDark : (selected ? .white : MoriviaColors.textSecondary)
             // Closed with names the icon stands above its name, open beside it, and glides between the two.
             let above = labelled && !open
             let iconTop = above ? (high - Self.icon - dp(3) - Self.smallHeight) / 2 : (high - Self.icon) / 2
@@ -448,6 +512,8 @@ private struct RailItem: View {
                     .padding(.leading, iconStart)
                     .padding(.top, iconTop)
             }
+            .animation(Soft.motion(), value: lit)
+            // Never wider than the menu, however long the name: the icons then stand in one line.
             .frame(minWidth: 0, maxWidth: .infinity, minHeight: high, maxHeight: high, alignment: .topLeading)
             // A name wider than the menu so far is cut at the item's edge while the menu unfolds.
             .clipped()

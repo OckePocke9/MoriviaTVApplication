@@ -6,6 +6,8 @@ struct SubtitleLayer: View {
     let text: String
     /// How far above the bottom edge the words rest; more while the controls show.
     let lift: CGFloat
+    /// The picture behind them is HDR.
+    var hdr = false
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -14,9 +16,7 @@ struct SubtitleLayer: View {
         VStack {
             Spacer()
             if !text.isEmpty {
-                SubtitleWords(text: text, scale: CGFloat(settings.subtitleSize) / 100, style: settings.subtitleStyle,
-                              color: settings.subtitleColor, bold: settings.subtitleBold,
-                              outline: settings.subtitleOutline, background: settings.subtitleBackground)
+                SubtitleWords(text: text, settings: settings, hdr: hdr)
                     .padding(.horizontal, dp(80))
                     .padding(.bottom, lift + raise)
             }
@@ -30,20 +30,20 @@ struct SubtitleLayer: View {
 /// The words themselves, in the profile's subtitle style. The port of `SubtitleText`.
 struct SubtitleWords: View {
     let text: String
-    let scale: CGFloat
-    let style: SubtitleStyle
-    let color: String
-    let bold: Bool
-    let outline: Bool
-    let background: Bool
+    let settings: ProfileSettings
+    /// The picture behind them is HDR: they may have a colour of their own there, and be drawn darker.
+    var hdr = false
 
     var body: some View {
+        let style = settings.subtitleStyle
+        let scale = CGFloat(settings.subtitleSize) / 100
+        let outline: Bool = settings.subtitleOutline, background: Bool = settings.subtitleBackground
         let alpha: Double = Double(style.textAlpha) / 100
-        let ink: Color = subtitleColor(color).opacity(alpha)
+        let ink: Color = subtitleColor(hdr && !style.hdrColor.isEmpty ? style.hdrColor : settings.subtitleColor)
         let edge: Color = subtitleColor(style.outlineColor).opacity(alpha)
         let width: CGFloat = style.outlineWidth == 1 ? dp(1) : (style.outlineWidth == 3 ? dp(2.5) : dp(1.6))
         let words = Text(text)
-            .font(font)
+            .font(font(style.font, dp(22) * scale))
             .multilineTextAlignment(.center)
             .lineSpacing(dp(4) * scale)
         ZStack {
@@ -56,6 +56,8 @@ struct SubtitleWords: View {
                 }
             }
             words.foregroundStyle(ink)
+                .colorMultiply(Color(white: hdr ? Double(style.hdrBrightness) / 100 : 1))
+                .opacity(alpha)
                 .shadow(color: style.shadow ? Color.black.opacity(0.6 * alpha) : .clear, radius: dp(3), x: 0, y: dp(1))
         }
         .padding(.horizontal, background ? dp(12) : 0)
@@ -66,12 +68,15 @@ struct SubtitleWords: View {
         )
     }
 
-    private var font: Font {
-        let size: CGFloat = dp(22) * scale
+    private func font(_ chosen: String, _ size: CGFloat) -> Font {
+        let bold: Bool = settings.subtitleBold
         let weight: Font.Weight = bold ? .bold : .regular
-        switch style.font {
+        switch chosen {
         case SubtitleStyle.fontSerif: return .system(size: size, weight: weight, design: .serif)
         case SubtitleStyle.fontMono: return .system(size: size, weight: weight, design: .monospaced)
+        case SubtitleStyle.fontOwn:
+            if let own = SubtitleFont.shared.font(size, bold: bold) { return Font(own) }
+            return MoriviaFonts.font(MoriviaFonts.inter, size: size, weight: bold ? 700 : 400)
         default: return MoriviaFonts.font(MoriviaFonts.inter, size: size, weight: bold ? 700 : 400)
         }
     }

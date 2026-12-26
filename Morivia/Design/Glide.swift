@@ -57,7 +57,7 @@ final class Glide: NSObject {
     }
 
     /// The furthest it goes.
-    private var most: CGFloat {
+    var most: CGFloat {
         guard let view else { return .greatestFiniteMagnitude }
         let inset = view.adjustedContentInset
         let wide: CGFloat = view.contentSize.width + inset.left + inset.right
@@ -91,6 +91,10 @@ final class Glide: NSObject {
         pull.rest()
         even = (offset, seconds, 0)
         go(place)
+    }
+
+    func go(to place: CGFloat, atOnce: Bool) {
+        if atOnce { jump(to: place) } else { glide(to: place) }
     }
 
     /// Stands at [place] at once.
@@ -239,15 +243,32 @@ final class PagePlaces {
     private var edges: [String: CGFloat] = [:]
     /// A card seen whole with the page at its top leaves it there, so a first row right under a heading moves nothing.
     var staysAtTop = false
+    /// A row left up or down stays as it was, and shows its start only as it is entered again.
+    var rowsStay = false
+    /// Rows the page shows from a heading of theirs down, by where that heading stands on the page.
+    private var headings: [String: CGFloat] = [:]
+    /// Opened again on the card it was left on, the page stands there at once instead of gliding down to it.
+    private var opensThere: Bool
 
     /// How far down the screen the card in focus rests, and how far along its row.
     static let rest = 0.3
+    /// How far down the screen a heading rests, for the rows shown from it down.
+    static let headingRest = 0.05
     /// How long a row left up or down takes back to its first card.
     static let rowReturn = 0.52
     /// The hero's row: the page shows it whole.
     static let hero = "hero"
 
-    init(start: CardKey? = nil) { last = start }
+    init(start: CardKey? = nil) {
+        last = start
+        opensThere = start != nil
+    }
+
+    /// The card the page is opened again on, until it has focus.
+    var openingOn: CardKey? { opensThere ? last : nil }
+
+    /// With focus on one of [rows] the page rests with the heading at [place] near its top.
+    func shows(_ rows: [String], from place: CGFloat) { rows.forEach { headings[$0] = place } }
 
     func row(_ id: String) -> Glide {
         if let one = rows[id] { return one }
@@ -308,13 +329,16 @@ final class PagePlaces {
     private func stand(_ key: CardKey, _ inRow: CGRect, _ inPage: CGRect) {
         let before = last
         last = key
+        let atOnce = opensThere
+        opensThere = false
         let top = key.row == Self.hero || (staysAtTop && inPage.maxY <= page.span)
-        page.glide(to: top ? 0 : inPage.minY - page.span * Self.rest)
+        let rests = headings[key.row].map { $0 - page.span * Self.headingRest } ?? (inPage.minY - page.span * Self.rest)
+        page.go(to: top ? 0 : rests, atOnce: atOnce)
         if key.row != Self.hero {
             let row = row(key.row)
-            row.glide(to: inRow.minX - (edges[key.row] ?? row.span * Self.rest))
+            row.go(to: inRow.minX - (edges[key.row] ?? row.span * Self.rest), atOnce: atOnce)
         }
-        if let before, before.row != key.row, before.row != Self.hero { rows[before.row]?.glide(to: 0, seconds: Self.rowReturn) }
+        if !rowsStay, let before, before.row != key.row, before.row != Self.hero { rows[before.row]?.glide(to: 0, seconds: Self.rowReturn) }
     }
 
     /// Focus belongs to [key] next, whatever had it last, such as the neighbour of a card taken away.
@@ -366,19 +390,28 @@ private struct CardPlace: ViewModifier {
 private struct CardPage: ViewModifier {
     let places: PagePlaces
     let focus: FocusState<CardKey?>.Binding
+    /// It asks for its first focus itself as it opens.
+    let opens: Bool
 
     func body(content: Content) -> some View {
         content
             .environment(\.pagePlaces, places)
             .onAppear { places.ask = { focus.wrappedValue = $0 } }
             .onChange(of: focus.wrappedValue) { _, now in places.focused(now) }
-            .focusReturns({ focus.wrappedValue != nil }, { if let goal = places.last ?? places.home { focus.wrappedValue = goal } })
+            .modifier(FirstFocus(has: { !opens || focus.wrappedValue != nil }, ask: askAgain))
+            .focusReturns({ focus.wrappedValue != nil }, askAgain)
+    }
+
+    private func askAgain() {
+        if let goal = places.last ?? places.home { focus.wrappedValue = goal }
     }
 }
 
 extension View {
     func card(_ key: CardKey, _ focus: FocusState<CardKey?>.Binding) -> some View { modifier(CardPlace(key: key, focus: focus)) }
-    func cardPage(_ places: PagePlaces, _ focus: FocusState<CardKey?>.Binding) -> some View { modifier(CardPage(places: places, focus: focus)) }
+    func cardPage(_ places: PagePlaces, _ focus: FocusState<CardKey?>.Binding, opens: Bool = false) -> some View {
+        modifier(CardPage(places: places, focus: focus, opens: opens))
+    }
 
     /// For a row whose cards can go while the page shows ([cards], in order): the neighbour of one that had focus gets it, or
     /// [otherwise] once the last one has gone.
@@ -427,6 +460,9 @@ struct CardRow<Cards: View>: View {
     var above: CGFloat = dp(8)
     /// For a row of wide cards of this width: the one in focus rests at the row's start, so none is left half seen there.
     var wide: CGFloat? = nil
+    /// How far in the first card starts and, on a page from edge to edge, that cards passed go on to the edge of the screen.
+    var inset: CGFloat = dp(48)
+    var toEdge = false
     @ViewBuilder let cards: () -> Cards
     @Environment(AppModel.self) private var app
     @Environment(\.pagePlaces) private var places
@@ -435,23 +471,30 @@ struct CardRow<Cards: View>: View {
 
     /// How far in the first card starts. A card in focus grows from its middle; a wide one starts that much further in, so it
     /// begins, grown, right under the heading.
-    private var start: CGFloat { dp(48) + growth }
+    private var start: CGFloat { inset + growth }
     private var growth: CGFloat { (wide ?? 0) * (focusZoom(true, cardGrowth, reduce: app.settings.reduceMotion) - 1) / 2 }
     /// Room after the last wide card, so it too can come to the start.
-    private var end: CGFloat { max(dp(48), wide.map { span - $0 - start } ?? 0) }
+    private var end: CGFloat { max(inset, wide.map { span - $0 - start } ?? 0) }
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            LazyHStack(alignment: .top, spacing: spacing) { cards() }
-                .padding(.leading, start)
-                .padding(.trailing, end)
-                .padding(.vertical, above)
-                .coordinateSpace(name: CardSpace.row)
-                .moved(by: places?.row(id) ?? Glide(across: true))
+        ScrollViewReader { reader in
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: spacing) { cards() }
+                    .padding(.leading, start)
+                    .padding(.trailing, end)
+                    .padding(.vertical, above)
+                    .coordinateSpace(name: CardSpace.row)
+                    .moved(by: places?.row(id) ?? Glide(across: true))
+            }
+            .scrollDisabled(true)
+            .scrollClipDisabled()
+            // Opened again, the row stands where it was left, so that card is there to take focus.
+            .onAppear {
+                guard let last = places?.openingOn, last.row == id, last.card != first else { return }
+                reader.scrollTo(last.card, anchor: UnitPoint(x: PagePlaces.rest, y: 0.5))
+            }
         }
-        .scrollDisabled(true)
-        .scrollClipDisabled()
-        .clipShape(RowEdge(edge: wide == nil ? dp(38) : dp(48) - 1))
+        .clipShape(RowEdge(edge: toEdge ? 0 : wide == nil ? inset - dp(10) : inset - 1))
         .background(GeometryReader { room in Color.clear.onChange(of: room.size.width, initial: true) { _, now in span = now } })
         .focusSection()
         .defaultFocus(focus, CardKey(row: id, card: first ?? ""), priority: .userInitiated)
@@ -501,6 +544,8 @@ struct CardGrid<Item: Identifiable, Card: View, Head: View, Foot: View>: View wh
     let places: PagePlaces
     let focus: FocusState<CardKey?>.Binding
     let top: CGFloat
+    /// The room on both sides of the cards.
+    let side: CGFloat
     /// What the cards are of: when it changes, they start anew.
     let seed: AnyHashable
     /// How strongly the cards and the foot are drawn, for a change of all of them at once.
@@ -515,7 +560,8 @@ struct CardGrid<Item: Identifiable, Card: View, Head: View, Foot: View>: View wh
     @State private var reading: Int?
     @State private var readings = 0
 
-    init(items: [Item], columns: Int, places: PagePlaces, focus: FocusState<CardKey?>.Binding, top: CGFloat = dp(12), seed: AnyHashable = 0,
+    init(items: [Item], columns: Int, places: PagePlaces, focus: FocusState<CardKey?>.Binding, top: CGFloat = dp(12),
+         side: CGFloat = dp(48), seed: AnyHashable = 0,
          strength: Double = 1, more: (() async -> Bool)? = nil, @ViewBuilder card: @escaping (Item, CGFloat) -> Card,
          @ViewBuilder head: () -> Head, @ViewBuilder foot: () -> Foot) {
         self.items = items
@@ -523,6 +569,7 @@ struct CardGrid<Item: Identifiable, Card: View, Head: View, Foot: View>: View wh
         self.places = places
         self.focus = focus
         self.top = top
+        self.side = side
         self.seed = seed
         self.strength = strength
         self.more = more
@@ -549,7 +596,7 @@ struct CardGrid<Item: Identifiable, Card: View, Head: View, Foot: View>: View wh
     var body: some View {
         let all = lines
         GeometryReader { room in
-            let width = max(0, (room.size.width - dp(96) - Self.between * CGFloat(columns - 1)) / CGFloat(columns))
+            let width = max(0, (room.size.width - side * 2 - Self.between * CGFloat(columns - 1)) / CGFloat(columns))
             ScrollViewReader { reader in
                 ScrollView(.vertical, showsIndicators: false) {
                     LazyVStack(alignment: .leading, spacing: dp(22)) {
@@ -557,7 +604,7 @@ struct CardGrid<Item: Identifiable, Card: View, Head: View, Foot: View>: View wh
                         ForEach(all) { line in self.line(line, width) }
                         foot.opacity(strength)
                     }
-                    .padding(.horizontal, dp(48))
+                    .padding(.horizontal, side)
                     .padding(.top, top)
                     .padding(.bottom, dp(48))
                     .coordinateSpace(name: CardSpace.page)

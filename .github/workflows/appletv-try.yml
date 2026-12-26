@@ -15,7 +15,7 @@ jobs:
       matrix:
         os: [macos-26, macos-26-intel]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 90
+    timeout-minutes: 110
     env:
       MORIVIA_ACCOUNT_URL: ${{ secrets.MORIVIA_SUPABASE_URL }}
       MORIVIA_ACCOUNT_KEY: ${{ secrets.MORIVIA_SUPABASE_KEY }}
@@ -48,7 +48,7 @@ jobs:
         run: bash scripts/screenshots.sh build/sim/Build/Products/Debug-appletvsimulator/MoriviaTV.app out/screenshots
       - name: Walk through the app
         continue-on-error: true
-        timeout-minutes: 45
+        timeout-minutes: 60
         env:
           TOUR_ACTION: test-without-building
         run: bash scripts/tour.sh out/screenshots
@@ -60,7 +60,9 @@ jobs:
         run: |
           for f in out/screenshots/*.png; do
             [ -e "$f" ] || continue
-            sips -Z 800 -s format jpeg -s formatOptions 60 "$f" --out /tmp/small.jpg >/dev/null
+            # The system's own Home screen is wanted in full size.
+            case "$f" in *apple-home*) size=1920 quality=85 ;; *) size=800 quality=60 ;; esac
+            sips -Z $size -s format jpeg -s formatOptions $quality "$f" --out /tmp/small.jpg >/dev/null
             echo "SCREENSHOT-BEGIN $(basename "$f" .png)"
             base64 -i /tmp/small.jpg | fold -w 4000
             echo "SCREENSHOT-END"

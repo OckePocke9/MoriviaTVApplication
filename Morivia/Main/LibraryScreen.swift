@@ -149,7 +149,7 @@ struct LibraryBody: View {
             state
         }
         .neighbourTakesOver((shown ?? []).map(\.id), row: gridRow, otherwise: LibrarySpot.type.key, $focus)
-        .cardPage(places, $focus)
+        .cardPage(places, $focus, opens: true)
         .overDialog(picker) { list($0, known) }
         .task(id: Basis(titles: titles, watched: view.seen == .any ? 0 : app.history.watchedChanges, round: rounds)) { await read() }
         .onAppear(perform: opened)
@@ -188,7 +188,6 @@ struct LibraryBody: View {
         places.remember(start)
         places.first(onSwitch == nil ? LibrarySpot.list.rawValue : LibrarySpot.source.rawValue, of: LibrarySpot.sources)
         places.first(LibrarySpot.type.rawValue, of: LibrarySpot.filters)
-        if focus == nil { Task { await takeFocus({ focus != nil }, { focus = start }) } }
     }
 
     // MARK: What is shown

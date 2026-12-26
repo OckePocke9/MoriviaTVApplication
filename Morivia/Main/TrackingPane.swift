@@ -171,8 +171,8 @@ struct TrackingPane: View {
             if app.trakt.connected && app.trakt.userName.trimmed.isEmpty { try? await app.trakt.refreshName() }
             if app.simkl.connected && app.simkl.userName.trimmed.isEmpty { try? await app.simkl.refreshName() }
         }
-        .fullScreenCover(isPresented: Binding(get: { dialog != nil }, set: { if !$0 { dialog = nil } })) {
-            dialogView.presentationBackground(.clear)
+        .overDialog(dialog) { _ in
+            dialogView
         }
     }
 
@@ -333,7 +333,7 @@ private struct ServiceCard: View {
         syncing = true
         result = nil
         Task {
-            let ok: Bool = await app.syncService(service.key)
+            let ok: Bool = await app.syncService(service.key, atOnce: true)
             result = ok ? "tracking_synced" : "tracking_sync_failed"
             syncing = false
             onSynced()
@@ -358,6 +358,9 @@ private struct ServiceCounts: View {
                 column(found?.series, L("tracking_count_series"), ink, soft)
                 column(found?.episodes, L("tracking_count_episodes"), ink, soft)
             }
+            // The names keep to one line each; a long line beside them gives way instead.
+            .lineLimit(1)
+            .fixedSize()
         }
     }
 
@@ -544,14 +547,18 @@ private struct SourceChooser: View {
             titleKey = "tracking_ratings_source"
             selected = sources.ratings
         }
-        return ChoiceDialog(title: L(titleKey), choices: sourceChoices(app, which), selected: selected, onDismiss: onDone) { picked in
+        // A service that is not ready picks nothing, so the list stays open on it.
+        let choices = sourceChoices(app, which)
+        let resting = Set(choices.map(\.id).filter { !ready($0) })
+        return ChoiceDialog(title: L(titleKey), choices: choices, selected: selected, stays: resting, onDismiss: onDone) { picked in
             pick(picked)
         }
     }
 
+    private func ready(_ key: String) -> Bool { which == "similar" ? similarReady(app, key) : serviceConnected(app, key) }
+
     private func pick(_ key: String) {
-        let ready: Bool = which == "similar" ? similarReady(app, key) : serviceConnected(app, key)
-        guard ready else { return }
+        guard ready(key) else { return }
         switch which {
         case "library": app.sources.changeLibrary(key)
         case "progress": app.changeProgressSource(key)

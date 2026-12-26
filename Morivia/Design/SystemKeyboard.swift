@@ -52,25 +52,55 @@ struct SystemKeyboard: UIViewRepresentable {
     @MainActor
     final class Typist: NSObject, UITextFieldDelegate {
         var owner: SystemKeyboard
+        /// The text as the keyboard opened, and as it was last typed.
+        private var opened = ""
+        private var held = ""
+        /// A key was pressed and its change is on the way.
+        private var asked = false
 
         init(_ owner: SystemKeyboard) { self.owner = owner }
 
+        /// Back closes the keyboard too, but tvOS then puts the text back as it was: that change comes without a key, and is
+        /// not taken (397).
         @objc func typed(_ field: UITextField) {
             let raw = field.text ?? ""
             let kept = owner.keep(raw)
-            if kept != raw { field.text = kept }
+            if !asked && kept == opened && held != opened { return }
+            asked = false
+            take(kept, in: field)
+        }
+
+        private func take(_ kept: String, in field: UITextField) {
+            if kept != field.text { field.text = kept }
+            held = kept
             owner.text = kept
         }
 
+        func textFieldDidBeginEditing(_ field: UITextField) {
+            opened = field.text ?? ""
+            held = opened
+            asked = false
+        }
+
+        func textField(_ field: UITextField, shouldChangeCharactersIn range: NSRange, replacementString string: String) -> Bool {
+            asked = true
+            return true
+        }
+
+        func textFieldShouldClear(_ field: UITextField) -> Bool {
+            asked = true
+            return true
+        }
+
         func textFieldShouldReturn(_ field: UITextField) -> Bool {
-            typed(field)
+            take(owner.keep(field.text ?? ""), in: field)
             field.resignFirstResponder()
             owner.onDone()
             return true
         }
 
-        func textFieldDidEndEditing(_ field: UITextField) {
-            typed(field)
+        func textFieldDidEndEditing(_ field: UITextField, reason: UITextField.DidEndEditingReason) {
+            take(reason == .cancelled ? held : owner.keep(field.text ?? ""), in: field)
             owner.typing = false
         }
     }

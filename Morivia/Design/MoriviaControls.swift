@@ -48,11 +48,22 @@ struct FocusButton<Content: View>: View {
     /// Called as a press of OK begins on the button, before its action (see [HeldKeyGuard]).
     var onPressBegan: (() -> Void)? = nil
     @ViewBuilder let content: (Bool) -> Content
+    /// OK was held down long enough for [onLongPress]: letting go of it is no press of its own.
+    @State private var held = false
 
     var body: some View {
-        Button(action: action) { EmptyView() }
-            .buttonStyle(FocusButtonStyle(label: { focused, _ in content(focused) }, onPress: onPressBegan))
-            .modifier(LongPressAction(action: onLongPress))
+        Button {
+            if held { held = false } else { action() }
+        } label: {
+            EmptyView()
+        }
+        .buttonStyle(FocusButtonStyle(label: { focused, _ in content(focused) }, onPress: pressBegan))
+        .modifier(LongPressAction(action: onLongPress, onHeld: { held = true }))
+    }
+
+    private func pressBegan() {
+        held = false
+        onPressBegan?()
     }
 }
 
@@ -94,12 +105,17 @@ let pinDim = 0.72
 /// Holding OK (or Play/Pause) runs [action], when there is one.
 struct LongPressAction: ViewModifier {
     let action: (() -> Void)?
+    /// Told before [action] when it was OK that was held.
+    var onHeld: () -> Void = {}
 
     @ViewBuilder
     func body(content: Self.Content) -> some View {
         if let action {
             content
-                .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in action() })
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in
+                    onHeld()
+                    action()
+                })
                 .onPlayPauseCommand(perform: action)
         } else {
             content
@@ -234,6 +250,8 @@ struct SelectChip: View {
     let selected: Bool
     /// A chip that opens a list of choices carries the same arrow as the other pickers.
     var opensList = false
+    /// At least so wide, its name in the middle, where the chip stands over or under something wider.
+    var least: CGFloat? = nil
     let action: () -> Void
     @Environment(\.moriviaTheme) private var theme
 
@@ -246,6 +264,7 @@ struct SelectChip: View {
             }
             .foregroundStyle(ink)
             .padding(.horizontal, dp(22))
+            .frame(minWidth: least)
             .frame(height: dp(44))
             .background(Capsule().fill(focused ? Color.white : selected ? theme.accent : MoriviaColors.glassButton))
             .accessibilityAddTraits(selected ? .isSelected : [])
@@ -443,6 +462,22 @@ struct DialogCloser<Content: View>: View {
     var body: some View { content(close) }
 }
 
+/// A button that closes its dialog: the card fades out first, then [action] runs.
+struct ClosingButton: View {
+    let text: String
+    var primary = false
+    let action: () -> Void
+    @Environment(\.dialogClose) private var close
+
+    init(_ text: String, primary: Bool = false, action: @escaping () -> Void) {
+        self.text = text
+        self.primary = primary
+        self.action = action
+    }
+
+    var body: some View { CapsuleButton(text, primary: primary) { close(action) } }
+}
+
 /**
  * Morivia's dialog: a dark rounded card over a dimmed page. Menu (Back) closes it. It opens softly, fading in and growing the
  * last bit into place, and closing plays that backwards before the dialog goes: Back here, and a pick in the dialogs that
@@ -489,7 +524,7 @@ struct MoriviaDialog<Content: View>: View {
                 .clipShape(shape)
                 .modifier(WholeOnScreen())
                 .scaleEffect(opened ? 1 : 0.94)
-                .opacity(opened ? 1 : barelyThere)
+                .fadedWhole(opened ? 1 : barelyThere)
                 .padding(.top, top ?? 0)
         }
         .environment(\.dialogClose, DialogClose { close($0) })
@@ -614,6 +649,14 @@ struct SettingsPlace {
 
     func key(_ name: String) -> String { section + "/" + name }
 
+    /// Gives focus to the setting [name] once the dialog that took the focused row away has gone.
+    @MainActor func give(_ name: String) {
+        let focus = self.focus, key = self.key(name)
+        Task { @MainActor in
+            await takeFocus({ focus.wrappedValue == key }, { focus.wrappedValue = key })
+        }
+    }
+
     /// Whether one of this section's settings has focus.
     var hasFocus: Bool { focus.wrappedValue?.hasPrefix(section + "/") == true }
 }
@@ -674,6 +717,8 @@ struct RowFace<Trailing: View>: View {
     let focused: Bool
     var glyph: MoriviaGlyph? = nil
     var symbol: String? = nil
+    /// What stands before the title: a service's mark, an add-on's logo.
+    var leading: AnyView? = nil
     var restColor: Color? = nil
     @ViewBuilder let trailing: () -> Trailing
     @Environment(\.moriviaSurfaces) private var surfaces
@@ -685,6 +730,7 @@ struct RowFace<Trailing: View>: View {
         HStack(spacing: dp(16)) {
             if let glyph { MoriviaIcon(glyph, size: dp(24)) }
             if let symbol { Image(systemName: symbol).font(.system(size: dp(18))).frame(width: dp(24)) }
+            if let leading { leading }
             VStack(alignment: .leading, spacing: dp(3)) {
                 SoftChange(value: softTitle ? title : "") { Text(softTitle ? $0 : title).font(MoriviaText.rowTitle) }
                 if let subtitle { RowSubtitle(text: subtitle, focused: focused, soft: softSubtitle) }
@@ -708,18 +754,25 @@ struct SettingRow: View {
     var value: String? = nil
     var symbol: String? = nil
     var glyph: MoriviaGlyph? = nil
+    /// A mark before the title, as a service has its logo.
+    var badge: ServiceMark? = nil
     /// The row's colour when it is not focused; by default the page's card colour.
     var restColor: Color? = nil
     /// A new subtitle fades in over the old one instead of switching at once.
     var softSubtitle = false
     /// The row is the one chosen of several: a tick on the right.
     var ticked = false
+    /// The row's work is under way: a small spinner on the right.
+    var busy = false
+    /// What the row is called where another may have the same title; by default its title.
+    var name: String? = nil
     let action: () -> Void
 
     var body: some View {
         FocusButton(action: action) { focused in
             RowFace(title: title, subtitle: subtitle, softSubtitle: softSubtitle, focused: focused, glyph: glyph, symbol: symbol,
-                    restColor: restColor) {
+                    leading: badge.map { AnyView(ServiceBadge(mark: $0)) }, restColor: restColor) {
+                if busy { MoriviaSpinner(size: dp(22)) }
                 if ticked { MoriviaIcon(MoriviaIcons.check, size: dp(22)) }
                 if let value {
                     Text(value).font(MoriviaText.body).lineLimit(1)
@@ -727,7 +780,7 @@ struct SettingRow: View {
                 }
             }
         }
-        .settingsFocus(title)
+        .settingsFocus(name ?? title)
     }
 }
 
@@ -887,7 +940,7 @@ struct PinPad: View {
             .animation(Soft.motion(), value: title)
             .modifier(WholeOnScreen())
             .scaleEffect(opened ? 1 : 0.94)
-            .opacity(opened ? 1 : open ? barelyThere : 0)
+            .fadedWhole(opened ? 1 : open ? barelyThere : 0)
             .focusSection()
         }
         .disabled(!open)

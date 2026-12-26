@@ -60,7 +60,7 @@ struct DiscoverScreen: View {
             if let pager { state(of: pager) }
         }
         .animation(fadesNew ? Soft.eased(railMotion) : nil, value: pager?.items.isEmpty)
-        .cardPage(places, $focus)
+        .cardPage(places, $focus, opens: true)
         .overDialog(picker) { list($0, model, sources) }
         .task(id: Installed(addons: app.addons.revision, tmdb: app.tmdb.revision)) { model.ensure() }
         .onAppear { opened(model) }
@@ -85,7 +85,6 @@ struct DiscoverScreen: View {
         places.page.jump(to: 0)
         places.remember(DiscoverFilter.type.key)
         places.first(DiscoverFilter.type.rawValue, of: DiscoverFilter.row)
-        if focus == nil { Task { await takeFocus({ focus != nil }, { focus = DiscoverFilter.type.key }) } }
     }
 
     /// Reads on; the reading goes on whatever becomes of this page.

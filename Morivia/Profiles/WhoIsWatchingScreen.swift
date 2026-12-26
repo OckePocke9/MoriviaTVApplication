@@ -103,6 +103,8 @@ struct WhoIsWatchingScreen: View {
     @State private var padWithCheck = false
     /// A pad was closed and is still fading out.
     @State private var padFading = false
+    /// The page opened before the account had said which profiles it has, and nothing has been pressed since (397, 73).
+    @State private var waitsForList = false
 
     // The page dims behind the menu, the questions and the PIN pads. The dim is the page's own, not the dialogs', so it fades
     // in with the first, stays while one leads to the next, and fades out with the last card. It holds still until a card
@@ -130,6 +132,8 @@ struct WhoIsWatchingScreen: View {
     private static let padBuiltFrames = 3
     /// The most frames focus takes to find its card again on a page that takes presses again.
     private static let returnFrames = 12
+    /// Frames the cards of profiles that came late are built before focus is asked to go to one.
+    private static let cardFrames = 2
     private static let openDuration = 0.34
     /// The page before this one is still fading out for the first part of the change.
     private static let openDelay = 0.18
@@ -163,7 +167,8 @@ struct WhoIsWatchingScreen: View {
         let stageTheme = focusedTheme ?? startTheme
         MoriviaStage(theme: stageTheme) {
             VStack(spacing: 0) {
-                Color.clear.frame(maxHeight: .infinity)
+                // As much room over the logo as the hint under the cards takes; a Spacer would get none beside it.
+                Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
                 MoriviaWordmark(markSize: startMarkSize, textSize: startMarkText, theme: stageTheme,
                                 markFollowsTheme: app.settings.iconFollowsTheme)
                 Text(L("who_title")).font(MoriviaText.jakarta(36)).foregroundStyle(.white).padding(.top, dp(8))
@@ -191,6 +196,16 @@ struct WhoIsWatchingScreen: View {
         .fadingOut(padOpen, $padFading)
         .onAppear(perform: begin)
         .onChange(of: store.profiles) { _, now in profilesChanged(now) }
+        // An account that turns out to have no profiles: the page stands as it is, on Add profile.
+        .onChange(of: app.accountUnread) { _, unread in if !unread && store.profiles.isEmpty { waitsForList = false } }
+        // A press that found nowhere to go is a press too: from then on focus is the viewer's.
+        .task(id: waitsForList) {
+            guard waitsForList else { return }
+            for await _ in NotificationCenter.default.notifications(named: UIFocusSystem.movementDidFailNotification) {
+                waitsForList = false
+                return
+            }
+        }
         .onChange(of: focus) { _, now in focusMoved(now) }
         .onChange(of: [menuFor, deleteFor, copyFor, "\(copyStep)"]) { _, _ in
             undim = false
@@ -685,6 +700,7 @@ struct WhoIsWatchingScreen: View {
         row = store.profiles
         store.profiles.forEach { lastSeen[$0.id] = $0 }
         takeStart()
+        waitsForList = app.accountUnread
         // The page opens softly: its content rises a little into place while it fades in.
         withAnimation(Soft.eased(Self.openDuration).delay(Self.openDelay)) { opened = true }
     }
@@ -699,6 +715,16 @@ struct WhoIsWatchingScreen: View {
         Task { @MainActor in
             await Frames.next(Self.returnFrames)
             if returning == key { returning = nil }
+        }
+    }
+
+    /// The account's profiles came while the page stood with Add profile alone: focus goes where it would have been, had they
+    /// been there from the start, as long as the viewer has not pressed anything (397, 73).
+    private func profilesCame() {
+        waitsForList = false
+        Task { @MainActor in
+            await Frames.next(Self.cardFrames)
+            if inFront && !overlay && focusKey == Self.addKey && !store.profiles.isEmpty { comeBack() }
         }
     }
 
@@ -768,6 +794,7 @@ struct WhoIsWatchingScreen: View {
     /// others glide together, as for one deleted here; what was open for it closes softly (395).
     private func profilesChanged(_ now: [Profile]) {
         now.forEach { lastSeen[$0.id] = $0 }
+        if waitsForList && !now.isEmpty { profilesCame() }
         // A new colour for the profile in focus, chosen on another device, lights the page too.
         if let key = focusKey, key != Self.addKey, let theme = find(key)?.theme, focusedTheme != nil { focusedTheme = theme }
         let before = row ?? now

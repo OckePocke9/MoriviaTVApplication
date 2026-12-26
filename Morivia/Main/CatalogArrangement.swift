@@ -27,14 +27,11 @@ struct CatalogArrangement: View {
                     let hidden: Bool = settings.hiddenCatalogs.contains(entry.id)
                     let subtitle: String = hidden ? entry.addon.name + "  ·  " + L("catalogs_hidden") : entry.addon.name
                     // Keyed by the catalog, so the focus moves along with a catalog that is moved.
-                    SettingRow(title: entry.label, subtitle: subtitle) { open = entry.id }
+                    SettingRow(title: entry.label, subtitle: subtitle, name: "catalog:" + entry.id) { open = entry.id }
                         .id(entry.id)
                 }
             }
-            .fullScreenCover(isPresented: Binding(get: { open != nil }, set: { if !$0 { open = nil } })) {
-                dialog(entries)
-                    .presentationBackground(.clear)
-            }
+            .overDialog(entries.contains { $0.id == open } ? open : nil) { _ in dialog(entries) }
         }
     }
 
