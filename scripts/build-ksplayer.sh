@@ -36,6 +36,9 @@ fetch "$FFMPEGKIT_URL" "refs/tags/$FFMPEGKIT_TAG" work/FFmpegKit
 sed -i '' 's|\.package(url: "https://github.com/kingslay/FFmpegKit.git", from: "[0-9.]*")|.package(path: "../FFmpegKit")|' work/KSPlayer/Package.swift
 grep -q 'package(path: "../FFmpegKit")' work/KSPlayer/Package.swift
 
+# KSPlayer's shaders need Apple's Metal compiler, which Xcode 26 no longer brings with it.
+xcrun metal --version >/dev/null 2>&1 || xcodebuild -downloadComponent MetalToolchain
+
 xcodegen generate --quiet
 
 make() {
