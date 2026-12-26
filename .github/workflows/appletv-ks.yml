@@ -54,7 +54,7 @@ jobs:
           for sdk in appletvos appletvsimulator; do
             [ -e "out/$sdk.log" ] || continue
             echo "ERRORS-BEGIN $sdk"
-            grep -n "error:" "out/$sdk.log" | cut -c1-900 | head -200 || true
+            grep -nE "(^|: )error: " "out/$sdk.log" | cut -c1-900 | head -200 || true
             echo "ERRORS-END"
             echo "TAIL-BEGIN $sdk"
             tail -300 "out/$sdk.log" | cut -c1-900

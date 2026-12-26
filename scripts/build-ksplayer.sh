@@ -55,6 +55,14 @@ make() {
 make appletvos 'generic/platform=tvOS'
 make appletvsimulator 'generic/platform=tvOS Simulator'
 
+# Xcode puts the files a package brings with it into an app but not into a framework. KSPlayer looks for its shaders in the
+# framework its code lies in, so its bundle goes there.
+for sdk in appletvos appletvsimulator; do
+  products="work/$sdk/Build/Products/Release-$sdk"
+  ls -d "$products"/*.bundle
+  cp -R "$products/KSPlayer_KSPlayer.bundle" "$products/MoriviaKS.framework/"
+done
+
 xcodebuild -create-xcframework \
   -framework "work/appletvos/Build/Products/Release-appletvos/MoriviaKS.framework" \
   -framework "work/appletvsimulator/Build/Products/Release-appletvsimulator/MoriviaKS.framework" \
@@ -62,7 +70,7 @@ xcodebuild -create-xcframework \
 
 # KSPlayer's shaders must lie inside the framework, and none of its FFmpeg may be seen from outside it.
 for framework in "$OUT"/*/MoriviaKS.framework; do
-  [ -d "$framework/KSPlayer_KSPlayer.bundle" ] || { echo "No shaders in $framework"; ls "$framework"; exit 1; }
+  [ -e "$framework/KSPlayer_KSPlayer.bundle/default.metallib" ] || { echo "No shaders in $framework"; ls "$framework"; exit 1; }
   if nm -gU "$framework/MoriviaKS" 2>/dev/null | grep -E " _(av|sws|swr|ass|vk)_?[a-z]" | head -5 | grep .; then
     echo "FFmpeg can be seen from outside $framework"
     exit 1
