@@ -96,7 +96,7 @@ jobs:
 
       - name: Walk through the app (trial)
         continue-on-error: true
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: bash scripts/tour.sh out/screenshots
 
       - name: Show what was made

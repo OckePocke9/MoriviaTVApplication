@@ -123,13 +123,20 @@ extension AccountSync {
                 try await OwnWrites.around { try await account.userSend("DELETE", "/rest/v1/addons?user_id=eq.\(user)&profile_id=eq.\(n)&\(filter)") }
                 known.remove(url)
             }
+            // The account takes so many for each profile (397): what it has stays, then as many more as there is room for, in
+            // the order they stand here. The rest stay on this TV only, and nothing takes them for removed on the account.
+            let kept = order.filter { !plan.deleteRemote.contains($0) }.count
             // Told, or the account has no such add-on any more.
             addons.forgetRemoved(removed.filter { plan.deleteRemote.contains($0) || !remote.has($0) })
-            let mine = here().filter { !skip.contains($0) && (!remote.has($0) || on.contains($0)) }
+            let (mine, left) = AccountLimits.addonsThatFit(here().filter { !skip.contains($0) && (!remote.has($0) || on.contains($0)) },
+                                                           onAccount: remote.has, kept: kept)
+            // What the account has once this is over: one added here while it is sent is no part of it, and goes with the next (397).
+            var sent = mine
             let theirs = on.filter(mine.contains)
             if let last = prefs.string("addons_order_\(profile)"), mine.joined(separator: "\n") == last, theirs.count == mine.count, theirs != mine {
                 // Only the order changed, and it changed on the account.
                 await addons.arrange(theirs + here().filter { !theirs.contains($0) })
+                sent = theirs
             } else if mine != theirs {
                 // Added or moved here: the account takes this TV's list.
                 let body: [JSONObject] = mine.enumerated().compactMap { i, url in
@@ -143,11 +150,50 @@ extension AccountSync {
                     }
                 }
             }
-            let now = here().filter { !skip.contains($0) }
-            known.formUnion(now)
-            prefs.edit { $0.put("addons_\(profile)", known).put("addons_order_\(profile)", now.joined(separator: "\n")) }
+            known.formUnion(sent)
+            prefs.edit { $0.put("addons_\(profile)", known).put("addons_order_\(profile)", sent.joined(separator: "\n")) }
+            if prefs.int("addons_over_\(profile)") != left {
+                prefs.put("addons_over_\(profile)", left)
+                roomChanged()
+            }
         }
     }
+}
+
+/// What the account has room for in each profile (397).
+enum AccountLimits {
+    static let addons = 50
+    static let library = LibraryImport.limit
+
+    /// Of [mine], in its order, the add-ons that are on the account, or go there now, and how many there is no room for.
+    /// [kept] is how many the account holds, those switched off too.
+    static func addonsThatFit(_ mine: [String], onAccount: (String) -> Bool, kept: Int) -> (there: [String], left: Int) {
+        var room = addons - kept
+        let there = mine.filter { url in
+            if onAccount(url) { return true }
+            room -= 1
+            return room >= 0
+        }
+        return (there, mine.count - there.count)
+    }
+
+    /// Of what waits to go into the Library ([saved]), what goes: titles the account has already, then the newest ones for
+    /// as long as there is room. The keys of the rest stay on this TV only.
+    static func titlesThatFit(_ saved: [SavedTitle], onAccount: Set<String>) -> (go: [SavedTitle], left: Set<String>) {
+        var room = library - onAccount.count
+        var left: Set<String> = []
+        let go = stable(saved) { $0.addedAt > $1.addedAt }.filter { one in
+            let key = LibraryImport.key(one.title)
+            if onAccount.contains(key) { return true }
+            room -= 1
+            if room < 0 { left.insert(key) }
+            return room >= 0
+        }
+        return (go, left)
+    }
+
+    /// Whether the account answered that the Library has no room for more.
+    static func libraryFull(_ error: AccountError) -> Bool { (error.message + error.body).contains("Library is full") }
 }
 
 /// What one add-on sync does: the account wins, and only add-ons the viewer took away here are deleted there.

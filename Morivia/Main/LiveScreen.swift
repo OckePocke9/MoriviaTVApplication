@@ -552,7 +552,10 @@ private struct SourceFieldDialog: View {
 
 /// A row of the profile's favourite channels for Home.
 struct LiveChannelsRow: View {
+    let focus: FocusState<CardKey?>.Binding
     @Environment(AppModel.self) private var app
+
+    private static let id = "live_channels"
 
     var body: some View {
         let favourites: [LiveChannel] = app.live.favouriteChannels()
@@ -561,17 +564,12 @@ struct LiveChannelsRow: View {
                 VStack(alignment: .leading, spacing: dp(10)) {
                     Text(L("live_home_row")).font(MoriviaText.rowTitle).foregroundStyle(.white)
                         .padding(.leading, dp(48))
-                    ScrollView(.horizontal) {
-                        LazyHStack(spacing: dp(18)) {
-                            ForEach(favourites) { channel in
-                                LiveChannelCard(channel: channel) { app.playChannel(channel, in: favourites) }
-                            }
+                    CardRow(id: Self.id, first: favourites.first?.key, focus: focus, spacing: dp(18)) {
+                        ForEach(favourites, id: \.key) { channel in
+                            LiveChannelCard(channel: channel) { app.playChannel(channel, in: favourites) }
+                                .card(CardKey(row: Self.id, card: channel.key), focus)
                         }
-                        .padding(.horizontal, dp(48))
-                        .padding(.vertical, dp(8))
                     }
-                    .scrollClipDisabled()
-                    .focusSection()
                 }
             }
         }
@@ -605,7 +603,6 @@ private struct LiveChannelCard: View {
             .clipShape(shape)
             .overlay(shape.stroke(edge, lineWidth: dp(2)))
             .scaleEffect(focusZoom(focused, 1.06, reduce: reduceMotion))
-            .animation(.easeOut(duration: focusDuration), value: focused)
             Text(onNow)
                 .font(MoriviaText.small)
                 .foregroundStyle(focused ? Color.white : MoriviaColors.textSecondary)

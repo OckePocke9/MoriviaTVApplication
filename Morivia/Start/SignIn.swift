@@ -55,6 +55,8 @@ struct SignInPages: View {
             SignedOutNotice()
         }
         .ignoresSafeArea()
+        // One page on its way to the next: Back before the next one has focus goes back, and never out of the app (397).
+        .onExitCommand(perform: pages.count > 1 || last != .signInMenu ? backOnTheWay : nil)
         .onChange(of: app.screen) { _, now in if now.signIn { show(now) } }
         .onAppear {
             // The first page is there at once; what is above it brings it in.
@@ -75,6 +77,18 @@ struct SignInPages: View {
                 if Task.isCancelled { return }
                 app.prefetchTvLogin()
             }
+        }
+    }
+
+    /// Back while the page asked for last is still coming in: the page before it comes back, as with Back on the page itself.
+    private func backOnTheWay() {
+        guard pages.count > 1 else { return }
+        switch app.screen {
+        case .signInQr, .signUpQr: if app.signInFromApp { app.backFromSignIn() } else { app.screen = .signInMenu }
+        case .signInEmail(let signUp):
+            FromEmail.back = true
+            app.screen = signUp ? .signUpQr : .signInQr
+        default: break
         }
     }
 

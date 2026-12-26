@@ -237,10 +237,10 @@ final class SharedSync {
 
     // MARK: Sets to and from the account's form
 
-    /// 1 for the first profile, the account's number (2 to 6) for another, nil while it has none.
+    /// 1 for the first profile, the account's number (from 2) for another, nil while it has none.
     private func placeOf(_ id: String) -> Int? {
         if id == profiles.primaryId { return 1 }
-        return numberOf(id).flatMap { (2...6).contains($0) ? $0 : nil }
+        return numberOf(id).flatMap { (2...maxProfileNumber).contains($0) ? $0 : nil }
     }
 
     private func encode(_ kind: Kind, _ prefs: Prefs) -> JSONObject {

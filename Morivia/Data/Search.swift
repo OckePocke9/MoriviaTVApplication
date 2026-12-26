@@ -28,9 +28,17 @@ final class SearchModel {
     private(set) var loading = false
     /// Bumped when the recent searches change, so the screen reads them again.
     private(set) var historyVersion = 0
+    /// The kind of title all of whose results fill the page ("Show all"); nil for the rows.
+    var showAll: String?
+    /// The results that fill the page; nil while the rows show.
+    var allShown: SearchGroup? {
+        guard let showAll, case .done(_, _, let groups) = result else { return nil }
+        return groups.first { $0.type == showAll }
+    }
 
     @ObservationIgnored private let addons: AddonStore
     @ObservationIgnored private let tmdb: TmdbStore
+    @ObservationIgnored private let media: MediaStore
     /// The open profile's place for its recent searches; nil when no profile is open.
     @ObservationIgnored private let historyPrefs: () -> Prefs?
     @ObservationIgnored private var task: Task<Void, Never>?
@@ -45,15 +53,23 @@ final class SearchModel {
     /// At most this many top results.
     static let maxTop = 5
 
-    init(addons: AddonStore, tmdb: TmdbStore, historyPrefs: @escaping () -> Prefs?) {
+    init(addons: AddonStore, tmdb: TmdbStore, media: MediaStore, historyPrefs: @escaping () -> Prefs?) {
         self.addons = addons
         self.tmdb = tmdb
+        self.media = media
         self.historyPrefs = historyPrefs
     }
 
     /// The open profile's recent searches, newest first.
     func recent() -> [String] {
         (historyPrefs()?.string(Self.keyRecent) ?? "").split(separator: "\n").map(String.init).filter { !$0.trimmed.isEmpty }
+    }
+
+    /// Takes one search out of the recent searches.
+    func forgetRecent(_ q: String) {
+        guard let prefs = historyPrefs() else { return }
+        prefs.put(Self.keyRecent, recent().filter { $0 != q }.joined(separator: "\n"))
+        historyVersion += 1
     }
 
     func clearRecent() {
@@ -84,6 +100,7 @@ final class SearchModel {
         query = ""
         loading = false
         result = .idle
+        showAll = nil
     }
 
     func type(_ text: String) {
@@ -111,7 +128,7 @@ final class SearchModel {
             if wait > 0 { try? await Task.sleep(for: .milliseconds(wait)) }
             guard !Task.isCancelled else { return }
             loading = true
-            let sources = addons.addons.flatMap { addon in
+            let sources = (media.sources() + addons.addons).flatMap { addon in
                 addon.catalogs
                     .filter { c in c.supports("search") && !c.extras.contains { $0.required && $0.name != "search" } }
                     .map { (addon, $0) }
@@ -123,6 +140,7 @@ final class SearchModel {
                 return
             }
             async let knownTask: [(MetaPreview, Int)] = database?.searchKnown(q) ?? []
+            async let peopleTask: [MetaPreview] = database?.searchPeople(q) ?? []
             var lists = [[MetaPreview]](repeating: [], count: sources.count)
             await withTaskGroup(of: (Int, [MetaPreview]).self) { group in
                 for (i, source) in sources.enumerated() {
@@ -133,6 +151,8 @@ final class SearchModel {
                 for await (i, list) in group { lists[i] = list }
             }
             let known = await knownTask
+            // Every person matching the search, not only the few the mixed search gives.
+            let morePeople = await peopleTask
             guard !Task.isCancelled else { return }
             let fromDatabase = known.map(\.0)
 
@@ -148,6 +168,10 @@ final class SearchModel {
             // TMDB adds what the add-ons did not find (matched by name and year), and people.
             var names = Set(typeOrder.flatMap { byType[$0]! }.map(searchKey))
             for item in fromDatabase where item.type == TmdbStore.person || names.insert(searchKey(item)).inserted { add(item) }
+            if !morePeople.isEmpty {
+                if byType[TmdbStore.person] == nil { typeOrder.append(TmdbStore.person) }
+                byType[TmdbStore.person] = allPeople(byType[TmdbStore.person] ?? [], morePeople)
+            }
             let order = ["movie", "series"]
             var votes: [String: Int] = [:]
             var votesByName: [String: Int] = [:]
@@ -195,14 +219,15 @@ final class SearchModel {
             if top == nil { top = byPopularity.first }
             if top == nil { top = firstList?.first }
             if top == nil { top = all.first }
-            // Top results: the best known titles of the name, movies and series together, up to maxTop.
+            // Top results: movies and series only (people have their own row), up to maxTop. The one picked above leads; then the
+            // famous ones with every word searched for, by TMDB's vote count; the row is filled with the next ones that have
+            // every word, best known first, then the rest in the add-ons' order.
             let most = all.map(votesOf).max() ?? 0
-            // A person named just so ("adam sandler") leads the top results with their photo.
-            let person = all.first { $0.type == TmdbStore.person && core($0.name) == core(q) }
+            let titles = all.filter { order.contains($0.type) }
+            let matching = titles.filter { matchesWords(q, $0) }.ordered(falling: true, by: votesOf)
+            let famous = matching.filter { votesOf($0) >= Self.famousVotes && votesOf($0) * 20 >= most }
             var tops: [MetaPreview] = []
-            for item in [person, top].compactMap({ $0 }) + all
-                .filter({ order.contains($0.type) && matchesWords(q, $0) && votesOf($0) >= Self.famousVotes && votesOf($0) * 20 >= most })
-                .sorted(by: { votesOf($0) > votesOf($1) }) where !tops.contains(item) {
+            for item in [top].compactMap({ $0 }).filter({ order.contains($0.type) }) + famous + matching + titles where !tops.contains(item) {
                 tops.append(item)
                 if tops.count == Self.maxTop { break }
             }
@@ -221,6 +246,11 @@ final class SearchModel {
         }
     }
 
+}
+
+/// The people of a search: those of TMDB's people search in its order, then any other the mixed search found, each once.
+func allPeople(_ fromMixed: [MetaPreview], _ fromPeopleSearch: [MetaPreview]) -> [MetaPreview] {
+    (fromPeopleSearch + fromMixed).distinct(by: \.id)
 }
 
 /// Out by now, as far as the year tells; a title with no year counts as not out.

@@ -71,7 +71,7 @@ final class ProfileSettingsSync {
             for row in rows(try await account.userRpc("sync_pull_profile_settings")) { remote[row.int("profile_index") ?? 0] = row }
             let first = profiles.primaryId
             for id in profiles.profiles.map(\.id) where id != first {
-                guard let number = numberOf(id), (2...6).contains(number) else { continue }
+                guard let number = numberOf(id), (2...maxProfileNumber).contains(number) else { continue }
                 try await sync(id, number, remote[number])
             }
         }
@@ -181,7 +181,7 @@ final class ProfileDataSync {
             for row in rows(try await account.userRpc("sync_pull_profile_data")) { remote["\(row.int("profile_index") ?? 0)/\(row.str("kind"))"] = row }
             let first = profiles.primaryId
             for id in profiles.profiles.map(\.id) where id != first {
-                guard let number = numberOf(id), (2...6).contains(number) else { continue }
+                guard let number = numberOf(id), (2...maxProfileNumber).contains(number) else { continue }
                 for kind in OwnData.allCases where profiles.ownsData(id, kind) {
                     try await sync(id, number, kind, remote["\(number)/\(kind.key)"])
                 }

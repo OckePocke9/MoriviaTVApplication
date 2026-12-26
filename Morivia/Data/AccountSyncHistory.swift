@@ -288,18 +288,36 @@ extension AccountSync {
 
     /// Sends the library changes waiting on this TV; they stay waiting if any part fails.
     private func sendLibrary(_ n: Int, _ profile: String) async throws {
+        history.libraryRoomAgain(profile)
         let waits = history.pendingLibrary()
         guard waits.profileId == profile, !(waits.saved.isEmpty && waits.removed.isEmpty) else { return }
-        for part in waits.saved.parts(of: Self.libraryPage) {
-            let body: JSONObject = ["p_items": part.map(Self.libraryRow), "p_profile_id": n, "p_origin_client_id": clientId]
-            try await OwnWrites.around { _ = try await account.userRpc("sync_push_library_items", body) }
-        }
         for part in waits.removed.parts(of: Self.libraryPage) {
             let keys: [JSONObject] = part.map { ["content_id": $0.0, "content_type": $0.1] }
             let body: JSONObject = ["p_keys": keys, "p_profile_id": n, "p_origin_client_id": clientId]
             try await OwnWrites.around { _ = try await account.userRpc("sync_delete_library_items", body) }
         }
-        history.librarySent(waits)
+        // More than the account takes (397): it says what it has, the newest of the rest fill what room there is, and what is left
+        // stays on this TV only. Asked too when it says that it is full although this TV saw room.
+        var go = waits.saved
+        var left: Set<String> = []
+        if history.libraryOver { (go, left) = try await titlesThatFit(n, go) }
+        do { try await pushTitles(n, go) } catch let e as AccountError where AccountLimits.libraryFull(e) {
+            (go, left) = try await titlesThatFit(n, waits.saved)
+            try await pushTitles(n, go)
+        }
+        history.librarySent(waits, left: left)
+    }
+
+    private func titlesThatFit(_ n: Int, _ saved: [SavedTitle]) async throws -> (go: [SavedTitle], left: Set<String>) {
+        let there = try await accountLibrary(n).map { $0.str("content_type") + ":" + $0.str("content_id") }
+        return AccountLimits.titlesThatFit(saved, onAccount: Set(there))
+    }
+
+    private func pushTitles(_ n: Int, _ saved: [SavedTitle]) async throws {
+        for part in saved.parts(of: Self.libraryPage) {
+            let body: JSONObject = ["p_items": part.map(Self.libraryRow), "p_profile_id": n, "p_origin_client_id": clientId]
+            try await OwnWrites.around { _ = try await account.userRpc("sync_push_library_items", body) }
+        }
     }
 
     /// A title was saved or taken out here: sent straight away.
@@ -425,7 +443,7 @@ extension AccountSync {
             guard let mine = waiting[profile] else { return }
             let batch = mine.fresh(withPlaces: withPlaces)
             // A profile the account does not have yet: its things wait until it does.
-            guard let n = numberOf(profile), prefs.contains("sent_\(profile)") else {
+            guard let n = numberOf(profile), onAccount(profile) else {
                 mine.tried(batch)
                 return
             }
@@ -445,7 +463,7 @@ extension AccountSync {
                 if had { keepWaiting(profile) }
                 return
             }
-            guard active, prefs.contains("sent_\(profile)") else { return }
+            guard active, onAccount(profile) else { return }
             if history.loadedProfile == profile {
                 mine.refresh { place in history.entry(place.videoId).flatMap { $0.durationMs > 0 ? Self.placeOf($0) : nil } }
             }

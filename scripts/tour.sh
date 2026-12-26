@@ -25,5 +25,5 @@ cat /tmp/morivia-tour/tour.txt 2>/dev/null
 echo "TOUR-END"
 cp /tmp/morivia-tour/*.png "$OUT"/ 2>/dev/null
 # What the app itself says when it goes down.
-ls ~/Library/Logs/DiagnosticReports/MoriviaTV* 2>/dev/null | tail -3 | while read -r f; do echo "CRASH $f"; head -c 6000 "$f"; done
+ls ~/Library/Logs/DiagnosticReports/MoriviaTV* 2>/dev/null | tail -3 | while read -r f; do echo "CRASH $f"; head -c 9000 "$f"; echo; done
 exit 0

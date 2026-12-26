@@ -67,6 +67,11 @@ final class StreamModel {
     var autoplayHandled = false
     /// The list was opened by Up next: the same release group then starts by itself.
     var fromUpNext = false
+    /// Opened by a watch party's Watch: the list is never shown, and leaving the player leaves this page too.
+    var partyOnly = false
+    /// Told of each add-on's answer as it comes, also one asked for ahead of time: the debrid services are asked then
+    /// which torrents they hold, so the list has nothing left to wait for when it opens.
+    @ObservationIgnored var found: (([Stream]) async -> Void)?
     /// Sources that autoplay has already tried for this request.
     @ObservationIgnored var tried: Set<String> = []
 
@@ -78,6 +83,8 @@ final class StreamModel {
     @ObservationIgnored private var tasks: [Task<Void, Never>] = []
     /// Answers asked for ahead of time (what Play would open on a title's page), with when they were asked.
     @ObservationIgnored private var ahead: (videoId: String, at: Date, answers: [String: Task<[Stream], Never>])?
+    /// Those of them that have come through, by add-on.
+    @ObservationIgnored private var aheadHere: [String: [Stream]] = [:]
     /// How long sources asked for ahead of time are used before they are asked for again.
     private static let aheadFresh: TimeInterval = 10 * 60
 
@@ -110,26 +117,32 @@ final class StreamModel {
         let req = StreamRequest(meta: meta, video: video)
         autoplayHandled = false
         fromUpNext = upNext
+        partyOnly = false
         tried = []
         request = req
         let asks = asks(req)
         let early = ahead.flatMap { $0.videoId == req.videoId && Date().timeIntervalSince($0.at) < Self.aheadFresh ? $0.answers : nil } ?? [:]
+        // Answers fetched ahead for another episode are no longer wanted. Those for this one are kept, so coming back to Play
+        // a little later lists them at once again.
         if early.isEmpty {
             ahead?.answers.values.forEach { $0.cancel() }
             ahead = nil
+            aheadHere = [:]
         }
-        answers = asks.map { AddonStreams(addon: $0.0, streams: [], loading: true, failed: false) }
-        tasks = asks.enumerated().map { index, ask in
+        // What already came through shows at once, with the page; the rest fill in as each add-on answers.
+        let here = aheadHere
+        answers = asks.map { AddonStreams(addon: $0.0, streams: here[$0.0] ?? [], loading: here[$0.0] == nil, failed: false) }
+        tasks = asks.enumerated().filter { here[$0.element.0] == nil }.map { index, ask in
             Task { [self] in
-                var found: [Stream] = []
+                var streams: [Stream] = []
                 var failed = false
                 // An answer asked for ahead of time is used when it came through; otherwise ask again.
-                if let waiting = early[ask.0] { found = await waiting.value }
-                if found.isEmpty {
-                    do { found = try await ask.1() } catch { failed = true }
+                if let waiting = early[ask.0] { streams = await waiting.value }
+                if streams.isEmpty {
+                    do { streams = try await ask.1() } catch { failed = true }
                 }
                 guard !Task.isCancelled, request == req, index < answers.count else { return }
-                answers[index] = AddonStreams(addon: ask.0, streams: found, loading: false, failed: failed)
+                answers[index] = AddonStreams(addon: ask.0, streams: streams, loading: false, failed: failed)
             }
         }
     }
@@ -139,9 +152,25 @@ final class StreamModel {
         let req = StreamRequest(meta: meta, video: video)
         if let ahead, ahead.videoId == req.videoId, Date().timeIntervalSince(ahead.at) < Self.aheadFresh { return }
         ahead?.answers.values.forEach { $0.cancel() }
+        aheadHere = [:]
+        let at = Date()
         var started: [String: Task<[Stream], Never>] = [:]
-        for (name, ask) in asks(req) { started[name] = Task { (try? await ask()) ?? [] } }
-        ahead = (req.videoId, Date(), started)
+        for (name, ask) in asks(req) {
+            started[name] = Task { [self] in
+                let streams = (try? await ask()) ?? []
+                if ahead?.videoId == req.videoId, ahead?.at == at, !Task.isCancelled, !streams.isEmpty { aheadHere[name] = streams }
+                await found?(streams)
+                return streams
+            }
+        }
+        ahead = (req.videoId, at, started)
+    }
+
+    /// After a start that failed: true when autoplay may try another source.
+    func retry(_ tries: Int) -> Bool {
+        if request == nil || tried.count >= tries { return false }
+        autoplayHandled = false
+        return true
     }
 
     func close() {

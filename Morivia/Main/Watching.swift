@@ -31,55 +31,70 @@ struct ArtBadge: View {
     }
 }
 
-/// Ten cards in the row; See all at its end shows every one.
-private let continueRowCount = 10
-
 /// Home's first row: titles in progress and next episodes.
 struct ContinueRow: View {
     let entries: [WatchEntry]
+    let focus: FocusState<CardKey?>.Binding
     @Environment(AppModel.self) private var app
 
+    static let id = "continue"
+    /// Ten in the row; See all at its end shows every one.
+    private static let most = 10
+
     var body: some View {
+        let shown = Array(entries.prefix(Self.most))
+        let titles = shown.map(\.title.id)
         VStack(alignment: .leading, spacing: dp(10)) {
-            Text(L("continue_title")).font(MoriviaText.rowTitle).foregroundStyle(.white)
-                .padding(.leading, dp(48))
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: dp(18)) {
-                    ForEach(entries.prefix(continueRowCount)) { entry in
-                        ContinueCard(entry: entry, width: dp(260))
-                    }
-                    SeeAllCard(height: dp(146)) { app.continueAll = true }
+            Text(L("continue_title")).font(MoriviaText.rowTitle).foregroundStyle(.white).padding(.leading, dp(48))
+            CardRow(id: Self.id, first: titles.first, focus: focus, spacing: dp(18)) {
+                ForEach(shown, id: \.title.id) { entry in
+                    ContinueCard(entry: entry)
+                        .frame(width: dp(260))
+                        .card(CardKey(row: Self.id, card: entry.title.id), focus)
+                        .transition(.identity)
                 }
-                .padding(.horizontal, dp(48))
-                .padding(.vertical, dp(8))
+                SeeAllCard(height: dp(146)) { app.continueAll = true }.card(CardKey(row: Self.id, card: seeAllCard), focus)
             }
-            .scrollClipDisabled()
-            .focusSection()
+            // A card taken away lets the ones after it glide into its place.
+            .animation(Soft.motion(), value: titles)
         }
-        .onAppear { PictureCache.shared.prefetch(entries.prefix(6).compactMap { $0.title.background ?? $0.title.poster }) }
+        .neighbourTakesOver(titles, row: Self.id, focus)
+        .onAppear { PictureCache.shared.prefetch(shown.prefix(6).compactMap { $0.title.background ?? $0.title.poster }) }
     }
 }
 
 /// Every title in progress and every next episode, as the row's landscape cards, in a grid.
 struct ContinueAllScreen: View {
     @Environment(AppModel.self) private var app
+    @State private var places = PagePlaces()
+    @FocusState private var focus: CardKey?
+
+    /// A card, named by its title: the episode in it changes as the series goes on.
+    private struct Entry: Identifiable {
+        let entry: WatchEntry
+        var id: String { entry.title.id }
+    }
 
     var body: some View {
-        let entries: [WatchEntry] = app.history.continueWatching()
-        VStack(alignment: .leading, spacing: dp(12)) {
+        let entries = app.history.continueWatching().map(Entry.init)
+        VStack(alignment: .leading, spacing: 0) {
             Text(L("continue_title")).font(MoriviaText.display).foregroundStyle(.white)
-                .padding(.horizontal, dp(48)).padding(.top, dp(36))
-            ScrollView(.vertical) {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: dp(18)), count: 3), spacing: dp(22)) {
-                    ForEach(entries) { entry in ContinueCard(entry: entry, width: nil) }
-                }
                 .padding(.horizontal, dp(48))
-                .padding(.top, dp(12))
-                .padding(.bottom, dp(48))
+                .padding(.top, dp(36))
+                .padding(.bottom, dp(12))
+            CardGrid(items: entries, columns: 3, places: places, focus: $focus) { one, width in
+                ContinueCard(entry: one.entry).frame(width: width)
             }
-            .scrollClipDisabled()
         }
-        .onExitCommand { app.continueAll = false }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .neighbourTakesOver(entries.map(\.id), row: gridRow, $focus)
+        .cardPage(places, $focus)
+        .task {
+            guard let first = entries.first else { return }
+            let goal = CardKey(row: gridRow, card: first.id)
+            places.home = goal
+            await takeFocus({ focus != nil }, { focus = goal })
+        }
     }
 }
 
@@ -87,68 +102,167 @@ struct ContinueAllScreen: View {
 /// the card's menu.
 struct ContinueCard: View {
     let entry: WatchEntry
-    /// The card's width in a row; nil fills a grid cell.
-    let width: CGFloat?
     @Environment(AppModel.self) private var app
     @Environment(\.moriviaSurfaces) private var surfaces
 
     var body: some View {
-        let number: String? = entry.season.flatMap { s in entry.episode.map { L("continue_episode", s, $0) } }
+        let number: String? = entry.season.flatMap { season in entry.episode.map { L("continue_episode", season, $0) } }
         FocusButton(action: { app.playEntry(entry) }, onLongPress: { app.entryMenu = entry }) { focused in
             VStack(alignment: .leading, spacing: 0) {
-                ZStack {
-                    CachedPicture(url: entry.title.background ?? entry.title.poster)
-                    VStack(alignment: .leading) {
-                        let badge: String = [number, entry.isNextUp ? L(nextUpLabel(entry)) : nil].compactMap { $0 }.joined(separator: "  ·  ")
-                        if !badge.isEmpty { ArtBadge(text: badge) }
-                        Spacer()
-                        if !entry.isNextUp { WatchBar(fraction: entry.fraction) }
-                    }
-                    .padding(dp(8))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                }
-                .aspectRatio(16.0 / 9.0, contentMode: .fit)
-                .background(surfaces.cardRest)
-                .clipShape(RoundedRectangle(cornerRadius: dp(12)))
-                .overlay(RoundedRectangle(cornerRadius: dp(12)).strokeBorder(focused ? Color.white : .clear, lineWidth: dp(2)))
-                .scaleEffect(focusZoom(focused, 1.06, reduce: app.settings.reduceMotion))
+                picture(number, focused)
                 Spacer().frame(height: dp(10))
                 Text(entry.title.name).font(MoriviaText.body)
                     .foregroundStyle(focused ? Color.white : MoriviaColors.textSecondary).lineLimit(1)
                 Text(number != nil ? (entry.videoTitle ?? " ") : " ").font(MoriviaText.small)
                     .foregroundStyle(MoriviaColors.textTertiary).lineLimit(1)
             }
-            .frame(width: width, alignment: .leading)
-            .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
-            .animation(.easeOut(duration: focusDuration), value: focused)
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+
+    private func picture(_ number: String?, _ focused: Bool) -> some View {
+        let shape = RoundedRectangle(cornerRadius: dp(12))
+        let badge = [number, entry.isNextUp ? L(nextUpLabel(entry)) : nil].compactMap { $0 }.joined(separator: "  ·  ")
+        return Color.clear
+            .aspectRatio(16.0 / 9.0, contentMode: .fit)
+            .overlay { CachedPicture(url: entry.title.background ?? entry.title.poster) }
+            .overlay(alignment: .topLeading) { if !badge.isEmpty { ArtBadge(text: badge).padding(dp(8)) } }
+            .overlay(alignment: .bottom) { if !entry.isNextUp { WatchBar(fraction: entry.fraction).padding(dp(8)) } }
+            .background(surfaces.cardRest)
+            .clipShape(shape)
+            .overlay(shape.strokeBorder(focused ? Color.white : .clear, lineWidth: dp(2)))
+            .scaleEffect(focusZoom(focused, 1.06, reduce: app.settings.reduceMotion))
     }
 }
 
-/// Long press on a poster: open it, watch its trailer, keep it in the library, or mark a film watched.
+/// The libraries in the order the next one is looked for when the chosen one is not connected.
+let libraryOrder = [TrackingSources.trakt, TrackingSources.simkl, TrackingSources.mdblist, TrackingSources.morivia]
+
+/// The libraries offered: the connected services, and Morivia's own last.
+func libraryChoices(_ connected: Set<String>) -> [String] {
+    libraryOrder.filter { $0 == TrackingSources.morivia || connected.contains($0) }
+}
+
+/// The library shown for [chosen]: itself while it is connected, else the next connected one after it, else Morivia's.
+func libraryShownSource(_ chosen: String, _ connected: Set<String>) -> String {
+    let choices = libraryChoices(connected)
+    if choices.contains(chosen) { return chosen }
+    let from = libraryOrder.firstIndex(of: chosen) ?? 0
+    return libraryOrder[(from + 1)...].first(where: choices.contains) ?? TrackingSources.morivia
+}
+
+extension AppModel {
+    /// The connected services with a library, by name.
+    var libraryServices: [String: TrackSource] {
+        let all: [String: TrackSource] = [TrackingSources.trakt: trakt, TrackingSources.simkl: simkl, TrackingSources.mdblist: mdblist]
+        return all.filter { $0.value.connected }
+    }
+
+    /// The service whose library the Library page shows; nil for Morivia's own.
+    var libraryService: TrackSource? {
+        let services = libraryServices
+        return services[libraryShownSource(sources.library, Set(services.keys))]
+    }
+}
+
+/// Long press on a poster: open it, watch its trailer, keep it in the library, or mark it watched. Library and watched act in
+/// place: the menu stays and the line turns into its opposite at once.
 struct TitleMenu: View {
     let item: MetaPreview
     @Environment(AppModel.self) private var app
+    /// Whether the title is on the service's list; nil until it has answered.
+    @State private var savedThere: Bool?
+    /// What a line was just turned to. The service is told in the background, and the line turns back, with a short message,
+    /// only if it refuses.
+    @State private var savedNow: Bool?
+    @State private var seenNow: Bool?
 
-    var body: some View {
-        let history: HistoryStore = app.history
-        let saved: Bool = history.inLibrary(item.id)
-        let seen: Bool = history.isWatched(item.id)
-        var choices: [Choice] = [
+    private var series: Bool { item.type == "series" }
+
+    private var saved: Bool {
+        savedNow ?? (app.libraryService == nil ? nil : savedThere) ?? app.history.inLibrary(item.id)
+    }
+
+    private var seen: Bool {
+        seenNow ?? (series ? app.history.isFinished(item.id, "series") : app.history.isWatched(item.id))
+    }
+
+    private var choices: [Choice] {
+        var all = [
             Choice(id: "details", label: L("continue_details")),
             Choice(id: "trailer", label: L("detail_trailer")),
             Choice(id: "library", label: L(saved ? "library_remove" : "library_add")),
         ]
-        if item.type == "movie" { choices.append(Choice(id: "watched", label: L(seen ? "watched_unmark" : "watched_mark"))) }
-        return ChoiceDialog(title: item.name, choices: choices, selected: nil, mark: false, onDismiss: { app.titleMenu = nil }) { picked in
-            app.titleMenu = nil
+        if series || item.type == "movie" { all.append(Choice(id: "watched", label: L(seen ? "watched_unmark" : "watched_mark"))) }
+        return all
+    }
+
+    var body: some View {
+        let service = app.libraryService
+        // While trailers are paused Trailer only shows its notice, so the menu stays up as well.
+        let stays: Set<String> = YouTubeTrailers.trailersPaused ? ["library", "watched", "trailer"] : ["library", "watched"]
+        ChoiceDialog(title: item.name, choices: choices, selected: nil, mark: false, ignoreHeldKey: true, stays: stays,
+                     onDismiss: { app.titleMenu = nil }) { picked in
+            if !stays.contains(picked) { app.titleMenu = nil }
             switch picked {
             case "details": app.openTitle(item)
             case "trailer": app.playTrailerOf(item)
-            case "library": history.toggleLibrary(item)
-            case "watched": history.setWatchedTitle(item, !seen)
+            case "library": keep(in: service)
+            case "watched": mark(!seen)
             default: break
             }
+        }
+        .task(id: service?.label) {
+            guard let service else { return }
+            let list = service === app.simkl ? "plantowatch" : trackWatchlistId
+            guard let titles = try? await service.items(list), !Task.isCancelled else { return }
+            savedThere = titles.contains { $0.id == item.id }
+        }
+    }
+
+    /// Straight into the library the profile uses, or out of it, with no question in between.
+    private func keep(in service: TrackSource?) {
+        let inside = saved
+        guard let service else {
+            savedNow = !inside
+            app.history.toggleLibrary(item)
+            return
+        }
+        // Simkl keeps one status per title; taking it off would erase its history, so it is only added.
+        if inside && service === app.simkl { return app.showNotice("simkl_one_status") }
+        savedNow = !inside
+        Task {
+            do {
+                try await service.watchlist(item, add: !inside)
+                savedThere = !inside
+            } catch {
+                savedNow = inside
+                app.showNotice("tracking_sync_failed")
+            }
+        }
+    }
+
+    /// Shown at once; then, as on the title's page, told to the tracking services in use too. A series is marked episode by
+    /// episode, every one out so far.
+    private func mark(_ value: Bool) {
+        seenNow = value
+        let history = app.history, detail = app.detail, item = item, series = series
+        if !series { history.setWatchedTitle(item, value) }
+        Task {
+            let meta = await detail.full(item)
+            let aired: [Video?] = series ? meta.airedEpisodes(AppModel.dayNow()) : []
+            history.setWatched(meta, aired.isEmpty ? [nil] : aired, value)
+        }
+    }
+}
+
+extension MetaDetail {
+    /// The episodes out on [today], without the specials.
+    func airedEpisodes(_ today: String) -> [Video] {
+        videos.filter { video in
+            guard (video.season ?? 1) > 0 else { return false }
+            guard let released = video.released else { return true }
+            return String(released.prefix(10)) <= today
         }
     }
 }
@@ -159,13 +273,14 @@ struct EntryMenu: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
+        // The OK still held from the long press neither picks nor closes: the menu stays until a choice or Back.
         ChoiceDialog(title: entry.title.name, choices: [
             Choice(id: "manual", label: L("continue_manual")),
             Choice(id: "details", label: L("continue_details")),
             Choice(id: "restart", label: L("continue_restart")),
             Choice(id: "watched", label: L("watched_mark")),
             Choice(id: "remove", label: L("continue_remove")),
-        ], selected: nil, mark: false, onDismiss: { app.entryMenu = nil }) { picked in
+        ], selected: nil, mark: false, ignoreHeldKey: true, onDismiss: { app.entryMenu = nil }) { picked in
             app.entryMenu = nil
             pick(picked)
         }
@@ -206,203 +321,4 @@ func nextUpLabel(_ entry: WatchEntry) -> String {
         return newSeason ? "continue_new_season" : "continue_new_episode"
     }
     return "continue_next"
-}
-
-// MARK: - Library
-
-private enum LibrarySort: String, CaseIterable {
-    case added, name, nameBack, year, rating
-
-    var labelKey: String {
-        switch self {
-        case .added: return "library_newest"
-        case .name: return "library_name"
-        case .nameBack: return "library_name_back"
-        case .year: return "library_by_year"
-        case .rating: return "library_by_rating"
-        }
-    }
-}
-
-/// The name of Morivia's own library; a name, so it is not translated.
-let moriviaLibrary = "Morivia"
-
-/// The Library tab: everything the profile has saved, by type, newest or A–Z, with genre, year and watched filters.
-struct LibraryScreen: View {
-    @Environment(AppModel.self) private var app
-    @State private var type: String = ""
-    @State private var sort: LibrarySort = .added
-    @State private var genre = ""
-    @State private var year = ""
-    @State private var seen = ""
-    @State private var choosing = ""
-
-    /**
-     * There is no switching between libraries on the page: it shows the profile's Library Source (Settings → Tracking →
-     * Sources) while that is connected, else the first connected tracking service, else Morivia's own.
-     */
-    private var service: TrackSource? {
-        let services: [TrackSource] = app.trackSources
-        let wanted: TrackSource?
-        switch app.sources.library {
-        case TrackingSources.trakt: wanted = app.trakt
-        case TrackingSources.simkl: wanted = app.simkl
-        case TrackingSources.mdblist: wanted = app.mdblist
-        default: wanted = nil
-        }
-        if let wanted, services.contains(where: { $0 === wanted }) { return wanted }
-        return services.first
-    }
-
-    var body: some View {
-        if let service {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(L("tab_library")).font(MoriviaText.display).foregroundStyle(.white)
-                    .padding(.leading, dp(48)).padding(.top, dp(36))
-                Spacer().frame(height: dp(16))
-                ServiceLists(service: service, sourceName: service.label)
-                    .id(service.label)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        } else {
-            ownLibrary
-        }
-    }
-
-    /// Morivia's own library.
-    @ViewBuilder
-    private var ownLibrary: some View {
-        let history = app.history
-        let ofType: [SavedTitle] = history.library.filter { type.isEmpty || $0.title.type == type }
-        let items: [MetaPreview] = sorted(filtered(ofType, history)).map(\.title)
-        VStack(alignment: .leading, spacing: 0) {
-            Text(L("tab_library")).font(MoriviaText.display).foregroundStyle(.white)
-                .padding(.leading, dp(48)).padding(.top, dp(36))
-            Spacer().frame(height: dp(16))
-            HStack(spacing: dp(10)) {
-                SourceLabel(name: moriviaLibrary)
-                SelectChip(text: L("streams_all"), selected: type.isEmpty) { type = "" }
-                SelectChip(text: L("type_movies"), selected: type == "movie") { type = "movie" }
-                SelectChip(text: L("type_series"), selected: type == "series") { type = "series" }
-            }
-            .padding(.leading, dp(48))
-            .focusSection()
-            Spacer().frame(height: dp(10))
-            HStack(spacing: dp(10)) {
-                SelectChip(text: L(sort.labelKey), selected: false) { choosing = "sort" }
-                SelectChip(text: genre.isEmpty ? L("discover_all_genres") : genre, selected: !genre.isEmpty) { choosing = "genre" }
-                SelectChip(text: year.isEmpty ? L("discover_all_years") : year, selected: !year.isEmpty) { choosing = "year" }
-                SelectChip(text: L(seenKey), selected: !seen.isEmpty) {
-                    seen = seen.isEmpty ? "yes" : (seen == "yes" ? "no" : "")
-                }
-            }
-            .padding(.leading, dp(48))
-            .focusSection()
-            if items.isEmpty {
-                Text(L("library_empty")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
-                    .padding(.leading, dp(48)).padding(.top, dp(28))
-                Spacer()
-            } else {
-                let height: CGFloat = app.settings.rowCardHeight
-                let wide: Bool = app.settings.landscapeCards
-                ScrollView(.vertical) {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? height * 16 / 9 : height * 2 / 3), spacing: dp(18))],
-                              alignment: .leading, spacing: dp(22)) {
-                        ForEach(items) { item in PosterCard(item: item, height: height) { app.openTitle(item) } }
-                    }
-                    .padding(.horizontal, dp(48))
-                    .padding(.top, dp(20))
-                    .padding(.bottom, dp(48))
-                }
-                .scrollClipDisabled()
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .overlay {
-            if !choosing.isEmpty { chooser(ofType) }
-        }
-    }
-
-    private var seenKey: String {
-        switch seen {
-        case "yes": return "watched_badge"
-        case "no": return "library_unwatched"
-        default: return "library_any_watched"
-        }
-    }
-
-    private func filtered(_ list: [SavedTitle], _ history: HistoryStore) -> [SavedTitle] {
-        list.filter { saved in
-            let t: MetaPreview = saved.title
-            if !genre.isEmpty && !t.genres.contains(genre) { return false }
-            if !year.isEmpty && !(t.releaseInfo?.hasPrefix(year) ?? false) { return false }
-            if !seen.isEmpty && history.isWatched(t.id) != (seen == "yes") { return false }
-            return true
-        }
-    }
-
-    private func sorted(_ list: [SavedTitle]) -> [SavedTitle] {
-        switch sort {
-        case .added: return list.sorted { $0.addedAt > $1.addedAt }
-        case .name: return list.sorted { $0.title.name.lowercased() < $1.title.name.lowercased() }
-        case .nameBack: return list.sorted { $0.title.name.lowercased() > $1.title.name.lowercased() }
-        case .year:
-            return list.sorted { a, b in
-                let ya: String = String((a.title.releaseInfo ?? "").prefix(4))
-                let yb: String = String((b.title.releaseInfo ?? "").prefix(4))
-                return ya > yb
-            }
-        case .rating:
-            return list.sorted { a, b in
-                let ra: Double = a.title.imdbRating.flatMap(Double.init) ?? 0
-                let rb: Double = b.title.imdbRating.flatMap(Double.init) ?? 0
-                return ra > rb
-            }
-        }
-    }
-
-    @ViewBuilder
-    private func chooser(_ ofType: [SavedTitle]) -> some View {
-        let genres: [String] = Array(Set(ofType.flatMap { $0.title.genres })).sorted()
-        let years: [String] = Array(Set(ofType.compactMap { saved -> String? in
-            let y: String = String((saved.title.releaseInfo ?? "").prefix(4))
-            return Int(y) != nil ? y : nil
-        })).sorted(by: >)
-        switch choosing {
-        case "sort":
-            ChoiceDialog(title: L("library_sort"), choices: LibrarySort.allCases.map { Choice(id: $0.rawValue, label: L($0.labelKey)) },
-                         selected: sort.rawValue, onDismiss: { choosing = "" }) { picked in
-                sort = LibrarySort(rawValue: picked) ?? .added
-                choosing = ""
-            }
-        case "genre":
-            ChoiceDialog(title: L("discover_genre"), choices: [Choice(id: "", label: L("discover_all_genres"))] + genres.map { Choice(id: $0, label: $0) },
-                         selected: genre, onDismiss: { choosing = "" }) { picked in
-                genre = picked
-                choosing = ""
-            }
-        default:
-            ChoiceDialog(title: L("discover_year"), choices: [Choice(id: "", label: L("discover_all_years"))] + years.map { Choice(id: $0, label: $0) },
-                         selected: year, onDismiss: { choosing = "" }) { picked in
-                year = picked
-                choosing = ""
-            }
-        }
-    }
-}
-
-/// Whose library the page shows: a label in the accent colour, not a button.
-struct SourceLabel: View {
-    let name: String
-    @Environment(\.moriviaTheme) private var theme
-
-    var body: some View {
-        Text(name)
-            .font(MoriviaText.body)
-            .foregroundStyle(theme.isLight ? MoriviaColors.inkDark : .white)
-            .lineLimit(1)
-            .padding(.horizontal, dp(22))
-            .frame(height: dp(44))
-            .background(Capsule().fill(theme.accent))
-    }
 }

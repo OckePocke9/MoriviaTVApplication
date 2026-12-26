@@ -94,7 +94,6 @@ final class ProfileSettings {
     var showHero: Bool { bool("show_hero", true) }
     var showContinue: Bool { bool("show_continue", true) }
     /// New episodes of followed series as a row on Home.
-    var showNewEpisodes: Bool { bool("show_new_episodes", true) }
     /// Favourite live channels as a row on Home.
     var showLiveRow: Bool { bool("show_live_row", true) }
     /// Idle minutes before the Showcase starts; 0 for never.

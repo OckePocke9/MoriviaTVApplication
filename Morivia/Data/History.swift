@@ -89,7 +89,9 @@ final class HistoryStore {
     private(set) var library: [SavedTitle] = [] { didSet { libraryIds = Set(library.map(\.title.id)) } }
     @ObservationIgnored private var libraryIds: Set<String> = []
     private var progress: [String: WatchEntry] = [:]
-    private var watched: Set<String> = []
+    private var watched: Set<String> = [] { didSet { watchedChanges &+= 1 } }
+    /// Raised each time what is watched changes, for what is worked out from all of it at once.
+    private(set) var watchedChanges = 0
     /// Morivia's own watch history: what was watched or marked in Morivia, here or on the account's other devices.
     private var own: Set<String> = []
     /// Series seen to the end: every episode aired so far watched.
@@ -102,6 +104,8 @@ final class HistoryStore {
     // Library sync with the account: the account's library is the one that counts. A change made on this TV waits
     // until the account has it, and until then the account's copy of that title does not overwrite it.
     @ObservationIgnored private var pendingUpserts: Set<String> = []
+    /// Titles the account has no room for (397): they stay on this TV only until it has.
+    private(set) var libraryLeft: Set<String> = []
     @ObservationIgnored private var pendingDeletes: [String: (String, String)] = [:]
     @ObservationIgnored private(set) var libraryCursor: Int64 = 0
     @ObservationIgnored private(set) var libraryJoined = false
@@ -141,6 +145,7 @@ final class HistoryStore {
             for (key, value) in stored { if let n = (value as? NSNumber)?.int64Value { dismissed[key] = n } }
         }
         pendingUpserts = p.stringSet(Keys.pendingSaved)
+        libraryLeft = p.stringSet(Keys.left)
         var deletes: [String: (String, String)] = [:]
         for o in readArray(p.string(Keys.pendingRemoved), { o -> (String, String)? in
             guard let titleId = o.text("id") else { return nil }
@@ -167,6 +172,7 @@ final class HistoryStore {
         ratings = [:]
         dismissed = [:]
         pendingUpserts = []
+        libraryLeft = []
         pendingDeletes = [:]
         libraryCursor = 0
         libraryJoined = false
@@ -192,6 +198,7 @@ final class HistoryStore {
             for r in removed {
                 let key: String = syncKey(r.title.type, r.title.id)
                 pendingUpserts.remove(key)
+                libraryLeft.remove(key)
                 pendingDeletes[key] = (r.title.id, r.title.type)
             }
         }
@@ -274,10 +281,27 @@ final class HistoryStore {
         return keys
     }
 
-    /// The account has what was sent; anything changed here meanwhile stays waiting.
-    func librarySent(_ sent: PendingLibrary) {
+    /// Whether the Library here, without what was left out before, is more than the account takes (397).
+    var libraryOver: Bool { library.count - libraryLeft.count > AccountLimits.library }
+
+    /// Titles the account had no room for go up as soon as it has some: the newest first, as many as fit (397).
+    func libraryRoomAgain(_ forProfile: String) {
+        guard forProfile == profileId, !libraryLeft.isEmpty else { return }
+        let left: [SavedTitle] = library.filter { libraryLeft.contains(syncKey($0.title.type, $0.title.id)) }
+        let room: Int = AccountLimits.library - (library.count - left.count)
+        let now: [String] = left.prefix(max(room, 0)).map { syncKey($0.title.type, $0.title.id) }
+        if now.isEmpty && left.count == libraryLeft.count { return }
+        libraryLeft = Set(left.map { syncKey($0.title.type, $0.title.id) }).subtracting(now)
+        pendingUpserts.formUnion(now)
+        libraryRevision += 1
+        saveLibrarySync()
+    }
+
+    /// The account has what was sent, but for [left], which it has no room for; anything changed here meanwhile stays waiting.
+    func librarySent(_ sent: PendingLibrary, left: Set<String> = []) {
         guard sent.profileId == profileId, sent.revision == libraryRevision else { return }
         pendingUpserts = []
+        libraryLeft.formUnion(left)
         pendingDeletes = [:]
         saveLibrarySync()
     }
@@ -311,10 +335,13 @@ final class HistoryStore {
     /// The account's library was started over: the profile takes its whole library again, keeping what is saved here.
     func leaveAccount(_ profileIds: [String]) {
         for id in profileIds {
-            prefs(id).edit { $0.remove(Keys.pendingSaved).remove(Keys.pendingRemoved).remove(Keys.cursor).remove(Keys.joined) }
+            prefs(id).edit {
+                $0.remove(Keys.pendingSaved).remove(Keys.pendingRemoved).remove(Keys.cursor).remove(Keys.joined).remove(Keys.left)
+            }
         }
         guard let profileId, profileIds.contains(profileId) else { return }
         pendingUpserts = []
+        libraryLeft = []
         pendingDeletes = [:]
         libraryCursor = 0
         libraryJoined = false
@@ -329,6 +356,7 @@ final class HistoryStore {
         var merged: [String: SavedTitle] = local
         for change in changes.sorted(by: { $0.eventId < $1.eventId }) {
             let key: String = syncKey(change.type, change.id)
+            libraryLeft.remove(key)
             if pendingUpserts.contains(key) || pendingDeletes[key] != nil { continue }
             if let saved = change.saved { merged[key] = keepLogo(saved, local) } else { merged[key] = nil }
         }
@@ -722,10 +750,12 @@ final class HistoryStore {
         guard let id = profileId else { return }
         let deletes: [JSONObject] = pendingDeletes.values.map { ["id": $0.0, "type": $0.1] }
         let upserts: [String] = Array(pendingUpserts)
+        let left: Set<String> = libraryLeft
         let cursor: Int64 = libraryCursor
         let joined: Bool = libraryJoined
         let revision: Int64 = libraryRevision
         prefs(id).edit { e in
+            e.put(Keys.left, Array(left))
             e.put(Keys.pendingSaved, upserts).put(Keys.pendingRemoved, jsonString(deletes))
             e.put(Keys.cursor, cursor).put(Keys.joined, joined).put(Keys.revision, revision)
         }
@@ -762,6 +792,7 @@ final class HistoryStore {
         static let library = "library", progress = "progress", watched = "watched", completed = "completed_series"
         static let own = "watched_own", ratings = "ratings", dismissed = "dismissed"
         static let pendingSaved = "library_pending_saved", pendingRemoved = "library_pending_removed"
+        static let left = "library_over"
         static let cursor = "library_cursor", joined = "library_joined", revision = "library_revision"
         /// The brought-in library keys (389), in their own set per profile.
         static let broughtIn = "brought_in"

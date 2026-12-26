@@ -332,6 +332,22 @@ final class TmdbStore {
         }
     }
 
+    /// The people whose names match [query], in TMDB's order.
+    func searchPeople(_ query: String) async -> [MetaPreview] {
+        var found: [MetaPreview] = []
+        for page in 1...Self.peoplePages {
+            guard let o = await get("search/person", [("query", query), ("include_adult", "false"), ("page", String(page))]) else { continue }
+            found += o.objects("results").compactMap { r in
+                guard let name = r.text("name") else { return nil }
+                return MetaPreview(id: "tmdbperson:\(r.int("id") ?? 0)", type: Self.person, name: name, poster: image(r.text("profile_path"), "w342"))
+            }
+        }
+        return found
+    }
+
+    /// How many pages of people a search reads.
+    private static let peoplePages = 2
+
     // MARK: Lists for Discover, Collections and company pages
 
     /// TMDB's lists shown as if they were an add-on's catalogs.

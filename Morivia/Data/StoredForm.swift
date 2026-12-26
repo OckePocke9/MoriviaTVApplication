@@ -181,7 +181,7 @@ enum StoredForm {
             let kept = cappedSearches(text)
             if kept.isEmpty { continue }
             let typed: JSONObject = ["t": "s", "v": kept]
-            if place == 1 { out[searches] = typed } else if (2...6).contains(place) { parts[String(place)] = [searches: typed] as JSONObject }
+            if place == 1 { out[searches] = typed } else if (2...maxProfileNumber).contains(place) { parts[String(place)] = [searches: typed] as JSONObject }
         }
         if !parts.isEmpty { out[sections] = parts }
         if !out.isEmpty { out[format] = formatNow }

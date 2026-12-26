@@ -168,7 +168,6 @@ extension AppModel {
         Task { await importer.open(id) }
         // One viewer's search is not left on the screen for the next.
         search.reset()
-        calendar.clear()
         live.loadFor(id)
         collections.loadFor(ownerOf(id, .collections))
         simkl.loadFor(id)

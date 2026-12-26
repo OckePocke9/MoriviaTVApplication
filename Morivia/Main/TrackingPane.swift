@@ -4,40 +4,37 @@ import SwiftUI
 // and Disconnect), where the Library, Continue Watching and "More like this" come from, and how much has been watched on
 // Morivia and on each service. The port of `TrackingPane`.
 
-/// A service's own look on its card and in its connect dialog: its letter on its colour, and the colour its dialog's
-/// QR code is edged with. Morivia's own card shows the M on a dark tile.
+/// A service's own look on its card and in its connect dialog: its logo as its maker gives it, and the colour its dialog is edged
+/// with. A logo without a square of its own ([tile]) sits on one, so every badge has the same shape.
 struct ServiceMark {
-    let letter: String
+    let logo: String
     let color: Color
-    let tile: Color
-    var ownMark = false
+    var tile: Color? = nil
 
-    static let trakt = ServiceMark(letter: "T", color: Color(hex: 0x6438D0), tile: Color(hex: 0x6438D0))
+    static let trakt = ServiceMark(logo: "LogoTrakt", color: Color(hex: 0x6438D0))
     // Simkl's own colour is near black, so its edge is light.
-    static let simkl = ServiceMark(letter: "S", color: Color.white.opacity(0.7), tile: Color(hex: 0x0C0C0C))
-    static let morivia = ServiceMark(letter: "M", color: Color(hex: 0x4F6BFF), tile: Color(hex: 0x0D1024), ownMark: true)
-    static let mdblist = ServiceMark(letter: "M", color: Color(hex: 0x4284CA), tile: Color(hex: 0x4284CA))
-    static let tmdb = ServiceMark(letter: "T", color: Color(hex: 0x01B4E4), tile: Color(hex: 0x0D253F))
+    static let simkl = ServiceMark(logo: "LogoSimkl", color: Color.white.opacity(0.7))
+    static let morivia = ServiceMark(logo: "MoriviaMark", color: Color(hex: 0x4F6BFF), tile: Color(hex: 0x0D1024))
+    static let mdblist = ServiceMark(logo: "LogoMdblist", color: Color(hex: 0x4284CA))
+    static let tmdb = ServiceMark(logo: "LogoTmdb", color: Color(hex: 0x01B4E4))
 }
 
-/// The service's badge, at the start of its card and in its connect dialog.
+/// The service's logo, at the start of its card and in its connect dialog.
 struct ServiceBadge: View {
     let mark: ServiceMark
+    var size: CGFloat = dp(48)
+    var corner: CGFloat = dp(12)
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: dp(12))
-        ZStack {
-            shape.fill(mark.tile)
-            if mark.ownMark {
-                MoriviaMark(size: dp(36))
-            } else {
-                Text(mark.letter)
-                    .font(MoriviaFonts.font(MoriviaFonts.jakarta, size: dp(24), weight: 800))
-                    .foregroundStyle(.white)
-            }
-        }
-        .frame(width: dp(48), height: dp(48))
-        .overlay(shape.strokeBorder(Color.white.opacity(0.12), lineWidth: dp(1)))
+        let side = mark.tile == nil ? size : size * 3 / 4
+        Image(mark.logo)
+            .resizable()
+            .interpolation(.high)
+            .frame(width: side, height: side)
+            .frame(width: size, height: size)
+            .background(mark.tile ?? .clear)
+            .clipShape(RoundedRectangle(cornerRadius: corner))
+            .accessibilityHidden(true)
     }
 }
 

@@ -78,106 +78,153 @@ final class Tour: XCTestCase {
         pause(1)
     }
 
+    /// Opens the app with something to show and waits until Home is there.
+    private func openHome() {
+        app.launchEnvironment["MORIVIA_TRIAL_ADDON"] = "https://v3-cinemeta.strem.io/manifest.json"
+        app.launch()
+        pause(8)
+    }
+
+    /// Goes to a page in the side menu and into it.
+    private func page(_ name: String) {
+        for _ in 0..<8 where !["Home", "Search", "Discover", "Movies", "Series", "Live TV", "Library", "Settings"].contains(where: { focus.label == $0 || focus.label.hasPrefix($0 + ",") }) {
+            press(.left, wait: 0.5)
+        }
+        if !seek(name, .down, most: 8) { seek(name, .up, most: 9) }
+        press(.select, wait: 2.5)
+    }
+
+    /// OK held down, as for a card's menu.
+    private func hold() {
+        XCUIRemote.shared.press(.select, forDuration: 1.2)
+        pause(1.2)
+    }
+
     // MARK: The walk
 
-    func test1FirstStart() {
-        app.launch()
-        pause(8)
+    func test1Home() {
+        openHome()
         look("start")
-        press(.down)
-        look("start-second")
-        press(.down)
-        look("start-third")
-        press(.select, wait: 2)
-        look("sign-up")
-        press(.menu, wait: 1.5)
-        look("start-again")
-        press(.up)
-        seek("Sign in", .up, most: 3)
-        press(.select, wait: 4)
-        look("sign-in")
-        press(.menu, wait: 1.5)
         seek("Without", .down, most: 3)
-        press(.select, wait: 0.3)
-        look("guest-on-the-way")
+        press(.select, wait: 4)
+        look("essential")
+        press(.select, wait: 4)
+        look("home-look")
+        press(.select, wait: 14)
+        look("home")
+        press(.right)
+        look("home-row1-second")
+        press(.right, 3, wait: 0.4)
+        look("home-row1-fifth")
+        press(.down, wait: 1)
+        look("home-row2")
+        press(.down, wait: 1)
+        look("home-row3")
+        press(.right, 9, wait: 0.35)
+        look("home-row3-tenth")
+        press(.up, wait: 1)
+        look("home-row2-again")
+        press(.up, 2, wait: 0.8)
+        look("home-top")
+        press(.up, wait: 1)
+        look("home-above")
+        press(.down, wait: 1)
+        hold()
+        look("card-menu")
+        press(.down, 2, wait: 0.5)
+        look("card-menu-third")
+        press(.select, wait: 1.5)
+        look("card-menu-picked")
+        press(.select, wait: 5)
+        look("title-page")
+        press(.menu, wait: 1.5)
+        look("home-after-title")
+        press(.menu, wait: 1.2)
+        look("home-back-1")
+        press(.menu, wait: 1.2)
+        look("home-back-2")
+    }
+
+    func test2Pages() {
+        openHome()
+        page("Movies")
+        look("movies")
+        press(.down, 2, wait: 0.8)
+        look("movies-row")
+        press(.right, 6, wait: 0.35)
+        look("movies-right")
+        press(.right, 30, wait: 0.15)
+        look("movies-end")
+        press(.select, wait: 3)
+        look("movies-see-all")
+        press(.down, 3, wait: 0.5)
+        look("movies-see-all-down")
+        press(.menu, wait: 2)
+        look("movies-back")
+        page("Series")
+        look("series")
+        page("Discover")
         pause(3)
-        look("who")
+        look("discover")
+        press(.right)
+        press(.select, wait: 1.5)
+        look("discover-filter")
+        press(.down, 2, wait: 0.5)
+        press(.select, wait: 1)
+        look("discover-filter-ticked")
+        press(.menu, wait: 3)
+        look("discover-filtered")
+        press(.down, 4, wait: 0.6)
+        look("discover-down")
+        press(.right, 3, wait: 0.35)
+        look("discover-right")
     }
 
-    /// Goes through the first pages (Essential, then a layout) if they are up.
-    private func firstPages() {
-        for step in 1...4 {
-            let now = focus.label
-            if !["Essential", "Classic", "Continue"].contains(where: { now.contains($0) }) { return }
-            press(.select, wait: 3)
-            look("first-pages-\(step)")
-        }
-    }
-
-    func test2Profile() {
-        app.launch()
-        pause(8)
-        look("back-in")
-        firstPages()
-        // Longer than the import waits after Home.
-        pause(25)
-        look("home-after-a-while")
-        press(.left, wait: 1.5)
-        look("menu-open")
-        seek("Profile 1", .up, most: 10)
-        look("menu-profile")
-        press(.select, wait: 2.5)
-        look("who")
-        seek("Add profile", .right, most: 6)
-        look("who-add")
-        press(.select, wait: 0.35)
-        look("editor-on-the-way")
-        pause(2)
-        look("editor")
+    func test3SearchAndLibrary() {
+        openHome()
+        page("Search")
+        look("search")
         press(.select, wait: 2)
-        look("editor-keyboard")
-        type("Nora")
-        look("editor-typed")
-        press(.menu, wait: 1.5)
-        look("editor-after-keyboard")
-        for step in 1...7 {
-            press(.down)
-            look("editor-down-\(step)")
-        }
-        press(.right, 3, wait: 0.5)
-        look("editor-right")
-        seek("Save", .down, most: 10)
-        if !focus.label.contains("Save") { seek("Save", .up, most: 20) }
-        look("editor-save")
-        press(.select, wait: 2.5)
-        look("who-with-new")
+        look("search-keyboard")
+        type("batman")
+        look("search-typed")
+        press(.menu, wait: 4)
+        look("search-found")
+        press(.down, wait: 1)
+        look("search-down-1")
+        press(.right, 2, wait: 0.5)
+        look("search-right")
+        press(.down, 2, wait: 1)
+        look("search-down-3")
+        press(.select, wait: 4)
+        look("search-title")
+        press(.menu, wait: 2)
+        look("search-after-title")
+        page("Library")
+        look("library")
+        press(.right, 2, wait: 0.5)
+        press(.select, wait: 1.5)
+        look("library-filter")
+        press(.menu, wait: 1)
+        press(.down, wait: 1)
+        look("library-card")
+        page("Live TV")
+        look("live")
     }
 
-    func test3IntoTheApp() {
-        app.launch()
-        pause(8)
-        look("start-again-in")
-        if !seek("Nora", .right, most: 6) { seek("Nora", .left, most: 6) }
-        press(.select, wait: 0.5)
-        look("into-1")
-        pause(1)
-        look("into-2")
-        pause(4)
-        look("into-3")
-        firstPages()
-        press(.menu, wait: 1.5)
-        look("home-back")
-        press(.menu, wait: 1.5)
-        press(.left, wait: 1)
-        look("menu-open-2")
-        seek("Settings", .down, most: 12)
-        press(.select, wait: 2)
+    func test4Settings() {
+        openHome()
+        page("Settings")
         look("settings")
-        press(.right, wait: 1)
-        look("settings-right")
-        for step in 1...8 {
-            press(.down)
-            look("settings-down-\(step)")
+        for step in 1...12 {
+            press(.down, wait: 1)
+            look("settings-\(step)")
         }
+        press(.right, wait: 1)
+        look("settings-in")
+        press(.down, 3, wait: 0.5)
+        look("settings-in-down")
+        press(.menu, wait: 1)
+        look("settings-out")
     }
 }

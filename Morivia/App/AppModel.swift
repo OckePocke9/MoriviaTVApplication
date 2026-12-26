@@ -29,17 +29,16 @@ enum MainTab: String, CaseIterable {
 
     var labelKey: String { "tab_" + rawValue.lowercased() }
 
-    /// The tab's icon (SF Symbols for now; Morivia's own menu icons come with the design pass).
-    var symbol: String {
+    var glyph: MoriviaGlyph {
         switch self {
-        case .home: return "house"
-        case .search: return "magnifyingglass"
-        case .discover: return "safari"
-        case .movies: return "film"
-        case .series: return "tv"
-        case .live: return "dot.radiowaves.left.and.right"
-        case .library: return "books.vertical"
-        case .settings: return "gearshape"
+        case .home: return MenuIcons.home
+        case .search: return MenuIcons.search
+        case .discover: return MenuIcons.discover
+        case .movies: return MenuIcons.movies
+        case .series: return MenuIcons.series
+        case .live: return MenuIcons.live
+        case .library: return MenuIcons.library
+        case .settings: return MenuIcons.settings
         }
     }
 }
@@ -94,24 +93,26 @@ final class AppModel {
     @ObservationIgnored private(set) lazy var party = WatchParty(account: account)
     /// The title and person pages opened one from another, for Back.
     @ObservationIgnored private(set) lazy var trail = Trail(detail: detail)
-    /// New episodes of the series being watched, for Home.
-    @ObservationIgnored private(set) lazy var calendar: EpisodeCalendar = {
-        let made = EpisodeCalendar(addons: addons, history: history)
-        made.watchingTitles = { [weak self] in self?.history.watchingTitles() ?? [] }
-        return made
-    }()
     /// The profile's collections and the Home rows built from them.
     let collections = CollectionStore()
     /// Search, with the open profile's recent searches.
-    @ObservationIgnored private(set) lazy var search = SearchModel(addons: addons, tmdb: tmdb) { [weak self] in
+    @ObservationIgnored private(set) lazy var search = SearchModel(addons: addons, tmdb: tmdb, media: media) { [weak self] in
         self?.profiles.activeId.map { Prefs.named("morivia_search_\($0)") }
     }
     /// The title page that is open, and the trail of pages back from it.
-    @ObservationIgnored private(set) lazy var detail = DetailModel(addons: addons, tmdb: tmdb)
+    @ObservationIgnored private(set) lazy var detail = DetailModel(addons: addons, tmdb: tmdb, simkl: simkl)
     /// The Discover tab: its type, genre and year, kept while other tabs are open.
     @ObservationIgnored private(set) lazy var discover = DiscoverModel(addons: addons, tmdb: tmdb)
+    @ObservationIgnored private(set) lazy var browse = BrowseModel(addons: addons, home: { [weak self] in self?.homeCatalogsShown() ?? [] })
     /// The source list that is open.
-    @ObservationIgnored private(set) lazy var streams = StreamModel(addons: addons, media: media, plugins: plugins)
+    @ObservationIgnored private(set) lazy var streams: StreamModel = {
+        let model = StreamModel(addons: addons, media: media, plugins: plugins)
+        model.found = { [weak self] list in
+            guard let debrid = self?.debrid, debrid.resolving else { return }
+            await debrid.checkCached(list.compactMap { $0.isTorrent ? $0.infoHash : $0.debridLink?.hash })
+        }
+        return model
+    }()
     /// What the player is playing; nil when no player is open.
     var playing: PlayRequest?
     /// The address and headers of the last video played, for the source speed test in Advanced.
@@ -163,9 +164,14 @@ final class AppModel {
     /// A whole catalog opened from "Show all" at the end of its row, or nil.
     var seeAll: HomeRow?
     /// Home's hero and rows.
-    var home: HomeState = .loading
+    var home: HomeState = .loading { didSet { homeChanges += 1 } }
+    /// How often [home] has changed.
+    private(set) var homeChanges = 0
     @ObservationIgnored var homeTask: Task<Void, Never>?
+    /// Asks again, later, for the rows that could not be read.
+    @ObservationIgnored var homeRetry: Task<Void, Never>?
     @ObservationIgnored var homeBuilding = false
+    @ObservationIgnored var homeBuild = 0
     @ObservationIgnored var homeRevision = -1
     @ObservationIgnored var homeArrangement = ""
 
@@ -194,6 +200,11 @@ final class AppModel {
     @ObservationIgnored private var tvLoginAheadRound = 0
     @ObservationIgnored private var tvLoginAheadMade = 0
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
+    /// The messages still to be shown.
+    @ObservationIgnored private var noticesWaiting: [String] = []
+    /// True from the first of some messages until the last has gone, between two of them too: what gives them its place stays
+    /// away all that time (397).
+    private(set) var noticing = false
     /// The wall's list and pictures on their way.
     @ObservationIgnored private var wallFetch: Task<Void, Never>?
     /// Counts the sign-ins and sign-outs, so an answer to an earlier one changes nothing.
@@ -719,6 +730,24 @@ final class AppModel {
         screen = .main
     }
 
+    /// Back while one page is still on its way to the next (397): the page left comes back, with focus where it was, exactly as
+    /// with Back on the page that was coming. A change that nothing leads back from goes on.
+    func backOnTheWay() {
+        switch screen {
+        case .profileEditor(let profileId, let fromSettings):
+            if fromSettings {
+                screen = .main
+            } else {
+                whoFocusId = profileId ?? WhoIsWatchingScreen.focusAdd
+                screen = .whoIsWatching
+            }
+        case .whoIsWatching where whoFromSettings && profiles.active != nil:
+            whoFromSettings = false
+            screen = .main
+        default: break
+        }
+    }
+
     /// Signed out after the menu was left once: from here the TV is used without an account.
     private func useWithoutAccount() {
         session.set(.guest)
@@ -793,7 +822,7 @@ final class AppModel {
         signInRound += 1
         signInFocus = 0
         party.leave()
-        homeTask?.cancel()
+        stopHome()
         // What was changed in the last moments goes to the account first (395): it has the time the pages change in, and
         // a little more behind the start menu, never longer.
         let last = Task {
@@ -926,7 +955,7 @@ final class AppModel {
         if session.mode == .account { account.signOut() }
         if guest {
             // A guest who signs out leaves nothing behind: what was saved on this TV goes with them.
-            homeTask?.cancel()
+            stopHome()
             home = .loading
             profiles.guestIds().forEach(forgetProfileData)
             profiles.clearGuests()
@@ -956,7 +985,6 @@ final class AppModel {
             settingsSection = ""
             seeAll = nil
             continueAll = false
-            collections.page = nil
             settingsIntoPane = false
             settingsReturnTo = nil
         }
@@ -1122,26 +1150,22 @@ final class AppModel {
 
     // MARK: Titles
 
-    /// Opens a title's page. A title known only by its Simkl id (from Simkl's "More like this") is looked up by its
-    /// IMDb id first, so the add-ons understand it.
+    /// Opens a title's page; a person opens their own.
     func openTitle(_ item: MetaPreview) {
-        // A person in search results opens their page.
         if item.type == TmdbStore.person {
             if let id = Int(item.id.substringAfter(":")) { trail.openEntity(.person(id: id, name: item.name)) }
             return
         }
-        guard item.id.hasPrefix("simkl:") else {
-            trail.openTitle(item)
-            return
-        }
-        Task {
-            guard let imdb = await simkl.imdbId(item.type, item.id) else {
-                showNotice("notice_no_details")
-                return
-            }
-            var found: MetaPreview = item
-            found.id = imdb
-            trail.openTitle(found)
+        trail.openTitle(item)
+    }
+
+    /// A title the viewer rests on (a card, the hero): its page, ratings and logo are read ahead, so the page opens with
+    /// everything in place at once (see [DetailModel.readAhead]).
+    func readTitleAhead(_ item: MetaPreview) {
+        detail.readAhead(item) { [weak self] meta in
+            guard let self else { return }
+            if self.mdblist.showsRatings { _ = await self.mdblist.ratings(meta.id, movie: meta.type == "movie") }
+            if let logo = meta.logo { PictureCache.shared.prefetch([logo]) }
         }
     }
 
@@ -1194,14 +1218,6 @@ final class AppModel {
         }
     }
 
-    // MARK: Home
-
-    /// Builds Home for the profile in use.
-    func loadHome(force: Bool = false) {
-        buildHome(force: force)
-        buildCollectionRows(force: force)
-    }
-
     // MARK: Notices
 
     func showNotice(_ key: String) { showNotices([key]) }
@@ -1209,7 +1225,10 @@ final class AppModel {
     /// The message showing goes at once, softly (382): a warning is not carried onto the next page.
     func hideNotice() {
         noticeTask?.cancel()
+        noticeTask = nil
+        noticesWaiting = []
         notice = nil
+        noticing = false
     }
 
     /**
@@ -1222,38 +1241,40 @@ final class AppModel {
         // One that still shows fades out first, never the words changing in it (397).
         let before = notice != nil && notice != keys.first
         if before { notice = nil }
+        let wait = max(after, before ? Self.noticeGap : .zero)
+        if notice == nil && wait > Self.noticeGap { noticing = false }
+        noticesWaiting = keys
         noticeTask = Task {
-            let wait = max(after, before ? Self.noticeGap : .zero)
             if wait > .zero { try? await Task.sleep(for: wait) }
-            await say(keys)
+            await sayAll()
         }
     }
 
     /// Shows [keys] once the notices showing now have had their time, never cutting one off (391).
     func showNoticesAfter(_ keys: [String]) {
         if keys.isEmpty { return }
-        let before = notice == nil ? nil : noticeTask
-        noticeTask = Task {
-            if let before {
-                await before.value
-                try? await Task.sleep(for: Self.noticeGap)
-            }
-            await say(keys)
-        }
+        noticesWaiting += keys
+        if noticeTask == nil { noticeTask = Task { await sayAll() } }
     }
 
-    private func say(_ keys: [String]) async {
-        for (i, key) in keys.enumerated() {
-            if i > 0 {
+    private func sayAll() async {
+        var first = true
+        while !Task.isCancelled, !noticesWaiting.isEmpty {
+            if !first {
                 notice = nil
                 try? await Task.sleep(for: Self.noticeGap)
+                if Task.isCancelled || noticesWaiting.isEmpty { break }
             }
-            if Task.isCancelled { return }
-            notice = key
+            first = false
+            noticing = true
+            notice = noticesWaiting.removeFirst()
             try? await Task.sleep(for: Self.noticeShown)
-            if Task.isCancelled { return }
         }
+        // Called off: what called it off says what shows next.
+        if Task.isCancelled { return }
         notice = nil
+        noticing = false
+        noticeTask = nil
     }
 
     // MARK: Timings (Android's values)

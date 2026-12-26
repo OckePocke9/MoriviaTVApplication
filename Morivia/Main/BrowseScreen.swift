@@ -5,141 +5,71 @@ struct BrowseScreen: View {
     let type: String
     let title: String
     @Environment(AppModel.self) private var app
+    @State private var heroWaited = false
+    @State private var today = AppModel.dayNow()
+
+    /**
+     * How long the hero waits for the catalogs it is drawn from. It opens on its real first title then, instead of showing
+     * another one first while the rows arrive in a different order.
+     */
+    private static let heroWait: Duration = .seconds(4)
+    private static let gap = dp(28)
+
+    /// The catalogs the hero is drawn from: those chosen for it, else the first two.
+    private func heroRows(_ rows: [BrowseRow]) -> [BrowseRow] {
+        let chosen = rows.filter { app.settings.heroCatalogs.contains($0.id) }
+        return chosen.isEmpty ? Array(rows.prefix(2)) : chosen
+    }
+
+    /// The hero follows Home's settings: shown or not, and from the catalogs chosen for it.
+    private func hero(_ rows: [BrowseRow]) -> [MetaPreview] {
+        let hide = app.settings.hideUnreleased
+        return app.heroOf(rows.filter { !$0.pager.items.isEmpty }.map { row in
+            (row.id, hide ? row.pager.items.filter { !$0.unreleased(today) } : row.pager.items)
+        })
+    }
 
     var body: some View {
-        Group {
-            switch app.home {
-            case .ready(_, let all, let revision):
-                let rows: [HomeRow] = all.filter { $0.catalog.type == type }
-                let hero: [MetaPreview] = app.settings.showHero ? app.heroOf(rows.map { (app.catalogKey($0.addon, $0.catalog), $0.items) }) : []
-                HeroPage(hero: hero, spacing: dp(28)) {
-                    if hero.isEmpty {
-                        Text(title).font(MoriviaText.display).foregroundStyle(.white).padding(.leading, dp(48))
+        let rows = app.browse.rows(type)
+        let ready = heroWaited || heroRows(rows).allSatisfy(\.settled)
+        let hero = app.settings.showHero && ready ? hero(rows) : []
+        let coming = app.settings.showHero && !ready
+        let first = rows.first.flatMap { row in row.pager.items.first.map { CardKey(row: home(row).id, card: $0.id) } }
+        HeroPage(hero: hero, tab: type == "movie" ? .movies : .series, spacing: Self.gap, heroComing: coming, start: first) { focus in
+            if hero.isEmpty && !coming {
+                Text(title).font(MoriviaText.display).foregroundStyle(.white).padding(.leading, dp(48))
+            }
+            if rows.isEmpty {
+                Text(L("discover_no_sources")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
+                    .padding(.horizontal, dp(48))
+            }
+            ForEach(rows) { row in
+                Group {
+                    if !row.pager.items.isEmpty {
+                        CatalogRow(row: home(row), focus: focus, showType: false)
+                    } else if !row.pager.ended {
+                        placeholder(row)
+                    } else {
+                        // Nothing is seen of it, not even its gap, but it can be asked for again.
+                        Color.clear.frame(height: 0).padding(.bottom, -Self.gap)
                     }
-                    if rows.isEmpty {
-                        Text(L("discover_no_sources")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
-                            .padding(.horizontal, dp(48))
-                    }
-                    ForEach(rows) { row in CatalogRow(row: row, showType: false) }
                 }
-                .id("\(type)|\(revision)")
-            case .loading:
-                MoriviaSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
-            default:
-                VStack(alignment: .leading, spacing: dp(18)) {
-                    Text(title).font(MoriviaText.display).foregroundStyle(.white)
-                    Text(L("discover_no_sources")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
-                }
-                .padding(.leading, dp(48))
-                .padding(.top, dp(36))
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-                .focusable()
+                .task { await row.fill() }
             }
         }
-        // Movies and Series show Home's rows, so Home is built when they open first.
-        .task(id: "\(app.addons.revision)|\(app.settings.catalogArrangement)") { app.loadHome() }
-    }
-}
-
-private let allChoice = "\u{0}all"
-
-private enum DiscoverPicker {
-    case type, genre, year
-}
-
-/// The Discover tab: choose a type and a genre, and browse the titles of every catalog of that type as a grid.
-struct DiscoverScreen: View {
-    @Environment(AppModel.self) private var app
-    @State private var picker: DiscoverPicker?
-
-    var body: some View {
-        let model: DiscoverModel = app.discover
-        let sources: [BrowseSource] = model.sources
-        let genres: [String] = model.genres(sources)
-        let years: [String] = model.years(sources)
-        let height: CGFloat = app.settings.rowCardHeight
-        let wide: Bool = app.settings.landscapeCards
-        ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: 0) {
-                Text(L("tab_discover")).font(MoriviaText.display).foregroundStyle(.white)
-                Spacer().frame(height: dp(18))
-                if let type = model.type {
-                    HStack(spacing: dp(14)) {
-                        FilterChip(label: L("discover_type"), value: typeLabel(type)) { picker = .type }
-                        if !genres.isEmpty {
-                            FilterChip(label: L("discover_genre"), value: model.genre.map(genreLabel) ?? L("discover_all_genres")) { picker = .genre }
-                        }
-                        if !years.isEmpty {
-                            FilterChip(label: L("discover_year"), value: model.year ?? L("discover_all_years")) { picker = .year }
-                        }
-                    }
-                    .focusSection()
-                } else if sources.isEmpty {
-                    Text(L("discover_no_sources")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
-                }
-                Spacer().frame(height: dp(30))
-                if let pager = model.pager {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: wide ? height * 16 / 9 : height * 2 / 3), spacing: dp(18))],
-                              alignment: .leading, spacing: dp(22)) {
-                        ForEach(Array(pager.items.enumerated()), id: \.element.id) { index, item in
-                            PosterCard(item: item, height: height) { app.openTitle(item) }
-                                .onAppear {
-                                    // The next page is asked for as the last rows come near.
-                                    if index >= pager.items.count - 12 && !pager.ended && !pager.loading {
-                                        Task { await pager.loadMore() }
-                                    }
-                                }
-                        }
-                    }
-                    if pager.loading {
-                        MoriviaSpinner().frame(maxWidth: .infinity).padding(dp(24))
-                    } else if pager.items.isEmpty {
-                        Text(L(pager.failed ? "discover_failed" : "discover_empty"))
-                            .font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
-                    }
-                }
-            }
-            .padding(.horizontal, dp(48))
-            .padding(.top, dp(36))
-            .padding(.bottom, dp(48))
-        }
-        .scrollClipDisabled()
-        .task(id: "\(app.addons.revision)|\(app.tmdb.revision)") { model.ensure() }
-        .overlay {
-            if let picker { dialog(picker, model, sources, genres, years) }
+        .task {
+            try? await Task.sleep(for: Self.heroWait)
+            if !Task.isCancelled { heroWaited = true }
         }
     }
 
-    /// Genres Morivia knows are shown in the app's language; any other genre as the add-on names it.
-    private func genreLabel(_ genre: String) -> String {
-        guard let key = TmdbStore.genreNames[genre] else { return genre }
-        return L(key)
-    }
+    private func home(_ row: BrowseRow) -> HomeRow { HomeRow(addon: row.source.addon, catalog: row.source.catalog, items: row.pager.items) }
 
-    @ViewBuilder
-    private func dialog(_ which: DiscoverPicker, _ model: DiscoverModel, _ sources: [BrowseSource], _ genres: [String], _ years: [String]) -> some View {
-        switch which {
-        case .type:
-            ChoiceDialog(title: L("discover_type"), choices: BrowseSource.types(sources).map { Choice(id: $0, label: typeLabel($0)) },
-                         selected: model.type, onDismiss: { picker = nil }) { picked in
-                picker = nil
-                model.chooseType(picked)
-            }
-        case .genre:
-            ChoiceDialog(title: L("discover_genre"),
-                         choices: [Choice(id: allChoice, label: L("discover_all_genres"))] + genres.map { Choice(id: $0, label: genreLabel($0)) },
-                         selected: model.genre ?? allChoice, onDismiss: { picker = nil }) { picked in
-                picker = nil
-                model.chooseGenre(picked == allChoice ? nil : picked)
-            }
-        case .year:
-            ChoiceDialog(title: L("discover_year"),
-                         choices: [Choice(id: allChoice, label: L("discover_all_years"))] + years.map { Choice(id: $0, label: $0) },
-                         selected: model.year ?? allChoice, onDismiss: { picker = nil }) { picked in
-                picker = nil
-                model.chooseYear(picked == allChoice ? nil : picked)
-            }
+    /// A row not read yet: its name, and a spinner where its cards will be.
+    private func placeholder(_ row: BrowseRow) -> some View {
+        VStack(alignment: .leading, spacing: dp(10)) {
+            Text(row.source.catalog.name).font(MoriviaText.rowTitle).foregroundStyle(.white).padding(.leading, dp(48))
+            MoriviaSpinner(size: dp(26)).frame(maxWidth: .infinity).frame(height: app.settings.rowCardHeight + dp(16))
         }
     }
 }
-

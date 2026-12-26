@@ -329,6 +329,9 @@ struct ChoiceDialog: View {
     var beforeClose: ((String?) async -> Void)? = nil
     /// Called as the card starts to open, so a page's own dim can start with it.
     var onOpening: (() -> Void)? = nil
+    /// Back while the card closes on a pick (397): the choice is taken back, [onPick] is not called and the dialog closes as
+    /// with Back. nil: the pick stands.
+    var onTakenBack: ((String) -> Void)? = nil
     /// Choices that act in place: picking one leaves the dialog open, so its new name shows at once.
     var stays: Set<String> = []
     /// A few quiet lines under the title, such as what a deletion takes with it (382); none when nil.
@@ -341,6 +344,7 @@ struct ChoiceDialog: View {
     @State private var held = HeldKeyGuard()
     /// The choice that closes the dialog, known before the card fades so the screen behind can follow at once.
     @State private var picking: String?
+    @State private var takenBack = false
     /// Where in the list focus stands, for when the row it is on goes.
     @State private var focusAt = 0
 
@@ -348,7 +352,7 @@ struct ChoiceDialog: View {
         let closing: (() -> Void)? = onClosing.map { tell in { tell(picking) } }
         let before: (() async -> Void)? = beforeClose.map { wait in { await wait(picking) } }
         MoriviaDialog(width: dp(560), dim: dim, spacing: 0, onClosing: closing, beforeClose: before,
-                      onOpening: onOpening, gone: gone, onDismiss: onDismiss) {
+                      onOpening: onOpening, onBackClosing: takeBack, gone: gone, onDismiss: onDismiss) {
             Text(title).font(MoriviaText.title).foregroundStyle(.white)
             if let message {
                 Text(message).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary).padding(.top, dp(10))
@@ -398,8 +402,16 @@ struct ChoiceDialog: View {
         picking = id
         close {
             picking = nil
-            onPick(id)
+            let back = takenBack
+            takenBack = false
+            if back { onDismiss() } else { onPick(id) }
         }
+    }
+
+    private func takeBack() {
+        guard let onTakenBack, let picking, !takenBack else { return }
+        takenBack = true
+        onTakenBack(picking)
     }
 }
 
@@ -451,6 +463,8 @@ struct MoriviaDialog<Content: View>: View {
     var beforeClose: (() async -> Void)? = nil
     /// Called as the card starts to open, so a page's own dim can start with it.
     var onOpening: (() -> Void)? = nil
+    /// Back while the card is closing already.
+    var onBackClosing: (() -> Void)? = nil
     /// What the dialog is about is gone (395): it closes by itself, as softly as with Back.
     var gone = false
     let onDismiss: () -> Void
@@ -482,7 +496,7 @@ struct MoriviaDialog<Content: View>: View {
         .environment(\.inDialog, true)
         .environment(\.settingsPlace, nil)
         .focusSection()
-        .onExitCommand { close(onDismiss) }
+        .onExitCommand { if closing { onBackClosing?() } else { close(onDismiss) } }
         .onChange(of: gone) { _, now in if now { close(onDismiss) } }
         .task {
             // Its first heavy frame is over before anything moves.

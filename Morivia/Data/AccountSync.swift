@@ -71,6 +71,8 @@ final class AccountSync {
     private(set) var listMissed = false
     /// Counts the times the TV got a network, for a page that waits for one.
     private(set) var networks = 0
+    /// How many add-ons of the profile in use stay on this TV only, as the account has no room for them (397).
+    private(set) var addonsOver = 0
     /// When the active profile was last fetched, or 0.
     private(set) var lastSynced: Int64 = 0
     /**
@@ -152,6 +154,13 @@ final class AccountSync {
     func showProfile() {
         lastSynced = profiles.activeId.map { prefs.long("at_\($0)") } ?? 0
         failed = false
+        roomChanged()
+    }
+
+    /// What the account had no room for may be another number now.
+    func roomChanged() {
+        let over = profiles.activeId.map { prefs.int("addons_over_\($0)") } ?? 0
+        if addonsOver != over { addonsOver = over }
     }
 
     /// The account's number for the active profile, or nil when the account has none for it yet.

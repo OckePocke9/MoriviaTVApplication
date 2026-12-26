@@ -50,30 +50,6 @@ struct TitleCollection: Identifiable, Equatable, Hashable {
     }
 }
 
-/// A collection's row on Home: its titles together, or (with folders) its folder cards.
-struct CollectionHomeRow: Identifiable, Equatable {
-    let collectionId: String
-    let title: String
-    /// Above the add-on rows when true, below them otherwise.
-    let pinned: Bool
-    /// Titles from each catalog in turn; empty for a collection with folders.
-    let items: [MetaPreview]
-    let hasFolders: Bool
-
-    var id: String { "collection/\(collectionId)" }
-}
-
-/// A collection, or one of its folders, opened as its own page.
-struct CollectionPage: Equatable {
-    let collectionId: String
-    /// The folder that is open; nil for the collection's own catalogs ([CollectionStore.allFolder] too).
-    let folderId: String?
-    /// The page's name: the collection's or the folder's.
-    let title: String
-
-    var key: String { "collection/\(collectionId)" + (folderId.map { "/\($0)" } ?? "") }
-}
-
 /// One profile's collections, with JSON import and export. The port of `CollectionStore`.
 @MainActor @Observable
 final class CollectionStore {
@@ -81,14 +57,6 @@ final class CollectionStore {
 
     private(set) var collections: [TitleCollection] = []
 
-    /// The collection page that is open over the tab, or nil.
-    var page: CollectionPage?
-
-    /// The collections' rows on Home, built by [AppModel.buildCollectionRows].
-    var homeRows: [CollectionHomeRow] = []
-    /// What [homeRows] were built for, so they are only built again when something changed.
-    @ObservationIgnored var rowsKey = ""
-    @ObservationIgnored var rowsTask: Task<Void, Never>?
     /// The lists of a collection page already loaded, so Back from a title shows the page again at once.
     @ObservationIgnored var loadedLists: [String: [HomeRow]] = [:]
 
@@ -105,19 +73,12 @@ final class CollectionStore {
         profileId = id
         let text: String = prefs(id).string(Self.key) ?? "[]"
         collections = Self.parse(text)
-        page = nil
-        homeRows = []
-        rowsKey = ""
         loadedLists = [:]
     }
 
     func deleteFor(_ id: String) {
         prefs(id).clear()
-        if id == profileId {
-            collections = []
-            homeRows = []
-            page = nil
-        }
+        if id == profileId { collections = [] }
     }
 
     @discardableResult
@@ -249,65 +210,36 @@ extension AppModel {
         return all
     }
 
-    /// What the collections' Home rows depend on.
-    private var collectionRowsKey: String {
-        let parts: [String] = [collections.signature, String(addons.revision), String(tmdb.connected), String(media.revision)]
-        return parts.joined(separator: "#")
-    }
-
-    /**
-     * Builds the collections' Home rows, each from every catalog it names (hidden ones too). A collection with folders
-     * is a row of folder cards; its titles load when one is opened. Does nothing when the rows are current.
-     */
-    func buildCollectionRows(force: Bool = false) {
-        let store: CollectionStore = collections
-        let key: String = collectionRowsKey
-        if !force && key == store.rowsKey { return }
-        store.rowsKey = key
-        store.rowsTask?.cancel()
-        store.loadedLists = [:]
-        // A snapshot, so a collection deleted meanwhile cannot break the rows.
-        let mine: [TitleCollection] = store.collections
-        if mine.isEmpty {
-            store.homeRows = []
-            return
-        }
+    /// The Home rows of the collections in [mine], in their order; those with nothing to show are left out.
+    func collectionRows(_ mine: [TitleCollection]) async -> [HomeRow] {
+        if mine.isEmpty { return [] }
         let every: [(Addon, AddonCatalog)] = collectionCatalogs()
-        let addonStore: AddonStore = addons
-        store.rowsTask = Task { [weak store] in
-            var built = [CollectionHomeRow?](repeating: nil, count: mine.count)
-            await withTaskGroup(of: (Int, CollectionHomeRow?).self) { group in
-                for (i, c) in mine.enumerated() {
-                    group.addTask { @MainActor in
-                        let row: CollectionHomeRow? = await AppModel.collectionRow(c, every, addonStore)
-                        return (i, row)
-                    }
-                }
-                for await (i, row) in group { built[i] = row }
+        var built = [HomeRow?](repeating: nil, count: mine.count)
+        await withTaskGroup(of: (Int, HomeRow?).self) { group in
+            for (i, c) in mine.enumerated() {
+                group.addTask { @MainActor in (i, await self.collectionRow(c, every)) }
             }
-            guard !Task.isCancelled, let store else { return }
-            store.homeRows = built.compactMap { $0 }
+            for await (i, row) in group { built[i] = row }
         }
+        return built.compactMap { $0 }
     }
 
     /// One row from a collection's catalogs, taking titles from each in turn.
-    private static func collectionRow(_ c: TitleCollection, _ all: [(Addon, AddonCatalog)], _ store: AddonStore) async -> CollectionHomeRow? {
+    private func collectionRow(_ c: TitleCollection, _ all: [(Addon, AddonCatalog)]) async -> HomeRow? {
         func find(_ keys: [String]) -> [(Addon, AddonCatalog)] {
             keys.compactMap { key in all.first { collectionCatalogKey($0.0, $0.1) == key } }
         }
+        // A collection with folders is a row of folder cards; its titles load when one is opened.
         if !c.folders.isEmpty {
-            if find(c.allCatalogs).isEmpty { return nil }
-            return CollectionHomeRow(collectionId: c.id, title: c.title, pinned: c.pinned, items: [], hasFolders: true)
+            guard let first = find(c.allCatalogs).first else { return nil }
+            return HomeRow(addon: first.0, catalog: first.1, items: [], title: c.title, collectionId: c.id)
         }
         let sources: [(Addon, AddonCatalog)] = find(c.catalogs)
-        if sources.isEmpty { return nil }
+        guard let first = sources.first else { return nil }
         var lists: [[MetaPreview]] = []
-        for source in sources {
-            let items: [MetaPreview] = (try? await store.rowTitles(source.0, source.1)) ?? []
-            lists.append(items)
-        }
+        for source in sources { lists.append((try? await addons.rowTitles(source.0, source.1)) ?? []) }
         let items: [MetaPreview] = titlesTogether(lists)
         if items.isEmpty { return nil }
-        return CollectionHomeRow(collectionId: c.id, title: c.title, pinned: c.pinned, items: items, hasFolders: false)
+        return HomeRow(addon: first.0, catalog: first.1, items: items, title: c.title, collectionId: c.id)
     }
 }

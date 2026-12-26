@@ -127,3 +127,16 @@ struct SoftNumbers: View {
         return (0x0590...0x08FF).contains(first.value) || (0xFB1D...0xFDFF).contains(first.value) || (0xFE70...0xFEFF).contains(first.value)
     }
 }
+
+/// A gradient from where a line starts to where it ends, turned round where text runs from right to left.
+func startToEnd(_ stops: [Gradient.Stop]) -> some View { StartToEnd(stops: stops) }
+
+private struct StartToEnd: View {
+    let stops: [Gradient.Stop]
+    @Environment(\.layoutDirection) private var direction
+
+    var body: some View {
+        let turned = direction == .rightToLeft
+        LinearGradient(stops: stops, startPoint: turned ? .trailing : .leading, endPoint: turned ? .leading : .trailing)
+    }
+}

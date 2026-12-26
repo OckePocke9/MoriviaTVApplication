@@ -11,15 +11,24 @@ struct SystemKeyboard: UIViewRepresentable {
     var hint = ""
     /// Keeps what is typed within its limits, sign by sign.
     var keep: (String) -> String = { $0 }
+    var capitals: UITextAutocapitalizationType = .words
+    var kind: UIKeyboardType = .default
+    /// For a password: the letters are never shown.
+    var secret = false
+    /// The key that closes the keyboard, and what a press of it does besides.
+    var doneKey: UIReturnKeyType = .done
+    var onDone: () -> Void = {}
 
     func makeCoordinator() -> Typist { Typist(self) }
 
     func makeUIView(context: Context) -> UnseenField {
         let field = UnseenField()
         field.delegate = context.coordinator
-        field.autocapitalizationType = .words
+        field.autocapitalizationType = capitals
+        field.keyboardType = kind
+        field.isSecureTextEntry = secret
         field.autocorrectionType = .no
-        field.returnKeyType = .done
+        field.returnKeyType = doneKey
         field.alpha = 0.01
         field.accessibilityElementsHidden = true
         field.addTarget(context.coordinator, action: #selector(Typist.typed(_:)), for: .editingChanged)
@@ -54,7 +63,9 @@ struct SystemKeyboard: UIViewRepresentable {
         }
 
         func textFieldShouldReturn(_ field: UITextField) -> Bool {
+            typed(field)
             field.resignFirstResponder()
+            owner.onDone()
             return true
         }
 

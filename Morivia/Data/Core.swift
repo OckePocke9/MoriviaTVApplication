@@ -389,6 +389,13 @@ func todayString() -> String {
 
 extension Array {
     subscript(safe index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
+
+    /// In the order of [key], turned round when [falling]; those with the same key keep the order they had.
+    func ordered<K: Comparable>(falling: Bool = false, by key: (Element) -> K) -> [Element] {
+        map(key).enumerated()
+            .sorted { $0.element == $1.element ? $0.offset < $1.offset : ($0.element < $1.element) != falling }
+            .map { self[$0.offset] }
+    }
 }
 
 extension Sequence {

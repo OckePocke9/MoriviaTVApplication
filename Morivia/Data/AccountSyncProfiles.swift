@@ -76,13 +76,13 @@ extension AccountSync {
             local = profiles.create(name, accountTheme(row) ?? themeFor(row.str("avatar_color_hex")), avatar: accountAvatar(row) ?? "",
                                     accountPin: locked.contains(n))
         }
-        if let local { prefs.edit { $0.put("number_\(local.id)", n).put("added_\(n)", true) } }
+        if let local { prefs.edit { $0.put("number_\(local.id)", n).put("added_\(n)", true).put("met_\(local.id)", true) } }
     }
 
     /// Whether the account's [row], with the number of [local], is that profile: it has been there as this one before, or it is
     /// what was sent up without an answer, or it has the same name.
     private func isThatOne(_ local: Profile, _ row: JSONObject) -> Bool {
-        if prefs.contains("sent_\(local.id)") || newFirst?.profileId == local.id { return true }
+        if onAccount(local.id) || newFirst?.profileId == local.id { return true }
         return prefs.string("asked_\(local.id)") == stateOf(row) || row.str("name").trimmed.lowercased() == local.name.trimmed.lowercased()
     }
 
@@ -122,7 +122,7 @@ extension AccountSync {
     }
 
     /// Whether the account holds profile [id], as far as this TV has seen (395).
-    func onAccount(_ id: String) -> Bool { prefs.contains("sent_\(id)") }
+    func onAccount(_ id: String) -> Bool { prefs.contains("sent_\(id)") || prefs.bool("met_\(id)") }
 
     /// Whether [id] is a first profile just made here whose own copies take the place of the account's rows (395).
     func replacesRows(_ id: String) -> Bool { newFirst.map { $0.taken && $0.profileId == id } ?? false }
@@ -386,8 +386,13 @@ extension AccountSync {
     func profileDeleted(_ profileId: String) {
         dropWaiting(profileId)
         guard let n = numberOf(profileId) else { return }
+        // One the account never said it has (397): it may be there all the same, sent without an answer, or the number may be
+        // another device's profile by now. So only a row that is still just what was sent goes; nothing sent, nothing goes.
+        let there = onAccount(profileId) || replacesRows(profileId)
+        let asked = prefs.string("asked_\(profileId)") ?? newFirst.flatMap { $0.profileId == profileId ? $0.sent : nil }
         untie(profileId, n)
-        guard active, account.userId != nil else { return }
+        guard active, account.userId != nil, there || asked != nil else { return }
+        prefs.put(Names.deletingAs + String(n), there ? nil : asked)
         // Kept until the account has it gone: a failed call (offline) is tried again on every fetch, and the profile
         // never comes back here meanwhile (380).
         pendingDeletes = PendingDeletes.added(pendingDeletes, n)
@@ -396,7 +401,7 @@ extension AccountSync {
 
     /// Forgets that profile [id] here is number [n] on the account.
     private func untie(_ id: String, _ n: Int) {
-        prefs.edit { $0.remove("number_\(id)").remove("sent_\(id)").remove("seen_\(id)").remove("asked_\(id)").remove("added_\(n)") }
+        prefs.edit { $0.remove("number_\(id)").remove("sent_\(id)").remove("seen_\(id)").remove("asked_\(id)").remove("met_\(id)").remove("added_\(n)") }
     }
 
     /// Profile numbers deleted on this TV that the account has not removed yet (380).
@@ -410,7 +415,12 @@ extension AccountSync {
         guard let user = account.userId else { return }
         var done = true
         do {
-            try await OwnWrites.around { try await account.userSend("DELETE", "/rest/v1/profiles?user_id=eq.\(user)&profile_index=eq.\(n)") }
+            var row = "/rest/v1/profiles?user_id=eq.\(user)&profile_index=eq.\(n)"
+            if let sent = prefs.string(Names.deletingAs + String(n)).flatMap(ProfileParts.init(_:)) {
+                row += "&name=eq.\(urlEncode(sent.name))&theme=eq.\(urlEncode(sent.theme))&avatar=eq.\(urlEncode(sent.avatar))"
+            }
+            try await OwnWrites.around { try await account.userSend("DELETE", row) }
+            prefs.remove(Names.deletingAs + String(n))
         } catch {
             if calledOff(error) { throw error }
             failed = true
@@ -444,7 +454,7 @@ extension AccountSync {
             let given = prefs.int("number_\(local.id)")
             if let row = onAccount[given] {
                 try await settle(local, given, row)
-            } else if prefs.contains("sent_\(local.id)") {
+            } else if self.onAccount(local.id) {
                 // It was on the account and is there no longer: removed on the site or on another TV, so it goes
                 // from this one too. The account decides which profiles there are, also when none is left.
                 dropWaiting(local.id)
@@ -705,7 +715,7 @@ extension AccountSync {
      */
     private func sendOwnAddons() async throws {
         for local in profiles.profiles where prefs.bool(Names.ownAddonsPending + local.id) {
-            guard let n = numberOf(local.id), (2...6).contains(n) else { continue }
+            guard let n = numberOf(local.id), (2...maxProfileNumber).contains(n) else { continue }
             do {
                 try await OwnWrites.around {
                     try await account.userRpc("profile_set_own_addons", ["p_profile_id": n, "p_own": profiles.ownsAddons(local.id)])
@@ -754,7 +764,7 @@ extension AccountSync {
     private func sendOwnData() async throws {
         for local in profiles.profiles {
             let waits = OwnData.allCases.filter { prefs.bool(ownDataPending($0, local.id)) }
-            guard !waits.isEmpty, let n = numberOf(local.id), (2...6).contains(n) else { continue }
+            guard !waits.isEmpty, let n = numberOf(local.id), (2...maxProfileNumber).contains(n) else { continue }
             // A new profile takes all three of its own at once, in one call.
             let all = waits.count == OwnData.allCases.count && waits.allSatisfy { profiles.ownsData(local.id, $0) }
             let calls: [(String, Bool)] = all ? [("all", true)] : waits.map { ($0.key, profiles.ownsData(local.id, $0)) }
@@ -836,6 +846,8 @@ extension AccountSync {
         /// The account had no profile order and this TV sent its own once (378), and an order moved here the account has not taken yet (391).
         static let orderSent = "order_sent", orderPending = "order_pending"
         static let deleting = "deleting"
+        /// What was sent up as the profile of that number, for one the account never answered for (397).
+        static let deletingAs = "deleting_as_"
         static let newFirst = "new_first"
         // Choices made on this TV that the account does not have yet: own add-ons (379), own lists and own picture (382).
         static let ownAddonsPending = "own_addons_pending_", ownDataPending = "own_data_pending_", picturePending = "picture_pending_"

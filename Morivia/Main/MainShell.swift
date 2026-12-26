@@ -29,101 +29,81 @@ struct MainShell: View {
     }
 }
 
+/// One page beside the side menu: a tab, or a page of its own over the tabs (a catalog's "See all", a collection, all of
+/// Continue Watching).
+private struct BesidePage: Hashable {
+    let id: String
+    var tab: MainTab? = nil
+    var row: HomeRow? = nil
+
+    static func of(_ tab: MainTab) -> BesidePage { BesidePage(id: tab.rawValue, tab: tab) }
+    static func of(_ row: HomeRow) -> BesidePage { BesidePage(id: "see_all/" + row.id, row: row) }
+    static let watching = BesidePage(id: "continue_all")
+
+    static func == (a: BesidePage, b: BesidePage) -> Bool { a.id == b.id }
+    func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}
+
 /// The side menu, the pages beside it and what covers them.
 private struct MainPages: View {
     @Environment(AppModel.self) private var app
     @Environment(\.moriviaSurfaces) private var surfaces
-    @FocusState private var railFocus: MainTab?
+    @FocusState private var railFocus: RailSpot?
+    /// How the menu is drawn: open or folded. It folds just after focus has left it, and while a new tab is still drawn
+    /// unseen it stays open and still, so no step of the fold is lost.
+    @State private var unfolded = false
     @State private var askExit = false
     /// Every tab once opened stays built, hidden, so coming back to it keeps its place and costs nothing.
     @State private var kept: [MainTab] = []
-    @State private var pageShown = 1.0
+    @State private var change = PageChange<BesidePage>(.of(.home))
+    /// Just after a page closed over this one, focus belongs to the page and never falls to the menu.
+    @State private var railShut = false
 
     static let railWidth = dp(72)
     static let railOpenWidth = dp(196)
     /// The closed rail is a little wider when it names its icons, so the names fit under them.
     static let railLabelledWidth = dp(92)
+    private static let railShutFor: Duration = .milliseconds(400)
 
     private var railOpen: Bool { railFocus != nil }
-    private var closedWidth: CGFloat { app.settings.railLabels ? Self.railLabelledWidth : Self.railWidth }
+    private var pageStart: CGFloat { app.settings.sidebarNames ? Self.railOpenWidth : Self.closedWidth(app.settings) }
     /// With Live TV switched off its tab is gone, and Home shows in its place.
     private var tab: MainTab { app.mainTab == .live && !app.settings.liveTv ? .home : app.mainTab }
 
-    /// A title's page or a person's or company's page covers the pages and the rail.
-    private var covered: Bool { app.detail.item != nil || app.trail.entity != nil }
-    /// "See all" or a collection's page shows in place of the page it came from.
-    private var overPage: Bool { app.seeAll != nil || app.collections.page != nil }
+    static func closedWidth(_ settings: ProfileSettings) -> CGFloat { settings.railLabels ? railLabelledWidth : railWidth }
+
+    /// The page beside the menu that should show.
+    private var wanted: BesidePage {
+        if let row = app.seeAll { return .of(row) }
+        return app.continueAll ? .watching : .of(tab)
+    }
+
+    /// A title's page or a person's or company's page covers the pages and the menu.
+    private var titleOpen: Bool { app.detail.item != nil || app.trail.entity != nil }
+    private var sourcesOpen: Bool { app.streams.request != nil }
+    private var playing: Bool { app.playing != nil }
+    private var covered: Bool { titleOpen || sourcesOpen || playing || app.trailer != nil }
 
     var body: some View {
         ZStack(alignment: .leading) {
-            // The pages, each kept as it was while another one shows.
-            ZStack {
-                ForEach(kept, id: \.self) { each in
-                    MainPage(tab: each)
-                        .opacity(!overPage && each == tab ? 1 : 0)
-                        .allowsHitTesting(!overPage && each == tab)
-                        .disabled(overPage || each != tab)
-                }
-                // Live TV is never kept: it is built again each time it shows, so the guide is fresh.
-                if tab == .live && !overPage {
-                    MainPage(tab: .live)
-                }
-                if let page = app.collections.page {
-                    CollectionScreen(page: page)
-                        .background(surfaces.background)
-                        .disabled(app.seeAll != nil)
-                        .opacity(app.seeAll != nil ? 0 : 1)
-                }
-                if let row = app.seeAll {
-                    SeeAllScreen(row: row)
-                        .id(row.id)
-                }
-            }
-            .opacity(pageShown)
-            .padding(.leading, app.settings.sidebarNames ? Self.railOpenWidth : closedWidth)
-            .focusSection()
-            // Under a title's page nothing here takes focus.
-            .disabled(covered || app.trailer != nil)
-
-            // With the rail open the page fades out behind it, so the names read cleanly.
-            LinearGradient(stops: [
-                .init(color: .black.opacity(0.97), location: 0),
-                .init(color: .black.opacity(0.92), location: 0.45),
-                .init(color: .clear, location: 1),
-            ], startPoint: .leading, endPoint: .trailing)
-            .frame(width: dp(440))
-            .ignoresSafeArea()
-            .opacity(railOpen ? 1 : 0)
-            .allowsHitTesting(false)
-
-            Rail(current: tab, open: railOpen || app.settings.sidebarNames, focus: $railFocus) { select($0) }
-                .disabled(covered || app.trailer != nil)
-                .opacity(covered ? 0 : 1)
+            // Each screen stays built under the one that covers it, so Back finds it already there, as it was.
+            CoverLayer(covered: covered, fadeIn: false, hideAtOnce: playing) { beside }
 
             // A title's page covers the whole screen; the page under it keeps its place for when Back returns.
-            if app.detail.item != nil {
-                DetailScreen()
-                    .id(app.detail.visit)
-                    .disabled(app.streams.request != nil || app.playing != nil || app.trailer != nil)
-                    .opacity(app.streams.request != nil ? 0 : 1)
-                    .transition(.opacity)
-            } else if let page = app.trail.entity {
-                EntityScreen(page: page)
-                    .id(app.trail.visit)
-                    .disabled(app.trailer != nil)
-                    .transition(.opacity)
+            if titleOpen {
+                CoverLayer(covered: sourcesOpen || playing || app.trailer != nil, hideAtOnce: playing) {
+                    if app.detail.item != nil { DetailScreen() } else if let page = app.trail.entity { EntityScreen(page: page) }
+                }
+                .id(app.trail.visit)
             }
             // The source list covers the title's page; the player covers everything.
-            if app.streams.request != nil {
-                StreamsScreen()
-                    .disabled(app.playing != nil || app.trailer != nil)
-                    .transition(.opacity)
+            if sourcesOpen {
+                CoverLayer(covered: playing || app.trailer != nil, hideAtOnce: playing) { StreamsScreen() }
             }
             if let playing = app.playing {
                 PlayerScreen(request: playing)
                     .id(playing.stream.id)
                     .disabled(app.trailer != nil)
-                    .transition(.opacity)
             }
 
             // A trailer plays over whatever page opened it; Back returns to that page as it was.
@@ -133,59 +113,112 @@ private struct MainPages: View {
                     .transition(.opacity)
             }
 
-            if let entry = app.entryMenu {
-                EntryMenu(entry: entry)
-            }
-            if let item = app.titleMenu {
-                TitleMenu(item: item)
-            }
-
             PartyHost()
-            if askExit {
-                ExitDialog(onExit: leaveApp, onDismiss: { askExit = false })
-            }
         }
-        .animation(.easeOut(duration: railMotion), value: railOpen)
-        .onExitCommand(perform: askExit || covered || overPage || app.trailer != nil ? nil : back)
-        .animation(.easeInOut(duration: 0.26), value: app.detail.visit)
-        .animation(.easeInOut(duration: 0.26), value: app.trail.visit)
-        // Ratings given on another device are brought in as pages change.
-        .task(id: "\(tab)|\(app.detail.item?.id ?? "")") { app.refreshRatings() }
-        .animation(.easeInOut(duration: 0.26), value: app.streams.request)
-        .animation(.easeInOut(duration: 0.26), value: app.playing)
         .animation(.easeInOut(duration: 0.26), value: app.trailer)
-        .onAppear { if !kept.contains(tab) && tab != .live { kept.append(tab) } }
-        .onChange(of: tab) { _, now in if !kept.contains(now) && now != .live { kept.append(now) } }
-        .onChange(of: railOpen) { _, open in
-            // Entering the rail always lands on the tab that is open.
-            if open && railFocus != tab { railFocus = tab }
+        .onExitCommand(perform: covered ? nil : back)
+        .overDialog(app.entryMenu) { EntryMenu(entry: $0) }
+        .overDialog(app.titleMenu) { TitleMenu(item: $0) }
+        .overDialog(when: askExit) { ExitDialog(onExit: leaveApp, onDismiss: { askExit = false }) }
+        // Moving around the app is a moment to look for ratings and library changes made on other devices.
+        .task(id: "\(tab)|\(app.detail.item?.id ?? "")") {
+            app.sync.nudgeLibrary()
+            app.refreshRatings()
         }
     }
 
-    /// Back inside a page other than Home opens the side menu on that page, so the menu shows where you are. Back in
-    /// the menu then goes to Home, and Back on Home asks before the app closes.
+    /// The pages beside the menu, the veil over them and the menu.
+    private var beside: some View {
+        ZStack(alignment: .leading) {
+            ZStack {
+                ForEach(built, id: \.self) { page in
+                    BesideContent(page: page)
+                        .beneath(!change.isFront(page))
+                        .background(surfaces.background.ignoresSafeArea())
+                        .opacity(change.pages.contains(page) ? change.strength(page) : 0)
+                        .zIndex(Double(change.pages.firstIndex(of: page) ?? -1))
+                }
+            }
+            .padding(.leading, pageStart)
+            .focusSection()
+
+            // With the menu open the page fades out behind it, so the names read cleanly.
+            startToEnd([
+                .init(color: .black.opacity(0.97), location: 0),
+                .init(color: .black.opacity(0.92), location: 0.45),
+                .init(color: .clear, location: 1),
+            ])
+            .frame(width: dp(440))
+            .ignoresSafeArea()
+            .opacity(unfolded ? 1 : 0)
+            .animation(Soft.motion(), value: unfolded)
+            .allowsHitTesting(false)
+
+            Rail(current: tab, open: railOpen, unfolded: unfolded, focus: $railFocus, onSelect: select)
+                .disabled(railShut)
+        }
+        .onAppear {
+            keep(wanted)
+            change.show(wanted, slowly: false, atOnce: true)
+        }
+        .onChange(of: wanted) { _, now in
+            keep(now)
+            // Pages with much to build (See all, a collection, all of Continue Watching) are waited for a little longer.
+            change.show(now, slowly: now.tab == nil || change.front.tab == nil, atOnce: Soft.still() || RootFade.shared.fading)
+        }
+        .onChange(of: covered) { was, now in if was && !now { Task { await shutRail() } } }
+        .task(id: railOpen) {
+            if !railOpen {
+                await Frames.next(2)
+                await until { !change.warming }
+            }
+            if !Task.isCancelled { unfolded = railOpen }
+        }
+    }
+
+    /// Every page that is built: the tabs that have been opened, and what is on its way in or out.
+    private var built: [BesidePage] {
+        let tabs = kept.map { BesidePage.of($0) }
+        return tabs + change.pages.filter { !tabs.contains($0) }
+    }
+
+    /// Live TV is never kept: its pictures play, so it is built only while it is shown.
+    private func keep(_ page: BesidePage) {
+        if let tab = page.tab, tab != .live, !kept.contains(tab) { kept.append(tab) }
+    }
+
+    private func shutRail() async {
+        railShut = true
+        try? await Task.sleep(for: Self.railShutFor)
+        railShut = false
+    }
+
+    /**
+     * Back on a page of its own goes to the page it came from, wherever focus is. Back inside a tab other than Home opens the
+     * side menu on it, so the menu shows where you are; Back in the menu then goes to Home, and Back on Home asks before the
+     * app closes.
+     */
     private func back() {
-        if tab == .home {
+        if let row = app.seeAll {
+            app.seeAll = row.parent
+        } else if app.continueAll {
+            app.continueAll = false
+        } else if tab == .search, app.search.allShown != nil {
+            ScreenLeave.shared.crossSteadily { app.search.showAll = nil }
+        } else if tab == .home {
             askExit = true
         } else if !railOpen {
-            railFocus = tab
+            railFocus = .tab(tab)
         } else {
-            select(.home)
-            railFocus = .home
+            app.mainTab = .home
         }
     }
 
-    /// A change from the side menu: the page left fades away first, then the new page comes in.
     private func select(_ next: MainTab) {
-        guard next != app.mainTab else { return }
+        guard next != app.mainTab || app.seeAll != nil || app.continueAll else { return }
         app.seeAll = nil
-        app.collections.page = nil
-        withAnimation(.easeIn(duration: 0.12)) { pageShown = 0 }
-        Task {
-            try? await Task.sleep(for: .milliseconds(120))
-            app.mainTab = next
-            withAnimation(.easeOut(duration: 0.22)) { pageShown = 1 }
-        }
+        app.continueAll = false
+        app.mainTab = next
     }
 
     /// Closes Morivia: it goes to the Apple TV's home screen as Menu would. With "Close app fully" on it ends there a moment
@@ -206,77 +239,159 @@ private struct MainPages: View {
     private static let closeFullyAfter: Duration = .seconds(3)
 }
 
-// MARK: - Rail
+/// What a page beside the menu holds.
+private struct BesideContent: View {
+    let page: BesidePage
+
+    var body: some View {
+        if let row = page.row {
+            if row.collectionId != nil { CollectionScreen(row: row) } else { SeeAllScreen(row: row) }
+        } else if let tab = page.tab {
+            switch tab {
+            case .home: HomeScreen()
+            case .search: SearchScreen()
+            case .discover: DiscoverScreen()
+            case .movies: BrowseScreen(type: "movie", title: L(tab.labelKey))
+            case .series: BrowseScreen(type: "series", title: L(tab.labelKey))
+            case .live: LiveScreen()
+            case .library: LibraryScreen()
+            case .settings: SettingsScreen()
+            }
+        } else {
+            ContinueAllScreen()
+        }
+    }
+}
+
+// MARK: - Side menu
+
+/// Where focus can be in the side menu.
+private enum RailSpot: Hashable {
+    case profile
+    case tab(MainTab)
+
+    var tab: MainTab? { if case .tab(let one) = self { return one } else { return nil } }
+}
 
 private struct Rail: View {
     let current: MainTab
+    /// Focus is in the menu.
     let open: Bool
-    var focus: FocusState<MainTab?>.Binding
+    /// The menu is drawn unfolded.
+    let unfolded: Bool
+    let focus: FocusState<RailSpot?>.Binding
     let onSelect: (MainTab) -> Void
     @Environment(AppModel.self) private var app
-    @FocusState private var avatarFocused: Bool
+    /// Up from the first item to the profile picture: the light fades where it was instead of sliding to the open page.
+    @State private var lastLit: MainTab?
+
+    /// The room above the profile picture; below it the name's place and the icons' own room make up the same again.
+    private static let gap = dp(36), gapLabelled = dp(27), gapPlain = dp(25)
+    /// How far the menu's icons stand to the right, so their gap to the screen's edge and to the page is the same.
+    private static let shift = dp(24)
+
+    private var labelled: Bool { app.settings.railLabels }
+    private var pinned: Bool { app.settings.sidebarNames }
+    private var named: Bool { unfolded || pinned }
+    private var closedWidth: CGFloat { MainPages.closedWidth(app.settings) }
+    private var tabs: [MainTab] { MainTab.allCases.filter { $0 != .live || app.settings.liveTv } }
+    private var lit: MainTab? { focus.wrappedValue?.tab }
 
     var body: some View {
-        let labelled = app.settings.railLabels
-        let width = open ? MainPages.railOpenWidth : (labelled ? MainPages.railLabelledWidth : MainPages.railWidth)
+        let width = named ? MainPages.railOpenWidth : closedWidth
         VStack(alignment: .leading, spacing: 0) {
-            if let profile = app.profiles.active {
-                // The picture can be chosen: OK opens "Who's watching" to change profile.
-                FocusButton(action: {
-                    // Back on Who's watching comes back here, into the app, as from Settings > Switch profile (378).
-                    app.whoFromSettings = true
-                    app.screen = .whoIsWatching
-                }) { focused in
-                    HStack(spacing: dp(12)) {
-                        ProfileAvatar(profile, size: dp(40))
-                            .frame(width: dp(44), height: dp(44))
-                        if open {
-                            Text(profile.name)
-                                .font(MoriviaText.rowTitle)
-                                .foregroundStyle(focused ? MoriviaColors.inkDark : .white)
-                                .lineLimit(1)
-                                .transition(.opacity)
-                        }
-                    }
-                    .padding(.leading, open ? dp(2) : (width - dp(24) - dp(44)) / 2)
-                    .frame(maxWidth: .infinity, minHeight: dp(48), alignment: .leading)
-                    .background(Capsule().fill(Color.white.opacity(focused ? 1 : 0)))
-                    .animation(.easeOut(duration: railMotion), value: focused)
-                }
-                .focused($avatarFocused)
-                if labelled {
-                    // Closed with names under the icons, the profile's name sits under its picture the same way.
-                    Text(profile.name)
-                        .font(MoriviaFonts.font(MoriviaFonts.inter, size: dp(10.5), weight: 400))
-                        .minimumScaleFactor(0.75)
-                        .foregroundStyle(.white)
-                        .lineLimit(1)
-                        .frame(width: width - dp(24), height: dp(16))
-                        .opacity(open ? 0 : 1)
-                }
-            }
-            Spacer().frame(height: labelled ? dp(27) : dp(25))
-            VStack(spacing: labelled ? dp(2) : dp(6)) {
-                ForEach(MainTab.allCases.filter { ($0 != .live || app.settings.liveTv) }, id: \.self) { t in
-                    RailItem(tab: t, selected: t == current, open: open, labelled: labelled) { onSelect(t) }
-                        .focused(focus, equals: t)
-                }
-            }
+            if let profile = app.profiles.active { profilePart(profile) }
+            // Measured to what can be seen: from the name under the picture (or the picture itself) to the Home icon it is as
+            // far as from the top of the screen to the picture.
+            Spacer().frame(height: labelled ? Self.gapLabelled : Self.gapPlain)
+            items
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, dp(12))
-        .padding(.top, dp(36))
+        .frame(width: width - dp(24))
+        .padding(.leading, dp(12) + Self.shift)
+        .padding(.top, Self.gap)
         .padding(.bottom, dp(20))
-        .frame(width: width)
+        .frame(width: width, alignment: .leading)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(
-            // The closed rail's shade fades as the page's dark veil comes in.
-            LinearGradient(colors: [.black.opacity(0.35), .clear], startPoint: .leading, endPoint: .trailing)
-                .opacity(open ? 0 : 1)
-        )
+        .background {
+            // The closed menu's shade fades as the page's dark veil comes in.
+            startToEnd([.init(color: .black.opacity(0.35), location: 0), .init(color: .clear, location: 1)])
+                .opacity(unfolded ? 0 : 1)
+        }
         .focusSection()
-        .animation(.easeOut(duration: railMotion), value: open)
+        // Entering the menu always lands on the tab that is open.
+        .defaultFocus(focus, .tab(current), priority: .userInitiated)
+        .animation(Soft.motion(), value: named)
+        .animation(Soft.motion(), value: unfolded)
         .ignoresSafeArea()
+        .onChange(of: open) { _, now in
+            if now && focus.wrappedValue != .tab(current) { focus.wrappedValue = .tab(current) }
+            if !now { lastLit = nil }
+        }
+        .onChange(of: lit) { _, now in if let now { lastLit = now } }
+    }
+
+    // The profile's picture and name follow focus, not how the menu is drawn.
+    @ViewBuilder
+    private func profilePart(_ profile: Profile) -> some View {
+        let beside = open || pinned
+        // The picture can be chosen: OK opens "Who's watching" to change profile. In focus it lights up as the tabs below it do.
+        FocusButton(action: {
+            // Back on Who's watching comes back here, into the app, as from Settings > Switch profile (378).
+            app.whoFromSettings = true
+            app.screen = .whoIsWatching
+        }) { focused in
+            HStack(spacing: 0) {
+                ProfileAvatar(profile, size: dp(40)).frame(width: dp(44), height: dp(44))
+                if beside {
+                    Text(ownDirection(profile.name))
+                        .font(MoriviaText.rowTitle)
+                        .foregroundStyle(focused ? MoriviaColors.inkDark : .white)
+                        .lineLimit(1)
+                        .padding(.leading, dp(12))
+                        .transition(.opacity)
+                }
+            }
+            .padding(.leading, beside ? dp(2) : (closedWidth - dp(24) - dp(44)) / 2)
+            .frame(maxWidth: .infinity, minHeight: dp(48), maxHeight: dp(48), alignment: .leading)
+            .background(Capsule().fill(Color.white.opacity(focused ? 1 : 0)))
+            .clipShape(Capsule())
+            .animation(Soft.motion(), value: beside)
+        }
+        .focused(focus, equals: .profile)
+        if labelled {
+            // Closed with names under the icons, the profile's name sits under its picture the same way. The space stays when the
+            // menu opens, so nothing below moves.
+            Text(ownDirection(profile.name))
+                .font(MoriviaText.inter(10.5))
+                .fitText(8, of: 10.5)
+                .foregroundStyle(.white)
+                .frame(width: closedWidth - dp(24), height: dp(16))
+                .opacity(beside ? 0 : 1)
+                .animation(Soft.motion(), value: beside)
+        }
+    }
+
+    private var items: some View {
+        let shown = tabs
+        let high = RailItem.height(labelled), space = labelled ? dp(2) : dp(6)
+        // One light for the whole menu: it slides from item to item, so moving never shows two half-lit items.
+        let at = shown.firstIndex(of: lit ?? (open ? lastLit : nil) ?? current) ?? 0
+        return VStack(spacing: space) {
+            ForEach(shown, id: \.self) { t in
+                RailItem(tab: t, selected: t == current, open: named, labelled: labelled) { onSelect(t) }
+                    .focused(focus, equals: .tab(t))
+            }
+        }
+        .background(alignment: .top) {
+            RoundedRectangle(cornerRadius: labelled ? (named ? dp(24) : dp(16)) : dp(22))
+                .fill(Color.white)
+                .frame(height: high)
+                .padding(.top, CGFloat(at) * (high + space))
+                .opacity(lit != nil || (unfolded && !open) ? 1 : 0)
+                .animation(Soft.motion(), value: at)
+                .animation(Soft.motion(), value: lit == nil)
+        }
     }
 }
 
@@ -288,87 +403,58 @@ private struct RailItem: View {
     let onClick: () -> Void
     @Environment(\.moriviaTheme) private var theme
 
+    /// One size for the icons in every state: closed or open, with or without names.
+    private static let icon = dp(22)
+    private static let small = 10.5
+    private static let smallHeight = MoriviaFonts.uiFont(MoriviaFonts.inter, size: dp(small), weight: 400).lineHeight
+    private static let closedWidth = MainPages.railLabelledWidth - dp(24)
+
+    /// The same height open and closed, so nothing moves up or down as the menu unfolds.
+    static func height(_ labelled: Bool) -> CGFloat { labelled ? dp(46) : dp(44) }
+
     var body: some View {
+        let high = Self.height(labelled)
+        let name = L(tab.labelKey)
         FocusButton(action: onClick) { focused in
-            let idleTint: Color = selected ? (theme.isLight ? .white : theme.accent) : MoriviaColors.textSecondary
-            let idleText: Color = selected ? .white : MoriviaColors.textSecondary
-            let tint = focused ? MoriviaColors.inkDark : idleTint
-            let text = focused ? MoriviaColors.inkDark : idleText
-            ZStack(alignment: .leading) {
-                if labelled && !open {
-                    // Closed: the name small under the icon, shrunk to fit so no language is cut off.
-                    VStack(spacing: dp(3)) {
-                        icon(tint)
-                        Text(L(tab.labelKey))
-                            .font(MoriviaFonts.font(MoriviaFonts.inter, size: dp(10.5), weight: 400))
-                            .minimumScaleFactor(0.75)
-                            .lineLimit(1)
-                            .foregroundStyle(text)
-                    }
-                    .padding(.horizontal, dp(4))
-                    .frame(width: MainPages.railLabelledWidth - dp(24))
-                    .transition(.opacity)
-                } else {
-                    HStack(spacing: dp(14)) {
-                        icon(tint)
-                        if open {
-                            Text(L(tab.labelKey))
-                                .font(MoriviaText.body)
-                                .foregroundStyle(text)
-                                .lineLimit(1)
-                                .fixedSize()
-                                .transition(.opacity)
-                        }
-                    }
-                    .padding(.horizontal, dp(12))
-                    .transition(.opacity)
+            // The light itself is the menu's one pill, which slides behind the items.
+            let iconInk: Color = focused ? MoriviaColors.inkDark : (selected ? theme.accent : MoriviaColors.textSecondary)
+            let textInk: Color = focused ? MoriviaColors.inkDark : (selected ? .white : MoriviaColors.textSecondary)
+            // Closed with names the icon stands above its name, open beside it, and glides between the two.
+            let above = labelled && !open
+            let iconTop = above ? (high - Self.icon - dp(3) - Self.smallHeight) / 2 : (high - Self.icon) / 2
+            let iconStart = above ? (Self.closedWidth - Self.icon) / 2 : dp(12)
+            ZStack(alignment: .topLeading) {
+                if labelled {
+                    // Shrunk to fit, so no language is cut off.
+                    Text(name)
+                        .font(MoriviaText.inter(Self.small))
+                        .fitText(8, of: Self.small)
+                        .foregroundStyle(textInk)
+                        .frame(width: Self.closedWidth - dp(8), height: Self.smallHeight)
+                        .padding(.leading, dp(4))
+                        .padding(.top, (high - Self.icon - dp(3) - Self.smallHeight) / 2 + Self.icon + dp(3))
+                        .opacity(above ? 1 : 0)
                 }
+                Text(name)
+                    .font(MoriviaText.body)
+                    .foregroundStyle(textInk)
+                    .lineLimit(1)
+                    .fixedSize()
+                    .frame(height: high)
+                    .padding(.leading, dp(12) + Self.icon + dp(14))
+                    .opacity(open ? 1 : 0)
+                MoriviaIcon(tab.glyph, size: Self.icon)
+                    .foregroundStyle(iconInk)
+                    .padding(.leading, iconStart)
+                    .padding(.top, iconTop)
             }
-            .frame(maxWidth: .infinity, minHeight: labelled ? dp(46) : dp(44), maxHeight: labelled ? dp(46) : dp(44), alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: labelled && !open ? dp(16) : dp(22)).fill(Color.white.opacity(focused ? 1 : 0)))
+            .frame(maxWidth: .infinity, minHeight: high, maxHeight: high, alignment: .topLeading)
+            // A name wider than the menu so far is cut at the item's edge while the menu unfolds.
             .clipped()
-            .animation(.easeOut(duration: railMotion), value: focused)
-            .accessibilityLabel(L(tab.labelKey))
+            .contentShape(Rectangle())
+            .accessibilityElement()
+            .accessibilityLabel(name)
         }
-    }
-
-    private func icon(_ tint: Color) -> some View {
-        Image(systemName: tab.symbol)
-            .font(.system(size: dp(18), weight: .medium))
-            .foregroundStyle(tint)
-            .frame(width: dp(22), height: dp(22))
-    }
-}
-
-// MARK: - Pages
-
-/// One page of the side menu. Home, Search, the title page and the rest arrive in the next build steps; until then
-/// a page shows its name.
-private struct MainPage: View {
-    let tab: MainTab
-
-    var body: some View {
-        switch tab {
-        case .home: HomeScreen()
-        case .search: SearchScreen()
-        case .discover: DiscoverScreen()
-        case .movies: BrowseScreen(type: "movie", title: L(tab.labelKey))
-        case .series: BrowseScreen(type: "series", title: L(tab.labelKey))
-        case .library: LibraryScreen()
-        case .settings: SettingsScreen()
-        case .live: LiveScreen()
-        default: placeholder
-        }
-    }
-
-    private var placeholder: some View {
-        VStack(alignment: .leading, spacing: dp(12)) {
-            Text(L(tab.labelKey)).font(MoriviaText.title).foregroundStyle(.white)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(.top, dp(36))
-        .padding(.leading, dp(24))
-        .focusable()
     }
 }
 

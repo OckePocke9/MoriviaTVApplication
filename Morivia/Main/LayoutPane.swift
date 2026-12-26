@@ -17,7 +17,6 @@ struct KeyToggle: View {
 struct LayoutPane: View {
     @Environment(AppModel.self) private var app
     @State private var choosing = ""
-    @State private var askClear = false
     @State private var editingPosters = false
 
     var body: some View {
@@ -36,7 +35,6 @@ struct LayoutPane: View {
                           key: "hero_trailers_muted", checked: s.heroTrailersMuted)
             }
             KeyToggle(title: L("layout_continue"), key: "show_continue", checked: s.showContinue)
-            KeyToggle(title: L("layout_new_episodes"), subtitle: L("layout_new_episodes_sub"), key: "show_new_episodes", checked: s.showNewEpisodes)
             KeyToggle(title: L("tab_live"), subtitle: L("layout_live_tv_sub"), key: "live_tv", checked: s.liveTv)
             KeyToggle(title: L("layout_live_row"), subtitle: L("layout_live_row_sub"), key: "show_live_row", checked: s.showLiveRow)
             KeyToggle(title: L("layout_home_row"), subtitle: L("layout_home_row_sub"), key: "home_screen_row", checked: s.homeScreenRow)
@@ -49,7 +47,6 @@ struct LayoutPane: View {
             KeyToggle(title: L("layout_glow"), key: "focus_glow", checked: s.focusGlow)
             KeyToggle(title: L("layout_sidebar_names"), key: "sidebar_names", checked: s.sidebarNames)
             KeyToggle(title: L("layout_rail_labels"), key: "rail_labels", checked: s.railLabels)
-            SettingRow(title: L("settings_search_history_clear"), subtitle: L("settings_search_history_clear_sub")) { askClear = true }
             KeyToggle(title: L("layout_reduce_motion"), subtitle: L("layout_reduce_motion_sub"), key: "reduce_motion", checked: s.reduceMotion)
             SettingRow(title: L("layout_showcase"), subtitle: L("layout_showcase_sub") + "  ·  " + showcaseName(s.showcaseMinutes)) { choosing = "showcase" }
             SettingRow(title: L("layout_poster_pattern"), subtitle: s.posterPattern.isEmpty ? L("layout_poster_pattern_sub") : s.posterPattern) {
@@ -75,29 +72,14 @@ struct LayoutPane: View {
                 SettingToggle(title: L(part.1), checked: !s.hiddenDetail.contains(part.0)) { s.showDetail(part.0, $0) }
             }
         }
-        .fullScreenCover(isPresented: Binding(get: { !choosing.isEmpty }, set: { if !$0 { choosing = "" } })) {
-            chooser.presentationBackground(.clear)
-        }
-        .fullScreenCover(isPresented: $askClear) {
-            MoriviaDialog(onDismiss: { askClear = false }) {
-                Text(L("settings_search_history_ask")).font(MoriviaText.title).foregroundStyle(.white)
-                HStack(spacing: dp(12)) {
-                    CapsuleButton(L("search_recent_clear"), primary: true) {
-                        app.search.clearRecent()
-                        askClear = false
-                        app.showNotice("settings_search_history_cleared")
-                    }
-                    CapsuleButton(L("pin_cancel")) { askClear = false }
-                }
-            }
-            .presentationBackground(.clear)
-        }
-        .fullScreenCover(isPresented: $editingPosters) {
-            PosterPatternDialog(initial: app.settings.posterPattern) { value in
-                if let value { app.settings.changePosterPattern(value) }
+        .overDialog(when: !choosing.isEmpty) { chooser }
+        .overDialog(when: editingPosters) {
+            TextEntryDialog(title: L("layout_poster_pattern"), message: L("layout_poster_pattern_help"), hint: "https://…/{imdb}.jpg",
+                            initial: app.settings.posterPattern, confirmLabel: L("editor_save"), allowBlank: true,
+                            onDismiss: { editingPosters = false }) { pattern in
+                app.settings.changePosterPattern(pattern)
                 editingPosters = false
             }
-            .presentationBackground(.clear)
         }
     }
 
@@ -141,31 +123,6 @@ struct LayoutPane: View {
                 s.set("trailer_delay_seconds", Int(picked) ?? 7)
                 choosing = ""
             }
-        }
-    }
-}
-
-/// The address pattern for posters by IMDb id, typed with the TV's keyboard; empty uses the usual posters.
-private struct PosterPatternDialog: View {
-    let initial: String
-    /// The new pattern, or nil when cancelled.
-    let onDone: (String?) -> Void
-    @State private var text = ""
-    @FocusState private var field: Bool
-
-    var body: some View {
-        MoriviaDialog(width: dp(560), onDismiss: { onDone(nil) }) {
-            Text(L("layout_poster_pattern")).font(MoriviaText.title).foregroundStyle(.white)
-            Text(L("layout_poster_pattern_help")).font(MoriviaText.small).foregroundStyle(MoriviaColors.textSecondary)
-            TextField("", text: $text).focused($field)
-            HStack(spacing: dp(12)) {
-                CapsuleButton(L("editor_save"), primary: true) { onDone(text) }
-                CapsuleButton(L("pin_cancel")) { onDone(nil) }
-            }
-        }
-        .onAppear {
-            text = initial
-            field = true
         }
     }
 }

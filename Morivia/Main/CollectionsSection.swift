@@ -167,8 +167,8 @@ struct CollectionsSection: View {
         case .none:
             EmptyView()
         case .name:
-            WordEntryDialog(title: L("collections_new"), hint: L("collections_name_hint"), confirmLabel: L("playback_save"),
-                            onDismiss: { ask = .none }) { name in
+            TextEntryDialog(title: L("collections_new"), hint: L("collections_name_hint"), confirmLabel: L("playback_save"),
+                            words: true, onDismiss: { ask = .none }) { name in
                 openId = app.collections.add(name).id
                 menuAt = "catalogs"
                 ask = .menu
@@ -213,8 +213,8 @@ struct CollectionsSection: View {
                     }
                 }
             case .newFolder:
-                WordEntryDialog(title: L("collections_new_folder"), hint: L("collections_name_hint"), confirmLabel: L("playback_save"),
-                                onDismiss: { ask = .folders }) { name in
+                TextEntryDialog(title: L("collections_new_folder"), hint: L("collections_name_hint"), confirmLabel: L("playback_save"),
+                                words: true, onDismiss: { ask = .folders }) { name in
                     let made = CollectionFolder(id: UUID().uuidString.lowercased(), title: name)
                     var changed: TitleCollection = c
                     changed.folders.append(made)
@@ -234,8 +234,8 @@ struct CollectionsSection: View {
             case .backdrop:
                 backdropWindow(c)
             case .rename:
-                WordEntryDialog(title: L("collections_rename"), hint: L("collections_name_hint"), initial: c.title,
-                                confirmLabel: L("playback_save"), onDismiss: { ask = .menu }) { name in
+                TextEntryDialog(title: L("collections_rename"), hint: L("collections_name_hint"), initial: c.title,
+                                confirmLabel: L("playback_save"), words: true, onDismiss: { ask = .menu }) { name in
                     var changed: TitleCollection = c
                     changed.title = name
                     app.collections.update(changed)
@@ -360,8 +360,8 @@ struct CollectionsSection: View {
                     changeFolder(changed)
                 }
             case .renameFolder:
-                WordEntryDialog(title: L("collections_rename"), hint: L("collections_name_hint"), initial: f.title,
-                                confirmLabel: L("playback_save"), onDismiss: { ask = .folderMenu }) { name in
+                TextEntryDialog(title: L("collections_rename"), hint: L("collections_name_hint"), initial: f.title,
+                                confirmLabel: L("playback_save"), words: true, onDismiss: { ask = .folderMenu }) { name in
                     var changed: CollectionFolder = f
                     changed.title = name
                     changeFolder(changed)

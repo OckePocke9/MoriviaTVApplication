@@ -40,20 +40,15 @@ final class Trail {
         visit = visits
     }
 
-    private func show(_ title: MetaPreview) {
-        detail.clear()
-        detail.openTitle(title)
-    }
-
     func openTitle(_ title: MetaPreview) {
         leaving()
         entity = nil
-        show(title)
+        detail.open(title)
     }
 
     func openEntity(_ page: EntityPage) {
         leaving()
-        detail.clear()
+        detail.close()
         entity = page
     }
 
@@ -66,13 +61,13 @@ final class Trail {
             visits += 1
             visit = visits
         }
-        if let title = step?.title { show(title) } else { detail.clear() }
+        if let title = step?.title { detail.open(title) } else { detail.close() }
     }
 
     func clear() {
         steps.removeAll()
         entity = nil
-        detail.clear()
+        detail.close()
     }
 }
 

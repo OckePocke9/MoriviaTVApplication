@@ -168,6 +168,9 @@ struct HalfFade: ViewModifier, Animatable {
         return along <= unseenTo ? barelyThere : max(0, 2 * along - 1)
     }
 
+    /// The strength of one of two pictures, the new one left out until the old one has gone.
+    static func light(_ along: Double, leaving: Bool) -> Double { max(0, leaving ? 1 - 2 * along : 2 * along - 1) }
+
     /// Where a change turned round after [along] of its way goes on: the page that shows, and how strongly.
     static func turned(at along: Double) -> (old: Bool, strength: Double) {
         along < 0.5 ? (true, strength(along, leaving: true)) : (false, max(0, 2 * along - 1))
@@ -180,6 +183,86 @@ struct HalfFade: ViewModifier, Animatable {
     func body(content: Content) -> some View {
         FadeNow.along = along
         return content.opacity(Self.strength(along, leaving: leaving, unseenTo: unseenTo))
+    }
+}
+
+/**
+ * Fades between pictures: the old one fades out, then the new one in, so only one large picture is ever drawn. A new one that
+ * comes in the middle takes over from how strongly the picture on the screen stands, never with a leap.
+ */
+struct PictureCrossfade<Item: Hashable, Picture: View>: View {
+    let target: Item
+    var seconds = 0.6
+    @ViewBuilder let content: (Item) -> Picture
+    @State private var shown: Item
+    @State private var leaving: Item?
+    /// Where on the way from the old to the new it started, when, and whether it is still under way.
+    @State private var from = 1.0
+    @State private var began = Date.distantPast
+    @State private var moves = false
+
+    init(_ target: Item, seconds: Double = 0.6, @ViewBuilder content: @escaping (Item) -> Picture) {
+        self.target = target
+        self.seconds = seconds
+        self.content = content
+        _shown = State(initialValue: target)
+    }
+
+    var body: some View {
+        TimelineView(.animation(paused: !moves)) { now in
+            let way = along(now.date)
+            ZStack {
+                ForEach(pictures, id: \.self) { item in
+                    content(item).opacity(HalfFade.light(way, leaving: item != shown))
+                }
+            }
+        }
+        .onChange(of: target) { _, next in turn(to: next) }
+        .task(id: began) {
+            guard moves else { return }
+            try? await Task.sleep(for: .seconds(seconds * (1 - from)))
+            if Task.isCancelled { return }
+            leaving = nil
+            moves = false
+        }
+    }
+
+    private var pictures: [Item] {
+        if let leaving, leaving != shown { return [leaving, shown] }
+        return [shown]
+    }
+
+    /// How far the change has come at [now].
+    private func along(_ now: Date) -> Double {
+        guard moves else { return 1 }
+        return Self.along(from, passed: now.timeIntervalSince(began) / seconds)
+    }
+
+    /// A change that starts [from] its way has that much less time; [passed] is counted in whole changes.
+    nonisolated static func along(_ from: Double, passed: Double) -> Double {
+        let left = 1 - from
+        return left <= 0 ? 1 : from + left * Ease.softBoth(min(max(passed, 0) / left, 1))
+    }
+
+    private func turn(to next: Item) {
+        guard next != shown else { return }
+        let now = Date()
+        let way = along(now)
+        if way < 0.5, let leaving {
+            // The old picture still shows: it goes on out, and the newest one follows it.
+            if next == leaving {
+                self.leaving = shown
+                from = 1 - way
+            } else {
+                from = way
+            }
+        } else {
+            leaving = shown
+            from = 1 - way
+        }
+        shown = next
+        began = now
+        moves = true
     }
 }
 
@@ -209,6 +292,26 @@ struct Lingering<Value: Equatable, Shown: View>: View {
             if !Task.isCancelled { kept = nil }
         }
     }
+}
+
+/// Tells how long something that was open is still fading out: until then the page under it does nothing on Back, so a second
+/// quick press never goes further than the first (397).
+private struct FadingOut: ViewModifier {
+    let open: Bool
+    @Binding var fading: Bool
+
+    func body(content: Content) -> some View {
+        content.onChange(of: open) { before, now in fading = before && !now && !Soft.still() }
+            .task(id: open) {
+                guard !open, fading else { return }
+                try? await Task.sleep(for: .milliseconds(Int(railMotion * 1000) + 40))
+                if !Task.isCancelled { fading = false }
+            }
+    }
+}
+
+extension View {
+    func fadingOut(_ open: Bool, _ fading: Binding<Bool>) -> some View { modifier(FadingOut(open: open, fading: fading)) }
 }
 
 /**

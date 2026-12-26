@@ -1,85 +1,48 @@
 import SwiftUI
 
-/// "Catalogs: 3": reads right for every number in every language.
-private func folderCount(_ count: Int) -> String { L("count_label", L("collections_catalogs"), count) }
-
-// MARK: - Home rows
-
-/// The collections' rows on Home: those shown above the add-on rows ([above] true) or those below them.
-struct CollectionHomeRows: View {
-    let above: Bool
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        let rows: [CollectionHomeRow] = app.collections.homeRows.filter { $0.pinned == above }
-        ForEach(rows) { row in
-            if row.hasFolders {
-                CollectionFolderRow(row: row)
-            } else {
-                CollectionTitlesRow(row: row)
-            }
-        }
+extension AppModel {
+    /// The collection behind [row]; nil for a catalog's row, or once the collection is gone.
+    func collection(of row: HomeRow) -> TitleCollection? {
+        row.collectionId.flatMap { id in collections.collections.first { $0.id == id } }
     }
-}
 
-/// A collection's titles on Home, as a catalog row; "Show all" opens the collection in its own view.
-private struct CollectionTitlesRow: View {
-    let row: CollectionHomeRow
-    @Environment(AppModel.self) private var app
-
-    var body: some View {
-        let settings: ProfileSettings = app.settings
-        VStack(alignment: .leading, spacing: dp(10)) {
-            Text(row.title).font(MoriviaText.rowTitle).foregroundStyle(.white)
-                .padding(.leading, dp(48))
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: dp(16)) {
-                    ForEach(row.items.prefix(rowTitlesMax)) { item in
-                        PosterCard(item: item) { app.openTitle(item) }
-                    }
-                    SeeAllCard(height: settings.rowCardHeight) {
-                        app.collections.page = CollectionPage(collectionId: row.collectionId, folderId: nil, title: row.title)
-                    }
-                }
-                .padding(.horizontal, dp(48))
-                .padding(.vertical, dp(8))
-            }
-            .scrollClipDisabled()
-            .focusSection()
-        }
-        .onAppear { PictureCache.shared.prefetch(row.items.prefix(8).compactMap(\.poster)) }
+    /// The folder cards of a collection's row on Home; none when it is an ordinary row of titles.
+    func folderIds(_ row: HomeRow) -> [String] {
+        guard let mine = collection(of: row), !mine.folders.isEmpty, row.folderId == nil else { return [] }
+        return (mine.catalogs.isEmpty ? [] : [CollectionStore.allFolder]) + mine.folders.map(\.id)
     }
 }
 
 /// A collection with folders on Home: one card per folder, and one for the collection's own catalogs when it has any.
-private struct CollectionFolderRow: View {
-    let row: CollectionHomeRow
+struct FolderRow: View {
+    let row: HomeRow
+    let focus: FocusState<CardKey?>.Binding
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        if let c = app.collections.collections.first(where: { $0.id == row.collectionId }) {
-            let ids: [String] = (c.catalogs.isEmpty ? [] : [CollectionStore.allFolder]) + c.folders.map(\.id)
+        if let mine = app.collection(of: row) {
+            let ids = app.folderIds(row)
             VStack(alignment: .leading, spacing: dp(2)) {
-                Text(row.title).font(MoriviaText.rowTitle).foregroundStyle(.white)
-                    .padding(.leading, dp(48))
-                ScrollView(.horizontal) {
-                    LazyHStack(spacing: dp(20)) {
-                        ForEach(ids, id: \.self) { id in
-                            let folder: CollectionFolder? = c.folders.first { $0.id == id }
-                            let name: String = folder?.title ?? L("collections_all")
-                            let count: Int = (folder?.catalogs ?? c.catalogs).count
-                            FolderCard(name: name, detail: folderCount(count), picture: c.backdrop, glow: c.glow) {
-                                app.collections.page = CollectionPage(collectionId: c.id, folderId: id, title: name)
-                            }
-                        }
+                Text(row.name).font(MoriviaText.rowTitle).foregroundStyle(.white).padding(.leading, dp(48))
+                CardRow(id: row.id, first: ids.first, focus: focus, spacing: dp(20), above: dp(16)) {
+                    ForEach(ids, id: \.self) { id in
+                        let folder = mine.folders.first { $0.id == id }
+                        let name = folder?.title ?? L("collections_all")
+                        // "Catalogs: 3": reads right for every number in every language.
+                        let count = L("count_label", L("collections_catalogs"), (folder?.catalogs ?? mine.catalogs).count)
+                        FolderCard(name: name, detail: count, picture: mine.backdrop, glow: mine.glow) { open(id, name) }
+                            .card(CardKey(row: row.id, card: id), focus)
                     }
-                    .padding(.horizontal, dp(48))
-                    .padding(.vertical, dp(16))
                 }
-                .scrollClipDisabled()
-                .focusSection()
             }
         }
+    }
+
+    private func open(_ id: String, _ name: String) {
+        var folder = row
+        folder.folderId = id
+        folder.title = name
+        app.seeAll = folder
     }
 }
 
@@ -112,7 +75,6 @@ private struct FolderCard: View {
             .overlay(shape.strokeBorder(focused ? Color.white : Color.clear, lineWidth: dp(2)))
             .background { rings(focused && glow) }
             .scaleEffect(focusZoom(focused, 1.06, reduce: app.settings.reduceMotion))
-            .animation(.easeOut(duration: focusDuration), value: focused)
         }
         .frame(width: dp(236), height: dp(132))
     }
@@ -148,226 +110,157 @@ private struct FolderCard: View {
 
 // MARK: - The collection's page
 
-/// A collection or one of its folders, shown as a grid, rows or tabs. The port of `CollectionScreen`.
+/// A collection or one of its folders, shown as a grid, rows or tabs.
 struct CollectionScreen: View {
-    let page: CollectionPage
+    let row: HomeRow
     @Environment(AppModel.self) private var app
     @Environment(\.moriviaSurfaces) private var surfaces
-    @Environment(\.layoutDirection) private var direction
     @State private var lists: [HomeRow]?
 
     var body: some View {
-        let store: CollectionStore = app.collections
-        Group {
-            if let c = store.collections.first(where: { $0.id == page.collectionId }) {
-                content(c)
-            } else {
-                Color.clear.onAppear { store.page = nil }
-            }
+        if let mine = app.collection(of: row) {
+            let keys = mine.folders.first { $0.id == row.folderId }?.catalogs ?? mine.catalogs
+            page(mine).task(id: keys) { await read(keys) }
+        } else {
+            Color.clear.onAppear { app.seeAll = nil }
         }
-        .onExitCommand { store.page = nil }
     }
 
-    private func keysOf(_ c: TitleCollection) -> [String] {
-        let folder: CollectionFolder? = c.folders.first { $0.id == page.folderId }
-        return folder?.catalogs ?? c.catalogs
-    }
-
-    @ViewBuilder
-    private func content(_ c: TitleCollection) -> some View {
-        let keys: [String] = keysOf(c)
-        let cacheKey: String = page.key + "|" + keys.joined(separator: ",")
+    private func page(_ mine: TitleCollection) -> some View {
         ZStack(alignment: .topLeading) {
-            if let backdrop = c.backdrop {
-                header(backdrop)
-            }
-            VStack(alignment: .leading, spacing: 0) {
+            if let backdrop = mine.backdrop { picture(backdrop) }
+            VStack(alignment: .leading, spacing: dp(12)) {
                 HStack(alignment: .lastTextBaseline, spacing: dp(14)) {
-                    Text(page.title).font(MoriviaText.display).foregroundStyle(.white)
-                    if page.folderId != nil {
-                        Text(c.title).font(MoriviaText.body).foregroundStyle(MoriviaColors.textTertiary)
+                    Text(row.name).font(MoriviaText.display).foregroundStyle(.white)
+                    if row.folderId != nil {
+                        Text(mine.title).font(MoriviaText.body).foregroundStyle(MoriviaColors.textTertiary)
                     }
                 }
+                .lineLimit(1)
                 .padding(.horizontal, dp(48))
-                .padding(.top, c.backdrop != nil ? dp(76) : dp(36))
-                Spacer().frame(height: dp(12))
-                shown(c)
+                .padding(.top, mine.backdrop != nil ? dp(76) : dp(36))
+                titles(mine).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .task(id: cacheKey) { await load(keys, cacheKey) }
-    }
-
-    /// The collection's picture at the top, melting into the page below and into the side menu on the left.
-    private func header(_ url: String) -> some View {
-        let tint: Color = surfaces.background
-        return ZStack {
-            CachedPicture(url: url)
-            LinearGradient(colors: [tint.opacity(0.35), tint], startPoint: .top, endPoint: .bottom)
-            LinearGradient(stops: [
-                .init(color: tint, location: 0),
-                .init(color: tint.opacity(0), location: 0.2),
-            ], startPoint: direction == .rightToLeft ? .trailing : .leading, endPoint: direction == .rightToLeft ? .leading : .trailing)
-        }
-        .frame(maxWidth: .infinity)
-        .frame(height: dp(250))
-        .clipped()
     }
 
     @ViewBuilder
-    private func shown(_ c: TitleCollection) -> some View {
+    private func titles(_ mine: TitleCollection) -> some View {
         if let lists {
             if lists.isEmpty {
                 Text(L("collections_empty")).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .focusable()
-            } else if c.view == TitleCollection.viewRows {
-                ScrollView(.vertical) {
-                    LazyVStack(alignment: .leading, spacing: dp(26)) {
-                        ForEach(lists) { list in CatalogRow(row: list) }
-                    }
-                    .padding(.top, dp(8))
-                    .padding(.bottom, dp(48))
-                }
-                .scrollClipDisabled()
-            } else if c.view == TitleCollection.viewTabs {
-                CollectionTabs(pageKey: page.key, lists: lists, combine: c.combine)
+            } else if mine.view == TitleCollection.viewRows {
+                CollectionRows(page: row.id, lists: lists)
+            } else if mine.view == TitleCollection.viewTabs {
+                CollectionTabs(row: row, lists: lists, combine: mine.combine)
             } else {
-                CollectionGrid(items: titlesTogether(lists.map(\.items)), source: nil)
-                    .id(page.key)
+                CatalogGrid(row: together(row, lists), fixed: true)
             }
         } else {
-            MoriviaSpinner().frame(maxWidth: .infinity, maxHeight: .infinity)
+            MoriviaSpinner()
         }
     }
 
-    private func load(_ keys: [String], _ cacheKey: String) async {
-        let store: CollectionStore = app.collections
-        if let cached = store.loadedLists[cacheKey] {
-            lists = cached
+    /// The collection's picture behind the heading; it melts into the page and the side menu instead of ending in a hard edge.
+    private func picture(_ url: String) -> some View {
+        let page = surfaces.background
+        return CachedPicture(url: url)
+            .overlay(LinearGradient(colors: [page.opacity(0.35), page], startPoint: .top, endPoint: .bottom))
+            .overlay(startToEnd([.init(color: page, location: 0), .init(color: page.opacity(0), location: 0.2)]))
+            .frame(height: dp(250))
+            .ignoresSafeArea()
+    }
+
+    /// Reads the lists; ones read before show at once, as when Back comes from a title.
+    private func read(_ keys: [String]) async {
+        let place = row.id + "|" + keys.joined(separator: ",")
+        if let kept = app.collections.loadedLists[place] {
+            lists = kept
             return
         }
         lists = nil
-        let all: [(Addon, AddonCatalog)] = app.collectionCatalogs()
-        let sources: [(Addon, AddonCatalog)] = keys.compactMap { key in all.first { collectionCatalogKey($0.0, $0.1) == key } }
-        let addonStore: AddonStore = app.addons
-        var loaded = [HomeRow?](repeating: nil, count: sources.count)
+        let all = app.collectionCatalogs()
+        let sources = keys.compactMap { key in all.first { app.catalogKey($0.0, $0.1) == key } }
+        let addons = app.addons, row = row
+        var read = [HomeRow?](repeating: nil, count: sources.count)
         await withTaskGroup(of: (Int, HomeRow?).self) { group in
             for (i, source) in sources.enumerated() {
                 group.addTask { @MainActor in
-                    let items: [MetaPreview]? = try? await addonStore.rowTitles(source.0, source.1)
-                    guard let items, !items.isEmpty else { return (i, nil) }
-                    return (i, HomeRow(addon: source.0, catalog: source.1, items: items))
+                    guard let titles = try? await addons.rowTitles(source.0, source.1), !titles.isEmpty else { return (i, nil) }
+                    return (i, HomeRow(addon: source.0, catalog: source.1, items: titles, parent: row))
                 }
             }
-            for await (i, row) in group { loaded[i] = row }
+            for await (i, one) in group { read[i] = one }
         }
         guard !Task.isCancelled else { return }
-        let found: [HomeRow] = loaded.compactMap { $0 }
-        if !found.isEmpty { store.loadedLists[cacheKey] = found }
+        let found = read.compactMap { $0 }
+        if !found.isEmpty { app.collections.loadedLists[place] = found }
         lists = found
     }
 }
 
-/// A tab of the tabs view: every catalog together, or one catalog.
-private struct CollectionTab: Identifiable {
-    let id: Int
-    let label: String
-    let items: [MetaPreview]
-    /// The catalog this tab shows, so more of it can be read; nil for every catalog together.
-    let source: HomeRow?
+/// [row] with the titles of every list in turn, each title once.
+private func together(_ row: HomeRow, _ lists: [HomeRow], title: String? = nil) -> HomeRow {
+    var all = row
+    all.items = titlesTogether(lists.map(\.items))
+    if let title { all.title = title }
+    return all
+}
+
+private struct CollectionRows: View {
+    let lists: [HomeRow]
+    private let page: String
+    @State private var places: PagePlaces
+    @FocusState private var focus: CardKey?
+
+    init(page: String, lists: [HomeRow]) {
+        self.page = page
+        self.lists = lists
+        let places = PagePlaces(start: PageMemory.cards[page])
+        places.home = lists.first.map { CardKey(row: $0.id, card: $0.items.first?.id ?? "") }
+        _places = State(initialValue: places)
+    }
+
+    var body: some View {
+        RowsPage(places: places, spacing: dp(26), top: dp(8), bottom: dp(48)) {
+            ForEach(lists) { CatalogRow(row: $0, focus: $focus) }
+        }
+        .cardPage(places, $focus)
+        .onChange(of: focus) { _, now in if let now { PageMemory.cards[page] = now } }
+        .task { await takeFocus({ focus != nil }, { focus = places.last ?? places.home }) }
+    }
 }
 
 private struct CollectionTabs: View {
-    let pageKey: String
+    let row: HomeRow
     let lists: [HomeRow]
     let combine: Bool
     @State private var picked = 0
+    /// Only the first showing moves focus into the grid; picking a tab keeps focus on the tab.
+    @State private var changed = false
+    @State private var places = PagePlaces()
+    @FocusState private var focus: CardKey?
 
-    private var tabs: [CollectionTab] {
-        var out: [CollectionTab] = []
-        if combine && lists.count > 1 {
-            out.append(CollectionTab(id: 0, label: L("collections_all"), items: titlesTogether(lists.map(\.items)), source: nil))
-        }
-        for list in lists {
-            let repeated: Bool = lists.filter { $0.name == list.name }.count > 1
-            let label: String = repeated ? list.name + " · " + typeLabel(list.catalog.type) : list.name
-            out.append(CollectionTab(id: out.count, label: label, items: list.items, source: list))
-        }
-        return out
-    }
+    private static let id = "tabs"
+    private var combined: Bool { combine && lists.count > 1 }
 
     var body: some View {
-        let all: [CollectionTab] = tabs
-        let index: Int = min(max(picked, 0), all.count - 1)
-        VStack(alignment: .leading, spacing: dp(18)) {
-            ScrollView(.horizontal) {
-                LazyHStack(spacing: dp(10)) {
-                    ForEach(all) { tab in
-                        SelectChip(text: tab.label, selected: tab.id == index) { picked = tab.id }
+        let tabs = (combined ? [together(row, lists, title: L("collections_all"))] : []) + lists
+        let at = min(picked, tabs.count - 1)
+        VStack(alignment: .leading, spacing: 0) {
+            CardRow(id: Self.id, first: tabs.first?.id, focus: $focus, spacing: dp(10), above: dp(4)) {
+                ForEach(Array(tabs.enumerated()), id: \.element.id) { i, tab in
+                    let repeated = tabs.filter { $0.name == tab.name }.count > 1
+                    SelectChip(text: repeated ? tab.name + " · " + typeLabel(tab.catalog.type) : tab.name, selected: i == at) {
+                        changed = true
+                        picked = i
                     }
-                }
-                .padding(.horizontal, dp(48))
-                .padding(.vertical, dp(4))
-            }
-            .scrollClipDisabled()
-            .focusSection()
-            CollectionGrid(items: all[index].items, source: all[index].source)
-                .id("\(pageKey)|\(index)")
-        }
-    }
-}
-
-/// Titles as a grid. A grid of one catalog ([source]) reads more as the last titles come near, when the add-on can.
-private struct CollectionGrid: View {
-    let items: [MetaPreview]
-    let source: HomeRow?
-    @Environment(AppModel.self) private var app
-    @State private var shown: [MetaPreview] = []
-    @State private var loading = false
-    @State private var ended = false
-    @State private var started = false
-
-    var body: some View {
-        let height: CGFloat = app.settings.rowCardHeight
-        let wide: Bool = app.settings.landscapeCards
-        let minimum: CGFloat = wide ? height * 16 / 9 : height * 2 / 3
-        let list: [MetaPreview] = started ? shown : items
-        ScrollView(.vertical) {
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: minimum), spacing: dp(18))], alignment: .leading, spacing: dp(22)) {
-                ForEach(Array(list.enumerated()), id: \.element.id) { index, item in
-                    PosterCard(item: item, height: height) { app.openTitle(item) }
-                        .onAppear { if index >= list.count - 12 { more() } }
+                    .card(CardKey(row: Self.id, card: tab.id), $focus)
                 }
             }
-            .padding(.horizontal, dp(48))
-            .padding(.top, dp(8))
-            if loading {
-                MoriviaSpinner().frame(maxWidth: .infinity).padding(dp(24))
-            }
-            Spacer().frame(height: dp(48))
-        }
-        .scrollClipDisabled()
-        .onAppear {
-            if !started {
-                shown = items
-                started = true
-                ended = source == nil || !(source?.catalog.supports("skip") ?? false)
-            }
-        }
-    }
-
-    /// Reads the next page of the catalog, when it has one.
-    private func more() {
-        guard let source, started, !loading, !ended else { return }
-        loading = true
-        let skip: String = String(shown.count)
-        Task {
-            let page: [MetaPreview] = (try? await app.addons.catalog(source.addon, source.catalog, extras: [("skip", skip)])) ?? []
-            let known = Set(shown.map(\.id))
-            let fresh: [MetaPreview] = page.filter { !known.contains($0.id) }
-            if fresh.isEmpty { ended = true } else { shown += fresh }
-            loading = false
+            .cardPage(places, $focus)
+            CatalogGrid(row: tabs[at], fixed: combined && at == 0, takesFocus: !changed).id(tabs[at].id)
         }
     }
 }

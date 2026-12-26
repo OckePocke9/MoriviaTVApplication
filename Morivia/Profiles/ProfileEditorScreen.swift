@@ -32,6 +32,8 @@ struct ProfileEditorScreen: View {
     @State private var newPin: String?
     @State private var pinRemoved = false
     @State private var pinStep = 0
+    /// The PIN pad was closed and is still fading out: Back closes nothing more until it has gone (397).
+    @State private var padFading = false
     @State private var firstPin = ""
     @State private var pinError: String?
     @State private var pinAttempt = 0
@@ -130,7 +132,8 @@ struct ProfileEditorScreen: View {
         // buttons and the switch, nothing after.
         .environment(\.moriviaTheme, shownTheme)
         .environment(\.moriviaThemeGlide, true)
-        .onExitCommand { if !overlay { close() } }
+        .onExitCommand { if !overlay && !padFading { close() } }
+        .fadingOut(pinStep > 0 || removingPin, $padFading)
         .onAppear(perform: begin)
         .task { await opened() }
         .onChange(of: removedElsewhere || noRoom) { _, gone in if gone { leaveGone() } }

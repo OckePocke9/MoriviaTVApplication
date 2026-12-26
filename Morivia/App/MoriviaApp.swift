@@ -124,6 +124,8 @@ struct MoriviaRoot: View {
         .environment(\.moriviaTheme, theme)
         .environment(\.moriviaSurfaces, surfaces)
         .preferredColorScheme(.dark)
+        // A page on its way out never closes the app: Back takes the change back (397).
+        .onExitCommand(perform: backOnTheWay)
         .onChange(of: wanted) { _, now in
             change?.cancel()
             change = Task { await go(to: now) }
@@ -131,6 +133,12 @@ struct MoriviaRoot: View {
         .onChange(of: TextAsk(app.settings), initial: true) { _, _ in takeText(pages.last?.screen ?? .loading) }
         .onAppear { GlowPictures.warm(app.profiles.profiles.map(\.theme)) }
         .task { await openApp() }
+        // TRIAL ONLY, never on main: an add-on for the walk, so its pages have something to show.
+        .task {
+            guard let url = ProcessInfo.processInfo.environment["MORIVIA_TRIAL_ADDON"] else { return }
+            await until { app.screen == .main && app.experience.mode != nil }
+            if app.addons.addons.isEmpty { _ = try? await app.addons.install(url, byUser: true) }
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active:
@@ -147,6 +155,12 @@ struct MoriviaRoot: View {
             default: break
             }
         }
+    }
+
+    /// nil while one page stands still: Back is then the page's own, or the system's.
+    private var backOnTheWay: (() -> Void)? {
+        guard pages.count > 1 || cover != nil else { return nil }
+        return { app.backOnTheWay() }
     }
 
     /// The stage's colour: the one the page on it asks for, else the last profile's.

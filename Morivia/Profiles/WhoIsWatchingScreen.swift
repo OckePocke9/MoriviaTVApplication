@@ -52,6 +52,8 @@ struct WhoIsWatchingScreen: View {
     /// The card focus belongs on, and where it stands: when its profile is removed elsewhere, focus goes to the one beside it.
     @State private var focusKey: String?
     @State private var focusAt = 0
+    /// The card focus is on its way back to, after a page that was left before it had come in.
+    @State private var returning: String?
     @State private var opened = false
 
     // The row as the page shows it; it follows the profiles, each change with its own motion. nil until the page is up.
@@ -99,6 +101,8 @@ struct WhoIsWatchingScreen: View {
     @State private var lockAsked: Task<Bool, Never>?
     /// The pad began by asking the PIN the profile has: the note under it keeps its room for the steps after.
     @State private var padWithCheck = false
+    /// A pad was closed and is still fading out.
+    @State private var padFading = false
 
     // The page dims behind the menu, the questions and the PIN pads. The dim is the page's own, not the dialogs', so it fades
     // in with the first, stays while one leads to the next, and fades out with the last card. It holds still until a card
@@ -124,6 +128,8 @@ struct WhoIsWatchingScreen: View {
     private static let askAgainMost: Duration = .seconds(60)
     /// Frames a PIN pad opened from the menu is built and drawn unseen before the menu card starts to close.
     private static let padBuiltFrames = 3
+    /// The most frames focus takes to find its card again on a page that takes presses again.
+    private static let returnFrames = 12
     private static let openDuration = 0.34
     /// The page before this one is still fading out for the first part of the change.
     private static let openDelay = 0.18
@@ -180,7 +186,9 @@ struct WhoIsWatchingScreen: View {
             openPad
         }
         // Back is only taken when there is something to go back to; otherwise tvOS goes to the Home screen.
-        .onExitCommand(perform: handlesBack && !overlay ? back : nil)
+        // On its way out it leaves Back to what is around it, which takes the change back (397).
+        .onExitCommand(perform: inFront && (handlesBack || overlay || padFading) ? back : nil)
+        .fadingOut(padOpen, $padFading)
         .onAppear(perform: begin)
         .onChange(of: store.profiles) { _, now in profilesChanged(now) }
         .onChange(of: focus) { _, now in focusMoved(now) }
@@ -199,7 +207,7 @@ struct WhoIsWatchingScreen: View {
         .onChange(of: movingId) { _, now in if now == nil { keepOrder() } }
         .onDisappear { keepOrder() }
         // Come back to while it was on its way out (397): focus goes where it belongs, not to the card the system picks.
-        .onChange(of: inFront) { _, now in if now { takeStart() } }
+        .onChange(of: inFront) { _, now in if now { comeBack() } }
         .task(id: "\(profiles.count)|\(overlay)|\(inFront)") { await holdFocus() }
         // Profiles made on the site or on another device show up here too.
         .task { await app.sync.fetchProfiles() }
@@ -291,7 +299,7 @@ struct WhoIsWatchingScreen: View {
                     .multilineTextAlignment(.center)
                     .id(movingId != nil)
                     .transition(.opacity)
-                    .opacity(app.notice == nil ? 1 : 0)
+                    .opacity(app.noticing ? 0 : 1)
             }
             Notice()
         }
@@ -299,7 +307,7 @@ struct WhoIsWatchingScreen: View {
         // It comes with the first profile and goes with the last as softly as they do (397).
         .animation(row == nil ? nil : Soft.motion(), value: any)
         .animation(Soft.motion(), value: movingId != nil)
-        .animation(Soft.motion(), value: app.notice)
+        .animation(Soft.motion(), value: app.noticing)
     }
 
     // MARK: The menu and its questions
@@ -315,6 +323,7 @@ struct WhoIsWatchingScreen: View {
                 onClosing: { menuCloses($0) },
                 beforeClose: { await beforeMenuCloses($0, profile) },
                 onOpening: { dialogOpening = true },
+                onTakenBack: { menuTakenBack($0, profile) },
                 gone: find(profile.id) == nil,
                 onDismiss: { menuFor = nil },
                 onPick: { picked($0, profile) })
@@ -371,6 +380,24 @@ struct WhoIsWatchingScreen: View {
             unpinFor = profile.id
         }
         await Frames.next(Self.padBuiltFrames)
+    }
+
+    /// Back while the menu's card is still closing (397): the choice is taken back. What was being built for it goes unseen, the
+    /// dim fades with the card, and the viewer stays here with focus on the profile.
+    private func menuTakenBack(_ choice: String, _ profile: Profile) {
+        undim = true
+        if choice == WhoMenu.edit {
+            EditorHold.release()
+            if case .profileEditor = app.screen { app.backOnTheWay() }
+            return
+        }
+        pinTarget = nil
+        newPinFor = nil
+        unpinFor = nil
+        changeAfter = false
+        currentPin = nil
+        lockAsked?.cancel()
+        pinError = nil
     }
 
     private func picked(_ choice: String, _ profile: Profile) {
@@ -662,6 +689,19 @@ struct WhoIsWatchingScreen: View {
         withAnimation(Soft.eased(Self.openDuration).delay(Self.openDelay)) { opened = true }
     }
 
+    /// Back from a page that was still coming: the system may give focus to any card as the page takes presses again, so it is
+    /// asked for the right one until that has it (397).
+    private func comeBack() {
+        takeStart()
+        let key = focusKey
+        returning = key
+        focus = key
+        Task { @MainActor in
+            await Frames.next(Self.returnFrames)
+            if returning == key { returning = nil }
+        }
+    }
+
     /// Where the light and focus begin.
     private func takeStart() {
         let backToAdd = app.whoFocusId == Self.focusAdd && store.profiles.count < Self.maxProfiles
@@ -679,6 +719,13 @@ struct WhoIsWatchingScreen: View {
 
     private func focusMoved(_ now: String?) {
         guard let now else { return }
+        if let wanted = returning {
+            if now != wanted {
+                focus = wanted
+                return
+            }
+            returning = nil
+        }
         focusKey = now
         if let at = shown.firstIndex(where: { $0.id == now }) { focusAt = at }
         if now == Self.addKey {
@@ -843,6 +890,8 @@ struct WhoIsWatchingScreen: View {
     }
 
     private func back() {
+        // A PIN pad, a menu or a question takes Back itself; a second press while a pad still fades goes no further (397).
+        if overlay || padFading { return }
         if movingId != nil {
             movingId = nil
             return
