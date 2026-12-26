@@ -117,7 +117,7 @@ final class Tour: XCTestCase {
         look("menu-left-behind")
     }
 
-    func test2NewProfile() {
+    func test9NewProfile() {
         openApp()
         press(.left, 3, wait: 0.8)
         press(.up, 9, wait: 0.6)
@@ -150,7 +150,9 @@ final class Tour: XCTestCase {
         look("search-keyboard")
         type("batman")
         look("search-typed")
-        press(.menu, wait: 5)
+        // "done" keeps the words; Menu takes them back.
+        press(.down, 4, wait: 0.5)
+        press(.select, wait: 5)
         look("search-found")
         press(.down, wait: 1)
         look("search-down-1")
