@@ -266,23 +266,15 @@ final class Tour: XCTestCase {
     func test9yHomeScreen() {
         openApp()
         XCUIRemote.shared.press(.home)
-        pause(4)
+        pause(5)
         shot("apple-home")
-        XCUIRemote.shared.press(.select, forDuration: 2)
-        pause(2)
-        shot("apple-home-held")
-        press(.select, wait: 2)
-        shot("apple-home-moving")
-        press(.up, 4, wait: 0.8)
-        shot("apple-home-up")
-        press(.select, wait: 1.5)
-        XCUIRemote.shared.press(.menu)
-        pause(3)
-        shot("apple-home-placed")
-        press(.up, 3, wait: 0.8)
-        shot("apple-home-top")
-        press(.left, 6, wait: 0.8)
-        shot("apple-home-top-left")
+        // Settings and the test's own app stand before it in the top row.
+        for step in 1...3 {
+            press(.right, wait: 3)
+            shot("apple-home-right-\(step)")
+        }
+        press(.left, wait: 4)
+        shot("apple-home-left")
     }
 
     /// A picture of whatever is on the screen, the system's own pages too.
