@@ -20,6 +20,8 @@ release-artifacts/
 
 # Apple TV (the Xcode project is made from project.yml by XcodeGen on each build)
 MoriviaTV.xcodeproj/
+Engines/KSPlayer/MoriviaKS.xcodeproj/
+Engines/KSPlayer/work/
 Support/Info.plist
 Support/TopShelf-Info.plist
 Support/*.entitlements

@@ -1,0 +1,77 @@
+# Temporary, on this branch only: builds KSPlayer as one framework (scripts/build-ksplayer.sh), without the app.
+name: KSPlayer trial build
+on:
+  push:
+    branches: [claude/project-thread-gtuhn4]
+    paths:
+      - Engines/KSPlayer/**
+      - scripts/build-ksplayer.sh
+      - .github/workflows/appletv-ks.yml
+permissions:
+  contents: read
+concurrency:
+  group: ksplayer-trial
+  cancel-in-progress: true
+
+jobs:
+  framework:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-26, macos-26-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Which Xcode
+        id: xcode
+        run: |
+          xcodebuild -version
+          echo "version=$(xcodebuild -version | tr '\n ' '--' | sed 's/-*$//')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: Engines/KSPlayer/out
+          key: ksplayer-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-${{ hashFiles('Engines/KSPlayer/**', '!Engines/KSPlayer/out/**', '!Engines/KSPlayer/work/**', 'scripts/build-ksplayer.sh') }}
+      - name: Build
+        run: |
+          curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp
+          export PATH="/tmp/xcodegen/bin:$PATH"
+          start=$(date +%s)
+          code=0
+          echo "RESULT-BEGIN"
+          bash scripts/build-ksplayer.sh 2>&1 || code=$?
+          echo "exit code $code, $(( ($(date +%s) - start) / 60 )) min $(( ($(date +%s) - start) % 60 )) s, cache hit: ${{ steps.cache.outputs.cache-hit }}"
+          du -sh Engines/KSPlayer/out/* 2>/dev/null || true
+          df -h / | tail -1
+          echo "RESULT-END"
+          exit $code
+      - name: The logs
+        if: failure()
+        run: |
+          cd Engines/KSPlayer
+          for sdk in appletvos appletvsimulator; do
+            [ -e "out/$sdk.log" ] || continue
+            echo "ERRORS-BEGIN $sdk"
+            grep -n "error:" "out/$sdk.log" | cut -c1-900 | head -200 || true
+            echo "ERRORS-END"
+            echo "TAIL-BEGIN $sdk"
+            tail -300 "out/$sdk.log" | cut -c1-900
+            echo "TAIL-END"
+          done
+      - name: What the framework shows
+        if: success()
+        run: |
+          cd Engines/KSPlayer/out/MoriviaKS.xcframework
+          ls
+          one=$(ls -d tvos-arm64*/MoriviaKS.framework | grep -v simulator | head -1)
+          echo "INTERFACE-BEGIN"
+          cat "$(ls "$one"/Modules/MoriviaKS.swiftmodule/*.swiftinterface | grep -v private | head -1)"
+          echo "INTERFACE-END"
+          echo "NM-BEGIN"
+          nm -gU "$one/MoriviaKS" | head -200 || true
+          echo "NM-END"
+          echo "LS-BEGIN"
+          ls -lR "$one"
+          echo "LS-END"
