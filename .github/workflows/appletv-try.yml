@@ -35,21 +35,23 @@ jobs:
       - name: Build for the Apple TV simulator
         run: |
           set -o pipefail
-          xcodebuild build \
-            -project MoriviaTV.xcodeproj -scheme MoriviaTV -configuration Debug \
+          xcodebuild build-for-testing \
+            -project MoriviaTV.xcodeproj -scheme MoriviaTour -configuration Debug \
             -sdk appletvsimulator -destination 'generic/platform=tvOS Simulator' \
             -derivedDataPath build/sim \
             MORIVIA_ACCOUNT_URL="$MORIVIA_ACCOUNT_URL" MORIVIA_ACCOUNT_KEY="$MORIVIA_ACCOUNT_KEY" \
             MORIVIA_TRAKT_ID="$MORIVIA_TRAKT_ID" MORIVIA_TRAKT_SECRET="$MORIVIA_TRAKT_SECRET" \
             MORIVIA_SIMKL_ID="$MORIVIA_SIMKL_ID" MORIVIA_MDBLIST_ID="$MORIVIA_MDBLIST_ID" \
-            ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/sim.log | grep -E "error: |BUILD" || true
-          grep -q "\*\* BUILD SUCCEEDED \*\*" build/sim.log
+            ARCHS=$(uname -m) CODE_SIGNING_ALLOWED=YES CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="-" AD_HOC_CODE_SIGNING_ALLOWED=YES 2>&1 | tee build/sim.log | grep -E "error: |BUILD" || true
+          grep -q "\*\* TEST BUILD SUCCEEDED \*\*" build/sim.log
       - name: Screenshots from the simulator
         continue-on-error: true
         run: bash scripts/screenshots.sh build/sim/Build/Products/Debug-appletvsimulator/MoriviaTV.app out/screenshots
       - name: Walk through the app
         continue-on-error: true
         timeout-minutes: 30
+        env:
+          TOUR_ACTION: test-without-building
         run: bash scripts/tour.sh out/screenshots
       - name: The whole test log's end
         if: always()

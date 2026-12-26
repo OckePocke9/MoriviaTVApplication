@@ -331,8 +331,8 @@ func minutesOf(_ text: String) -> Int? {
  */
 @MainActor
 final class ImportRunner {
-    typealias Reads = [(String, () async throws -> ServiceLibrary)]
-    typealias Watched = [(String, () async throws -> [String: Int?])]
+    typealias Reads = [(String, @MainActor () async throws -> ServiceLibrary)]
+    typealias Watched = [(String, @MainActor () async throws -> [String: Int?])]
 
     private let history: HistoryStore
     private let account: AccountStore

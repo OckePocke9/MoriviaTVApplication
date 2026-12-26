@@ -12,7 +12,7 @@ xcrun simctl boot "$udid" 2>/dev/null || true
 xcrun simctl bootstatus "$udid" -b
 # A clean start: nothing of the pictures taken before.
 xcrun simctl uninstall "$udid" com.morivia.tv 2>/dev/null || true
-xcodebuild test -project MoriviaTV.xcodeproj -scheme MoriviaTour -configuration Debug \
+xcodebuild ${TOUR_ACTION:-test} -project MoriviaTV.xcodeproj -scheme MoriviaTour -configuration Debug \
   -destination "id=$udid" -derivedDataPath build/sim -parallel-testing-enabled NO \
   MORIVIA_ACCOUNT_URL="$MORIVIA_ACCOUNT_URL" MORIVIA_ACCOUNT_KEY="$MORIVIA_ACCOUNT_KEY" \
   MORIVIA_TRAKT_ID="$MORIVIA_TRAKT_ID" MORIVIA_TRAKT_SECRET="$MORIVIA_TRAKT_SECRET" \

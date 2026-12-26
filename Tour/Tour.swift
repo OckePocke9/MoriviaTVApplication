@@ -56,7 +56,7 @@ final class Tour: XCTestCase {
         let now = focus
         let place = "x \(Int(now.frame.minX)) y \(Int(now.frame.minY)) w \(Int(now.frame.width)) h \(Int(now.frame.height))"
         write("\(number) \(name) | \(now.label.replacingOccurrences(of: "\n", with: " ")) | \(place) | running \(app.state == .runningForeground)")
-        if picture {
+        if picture && app.state == .runningForeground {
             let data = XCUIScreen.main.screenshot().pngRepresentation
             try? data.write(to: Self.folder.appendingPathComponent("\(number)-\(name).png"))
         }
@@ -104,15 +104,32 @@ final class Tour: XCTestCase {
         look("who")
     }
 
+    /// Goes through the first pages (Essential, then a layout) if they are up.
+    private func firstPages() {
+        for step in 1...4 {
+            let now = focus.label
+            if !["Essential", "Classic", "Continue"].contains(where: { now.contains($0) }) { return }
+            press(.select, wait: 3)
+            look("first-pages-\(step)")
+        }
+    }
+
     func test2Profile() {
         app.launch()
-        pause(7)
+        pause(8)
         look("back-in")
-        if focus.label.contains("Sign in") {
-            seek("Without", .down, most: 3)
-            press(.select, wait: 3)
-        }
+        firstPages()
+        // Longer than the import waits after Home.
+        pause(25)
+        look("home-after-a-while")
+        press(.left, wait: 1.5)
+        look("menu-open")
+        seek("Profile 1", .up, most: 10)
+        look("menu-profile")
+        press(.select, wait: 2.5)
+        look("who")
         seek("Add profile", .right, most: 6)
+        look("who-add")
         press(.select, wait: 0.35)
         look("editor-on-the-way")
         pause(2)
@@ -133,34 +150,34 @@ final class Tour: XCTestCase {
         if !focus.label.contains("Save") { seek("Save", .up, most: 20) }
         look("editor-save")
         press(.select, wait: 2.5)
-        look("who-with-one")
+        look("who-with-new")
     }
 
     func test3IntoTheApp() {
         app.launch()
-        pause(7)
-        look("who-at-start")
-        seek("Nora", .left, most: 6)
+        pause(8)
+        look("start-again-in")
+        if !seek("Nora", .right, most: 6) { seek("Nora", .left, most: 6) }
         press(.select, wait: 0.5)
         look("into-1")
         pause(1)
         look("into-2")
         pause(4)
         look("into-3")
-        for step in 1...6 {
-            let now = focus.label
-            if ["Home", "Open add-ons", "Retry"].contains(where: { now.contains($0) }) { break }
-            press(.select, wait: 3)
-            look("first-pages-\(step)")
-        }
+        firstPages()
         press(.menu, wait: 1.5)
         look("home-back")
         press(.menu, wait: 1.5)
         press(.left, wait: 1)
-        look("menu-open")
-        press(.down, 3, wait: 0.5)
-        look("menu-down")
-        press(.up, 9, wait: 0.4)
-        look("menu-top")
+        look("menu-open-2")
+        seek("Settings", .down, most: 12)
+        press(.select, wait: 2)
+        look("settings")
+        press(.right, wait: 1)
+        look("settings-right")
+        for step in 1...8 {
+            press(.down)
+            look("settings-down-\(step)")
+        }
     }
 }
