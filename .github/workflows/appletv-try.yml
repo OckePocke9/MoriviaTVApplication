@@ -1,0 +1,111 @@
+# Temporary, on this branch only: the same Apple TV build as appletv.yml, on GitHub's Intel Macs.
+name: Apple TV trial (Intel)
+on:
+  push:
+    branches: [claude/project-thread-gtuhn4]
+permissions:
+  contents: read
+concurrency:
+  group: appletv-trial-intel
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26-intel
+    timeout-minutes: 90
+    env:
+      BUILD_NUMBER: ${{ github.run_number }}
+      # The account server's address and public key (the same as Android's local.properties); empty when the secrets are not set.
+      MORIVIA_ACCOUNT_URL: ${{ secrets.MORIVIA_SUPABASE_URL }}
+      MORIVIA_ACCOUNT_KEY: ${{ secrets.MORIVIA_SUPABASE_KEY }}
+      # Client IDs for the tracking services (the same as TRAKT_ID, TRAKT_SECRET, SIMKL_ID and MDBLIST_ID in Android's local.properties); a service whose ID is empty is hidden.
+      MORIVIA_TRAKT_ID: ${{ secrets.MORIVIA_TRAKT_ID }}
+      MORIVIA_TRAKT_SECRET: ${{ secrets.MORIVIA_TRAKT_SECRET }}
+      MORIVIA_SIMKL_ID: ${{ secrets.MORIVIA_SIMKL_ID }}
+      MORIVIA_MDBLIST_ID: ${{ secrets.MORIVIA_MDBLIST_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref }}
+
+      - name: Show Xcode
+        run: xcodebuild -version
+
+      - name: Make the Xcode project
+        run: |
+          curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -q /tmp/xcodegen.zip -d /tmp
+          /tmp/xcodegen/bin/xcodegen generate
+
+      - name: Build for Apple TV (unsigned)
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild build \
+            -project MoriviaTV.xcodeproj -scheme MoriviaTV -configuration Release \
+            -sdk appletvos -destination 'generic/platform=tvOS' \
+            -derivedDataPath build/device \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            MORIVIA_ACCOUNT_URL="$MORIVIA_ACCOUNT_URL" MORIVIA_ACCOUNT_KEY="$MORIVIA_ACCOUNT_KEY" \
+            MORIVIA_TRAKT_ID="$MORIVIA_TRAKT_ID" MORIVIA_TRAKT_SECRET="$MORIVIA_TRAKT_SECRET" \
+            MORIVIA_SIMKL_ID="$MORIVIA_SIMKL_ID" MORIVIA_MDBLIST_ID="$MORIVIA_MDBLIST_ID" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee build/device.log | grep -E "error|warning: .*Morivia|BUILD" || true
+          # Xcode makes the .app folder even when compiling fails, so check that the build really succeeded.
+          grep -q "\*\* BUILD SUCCEEDED \*\*" build/device.log
+          test -f build/device/Build/Products/Release-appletvos/MoriviaTV.app/MoriviaTV
+
+      - name: Make the Sideload and Sideloadly files
+        run: bash scripts/make-ipas.sh build/device/Build/Products/Release-appletvos/MoriviaTV.app out/ipa
+
+      - name: Build for the Apple TV simulator
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project MoriviaTV.xcodeproj -scheme MoriviaTV -configuration Debug \
+            -sdk appletvsimulator -destination 'generic/platform=tvOS Simulator' \
+            -derivedDataPath build/sim \
+            MORIVIA_ACCOUNT_URL="$MORIVIA_ACCOUNT_URL" MORIVIA_ACCOUNT_KEY="$MORIVIA_ACCOUNT_KEY" \
+            MORIVIA_TRAKT_ID="$MORIVIA_TRAKT_ID" MORIVIA_TRAKT_SECRET="$MORIVIA_TRAKT_SECRET" \
+            MORIVIA_SIMKL_ID="$MORIVIA_SIMKL_ID" MORIVIA_MDBLIST_ID="$MORIVIA_MDBLIST_ID" \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build/sim.log | grep -E "error|BUILD" || true
+          grep -q "\*\* BUILD SUCCEEDED \*\*" build/sim.log
+          test -f build/sim/Build/Products/Debug-appletvsimulator/MoriviaTV.app/MoriviaTV
+
+      - name: Screenshots from the simulator
+        continue-on-error: true
+        run: bash scripts/screenshots.sh build/sim/Build/Products/Debug-appletvsimulator/MoriviaTV.app out/screenshots
+
+      - name: Show what was made
+        run: |
+          for f in out/ipa/*.ipa; do
+            d=$(mktemp -d); unzip -q "$f" -d "$d"
+            echo "$(basename "$f"): $(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$d/Payload/MoriviaTV.app/Info.plist") $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$d/Payload/MoriviaTV.app/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$d/Payload/MoriviaTV.app/Info.plist")) $(du -h "$f" | cut -f1)"
+            # Only whether each server value came with the build, never the value itself.
+            for k in MoriviaAccountURL MoriviaAccountKey MoriviaTraktID MoriviaTraktSecret MoriviaSimklID MoriviaMdblistID; do
+              v=$(/usr/libexec/PlistBuddy -c "Print :$k" "$d/Payload/MoriviaTV.app/Info.plist" 2>/dev/null || true)
+              if [ -n "$v" ]; then echo "  $k: set"; else echo "  $k: empty"; fi
+            done
+          done
+          # Small copies of the screenshots in the log, so they can be checked without downloading the run's files.
+          for f in out/screenshots/*.png; do
+            [ -e "$f" ] || continue
+            sips -Z 960 -s format jpeg -s formatOptions 70 "$f" --out /tmp/small.jpg >/dev/null
+            echo "SCREENSHOT-BEGIN $(basename "$f" .png)"
+            base64 -i /tmp/small.jpg | fold -w 4000
+            echo "SCREENSHOT-END"
+          done
+
+      - name: Keep the build logs when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-logs
+          path: build/*.log
+          if-no-files-found: ignore
+
+      - name: Upload the screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: MoriviaTV-screenshots
+          path: out/screenshots/*.png
+          if-no-files-found: ignore
