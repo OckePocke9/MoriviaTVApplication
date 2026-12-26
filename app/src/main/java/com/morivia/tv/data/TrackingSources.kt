@@ -112,8 +112,8 @@ class TrackingSources(private val context: Context) {
     /** When [service] was last synced for this profile; 0 when never. */
     fun syncedAt(service: String): Long = profileId?.let { prefs(it).getLong("synced_$service", 0L) } ?: 0L
 
-    fun markSynced(service: String) {
-        profileId?.let { prefs(it).edit { putLong("synced_$service", System.currentTimeMillis()) } }
+    fun markSynced(service: String, at: Long = System.currentTimeMillis()) {
+        profileId?.let { prefs(it).edit { putLong("synced_$service", at) } }
         syncedChanges++
     }
 

@@ -265,10 +265,11 @@ object AppGraph {
      * Takes a service's watched marks onto this device, and its positions only when it is the
      * profile's Watch Progress source: Continue Watching follows one service at a time.
      */
-    private fun importTracked(service: String, found: com.morivia.tv.data.TrackHistory) {
+    private fun importTracked(service: String, found: com.morivia.tv.data.TrackHistory, at: Long = System.currentTimeMillis()) {
         // As in 387: only the chosen source feeds Continue Watching after the one-time copy (390).
         history.import(if (sources.progress == service) found else found.copy(progress = emptyList()))
-        sources.markSynced(service)
+        // Simkl is not asked at every sync (396): "Last synced" tells when it last answered.
+        if (at > 0) sources.markSynced(service, at)
     }
 
     /** Copies MDBList's watched marks and positions onto this device. */
@@ -404,10 +405,10 @@ object AppGraph {
     /** How long two PINs just chosen wait for the account to say whether the profile got one elsewhere (395). */
     private const val LOCK_ASKED_MS = 3_000L
 
-    /** Syncs one service by its key in [com.morivia.tv.data.TrackingSources]. */
-    suspend fun syncService(service: String): Boolean = when (service) {
+    /** Syncs one service by its key in [com.morivia.tv.data.TrackingSources]; [atOnce] when the viewer pressed Sync now. */
+    suspend fun syncService(service: String, atOnce: Boolean = false): Boolean = when (service) {
         com.morivia.tv.data.TrackingSources.TRAKT -> syncTrakt()
-        com.morivia.tv.data.TrackingSources.SIMKL -> syncSimkl()
+        com.morivia.tv.data.TrackingSources.SIMKL -> syncSimkl(atOnce)
         com.morivia.tv.data.TrackingSources.MDBLIST -> syncMdblist()
         com.morivia.tv.data.TrackingSources.MORIVIA -> syncMorivia()
         else -> false
@@ -537,17 +538,17 @@ object AppGraph {
         history.replaceRatings(profile, scores + history.allRatings().filterKeys { !it.startsWith("tt") })
     }
 
-    /** Copies Simkl's watched marks onto this device. */
-    suspend fun syncSimkl(): Boolean {
+    /** Copies Simkl's watched marks onto this device; Simkl itself is asked when it is time to (396), or [atOnce]. */
+    suspend fun syncSimkl(atOnce: Boolean = false): Boolean {
         if (!simkl.connected) return false
         val profile = profiles.activeId
-        val found = runCatching { simkl.history() }.getOrNull() ?: return false
+        val found = runCatching { simkl.history(atOnce) }.getOrNull() ?: return false
         if (profiles.activeId != profile) return false
         // Simkl's positions: copied once (390), and read at each sync only when Simkl is the source (as in 387).
         importer.positionsOnce(com.morivia.tv.data.TrackingSources.SIMKL) { simkl.playback() }
         if (profiles.activeId != profile) return false
         val positions = if (sources.progress == com.morivia.tv.data.TrackingSources.SIMKL) runCatching { simkl.playback() }.getOrDefault(emptyList()) else emptyList()
-        importTracked(com.morivia.tv.data.TrackingSources.SIMKL, found.copy(progress = positions))
+        importTracked(com.morivia.tv.data.TrackingSources.SIMKL, found.copy(progress = positions), simkl.lookedAt)
         requestImport()
         runCatching { simkl.refreshName() }
         return true
@@ -2264,13 +2265,18 @@ object AppGraph {
     private fun refreshHourly() {
         hourlyJob?.cancel()
         val profile = profiles.activeId
+        // Simkl is asked only for someone who uses the TV (396): not again until a key was pressed.
+        var simklAt = android.os.SystemClock.uptimeMillis()
         hourlyJob = scope.launch {
             while (true) {
                 delay(HOURLY_MS)
                 if (profiles.activeId != profile) return@launch
                 if (playing != null) continue
                 syncTrakt()
-                syncSimkl()
+                if (lastKeyAt > simklAt) {
+                    simklAt = android.os.SystemClock.uptimeMillis()
+                    syncSimkl()
+                }
                 syncMdblist()
                 // The hours counted on other devices are read again too (395).
                 profile?.let { importer.open(it) }
