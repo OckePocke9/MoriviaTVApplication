@@ -83,9 +83,15 @@ class TmdbStore(private val context: Context) {
     val connected: Boolean get() = key != null
 
     fun loadFor(profileId: String) {
-        val p = context.getSharedPreferences("morivia_tmdb_$profileId", Context.MODE_PRIVATE)
+        val p = context.stored("morivia_tmdb_$profileId")
         prefs = p
         key = p.getString("key", null)
+        readChoices()
+    }
+
+    /** What the profile wants from TMDB, as its file has it now: read when it is loaded and when it came from the account (395). */
+    fun readChoices() {
+        val p = prefs ?: return
         language = p.getString("language", "").orEmpty()
         off = p.getStringSet("off", emptySet()).orEmpty().toSet()
         enriching = p.getBoolean("enriching", true)
@@ -93,7 +99,7 @@ class TmdbStore(private val context: Context) {
     }
 
     fun deleteFor(profileId: String) {
-        context.getSharedPreferences("morivia_tmdb_$profileId", Context.MODE_PRIVATE).edit { clear() }
+        context.stored("morivia_tmdb_$profileId").edit { clear() }
     }
 
     fun uses(part: TmdbPart): Boolean = enriching && part.name !in off

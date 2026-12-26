@@ -10,7 +10,17 @@ final class ShowcaseClock {
     private(set) var showing = false
     @ObservationIgnored private var lastInput: TimeInterval = ProcessInfo.processInfo.systemUptime
 
+    /// When the remote was last pressed or touched, by [Uptime]; 0 before the first time. Background news waits for a
+    /// rest after it.
+    @ObservationIgnored private(set) var pressedAt: Int64 = 0
+
     func touch() { lastInput = ProcessInfo.processInfo.systemUptime }
+
+    /// The viewer used the remote.
+    func pressed() {
+        pressedAt = Uptime.ms
+        touch()
+    }
 
     func idleMillis() -> Int64 { Int64((ProcessInfo.processInfo.systemUptime - lastInput) * 1000) }
 
@@ -28,12 +38,12 @@ final class ShowcaseClock {
  */
 private final class RemoteInputWatcher: UIGestureRecognizer {
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent) {
-        ShowcaseClock.shared.touch()
+        ShowcaseClock.shared.pressed()
         state = .failed
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
-        ShowcaseClock.shared.touch()
+        ShowcaseClock.shared.pressed()
         state = .failed
     }
 }

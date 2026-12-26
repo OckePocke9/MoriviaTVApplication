@@ -66,6 +66,9 @@ enum Strings {
         return tags.contains(tag) ? tag : ""
     }
 
+    /// True while no language was ever picked on this TV, not even the device's own (383).
+    static var neverChosen: Bool { UserDefaults.standard.object(forKey: prefsKey) == nil }
+
     static func choose(_ tag: String) {
         UserDefaults.standard.set(tag, forKey: prefsKey)
         cachedBundle = nil

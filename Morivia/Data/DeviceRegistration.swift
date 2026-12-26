@@ -37,13 +37,16 @@ final class DeviceRegistration {
         let version = "\(info?["CFBundleShortVersionString"] as? String ?? "0") (\(info?["CFBundleVersion"] as? String ?? "0"))"
         let params: JSONObject = [
             "p_installation_id": installationId,
-            "p_device_name": Self.deviceName(UIDevice.current.name),
+            "p_device_name": Self.name,
             "p_platform": "tvOS \(UIDevice.current.systemVersion)",
             "p_app_name": "Morivia",
             "p_app_version": version,
         ]
         if (try? await account.userRpc("device_register", params)) != nil { last = Date() }
     }
+
+    /// What this TV is called, for the account's list of TVs and a code request (386).
+    static var name: String { deviceName(UIDevice.current.name) }
 
     static func deviceName(_ configured: String) -> String {
         let name = configured.trimmingCharacters(in: .whitespacesAndNewlines)

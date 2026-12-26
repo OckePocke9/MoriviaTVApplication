@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Piv a sell?</string>
     <string name="who_subtitle">Dibabit ur profil evit kenderc’hel</string>
+    <string name="who_subtitle_none">Krouit ur profil evit kenderc’hel</string>
     <string name="who_add">Ouzhpennañ ur profil</string>
     <string name="editor_new_title">Ouzhpennañ ur profil</string>
     <string name="editor_edit_title">Kemmañ ar profil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Dibabit ur PIN gant 4 sifr</string>
     <string name="pin_confirm">Skrivit ar PIN en-dro</string>
     <string name="pin_wrong">PIN fall. Klaskit en-dro.</string>
+    <string name="pin_already">Ur PIN zo gant ar profil-mañ dija. Skrivit anezhañ da gentañ.</string>
+    <string name="pin_cant_check">N’haller ket gwiriañ ar PIN bremañ. Klaskit en-dro.</string>
+    <string name="pin_checking">O wiriañ…</string>
     <string name="pin_blocked">Re a esaeoù fall. Klaskit en-dro a-benn %1$s</string>
     <string name="pin_mismatch">Ne glot ket ar PINoù. Dibabit ur PIN en-dro.</string>
     <string name="pin_cancel">Nullañ</string>
@@ -606,6 +610,7 @@
     <string name="experience_essential_card">An dibab eeun. An arventennoù a zo ezhomm d’an darn vrasañ hepken: askouezhioù, neuz, lenn diazez ha heuliañ.</string>
     <string name="experience_advanced_card">Mestroniezh klok. An holl arventennoù e Morivia, en o zouez munudoù fin al lenn hag an aozadur.</string>
     <string name="experience_pane_intro">Cheñch ne ra nemet kuzhat pe diskouez pajennoù. Ho arventennoù a chom evel m’emaint.</string>
+    <string name="experience_change_to">Tremen da %1$s?</string>
     <string name="phone_page_plugins">Kavlec’hioù enlugelladoù</string>
     <string name="more_audio_delay">Dale ar son  %1$s e</string>
     <string name="more_audio_later">Son diwezhatoc’h</string>
@@ -798,7 +803,7 @@
     <string name="tmdb_most_voted">Ar muiañ a vouezhioù</string>
     <string name="notice_standard_player">Kudennoù en deus MPV gant ar video-mañ amañ, setu e vez lennet gant al lenner boas.</string>
     <string name="signin_sign_in">Kevreañ</string>
-    <string name="signin_guest">Kenderc’hel hep kont</string>
+    <string name="signin_guest">Hep kont</string>
     <string name="signin_sign_up">En em enskrivañ</string>
     <string name="settings_sign_out">Digevreañ</string>
     <string name="settings_account">Kont</string>
@@ -823,19 +828,20 @@
     <string name="account_check_email">Gwiriit ho postel ha kadarnait ar chomlec’h, kevreit goude.</string>
     <string name="account_bad_email">Skrivit ur chomlec’h postel reizh.</string>
     <string name="account_password_short">Ezhomm en deus ar ger-tremen 8 arouezenn d’an nebeutañ.</string>
+    <string name="signin_password_empty">Skrivit ho ker-tremen.</string>
     <string name="account_wrong">Postel pe ger-tremen fall.</string>
     <string name="account_signup_refused">N’en deus ket degemeret ar servijer ar gont-se. Marteze ez eus anezhi dija.</string>
     <string name="account_failed">N’haller ket tizhout servijer ar c’hontoù. Klaskit en-dro.</string>
 
     <string name="account_connected_title">Kont kevreet</string>
 
-    <string name="account_connected_new">Kont krouet</string>
 
-    <string name="account_connected_body">Kevreet eo ho kont war ar skinwel-mañ. Ho askouezhioù, enlugelladoù, al Levraoueg hag an istor sellout a zeu gant ho kont.</string>
+    <string name="welcome_back_name">Degemer mat en-dro, %1$s</string>
+    <string name="welcome_name">Degemer mat, %1$s</string>
+    <string name="welcome_body">Ho askouezhioù, enlugelladoù, al Levraoueg hag an istor sellout a zeu gant ho kont.</string>
 
     <string name="account_continue">War-raok</string>
 
-    <string name="account_connected_in_progress">Kroget</string>
     <string name="account_total">Hollad</string>
     <string name="account_too_many">Re a esaeoù. Gortozit ur pennadig hag esaeit en-dro.</string>
     <string name="account_no_network">N\'eus kevreadenn internet ebet. Gwiriit ar rouedad hag esaeit en-dro.</string>
@@ -1121,23 +1127,15 @@
     <string name="theme_amber">Goularz</string>
     <string name="theme_aqua">Dour</string>
     <string name="theme_crimson">Karmin</string>
-    <string name="theme_emerald">Emerodenn</string>
-    <string name="theme_gold">Aour</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Majenta</string>
     <string name="theme_ocean">Mor</string>
     <string name="theme_original">Orin</string>
     <string name="theme_purple">Mouk</string>
-    <string name="theme_teal">Glaslas</string>
-    <string name="theme_white">Gwenn</string>
-    <string name="theme_cerulean">Glas-oabl</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Pechezenn</string>
     <string name="theme_forest">Koad</string>
-    <string name="theme_midnight">Hanternoz</string>
     <string name="theme_olive">Olivez</string>
     <string name="theme_plum">Pruneenn</string>
-    <string name="theme_scarlet">Skarlek</string>
-    <string name="theme_wine">Gwin</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1212,8 +1210,10 @@
     <string name="profile_pin_saved">PIN enrollet</string>
     <string name="profile_pin_changed">PIN kemmet</string>
     <string name="profile_pin_removed">Prenn PIN lamet</string>
+    <string name="profile_pin_not_saved">N’eo ket bet enrollet cheñchamant ar PIN. Gwiriit ar rouedad ha klaskit en-dro.</string>
     <string name="profile_settings_copied">Arventennoù eilet</string>
     <string name="profile_keys_copied">Alc’hwezioù API eilet</string>
+    <string name="profile_keys_none_missing">N’eus alc’hwez API ebet o vankout da eilañ</string>
     <string name="editor_your_picture">Ho skeudenn</string>
     <string name="editor_picture_on_site">Ouzhpennit ur skeudenn deoc’h war morivia.app</string>
     <string name="addons_web_where">Skannit ar c’hod, pe kit da %1$s war ho pellgomz pe hoc’h urzhiataer ha dibabit %2$s.</string>
@@ -1224,7 +1224,13 @@
     <string name="addons_tv_page_added">Ouzhpennet: %1$s</string>
     <string name="home_layout_title">Penaos e tlefe bezañ an Degemer?</string>
     <string name="home_layout_sub">An aozadur ma vez digoret Degemer ar profil-mañ gantañ.</string>
-    <string name="home_layout_spotlight">Spotlamp</string>
-    <string name="home_layout_spotlight_sub">Un titl dibabet bras e laez, ha neuze renkennoù filmoù ha heuliadoù</string>
+    <string name="settings_home_layout">Aozadur an degemer</string>
+    <string name="home_layout_classic">Klasel</string>
+    <string name="home_layout_grid">Kael</string>
+    <string name="home_layout_modern">Modern</string>
+    <string name="home_layout_classic_sub">Un titl dibabet e laez, ha neuze ur renkennad evit pep rummad.</string>
+    <string name="home_layout_grid_sub">Pep tra en ur gael, gant anv pep rummad atav war wel.</string>
+    <string name="home_layout_modern_sub">Ur renkennad bep gwech dindan ur skeudenn vras eus an titl dibabet.</string>
+    <string name="home_layout_later">O tont en ur stumm da zont</string>
     <string name="numbers_hours_watched">Eurioù sellet</string>
 </resources>

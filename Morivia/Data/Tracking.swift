@@ -110,13 +110,34 @@ func traktGenre(_ slug: String) -> String {
 
 /// Milliseconds for an ISO time such as "2024-05-01T20:15:00.000Z", read as UTC; 0 when it cannot be read.
 func isoMillis(_ text: String) -> Int64 {
-    let f = DateFormatter()
-    f.locale = Locale(identifier: "en_US_POSIX")
-    f.timeZone = TimeZone(identifier: "UTC")
-    f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
-    guard let date = f.date(from: String(text.prefix(19))) else { return 0 }
-    return Int64(date.timeIntervalSince1970 * 1000)
+    // "2026-12-26T17:05:00": the numbers between the signs, worked out by hand, as a library has thousands of them.
+    let digits = Array(text.utf8.prefix(19))
+    guard digits.count == 19, digits[4] == 45, digits[7] == 45, digits[10] == 84, digits[13] == 58, digits[16] == 58 else { return 0 }
+    func number(_ from: Int, _ count: Int) -> Int64? {
+        var n: Int64 = 0
+        for d in digits[from..<(from + count)] {
+            guard (48...57).contains(d) else { return nil }
+            n = n * 10 + Int64(d - 48)
+        }
+        return n
+    }
+    guard let year = number(0, 4), let month = number(5, 2), let day = number(8, 2), let hour = number(11, 2), let minute = number(14, 2),
+          let second = number(17, 2), (1...12).contains(month) else { return 0 }
+    // Days since 1970, counted in years that begin in March, so the leap day is a year's last.
+    let y = month <= 2 ? year - 1 : year
+    let m = (month + 9) % 12
+    let days = 365 * y + y / 4 - y / 100 + y / 400 + (m * 306 + 5) / 10 + day - 1 - 719_468
+    return (((days * 24 + hour) * 60 + minute) * 60 + second) * 1000
 }
+
+/// Seconds to wait, as a service says them in "Retry-After".
+func retryAfterOf(_ value: String?) -> Int64? {
+    guard let seconds = value.flatMap({ Int64($0.trimmed) }), seconds >= 0 else { return nil }
+    return seconds
+}
+
+/// Runs [work] away from the screen's own thread.
+func offMain<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T { await Task.detached(priority: .utility) { work() }.value }
 
 /// The build-time keys of the tracking services; an empty key means the service is not offered.
 enum TrackingKeys {
@@ -143,6 +164,25 @@ func trackForm(_ fields: [(String, String)]) -> Data {
 /// The objects of a JSON array; other values are left out.
 func trackObjects(_ value: Any?) -> [JSONObject] {
     ((value as? [Any]) ?? []).compactMap { $0 as? JSONObject }
+}
+
+/// A service's answer as a list; one that is something else (a web page, a text broken off) is a failed call, never an
+/// empty list, so a half-read library never counts.
+func answeredList(_ text: String) throws -> [JSONObject] {
+    guard let list = parseJSON(text) as? [Any] else { throw HttpError(code: 0, message: "not JSON") }
+    return trackObjects(list)
+}
+
+/// The same for an answer that is one object.
+func answeredObject(_ text: String) throws -> JSONObject {
+    guard let object = parseObject(text) else { throw HttpError(code: 0, message: "not JSON") }
+    return object
+}
+
+/// A running time in whole minutes under "runtime"; nil when there is none.
+private func runtimeOf(_ o: JSONObject?) -> Int? {
+    guard let minutes = o?.int("runtime"), minutes > 0 else { return nil }
+    return minutes
 }
 
 /// Adds query fields to an address that may already have some.
@@ -220,10 +260,14 @@ final class TraktStore: TrackSource {
         }
     }
 
+    /// Told when the viewer disconnects the account: a new connection copies its history once more (390).
+    @ObservationIgnored var onDisconnect: () -> Void = {}
+
     func disconnect() {
         token = nil
         userName = ""
         if let profileId { prefs(profileId).clear() }
+        onDisconnect()
     }
 
     /// Asks Trakt for the account's name once it is not known yet.
@@ -334,21 +378,20 @@ final class TraktStore: TrackSource {
             ["trakt-api-version": "2", "trakt-api-key": TrackingKeys.traktId, "Authorization": "Bearer \(bearer)"]
         }
         let first: String = try await access()
-        var answer = try await MoriviaHttp.send(verb, url, headers: headers(first), body: data)
+        var answer = try await MoriviaHttp.exchange(verb, url, headers: headers(first), body: data)
         // A token Trakt no longer takes is renewed once and the call made again.
         if answer.code == 401 {
             let renewed: String = try await access(force: true)
-            answer = try await MoriviaHttp.send(verb, url, headers: headers(renewed), body: data)
+            answer = try await MoriviaHttp.exchange(verb, url, headers: headers(renewed), body: data)
         }
         if answer.code == 401 { expired = true }
-        if !(200..<300).contains(answer.code) { throw HttpError(code: answer.code, message: "HTTP \(answer.code)") }
+        if !(200..<300).contains(answer.code) {
+            throw ServiceRefused(status: answer.code, retryAfterSeconds: retryAfterOf(answer.retryAfter))
+        }
         return answer.text
     }
 
-    private func array(_ path: String) async throws -> [JSONObject] {
-        let text: String = try await call(path)
-        return trackObjects(parseJSON(text))
-    }
+    private func array(_ path: String) async throws -> [JSONObject] { try answeredList(try await call(path)) }
 
     /// Deletes the title's paused positions, so Continue Watching does not bring it back.
     func removePlayback(_ titleId: String) async throws {
@@ -412,6 +455,55 @@ final class TraktStore: TrackSource {
 
     func watchlist(_ title: MetaPreview, add: Bool) async throws {
         _ = try await call(add ? "sync/watchlist" : "sync/watchlist/remove", body: titleBody(title))
+    }
+
+    /// Everything in the viewer's Trakt library, read only (389): the Watchlist and every list of their own, as the
+    /// Library page reads them, each title with when it was listed. Rows without an IMDb id are left out and counted.
+    /// Any failed request fails the whole read, so a half-read library never counts.
+    func libraryTitles() async throws -> ServiceLibrary {
+        let own: [JSONObject] = try await array("users/me/lists")
+        let lists: [String] = own.compactMap { $0.obj("ids")?.text("trakt") }
+        var rows: [JSONObject] = try await array("sync/watchlist/movies?extended=full")
+        rows += try await array("sync/watchlist/shows?extended=full")
+        for id in lists { rows += try await array("users/me/lists/\(id)/items/movie,show?extended=full") }
+        var skipped = 0
+        let titles: [ServiceTitle] = rows.compactMap { row -> ServiceTitle? in
+            guard let found = title(row) else {
+                if row["movie"] != nil || row["show"] != nil { skipped += 1 }
+                return nil
+            }
+            let at: Int64 = isoMillis(row.str("listed_at"))
+            return ServiceTitle(title: found, listedAt: at > 0 ? at : nil)
+        }
+        return ServiceLibrary(titles: titles, skipped: skipped, requests: 3 + lists.count)
+    }
+
+    /// Every film and episode the viewer has watched on Trakt, read only (389), with its running time in minutes where
+    /// Trakt gives one (a film's own; for an episode the series' usual one); nil where it gives none.
+    func watchedMinutes() async throws -> [String: Int?] {
+        var found: [String: Int?] = [:]
+        for o in try await allPages("sync/watched/movies?extended=full") {
+            if let t = title(o) { found[t.id] = .some(runtimeOf(o.obj("movie"))) }
+        }
+        let shows: [JSONObject] = try await allPages("sync/watched/shows?extended=full")
+        for o in shows {
+            guard let show = title(o) else { continue }
+            let runtime: Int? = runtimeOf(o.obj("show"))
+            for season in o.objects("seasons") {
+                let s: Int = season.int("number") ?? 0
+                for e in season.objects("episodes") { found["\(show.id):\(s):\(e.int("number") ?? 0)"] = .some(runtime) }
+            }
+        }
+        // Trakt no longer lists the seasons with the watched shows: the episodes come from the history then.
+        if !shows.isEmpty && !shows.contains(where: { $0["seasons"] != nil }) {
+            for row in try await allPages("sync/history/episodes?extended=full") {
+                let show: String = row.obj("show")?.obj("ids")?.str("imdb") ?? ""
+                guard show.hasPrefix("tt"), let episode = row.obj("episode") else { continue }
+                let key = "\(show):\(episode.int("season") ?? 0):\(episode.int("number") ?? 0)"
+                found[key] = .some((found[key] ?? nil) ?? runtimeOf(episode) ?? runtimeOf(row.obj("show")))
+            }
+        }
+        return found
     }
 
     /// Gives the title a score from 1 to 10, or takes the score away.
@@ -715,15 +807,22 @@ final class MdblistStore: TrackSource {
 
     private func prefs(_ id: String) -> Prefs { Prefs.named("morivia_mdblist_\(id)") }
 
-    /// Loads [id]'s MDBList account and API key.
-    func loadFor(_ id: String) {
+    /// Loads [id]'s MDBList account, and the API key of [keyFrom], whose key it uses.
+    func loadFor(_ id: String, keyFrom: String? = nil) {
         profileId = id
-        keyOwner = id
+        keyOwner = keyFrom ?? id
         let p: Prefs = prefs(id)
-        key = p.string("key")
-        keyUser = p.string("user", "")
+        key = prefs(keyOwner ?? id).string("key")
+        keyUser = prefs(keyOwner ?? id).string("user", "")
         token = p.string("token")
         userName = p.string("name", "")
+        readChoices()
+    }
+
+    /// The choices again, after the account's came to this TV (395).
+    func readChoices() {
+        guard let profileId else { return }
+        let p: Prefs = prefs(profileId)
         ratingsOn = p.bool("ratings_on", true)
         ratingsOnHome = p.bool("ratings_home", false)
         sitesOff = p.stringSet("sites_off")
@@ -784,6 +883,18 @@ final class MdblistStore: TrackSource {
         }
     }
 
+    /// Takes a profile's own API key away; its MDBList account stays.
+    func deleteKeyFor(_ id: String) {
+        prefs(id).edit { $0.remove("key").remove("user") }
+        if id == keyOwner {
+            key = nil
+            keyUser = ""
+        }
+    }
+
+    /// Told when the viewer disconnects the account: a new connection copies its history once more (390).
+    @ObservationIgnored var onDisconnect: () -> Void = {}
+
     /// Signs the account out; the API key stays.
     func disconnect() {
         token = nil
@@ -797,6 +908,7 @@ final class MdblistStore: TrackSource {
                 e.remove("name")
             }
         }
+        onDisconnect()
     }
 
     func removeKey() {
@@ -811,12 +923,15 @@ final class MdblistStore: TrackSource {
         }
     }
 
-    /// Checks the API key with MDBList and keeps it. Throws [TrackingRefused] for a wrong key.
+    /// Checks the API key with MDBList and keeps it, only in the profile it was given in (397). Throws [TrackingRefused] for
+    /// a wrong key.
     func connectKey(_ entered: String) async throws {
         let clean: String = entered.trimmed
+        let owner = profileId
         let (status, text) = try await MoriviaHttp.send("GET", address("user", apiKey: clean))
         if status == 401 || status == 403 { throw TrackingRefused() }
         if status != 200 { throw HttpError(code: status, message: "HTTP \(status)") }
+        if owner != profileId { throw CancellationError() }
         let name: String = nameIn(text)
         if let keyOwner {
             prefs(keyOwner).edit { e in
@@ -921,9 +1036,11 @@ final class MdblistStore: TrackSource {
     }
 
     private func answer(_ method: String, _ url: String, headers: [String: String] = [:], body: Data? = nil) async throws -> String {
-        let (status, text) = try await MoriviaHttp.send(method, url, headers: headers, body: body)
-        if !(200..<300).contains(status) { throw HttpError(code: status, message: "HTTP \(status)") }
-        return text
+        let answer = try await MoriviaHttp.exchange(method, url, headers: headers, body: body)
+        if !(200..<300).contains(answer.code) {
+            throw ServiceRefused(status: answer.code, retryAfterSeconds: retryAfterOf(answer.retryAfter))
+        }
+        return answer.text
     }
 
     /// A call made as the signed-in account.
@@ -950,7 +1067,7 @@ final class MdblistStore: TrackSource {
     func ownLists() async throws -> [TrackList] {
         let text: String = try await call("lists/user")
         let fallbackUser: String = userName
-        return trackObjects(parseJSON(text)).compactMap { o -> TrackList? in
+        return try answeredList(text).compactMap { o -> TrackList? in
             let slug: String = o.str("slug")
             let owner: String = o.str("user_name")
             let user: String = owner.trimmed.isEmpty ? fallbackUser : owner
@@ -962,7 +1079,7 @@ final class MdblistStore: TrackSource {
     func items(_ listId: String) async throws -> [MetaPreview] {
         let path: String = listId == trackWatchlistId ? "watchlist/items" : "lists/\(listId)/items"
         let text: String = try await call(path)
-        let o: JSONObject = parseObject(text) ?? [:]
+        let o: JSONObject = try answeredObject(text)
         func read(_ name: String, _ movie: Bool) -> [MetaPreview] {
             o.objects(name).compactMap { item -> MetaPreview? in
                 let direct: String = item.str("imdb_id")
@@ -979,6 +1096,75 @@ final class MdblistStore: TrackSource {
         _ = try await call(add ? "watchlist/items/add" : "watchlist/items/remove", body: titleBody(title))
     }
 
+    /// What the Library page shows from MDBList, read only (389): the Watchlist and the lists not hidden, each title
+    /// with when it was listed where MDBList tells it. Any failed request fails the whole read.
+    func libraryTitles() async throws -> ServiceLibrary {
+        var skipped = 0
+        let lists: [TrackList] = try await lists()
+        var titles: [ServiceTitle] = []
+        for list in lists {
+            let path: String = list.id == trackWatchlistId ? "watchlist/items" : "lists/\(list.id)/items"
+            let o: JSONObject = try answeredObject(try await call(path))
+            for (name, movie) in [("movies", true), ("shows", false)] {
+                for item in o.objects(name) {
+                    let direct: String = item.str("imdb_id")
+                    let imdb: String = direct.trimmed.isEmpty ? (item.obj("ids")?.str("imdb") ?? "") : direct
+                    if !imdb.hasPrefix("tt") {
+                        skipped += 1
+                        continue
+                    }
+                    let times: [Int64] = ["listed_at", "watchlist_at", "added_at"].compactMap { item.text($0).map(isoMillis) }
+                    let title: MetaPreview = trackedTitle(imdb, movie: movie, name: item.str("title"), year: item.int("release_year") ?? 0)
+                    titles.append(ServiceTitle(title: title, listedAt: times.first { $0 > 0 }))
+                }
+            }
+        }
+        return ServiceLibrary(titles: titles, skipped: skipped, requests: 1 + lists.count)
+    }
+
+    /// Every film and episode watched on MDBList, read only (389), with minutes where MDBList gives them.
+    func watchedMinutes() async throws -> [String: Int?] {
+        var found: [String: Int?] = [:]
+        func imdbOf(_ o: JSONObject?) -> String? {
+            let id: String = o?.obj("ids")?.str("imdb") ?? ""
+            return id.hasPrefix("tt") ? id : nil
+        }
+        var query: String? = "limit=1000"
+        var pages = 0
+        while let q = query, pages < 50 {
+            pages += 1
+            let page: JSONObject = try answeredObject(try await call("sync/watched?\(q)"))
+            for row in page.objects("movies") {
+                if let id = imdbOf(row.obj("movie")) { found[id] = .some(runtimeOf(row.obj("movie")) ?? runtimeOf(row)) }
+            }
+            for row in page.objects("shows") {
+                guard let show = imdbOf(row.obj("show")) else { continue }
+                let runtime: Int? = runtimeOf(row.obj("show"))
+                for season in row.objects("seasons") {
+                    let number: Int = season.int("number") ?? -1
+                    if number < 0 { continue }
+                    for e in season.objects("episodes") { found["\(show):\(number):\(e.int("number") ?? 0)"] = .some(runtimeOf(e) ?? runtime) }
+                }
+            }
+            for row in page.objects("episodes") {
+                guard let episode = row.obj("episode"), let show = imdbOf(row.obj("show") ?? episode.obj("show")) else { continue }
+                let season: Int = episode.int("season") ?? -1
+                let number: Int = episode.int("number") ?? (episode.int("episode") ?? 0)
+                if season >= 0 && number > 0 { found["\(show):\(season):\(number)"] = .some(runtimeOf(episode) ?? runtimeOf(row)) }
+            }
+            query = Self.nextPage(page)
+        }
+        return found
+    }
+
+    /// Where the next page of watched titles starts, as [page] says; nil on the last one.
+    private static func nextPage(_ page: JSONObject) -> String? {
+        let paging: JSONObject = page.obj("pagination") ?? page
+        if let cursor = paging.text("next_cursor") { return "limit=1000&cursor=" + urlEncode(cursor) }
+        if !paging.bool("has_more") { return nil }
+        return "limit=1000&offset=\((paging.int("offset") ?? 0) + (paging.int("limit") ?? 1000))"
+    }
+
     /// Watched films and episodes, and the positions MDBList has saved, for "Sync now".
     func history() async throws -> TrackHistory {
         var watched = Set<String>()
@@ -991,8 +1177,7 @@ final class MdblistStore: TrackSource {
         // The list comes in pages; a page says where the next one starts.
         while let q = query, pages < 50 {
             pages += 1
-            let text: String = try await call("sync/watched?\(q)")
-            let page: JSONObject = parseObject(text) ?? [:]
+            let page: JSONObject = try answeredObject(try await call("sync/watched?\(q)"))
             for row in page.objects("movies") {
                 if let id = imdbOf(row.obj("movie")) { watched.insert(id) }
             }
@@ -1011,17 +1196,7 @@ final class MdblistStore: TrackSource {
                 let number: Int = episode.int("number") ?? (episode.int("episode") ?? 0)
                 if season >= 0 && number > 0 { watched.insert("\(show):\(season):\(number)") }
             }
-            let paging: JSONObject = page.obj("pagination") ?? page
-            let cursor: String = paging.str("next_cursor")
-            if !cursor.trimmed.isEmpty && cursor != "null" {
-                query = "limit=1000&cursor=" + urlEncode(cursor)
-            } else if paging.bool("has_more") {
-                let offset: Int = paging.int("offset") ?? 0
-                let limit: Int = paging.int("limit") ?? 1000
-                query = "limit=1000&offset=\(offset + limit)"
-            } else {
-                query = nil
-            }
+            query = Self.nextPage(page)
         }
         let positions: [WatchEntry] = (try? await playback()) ?? []
         return TrackHistory(watched: watched, progress: positions)

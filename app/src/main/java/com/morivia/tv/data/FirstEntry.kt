@@ -3,7 +3,7 @@ package com.morivia.tv.data
 /**
  * The first time a profile is opened on this TV (385, the owner's order): Loading, then that profile's numbers (with
  * an account), then Essential or Advanced, then Home. Each profile has it once after every sign-in, sign-up or
- * Continue without account, and a profile made later has it at its first opening.
+ * Without an account, and a profile made later has it at its first opening.
  */
 object FirstEntry {
     /** The loading screen waits at most this long for Home; after it Home opens with what has come (385; was 15 s). */
@@ -22,6 +22,15 @@ object FirstEntry {
 
     /** The numbers page: only with an account, and only in the first-time pages. */
     fun showsNumbers(account: Boolean, firstTime: Boolean): Boolean = account && firstTime
+
+    /**
+     * Whether the guest's profiles are only the one made in this visit ([madeNow]), exactly as it was made and with
+     * nothing saved in it: then leaving by the start menu loses nothing (395).
+     */
+    fun untouchedGuest(profiles: List<Profile>, madeNow: Profile?, somethingSaved: (String) -> Boolean): Boolean {
+        val only = profiles.singleOrNull() ?: return false
+        return only == madeNow && !only.locked && !somethingSaved(only.id)
+    }
 
     /**
      * One profile's numbers from the account's overview: null when the account could not be asked (dashes stay); a

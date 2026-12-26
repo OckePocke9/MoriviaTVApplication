@@ -4,7 +4,8 @@
 
 
     <string name="who_title">Who’s watching?</string>
-    <string name="who_subtitle">Select a profile to continue</string>
+    <string name="who_subtitle">Choose a profile to continue</string>
+    <string name="who_subtitle_none">Create a profile to continue</string>
     <string name="who_add">Add profile</string>
 
     <string name="editor_new_title">Add profile</string>
@@ -33,6 +34,9 @@
     <string name="pin_choose">Choose a 4-digit PIN</string>
     <string name="pin_confirm">Enter the PIN again</string>
     <string name="pin_wrong">Wrong PIN. Try again.</string>
+    <string name="pin_already">This profile already has a PIN. Enter it first.</string>
+    <string name="pin_cant_check">The PIN can’t be checked now. Try again.</string>
+    <string name="pin_checking">Checking…</string>
     <string name="pin_blocked">Too many wrong tries. Try again in %1$s</string>
     <string name="pin_forgot">Forgot the PIN? You can reset it at morivia.app</string>
     <string name="pin_mismatch">The PINs didn’t match. Choose a PIN again.</string>
@@ -529,8 +533,10 @@
     <string name="profile_pin_saved">PIN saved</string>
     <string name="profile_pin_changed">PIN changed</string>
     <string name="profile_pin_removed">PIN lock removed</string>
+    <string name="profile_pin_not_saved">The PIN change wasn’t saved. Check the network and try again.</string>
     <string name="profile_settings_copied">Settings copied</string>
     <string name="profile_keys_copied">API keys copied</string>
+    <string name="profile_keys_none_missing">No missing API keys to copy</string>
     <string name="streams_filtered">Filtered out: %1$d</string>
     <string name="rules_scope">Autoplay picks from</string>
     <string name="rules_scope_all">All sources</string>
@@ -620,9 +626,16 @@
     <string name="addons_tv_page_added">Added: %1$s</string>
     <string name="home_layout_title">How should Home look?</string>
     <string name="home_layout_sub">The layout this profile’s Home opens with.</string>
-    <string name="home_layout_spotlight">Spotlight</string>
-    <string name="home_layout_spotlight_sub">A large featured title on top, then rows of films and series</string>
+    <string name="settings_home_layout">Home layout</string>
+    <string name="home_layout_classic">Classic</string>
+    <string name="home_layout_grid">Grid</string>
+    <string name="home_layout_modern">Modern</string>
+    <string name="home_layout_classic_sub">A featured title on top, then a row for each category.</string>
+    <string name="home_layout_grid_sub">Everything in one grid, with each category’s name kept in view.</string>
+    <string name="home_layout_modern_sub">One row at a time under a large picture of the title in focus.</string>
+    <string name="home_layout_later">Coming in a future build</string>
     <string name="experience_pane_intro">Switching only hides or shows pages. Your settings stay as they are.</string>
+    <string name="experience_change_to">Change to %1$s?</string>
     <string name="phone_page_plugins">Plugin repositories</string>
     <string name="more_audio_delay">Sound delay  %1$s s</string>
     <string name="more_audio_later">Sound later</string>
@@ -818,7 +831,7 @@
     <string name="tmdb_most_voted">Most voted</string>
     <string name="notice_standard_player">MPV has trouble with this video here, so the standard player plays it.</string>
     <string name="signin_sign_in">Sign in</string>
-    <string name="signin_guest">Continue without account</string>
+    <string name="signin_guest">Without an account</string>
     <string name="signin_sign_up">Sign up</string>
     <string name="settings_sign_out">Sign out</string>
     <string name="settings_account">Account</string>
@@ -843,14 +856,15 @@
     <string name="account_check_email">Check your email and confirm the address, then sign in.</string>
     <string name="account_bad_email">Enter a valid email address.</string>
     <string name="account_password_short">The password needs at least 8 characters.</string>
+    <string name="signin_password_empty">Enter your password.</string>
     <string name="account_wrong">Wrong email or password.</string>
     <string name="account_signup_refused">The server did not accept that account. Maybe it already exists.</string>
     <string name="account_failed">Couldn’t reach the account server. Try again.</string>
     <string name="account_connected_title">Account connected</string>
-    <string name="account_connected_new">Account created</string>
-    <string name="account_connected_body">Your account is connected on this TV. Your add-ons, plugins, Library and Continue Watching come along from your account.</string>
+    <string name="welcome_back_name">Welcome back, %1$s</string>
+    <string name="welcome_name">Welcome, %1$s</string>
+    <string name="welcome_body">Your add-ons, plugins, Library and Continue Watching come along from your account.</string>
     <string name="account_continue">Continue</string>
-    <string name="account_connected_in_progress">In progress</string>
     <string name="account_total">Total</string>
     <string name="account_too_many">Too many attempts. Wait a moment and try again.</string>
     <string name="account_no_network">No internet connection. Check the network and try again.</string>
@@ -1130,23 +1144,15 @@
     <string name="theme_amber">Amber</string>
     <string name="theme_aqua">Aqua</string>
     <string name="theme_crimson">Crimson</string>
-    <string name="theme_emerald">Emerald</string>
-    <string name="theme_gold">Gold</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Ocean</string>
     <string name="theme_original">Original</string>
     <string name="theme_purple">Purple</string>
-    <string name="theme_teal">Teal</string>
-    <string name="theme_white">White</string>
-    <string name="theme_cerulean">Cerulean</string>
-    <string name="theme_cocoa">Cocoa</string>
+    <string name="theme_peach">Peach</string>
     <string name="theme_forest">Forest</string>
-    <string name="theme_midnight">Midnight</string>
     <string name="theme_olive">Olive</string>
     <string name="theme_plum">Plum</string>
-    <string name="theme_scarlet">Scarlet</string>
-    <string name="theme_wine">Wine</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d ch</string>

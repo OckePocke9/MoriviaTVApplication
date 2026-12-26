@@ -43,12 +43,29 @@ object OwnSettings {
 
     private const val COPIES_CLOSED = "@copies_closed_383"
 
-    /** Copies every setting of [from] to [to], keeping [to]'s own API keys (Edit profile > Copy settings). */
+    /**
+     * Settings Copy settings leaves as [to] has them (391): the order and hiding of the Home catalogs, and the
+     * playback settings that follow the TV and what it is connected to (player, sound, picture, buffer).
+     */
+    val KEPT_ON_COPY = setOf(
+        "catalog_order", "hidden_catalogs",
+        "player", "anime_player", "mpv_on_fail", "mpv_decoding", "ass_into_video", "ass_styles",
+        "audio_decoders", "downmix", "max_channels", "mix_keep_volume", "mix_lfe", "mix_center", "tunneling",
+        "dolby_passthrough", "volume_boost", "night_level", "delay_per_output", "audio_delay",
+        "dv5_convert", "dolby_vision", "no_dolby", "drop_hdr10_plus", "match_frame_rate", "match_resolution",
+        "external_skip_times", "buffer_ahead", "buffer_start", "buffer_memory", "buffer_disk", "buffer_connections",
+        "buffer_chunk", "long_buffer", "trailer_4k",
+    )
+
+    /** Whether Copy settings leaves [key] as the target has it; a sound delay of each output too. */
+    fun keptOnCopy(key: String): Boolean = key in KEPT_ON_COPY || key.startsWith("audio_delay_")
+
+    /** Copies the settings of [from] to [to], keeping [to]'s own API keys and [KEPT_ON_COPY] (Edit profile > Copy settings). */
     fun copy(context: Context, from: String, to: String) {
         if (from == to) return
         val source = context.getSharedPreferences(PREFIX + from, Context.MODE_PRIVATE).all
         val target = context.getSharedPreferences(PREFIX + to, Context.MODE_PRIVATE)
-        write(target, copied(source, target.all))
+        write(target, copied(source, target.all, ::keptOnCopy))
         context.getSharedPreferences(META, Context.MODE_PRIVATE).edit { putBoolean(to, true) }
     }
 
@@ -59,10 +76,10 @@ object OwnSettings {
 
     /**
      * What a profile's settings file holds after a copy: every setting of [source] but its API keys and Live TV
-     * sources, plus the API keys and Live TV sources [target] had.
+     * sources, plus the API keys and Live TV sources [target] had. What [kept] names stays as [target] had it too.
      */
-    fun copied(source: Map<String, *>, target: Map<String, *>): Map<String, Any?> {
-        fun apart(key: String) = key in KEY_ENTRIES || key.startsWith("live_")
+    fun copied(source: Map<String, *>, target: Map<String, *>, kept: (String) -> Boolean = { false }): Map<String, Any?> {
+        fun apart(key: String) = key in KEY_ENTRIES || key.startsWith("live_") || kept(key)
         val result = LinkedHashMap<String, Any?>()
         source.forEach { (key, value) -> if (!apart(key)) result[key] = value }
         target.forEach { (key, value) -> if (apart(key)) result[key] = value }

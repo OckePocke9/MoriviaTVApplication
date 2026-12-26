@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Min qed jara?</string>
     <string name="who_subtitle">Agħżel profil biex tkompli</string>
+    <string name="who_subtitle_none">Oħloq profil biex tkompli</string>
     <string name="who_add">Żid profil</string>
     <string name="editor_new_title">Żid profil</string>
     <string name="editor_edit_title">Editja l-profil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Agħżel PIN ta’ 4 ċifri</string>
     <string name="pin_confirm">Erġa’ daħħal il-PIN</string>
     <string name="pin_wrong">PIN ħażin. Erġa’ pprova.</string>
+    <string name="pin_already">Dan il-profil diġà għandu PIN. L-ewwel daħħal lilu.</string>
+    <string name="pin_cant_check">Il-PIN ma jistax jiġi ċċekkjat issa. Erġa’ pprova.</string>
+    <string name="pin_checking">Qed jiċċekkja…</string>
     <string name="pin_blocked">Wisq tentattivi ħżiena. Erġa\' pprova f\'%1$s</string>
     <string name="pin_mismatch">Il-PINs ma qablux. Erġa’ agħżel PIN.</string>
     <string name="pin_cancel">Ikkanċella</string>
@@ -603,6 +607,7 @@
     <string name="experience_essential_card">L-għażla sempliċi. Biss is-settings li jeħtieġu l-biċċa l-kbira: add-ons, dehra, riproduzzjoni bażika u traċċar.</string>
     <string name="experience_advanced_card">Kontroll sħiħ. Kull setting f’Morivia, inklużi d-dettalji l-aktar fini tar-riproduzzjoni u t-tqassim.</string>
     <string name="experience_pane_intro">Il-bidla taħbi jew turi l-paġni biss. Is-settings tiegħek jibqgħu kif inhuma.</string>
+    <string name="experience_change_to">Taqleb għal %1$s?</string>
     <string name="phone_page_plugins">Repożitorji tal-plugins</string>
     <string name="more_audio_delay">Dewmien tal-awdjo  %1$s s</string>
     <string name="more_audio_later">Awdjo aktar tard</string>
@@ -795,7 +800,7 @@
     <string name="tmdb_most_voted">L-aktar voti</string>
     <string name="notice_standard_player">L-MPV għandu problemi b’dan il-vidjo hawn, għalhekk il-plejer standard qed iħaddmu.</string>
     <string name="signin_sign_in">Idħol</string>
-    <string name="signin_guest">Kompli mingħajr kont</string>
+    <string name="signin_guest">Mingħajr kont</string>
     <string name="signin_sign_up">Irreġistra</string>
     <string name="settings_sign_out">Oħroġ mill-kont</string>
     <string name="settings_account">Kont</string>
@@ -820,19 +825,20 @@
     <string name="account_check_email">Iċċekkja l-email tiegħek u kkonferma l-indirizz, imbagħad idħol.</string>
     <string name="account_bad_email">Daħħal indirizz tal-email validu.</string>
     <string name="account_password_short">Il-password għandu jkollha mill-inqas 8 karattri.</string>
+    <string name="signin_password_empty">Daħħal il-password tiegħek.</string>
     <string name="account_wrong">Email jew password ħżiena.</string>
     <string name="account_signup_refused">Is-server ma aċċettax dak il-kont. Forsi diġà jeżisti.</string>
     <string name="account_failed">Is-server tal-kontijiet ma setax jintlaħaq. Erġa’ pprova.</string>
 
     <string name="account_connected_title">Kont imqabbad</string>
 
-    <string name="account_connected_new">Kont maħluq</string>
 
-    <string name="account_connected_body">Il-kont tiegħek huwa mqabbad fuq dan it-TV. L-add-ons, il-plugins, il-Librerija u Kompli ara jiġu mill-kont tiegħek.</string>
+    <string name="welcome_back_name">Merħba lura, %1$s</string>
+    <string name="welcome_name">Merħba, %1$s</string>
+    <string name="welcome_body">L-add-ons, il-plugins, il-Librerija u Kompli ara jiġu mill-kont tiegħek.</string>
 
     <string name="account_continue">Kompli</string>
 
-    <string name="account_connected_in_progress">Għaddej</string>
     <string name="account_total">Total</string>
     <string name="account_too_many">Wisq tentattivi. Stenna ftit u erġa\' pprova.</string>
     <string name="account_no_network">M\'hemmx konnessjoni tal-internet. Iċċekkja n-netwerk u erġa\' pprova.</string>
@@ -1118,23 +1124,15 @@
     <string name="theme_amber">Ambra</string>
     <string name="theme_aqua">Ilma</string>
     <string name="theme_crimson">Kremżi</string>
-    <string name="theme_emerald">Żmerald</string>
-    <string name="theme_gold">Deheb</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Oċean</string>
     <string name="theme_original">Oriġinali</string>
     <string name="theme_purple">Vjola</string>
-    <string name="theme_teal">Ilma ħadrani</string>
-    <string name="theme_white">Abjad</string>
-    <string name="theme_cerulean">Ċelesti</string>
-    <string name="theme_cocoa">Kawkaw</string>
+    <string name="theme_peach">Ħawħa</string>
     <string name="theme_forest">Foresta</string>
-    <string name="theme_midnight">Nofsillejl</string>
     <string name="theme_olive">Żebbuġ</string>
     <string name="theme_plum">Għanbaqra</string>
-    <string name="theme_scarlet">Skarlatt</string>
-    <string name="theme_wine">Inbid</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Sterjo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1209,8 +1207,10 @@
     <string name="profile_pin_saved">PIN issejvjat</string>
     <string name="profile_pin_changed">PIN mibdul</string>
     <string name="profile_pin_removed">Il-lokk bil-PIN tneħħa</string>
+    <string name="profile_pin_not_saved">Il-bidla tal-PIN ma ġietx issejvjata. Iċċekkja n-netwerk u erġa’ pprova.</string>
     <string name="profile_settings_copied">Is-settings ġew ikkupjati</string>
     <string name="profile_keys_copied">Iċ-ċwievet API ġew ikkupjati</string>
+    <string name="profile_keys_none_missing">L-ebda ċavetta API nieqsa x’tikkopja</string>
     <string name="editor_your_picture">L-istampa tiegħek</string>
     <string name="editor_picture_on_site">Żid stampa tiegħek fuq morivia.app</string>
     <string name="addons_web_where">Skennja l-kodiċi, jew mur %1$s fuq it-telefon jew il-kompjuter u agħżel %2$s.</string>
@@ -1221,7 +1221,13 @@
     <string name="addons_tv_page_added">Miżjud: %1$s</string>
     <string name="home_layout_title">Kif għandha tidher il-Paġna ewlenija?</string>
     <string name="home_layout_sub">It-tqassim li bih tiftaħ il-Paġna ewlenija ta’ dan il-profil.</string>
-    <string name="home_layout_spotlight">Fid-dawl</string>
-    <string name="home_layout_spotlight_sub">Titlu kbir enfasizzat fuq, imbagħad ringieli ta’ films u serje</string>
+    <string name="settings_home_layout">Tqassim tal-paġna ewlenija</string>
+    <string name="home_layout_classic">Klassiku</string>
+    <string name="home_layout_grid">Grilja</string>
+    <string name="home_layout_modern">Modern</string>
+    <string name="home_layout_classic_sub">Titlu enfasizzat fuq, imbagħad ringiela għal kull kategorija.</string>
+    <string name="home_layout_grid_sub">Kollox fi grilja waħda, bl-isem ta’ kull kategorija dejjem jidher.</string>
+    <string name="home_layout_modern_sub">Ringiela waħda kull darba taħt stampa kbira tat-titlu magħżul.</string>
+    <string name="home_layout_later">Ġej f’verżjoni futura</string>
     <string name="numbers_hours_watched">Sigħat mħarsa</string>
 </resources>

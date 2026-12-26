@@ -1,62 +1,30 @@
 import SwiftUI
 
-/// Morivia's 20 themes. Original is the default; the rest are named "Morivia <name>".
+/// Morivia's 12 themes. Original is the default; the rest are named "Morivia <name>".
 /// Same keys and colours on every Morivia TV, so profiles sync between them.
 enum MoriviaTheme: String, CaseIterable, Identifiable {
-    case amber, aqua, bronze, coral, crimson, emerald, gold, indigo, lavender, lime,
-         magenta, mint, ocean, original, purple, rose, sky, slate, teal, white
+    case amber, aqua, crimson, forest, indigo, magenta, ocean, olive, original, peach, plum, purple
 
     var id: String { rawValue }
     var key: String { rawValue }
 
-    var label: String {
-        switch self {
-        case .amber: "Amber"
-        case .aqua: "Aqua"
-        case .bronze: "Bronze"
-        case .coral: "Coral"
-        case .crimson: "Crimson"
-        case .emerald: "Emerald"
-        case .gold: "Gold"
-        case .indigo: "Indigo"
-        case .lavender: "Lavender"
-        case .lime: "Lime"
-        case .magenta: "Magenta"
-        case .mint: "Mint"
-        case .ocean: "Ocean"
-        case .original: "Original"
-        case .purple: "Purple"
-        case .rose: "Rose"
-        case .sky: "Sky"
-        case .slate: "Slate"
-        case .teal: "Teal"
-        case .white: "White"
-        }
-    }
+    var label: String { rawValue.prefix(1).uppercased() + rawValue.dropFirst() }
 
     /// The accent as 0xRRGGBB, as the account stores a profile colour.
     var accentHex: UInt32 {
         switch self {
         case .amber: 0xF28A1A
         case .aqua: 0x16C5E0
-        case .bronze: 0xB8763A
-        case .coral: 0xFF6B5A
         case .crimson: 0xDC2342
-        case .emerald: 0x12A15E
-        case .gold: 0xE8A91C
+        case .forest: 0x2F8F3E
         case .indigo: 0x4F57D8
-        case .lavender: 0x9D7CF4
-        case .lime: 0x7CC41A
         case .magenta: 0xCC2FD6
-        case .mint: 0x22D37C
         case .ocean: 0x1A6FD8
+        case .olive: 0x7D8C17
         case .original: 0x2F5BF0
+        case .peach: 0xFFBAA2
+        case .plum: 0x9C2F7C
         case .purple: 0x7536E8
-        case .rose: 0xE83E7A
-        case .sky: 0x2E9BF0
-        case .slate: 0x6B7A90
-        case .teal: 0x0FA597
-        case .white: 0xF3F5F7
         }
     }
 
@@ -68,8 +36,8 @@ enum MoriviaTheme: String, CaseIterable, Identifiable {
     /// The full theme name in the app language, e.g. "Morivia Amber".
     var displayName: String { L("theme_display_name", localName) }
 
-    /// The White theme is light, so text and the M on its screens are near-black.
-    var isLight: Bool { self == .white }
+    /// Peach is light, so text and marks that stand on its colour are near-black.
+    var isLight: Bool { self == .peach }
 
     /// Text colour on a full-screen theme backdrop.
     var ink: Color { isLight ? MoriviaColors.inkDark : .white }
@@ -116,6 +84,14 @@ enum MoriviaTheme: String, CaseIterable, Identifiable {
         }
     }
 
+    /// Themes that were removed: a profile still marked with one is Original.
+    static let retired = [
+        "bronze", "coral", "lavender", "lime", "mint", "rose", "sky", "slate",
+        "cerulean", "cocoa", "emerald", "gold", "midnight", "scarlet", "teal", "wine",
+        "white",
+    ]
+
+    /// A theme that is gone, or unknown, is Original.
     static func fromKey(_ key: String?) -> MoriviaTheme {
         key.flatMap(MoriviaTheme.init(rawValue:)) ?? .original
     }

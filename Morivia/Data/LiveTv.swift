@@ -436,10 +436,8 @@ final class LiveTvStore {
         load()
     }
 
-    private var dataKey: String { "live_\(profile)" }
-
     private func load() {
-        let saved: JSONObject = parseObject(settings.string(dataKey, "{}")) ?? [:]
+        let saved: JSONObject = settings.liveData(profile)
         sources = saved.objects("sources").map(LiveSource.from)
         favourites = Set(saved.strings("favourites"))
         if loadedFor != profile {
@@ -450,7 +448,7 @@ final class LiveTvStore {
 
     private func save() {
         let data: JSONObject = ["sources": sources.map { $0.toJson() }, "favourites": Array(favourites)]
-        settings.set(dataKey, jsonString(data))
+        settings.saveLiveData(profile, data)
     }
 
     func add(_ source: LiveSource) {

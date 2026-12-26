@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Кој гледа?</string>
     <string name="who_subtitle">Изберете профил за да продолжите</string>
+    <string name="who_subtitle_none">Создајте профил за да продолжите</string>
     <string name="who_add">Додај профил</string>
     <string name="editor_new_title">Додај профил</string>
     <string name="editor_edit_title">Уреди профил</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Изберете PIN-код со 4 цифри</string>
     <string name="pin_confirm">Внесете го PIN-кодот повторно</string>
     <string name="pin_wrong">Погрешен PIN-код. Обидете се повторно.</string>
+    <string name="pin_already">Овој профил веќе има PIN-код. Прво внесете го него.</string>
+    <string name="pin_cant_check">PIN-кодот не може да се провери сега. Обидете се повторно.</string>
+    <string name="pin_checking">Се проверува…</string>
     <string name="pin_blocked">Премногу погрешни обиди. Обидете се повторно за %1$s</string>
     <string name="pin_mismatch">PIN-кодовите не се совпаѓаа. Изберете PIN-код повторно.</string>
     <string name="pin_cancel">Откажи</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">Едноставниот избор. Само поставките што им требаат на повеќето: додатоци, изглед, основна репродукција и следење.</string>
     <string name="experience_advanced_card">Целосна контрола. Секоја поставка во Morivia, вклучително и фините детали на репродукцијата и распоредот.</string>
     <string name="experience_pane_intro">Промената само крие или прикажува страници. Вашите поставки остануваат какви што се.</string>
+    <string name="experience_change_to">Префрли на %1$s?</string>
     <string name="phone_page_plugins">Складишта за приклучоци</string>
     <string name="more_audio_delay">Доцнење на звукот  %1$s с</string>
     <string name="more_audio_later">Звук подоцна</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Најмногу гласови</string>
     <string name="notice_standard_player">MPV има проблеми со ова видео тука, па го пушта стандардниот плеер.</string>
     <string name="signin_sign_in">Најави се</string>
-    <string name="signin_guest">Продолжи без сметка</string>
+    <string name="signin_guest">Без сметка</string>
     <string name="signin_sign_up">Регистрирај се</string>
     <string name="settings_sign_out">Одјави се</string>
     <string name="settings_account">Сметка</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Проверете ја е-поштата и потврдете ја адресата, а потоа најавете се.</string>
     <string name="account_bad_email">Внесете важечка адреса за е-пошта.</string>
     <string name="account_password_short">На лозинката ѝ требаат најмалку 8 знаци.</string>
+    <string name="signin_password_empty">Внесете ја лозинката.</string>
     <string name="account_wrong">Погрешна е-пошта или лозинка.</string>
     <string name="account_signup_refused">Серверот не ја прифати таа сметка. Можеби веќе постои.</string>
     <string name="account_failed">Серверот за сметки не беше достапен. Обидете се повторно.</string>
 
     <string name="account_connected_title">Сметката е поврзана</string>
 
-    <string name="account_connected_new">Сметката е создадена</string>
 
-    <string name="account_connected_body">Вашата сметка е поврзана на овој телевизор. Вашите додатоци, приклучоци, Библиотека и Продолжи со гледање доаѓаат од вашата сметка.</string>
+    <string name="welcome_back_name">Добре дојдовте повторно, %1$s</string>
+    <string name="welcome_name">Добре дојдовте, %1$s</string>
+    <string name="welcome_body">Вашите додатоци, приклучоци, Библиотека и Продолжи со гледање доаѓаат од вашата сметка.</string>
 
     <string name="account_continue">Продолжи</string>
 
-    <string name="account_connected_in_progress">Во тек</string>
     <string name="account_total">Вкупно</string>
     <string name="account_too_many">Премногу обиди. Почекајте малку и обидете се повторно.</string>
     <string name="account_no_network">Нема интернет врска. Проверете ја мрежата и обидете се повторно.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Килибар</string>
     <string name="theme_aqua">Аква</string>
     <string name="theme_crimson">Пурпурна</string>
-    <string name="theme_emerald">Смарагд</string>
-    <string name="theme_gold">Злато</string>
     <string name="theme_indigo">Индиго</string>
     <string name="theme_magenta">Магента</string>
     <string name="theme_ocean">Океан</string>
     <string name="theme_original">Оригинал</string>
     <string name="theme_purple">Виолетова</string>
-    <string name="theme_teal">Сино-зелена</string>
-    <string name="theme_white">Бела</string>
-    <string name="theme_cerulean">Азурна</string>
-    <string name="theme_cocoa">Какао</string>
+    <string name="theme_peach">Праска</string>
     <string name="theme_forest">Шума</string>
-    <string name="theme_midnight">Полноќ</string>
     <string name="theme_olive">Маслинка</string>
     <string name="theme_plum">Слива</string>
-    <string name="theme_scarlet">Црвена</string>
-    <string name="theme_wine">Вино</string>
     <string name="player_channels_mono">Моно</string>
     <string name="player_channels_stereo">Стерео</string>
     <string name="player_channels_count">%1$d кан.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN-кодот е зачуван</string>
     <string name="profile_pin_changed">PIN-кодот е сменет</string>
     <string name="profile_pin_removed">PIN-заклучувањето е отстрането</string>
+    <string name="profile_pin_not_saved">Промената на PIN-кодот не е зачувана. Проверете ја мрежата и обидете се повторно.</string>
     <string name="profile_settings_copied">Поставките се копирани</string>
     <string name="profile_keys_copied">API клучевите се копирани</string>
+    <string name="profile_keys_none_missing">Нема API-клучеви што недостасуваат за копирање</string>
     <string name="editor_your_picture">Вашата слика</string>
     <string name="editor_picture_on_site">Додајте своја слика на morivia.app</string>
     <string name="addons_web_where">Скенирајте го кодот или на телефон или компјутер отворете %1$s и изберете %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Додадено: %1$s</string>
     <string name="home_layout_title">Како да изгледа Почетна?</string>
     <string name="home_layout_sub">Распоредот со кој се отвора Почетна на овој профил.</string>
-    <string name="home_layout_spotlight">Во фокус</string>
-    <string name="home_layout_spotlight_sub">Голем издвоен наслов горе, па редови филмови и серии</string>
+    <string name="settings_home_layout">Распоред на почетна</string>
+    <string name="home_layout_classic">Класичен</string>
+    <string name="home_layout_grid">Мрежа</string>
+    <string name="home_layout_modern">Модерен</string>
+    <string name="home_layout_classic_sub">Издвоен наслов горе, па по еден ред за секоја категорија.</string>
+    <string name="home_layout_grid_sub">Сè во една мрежа, а името на секоја категорија останува видливо.</string>
+    <string name="home_layout_modern_sub">По еден ред под голема слика од насловот во фокус.</string>
+    <string name="home_layout_later">Доаѓа во некоја од следните верзии</string>
     <string name="numbers_hours_watched">Изгледани часови</string>
 </resources>

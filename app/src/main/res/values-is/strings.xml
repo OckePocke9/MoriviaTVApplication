@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Hver er að horfa?</string>
     <string name="who_subtitle">Veldu prófíl til að halda áfram</string>
+    <string name="who_subtitle_none">Búðu til prófíl til að halda áfram</string>
     <string name="who_add">Bæta við prófíl</string>
     <string name="editor_new_title">Bæta við prófíl</string>
     <string name="editor_edit_title">Breyta prófíl</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Veldu 4 stafa PIN-númer</string>
     <string name="pin_confirm">Sláðu inn PIN-númerið aftur</string>
     <string name="pin_wrong">Rangt PIN-númer. Reyndu aftur.</string>
+    <string name="pin_already">Þessi prófíll er þegar með PIN-númer. Sláðu það inn fyrst.</string>
+    <string name="pin_cant_check">Ekki er hægt að athuga PIN-númerið núna. Reyndu aftur.</string>
+    <string name="pin_checking">Athuga…</string>
     <string name="pin_blocked">Of margar rangar tilraunir. Reyndu aftur eftir %1$s</string>
     <string name="pin_mismatch">PIN-númerin pössuðu ekki saman. Veldu PIN-númer aftur.</string>
     <string name="pin_cancel">Hætta við</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">Einfalda valið. Aðeins stillingarnar sem flestir þurfa: viðbætur, útlit, grunnspilun og rakning.</string>
     <string name="experience_advanced_card">Full stjórn. Allar stillingar í Morivia, líka fínni atriði spilunar og uppsetningar.</string>
     <string name="experience_pane_intro">Að skipta felur aðeins eða sýnir síður. Stillingarnar þínar haldast eins og þær eru.</string>
+    <string name="experience_change_to">Skipta yfir í %1$s?</string>
     <string name="phone_page_plugins">Geymslur viðbótakerfa</string>
     <string name="more_audio_delay">Seinkun hljóðs  %1$s s</string>
     <string name="more_audio_later">Hljóð seinna</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Flest atkvæði</string>
     <string name="notice_standard_player">MPV á í vandræðum með þetta myndband hér, svo venjulegi spilarinn spilar það.</string>
     <string name="signin_sign_in">Skrá inn</string>
-    <string name="signin_guest">Halda áfram án reiknings</string>
+    <string name="signin_guest">Án reiknings</string>
     <string name="signin_sign_up">Nýskrá</string>
     <string name="settings_sign_out">Skrá út</string>
     <string name="settings_account">Reikningur</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Athugaðu tölvupóstinn þinn og staðfestu netfangið, skráðu þig svo inn.</string>
     <string name="account_bad_email">Sláðu inn gilt netfang.</string>
     <string name="account_password_short">Lykilorðið þarf að minnsta kosti 8 stafi.</string>
+    <string name="signin_password_empty">Sláðu inn lykilorðið þitt.</string>
     <string name="account_wrong">Rangt netfang eða lykilorð.</string>
     <string name="account_signup_refused">Þjónninn tók ekki við þessum reikningi. Kannski er hann þegar til.</string>
     <string name="account_failed">Ekki náðist í reikningsþjóninn. Reyndu aftur.</string>
 
     <string name="account_connected_title">Aðgangur tengdur</string>
 
-    <string name="account_connected_new">Aðgangur stofnaður</string>
 
-    <string name="account_connected_body">Aðgangurinn þinn er tengdur á þessu sjónvarpi. Viðbætur, viðbótakerfi, Safn og Halda áfram að horfa fylgja aðganginum þínum.</string>
+    <string name="welcome_back_name">Velkomin aftur, %1$s</string>
+    <string name="welcome_name">Velkomin, %1$s</string>
+    <string name="welcome_body">Viðbætur, viðbótakerfi, Safn og Halda áfram að horfa fylgja aðganginum þínum.</string>
 
     <string name="account_continue">Halda áfram</string>
 
-    <string name="account_connected_in_progress">Í gangi</string>
     <string name="account_total">Samtals</string>
     <string name="account_too_many">Of margar tilraunir. Bíddu aðeins og reyndu aftur.</string>
     <string name="account_no_network">Engin nettenging. Athugaðu netið og reyndu aftur.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Raf</string>
     <string name="theme_aqua">Vatnsblár</string>
     <string name="theme_crimson">Blóðrauður</string>
-    <string name="theme_emerald">Smaragður</string>
-    <string name="theme_gold">Gull</string>
     <string name="theme_indigo">Indígó</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Haf</string>
     <string name="theme_original">Upprunalegt</string>
     <string name="theme_purple">Fjólublár</string>
-    <string name="theme_teal">Blágrænn</string>
-    <string name="theme_white">Hvítur</string>
-    <string name="theme_cerulean">Himinblár</string>
-    <string name="theme_cocoa">Kakó</string>
+    <string name="theme_peach">Ferskja</string>
     <string name="theme_forest">Skógur</string>
-    <string name="theme_midnight">Miðnætti</string>
     <string name="theme_olive">Ólífa</string>
     <string name="theme_plum">Plóma</string>
-    <string name="theme_scarlet">Skarlat</string>
-    <string name="theme_wine">Vín</string>
     <string name="player_channels_mono">Einóma</string>
     <string name="player_channels_stereo">Steríó</string>
     <string name="player_channels_count">%1$d rásir</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN-númer vistað</string>
     <string name="profile_pin_changed">PIN-númeri breytt</string>
     <string name="profile_pin_removed">PIN-lás fjarlægður</string>
+    <string name="profile_pin_not_saved">Breytingin á PIN-númerinu var ekki vistuð. Athugaðu netið og reyndu aftur.</string>
     <string name="profile_settings_copied">Stillingar afritaðar</string>
     <string name="profile_keys_copied">API-lyklar afritaðir</string>
+    <string name="profile_keys_none_missing">Engir API-lyklar vantar til að afrita</string>
     <string name="editor_your_picture">Myndin þín</string>
     <string name="editor_picture_on_site">Bættu við þinni eigin mynd á morivia.app</string>
     <string name="addons_web_where">Skannaðu kóðann, eða farðu á %1$s í síma eða tölvu og veldu %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Bætt við: %1$s</string>
     <string name="home_layout_title">Hvernig á Heim að líta út?</string>
     <string name="home_layout_sub">Uppsetningin sem Heim þessa prófíls opnast með.</string>
-    <string name="home_layout_spotlight">Kastljós</string>
-    <string name="home_layout_spotlight_sub">Stór valinn titill efst, síðan raðir af kvikmyndum og þáttaröðum</string>
+    <string name="settings_home_layout">Uppsetning heimasíðu</string>
+    <string name="home_layout_classic">Klassískt</string>
+    <string name="home_layout_grid">Reitanet</string>
+    <string name="home_layout_modern">Nútímalegt</string>
+    <string name="home_layout_classic_sub">Valinn titill efst, síðan ein röð fyrir hvern flokk.</string>
+    <string name="home_layout_grid_sub">Allt í einu reitaneti, heiti hvers flokks helst sýnilegt.</string>
+    <string name="home_layout_modern_sub">Ein röð í einu undir stórri mynd af völdum titli.</string>
+    <string name="home_layout_later">Kemur í síðari útgáfu</string>
     <string name="numbers_hours_watched">Klukkustundir horft</string>
 </resources>

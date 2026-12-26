@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Qui ye mirando?</string>
     <string name="who_subtitle">Tría un perfil ta continar</string>
+    <string name="who_subtitle_none">Crea un perfil ta continar</string>
     <string name="who_add">Adhibir perfil</string>
 
     <string name="editor_new_title">Adhibir perfil</string>
@@ -30,6 +31,9 @@
     <string name="pin_choose">Tría un PIN de 4 cifras</string>
     <string name="pin_confirm">Escribe o PIN atra vegada</string>
     <string name="pin_wrong">PIN incorrecto. Torna a prebar.</string>
+    <string name="pin_already">Iste perfil ya tiene un PIN. Escribe-lo primero.</string>
+    <string name="pin_cant_check">Agora no se puede comprebar o PIN. Torna a prebar.</string>
+    <string name="pin_checking">Comprebando…</string>
     <string name="pin_blocked">Masiaus intentos erronios. Torna a intentar-lo en %1$s</string>
     <string name="pin_mismatch">Os PIN no coinciden. Tría un PIN atra vegada.</string>
     <string name="pin_cancel">Cancelar</string>
@@ -603,6 +607,7 @@
     <string name="experience_essential_card">L’opción simple. Nomás os achustes que necesita a mayoría: complementos, aparencia, reproducción basica y seguimiento.</string>
     <string name="experience_advanced_card">Control total. Totz os achustes de Morivia, tamién os detalles mas finos d’a reproducción y d’a disposición.</string>
     <string name="experience_pane_intro">Cambiar solament amaga u amuestra pachinas. Os tuyos achustes se quedan tal como son.</string>
+    <string name="experience_change_to">Cambiar a %1$s?</string>
     <string name="phone_page_plugins">Repositorios de plugins</string>
     <string name="more_audio_delay">Retardo d’o son  %1$s s</string>
     <string name="more_audio_later">Son más tarde</string>
@@ -795,7 +800,7 @@
     <string name="tmdb_most_voted">Más votadas</string>
     <string name="notice_standard_player">MPV tiene problemas con iste video aquí, asinas que lo reproduce o reproductor estandar.</string>
     <string name="signin_sign_in">Iniciar sesión</string>
-    <string name="signin_guest">Continar sin cuenta</string>
+    <string name="signin_guest">Sin cuenta</string>
     <string name="signin_sign_up">Rechistrar-se</string>
     <string name="settings_sign_out">Zarrar sesión</string>
     <string name="settings_account">Cuenta</string>
@@ -820,19 +825,20 @@
     <string name="account_check_email">Revisa o tuyo correu y confirma l’adreza, y dimpués inicia sesión.</string>
     <string name="account_bad_email">Escribe una adreza de correu valida.</string>
     <string name="account_password_short">A clau ha de tener a lo menos 8 caracters.</string>
+    <string name="signin_password_empty">Escribe a tuya clau.</string>
     <string name="account_wrong">Correu u clau incorrectos.</string>
     <string name="account_signup_refused">O servidor no ha acceptau ixa cuenta. Talment ya existe.</string>
     <string name="account_failed">No s’ha puesto contactar con o servidor de cuentas. Torna a prebar.</string>
 
     <string name="account_connected_title">Cuenta connectada</string>
 
-    <string name="account_connected_new">Cuenta creada</string>
 
-    <string name="account_connected_body">A tuya cuenta ye connectada en ista televisión. Os tuyos complementos, plugins, a Biblioteca y Seguir mirando plegan dende a tuya cuenta.</string>
+    <string name="welcome_back_name">Ola de nuevo, %1$s</string>
+    <string name="welcome_name">Te damos a bienvenida, %1$s</string>
+    <string name="welcome_body">Os tuyos complementos, plugins, a Biblioteca y Seguir mirando plegan dende a tuya cuenta.</string>
 
     <string name="account_continue">Continar</string>
 
-    <string name="account_connected_in_progress">En curso</string>
     <string name="account_total">Total</string>
     <string name="account_too_many">Masiaus intentos. Aspera un momento y torna a intentar-lo.</string>
     <string name="account_no_network">Sin connexión a internet. Comprebe o ret y torne a intentar-lo.</string>
@@ -1118,23 +1124,15 @@
     <string name="theme_amber">Ambar</string>
     <string name="theme_aqua">Aqua</string>
     <string name="theme_crimson">Carmesí</string>
-    <string name="theme_emerald">Esmeralda</string>
-    <string name="theme_gold">Oro</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Machenta</string>
     <string name="theme_ocean">Ocián</string>
     <string name="theme_original">Orichinal</string>
     <string name="theme_purple">Morau</string>
-    <string name="theme_teal">Verde azulenco</string>
-    <string name="theme_white">Blanco</string>
-    <string name="theme_cerulean">Cerulio</string>
-    <string name="theme_cocoa">Cacau</string>
+    <string name="theme_peach">Presiego</string>
     <string name="theme_forest">Selva</string>
-    <string name="theme_midnight">Meya nueit</string>
     <string name="theme_olive">Oliva</string>
     <string name="theme_plum">Pruna</string>
-    <string name="theme_scarlet">Escarlata</string>
-    <string name="theme_wine">Vin</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Estereo</string>
     <string name="player_channels_count">%1$d can.</string>
@@ -1209,8 +1207,10 @@
     <string name="profile_pin_saved">PIN alzau</string>
     <string name="profile_pin_changed">PIN cambiau</string>
     <string name="profile_pin_removed">Bloqueyo con PIN sacau</string>
+    <string name="profile_pin_not_saved">O cambeo de PIN no s’ha alzau. Comprueba a ret y torna a prebar.</string>
     <string name="profile_settings_copied">Achustes copiaus</string>
     <string name="profile_keys_copied">Claus API copiadas</string>
+    <string name="profile_keys_none_missing">No i hai garra clau API que falte copiar</string>
     <string name="editor_your_picture">A tuya imachen</string>
     <string name="editor_picture_on_site">Adhibe una imachen propia en morivia.app</string>
     <string name="addons_web_where">Escaneya o codigo, u ves a %1$s en o telefono u l’ordinador y triga %2$s.</string>
@@ -1221,7 +1221,13 @@
     <string name="addons_tv_page_added">Adhibiu: %1$s</string>
     <string name="home_layout_title">Cómo ha d’estar Inicio?</string>
     <string name="home_layout_sub">O disenyo con que s’ubre l’Inicio d’este perfil.</string>
-    <string name="home_layout_spotlight">Destacau</string>
-    <string name="home_layout_spotlight_sub">Un gran titol destacau alto, y dimpués ringleras de películas y series</string>
+    <string name="settings_home_layout">Disposición d’inicio</string>
+    <string name="home_layout_classic">Clasica</string>
+    <string name="home_layout_grid">Malla</string>
+    <string name="home_layout_modern">Moderna</string>
+    <string name="home_layout_classic_sub">Un titol destacau alto, y dimpués una ringlera por categoría.</string>
+    <string name="home_layout_grid_sub">Tot en una malla, con o nombre de cada categoría siempre a la vista.</string>
+    <string name="home_layout_modern_sub">Una ringlera cada vegada baixo una gran imachen d’o titol enfocau.</string>
+    <string name="home_layout_later">Plegará en una versión futura</string>
     <string name="numbers_hours_watched">Horas vistas</string>
 </resources>

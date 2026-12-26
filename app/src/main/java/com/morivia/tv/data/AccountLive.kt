@@ -22,8 +22,11 @@ class AccountLive(
     private val scope: CoroutineScope,
     /** This TV's id on the account, so a row it wrote itself (one that carries the writer) is not fetched back. */
     private val ownClient: () -> String,
-    /** Something in the account changed, or the channel came back after a break. */
-    private val changed: () -> Unit,
+    /**
+     * Something in the account changed, or the channel came back after a break; true when the row says another device wrote
+     * it, and what is known of the row ([OwnWrites.rowOf]).
+     */
+    private val changed: (elsewhere: Boolean, row: String?) -> Unit,
 ) {
     private var job: Job? = null
     private var socket: WebSocket? = null
@@ -66,8 +69,10 @@ class AccountLive(
                 val opened = connect(user, token, closed)
                 if (!opened) refusals++
                 // Back after a break: whatever changed meanwhile is fetched once.
-                if (opened && !first) changed()
+                if (opened && !first) changed(false, null)
                 first = false
+                // Refused, or no answer in time (395): given up now, or it could stand open for hours and hear nothing.
+                if (!opened) closed.complete(Unit)
                 // Keeps the channel alive and its sign-in fresh until it closes.
                 var lastToken = token
                 while (isActive && !closed.isCompleted) {
@@ -150,16 +155,18 @@ class AccountLive(
                     }
                     "postgres_changes" -> {
                         heardCount++
+                        AccountChanges.happened()
                         // Only which table changed is logged, never what is in it.
                         val data = message.optJSONObject("payload")?.optJSONObject("data")
                         val table = data?.optString("table").orEmpty()
-                        val writer = data?.optJSONObject("record")?.optString("origin_client_id").orEmpty()
+                        val record = data?.optJSONObject("record")
+                        val writer = record?.optString("origin_client_id").orEmpty()
                         if (writer.isNotEmpty() && writer == ownClient()) {
                             android.util.Log.i("MoriviaLive", "Heard $table from this TV (#$heardCount)")
                             return
                         }
                         android.util.Log.i("MoriviaLive", "Heard $table (#$heardCount, heartbeats $heartbeats, joins $joins, refused $refusals)")
-                        changed()
+                        changed(writer.isNotEmpty(), OwnWrites.rowOf(table, record))
                     }
                     "phx_error", "phx_close" -> webSocket.close(1000, null)
                 }
@@ -176,7 +183,7 @@ class AccountLive(
             }
         }
         socket = MoriviaHttp.client.newWebSocket(Request.Builder().url(address).build(), listener)
-        return kotlinx.coroutines.withTimeoutOrNull(JOIN_WAIT_MS) { joined.await() } ?: false
+        return kotlinx.coroutines.withTimeoutOrNull(JOIN_WAIT_MS) { joined.await() } ?: false.also { joined.complete(false) }
     }
 
     companion object {

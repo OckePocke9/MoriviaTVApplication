@@ -1,59 +1,144 @@
 import Foundation
 import Observation
 
-/// Runs pieces of async work one after another, never two at once (Kotlin's Mutex.withLock).
-@MainActor
-final class SerialWork {
-    private var tail: Task<Void, Never>?
-
-    func run(_ work: @escaping @MainActor () async -> Void) async {
-        let previous = tail
-        let task = Task { @MainActor in
-            await previous?.value
-            await work()
-        }
-        tail = task
-        await task.value
-    }
-}
-
-/// Keeps a profile in step with the account: profiles, add-ons, library, watched marks and Continue Watching
-/// are fetched from the account, and what the viewer does on this TV is sent back. Same tables, functions and
-/// rules as the account's other TVs, so they all share one account.
+/**
+ * Keeps a profile in step with the account: add-ons, library, watched marks and Continue Watching
+ * are fetched from the account, and what the viewer does on this TV is sent back one change at a
+ * time. Same tables, functions and rules as the account's other TVs, so they all share one account.
+ *
+ * This file holds the fetching and what starts it; the profiles are in AccountSyncProfiles, the add-ons in
+ * AccountSyncAddons, and what is watched and the Library in AccountSyncHistory.
+ */
 @MainActor @Observable
 final class AccountSync {
-    @ObservationIgnored private let account: AccountStore
-    @ObservationIgnored private let profiles: ProfileStore
-    @ObservationIgnored private let addons: AddonStore
+    @ObservationIgnored let account: AccountStore
+    @ObservationIgnored let profiles: ProfileStore
+    @ObservationIgnored let addons: AddonStore
+    @ObservationIgnored let history: HistoryStore
     @ObservationIgnored private let changed: () -> Void
-    @ObservationIgnored private let prefs = Prefs.named("morivia_sync")
-    @ObservationIgnored private let lock = SerialWork()
+    @ObservationIgnored let prefs = Prefs.named("morivia_sync")
+    @ObservationIgnored let lock = SyncLock()
+
+    // MARK: What the app tells it, and is told
 
     /// Removes a profile and everything it kept on this TV; set by the app.
     @ObservationIgnored var removeProfile: (String) -> Void = { _ in }
-    /// Runs at every fetch, after the profile's own data: shared settings and the library.
-    @ObservationIgnored var alsoPull: () async -> Void = {}
-    /// The library, watched marks and positions of a profile, by its account number; set by the history store.
-    @ObservationIgnored var pullHistory: (Int, String) async throws -> Void = { _, _ in }
+    /// Runs at every fetch, after the profile's own data: shared settings and the rest ([SharedSync]).
+    @ObservationIgnored var alsoPull: () async throws -> Void = {}
+    /// Whether a film or episode is playing; set by the app. Nothing is fetched on its own meanwhile.
+    @ObservationIgnored var isPlaying: () -> Bool = { false }
+    /// When the viewer last pressed a key ([Uptime.ms]), so heard changes wait for a still moment.
+    @ObservationIgnored var lastInputAt: () -> Int64 = { 0 }
+    /// What was used here without an account, waiting for the account's first profile to be fetched ([GuestCarry]).
+    @ObservationIgnored var guestCarry: GuestCarry.Snapshot?
+    /// Told each time lists of the profile in use have come from the account, so its numbers are counted again (395).
+    @ObservationIgnored var listsArrived: () -> Void = {}
+    /// Called when the account switched a profile on this TV to add-ons of its own, or back to the shared ones.
+    @ObservationIgnored var ownAddonsChanged: (String) -> Void = { _ in }
+    /// Called when the account says a profile here uses the first profile's lists (385): it is given its own.
+    @ObservationIgnored var sharedOnAccount: (String) -> Void = { _ in }
+    /// Called when the account switched a profile on this TV to its own plugins, Collections or media servers, or back (382).
+    @ObservationIgnored var ownDataChanged: (String, OwnData) -> Void = { _, _ in }
+    /// Run after an own-list choice went up: the lists themselves follow (382).
+    @ObservationIgnored var ownDataSent: () async -> Void = {}
+    /// Called when the account changed a profile's own picture link, or whether it is shown (382).
+    @ObservationIgnored var pictureChanged: (String) -> Void = { _ in }
+    /// Told when the account's first profile is settled: a new one's own copies go up in place of what lies there, one met is fetched.
+    @ObservationIgnored var firstMade: () -> Void = {}
+    /// Told when another device turned out to have made the account's first profile: that one is first here too.
+    @ObservationIgnored var firstElsewhere: () -> Void = {}
+    /// Whether Continue Watching follows Morivia's own marks; with a service as its source that service says what is next.
+    @ObservationIgnored var nextFromMarks: () -> Bool = { true }
+    /// Reads which titles were taken out of Continue Watching on the account's other devices, unless just read.
+    @ObservationIgnored var readRemovals: (String) async -> Void = { _ in }
+    /// Returns once no page is fading, so a card never comes in the middle of a fade.
+    @ObservationIgnored var awaitStill: () async -> Void = {}
+    /// Told at every fetch of the history, so what else waits for the account can go too.
+    @ObservationIgnored var historyFetched: (String) -> Void = { _ in }
+    /// Told when next episodes came into Continue Watching; its row on Home follows the list by itself.
+    @ObservationIgnored var nextArrived: () -> Void = {}
+    /// The other kinds ([SharedSync], own settings, lists and choices, keys, hours): whether any waits, and sending them.
+    @ObservationIgnored var othersWait: () -> Bool = { false }
+    @ObservationIgnored var sendOthers: () async -> Void = {}
+
+    // MARK: What the pages show
 
     private(set) var syncing = false
-    private(set) var failed = false
+    var failed = false
+    /// Whether the account has said which profiles it has since the app was opened or signed in, and whether it was asked in
+    /// vain meanwhile (397).
+    private(set) var listRead = false
+    private(set) var listMissed = false
+    /// Counts the times the TV got a network, for a page that waits for one.
+    private(set) var networks = 0
     /// When the active profile was last fetched, or 0.
     private(set) var lastSynced: Int64 = 0
+    /**
+     * Counts the fetches whose add-on step is over (done, failed or skipped). The loading screen waits for the next
+     * one before Home is built, so Home never opens on this TV's list while the account's is still to come.
+     */
+    private(set) var addonRounds = 0
+    /// True from a fetch's start until its add-on step is over.
+    @ObservationIgnored private(set) var addonsPending = false
 
-    // True while the account's add-ons are being put on this TV, so those changes are not sent back.
-    @ObservationIgnored private var applying = false
-    @ObservationIgnored private var addonsJob: Task<Void, Never>?
+    // MARK: Kept while the app is open
 
-    init(account: AccountStore, profiles: ProfileStore, addons: AddonStore, changed: @escaping () -> Void) {
+    /// Marks and positions the account does not have yet, by profile (395); kept with the rest of what belongs to the account.
+    @ObservationIgnored var waiting: [String: SyncWaiting] = [:]
+    @ObservationIgnored var writingDown: Set<String> = []
+    @ObservationIgnored var flushing: Task<Void, Never>?
+    /// One batch at a time, so two changes to a video reach the account in the order they were made.
+    @ObservationIgnored let sending = SyncLock()
+    /// True while the account's add-ons are being put on this TV, so those changes are not sent back.
+    @ObservationIgnored var applying = false
+    @ObservationIgnored var addonsJob: Task<Void, Never>?
+    /// A change to the add-ons here that the account could not take when it was made (395).
+    @ObservationIgnored var addonsLeft = false
+    /// When the list of profiles was last read and applied here (395).
+    @ObservationIgnored var listMemory = ProfileListMemory()
+    @ObservationIgnored var firstMet = false
+    /// The numbers of the account's profiles that have a PIN, as last read.
+    @ObservationIgnored var locksRead: Set<Int> = []
+    /// Profiles whose PIN change made here the account has not answered yet, with how many are under way (381).
+    @ObservationIgnored var pinsChanging: [String: Int] = [:]
+    @ObservationIgnored var nextJob: Task<Void, Never>?
+    @ObservationIgnored let pacing = SyncPacing()
+    @ObservationIgnored private var entryFetch = EntryFetch()
+    @ObservationIgnored private var watching: Task<Void, Never>?
+    @ObservationIgnored private var nudge: Task<Void, Never>?
+    @ObservationIgnored private var ticking: Task<Void, Never>?
+    @ObservationIgnored private var live: AccountLive!
+    @ObservationIgnored private var again: SendAgain!
+    @ObservationIgnored private var hearing: Task<Void, Never>?
+    /// The fetch that ends the moment after an own write, when something was heard in it that may be another device's (395).
+    @ObservationIgnored private var afterOwn: Task<Void, Never>?
+    @ObservationIgnored private var afterOwnAt: Int64 = 0
+
+    init(account: AccountStore, profiles: ProfileStore, addons: AddonStore, history: HistoryStore, changed: @escaping () -> Void) {
         self.account = account
         self.profiles = profiles
         self.addons = addons
+        self.history = history
         self.changed = changed
         addons.onChanged = { [weak self] in
-            guard let self, !self.applying else { return }
-            self.addonsChanged()
+            if let self, !self.applying { self.addonsChanged() }
         }
+        live = AccountLive(account: account, ownClient: { [weak self] in self?.clientId ?? "" }) { [weak self] elsewhere, row in
+            self?.heard(OwnWrites.hear(elsewhere: elsewhere, row: row))
+        }
+        again = SendAgain(
+            waits: { [weak self] in self.map { $0.active && $0.leftOver() } ?? false },
+            mayTry: { [weak self] in self?.active == true && !AccountCooldown.turnsAway() },
+            send: { [weak self] in await self?.sendLeftAgain() })
+        AccountChanges.shared.callFailed = { [weak self] in self?.again.failed() }
+    }
+
+    var active: Bool { account.signedIn }
+
+    /// The uptime clock, with what plays now told to [pacing].
+    private func upNow() -> Int64 {
+        pacing.playing = isPlaying()
+        return Uptime.ms
     }
 
     /// This TV's id on the account.
@@ -62,29 +147,6 @@ final class AccountSync {
         let id = UUID().uuidString.lowercased()
         prefs.put("client", id)
         return id
-    }
-
-    private var active: Bool { account.signedIn }
-
-    /// The add-on list changed on this TV: the account follows a moment later.
-    private func addonsChanged() {
-        guard AccountScope.sendsSetup, active, let profile = profiles.activeId else { return }
-        addonsJob?.cancel()
-        addonsJob = Task { @MainActor in
-            try? await Task.sleep(for: .milliseconds(Self.addonsAfterMs))
-            if Task.isCancelled { return }
-            await lock.run { [self] in
-                guard profiles.activeId == profile else { return }
-                do {
-                    followAccount()
-                    try await pullProfiles()
-                    guard let n = numberOf(profiles.primaryId) else { return }
-                    try await syncAddons(n, profiles.primaryId ?? profile)
-                } catch {
-                    failed = true
-                }
-            }
-        }
     }
 
     func showProfile() {
@@ -101,9 +163,27 @@ final class AccountSync {
         return n > 0 ? n : nil
     }
 
+    /// The rows of an answer of the account's.
+    func rows(_ text: String) -> [JSONObject] { parseArray(text).compactMap { $0 as? JSONObject } }
+
+    /// One piece of work on the account, alone. A failure shows in Settings and is told to [onFailure]; a wait called off does not.
+    func alone(onFailure: @escaping () -> Void = {}, _ work: @escaping () async throws -> Void) {
+        Task { @MainActor in
+            await lock.withLock {
+                do { try await work() } catch {
+                    if calledOff(error) { return }
+                    failed = true
+                    onFailure()
+                }
+            }
+        }
+    }
+
+    // MARK: Which account
+
     /// What is remembered here belongs to one account on one server. When another one signs in,
     /// it is forgotten, so nothing from the last account is taken for this one's.
-    private func followAccount() {
+    func followAccount() {
         guard let user = account.userId else { return }
         let owner = account.server.host + "|" + user
         if prefs.string("owner") == owner { return }
@@ -111,470 +191,462 @@ final class AccountSync {
         // What a guest set up on this TV goes with them to their account; what another account left here does not.
         let carry = prefs.string("owner") == nil
         prefs.edit { $0.clear().put("client", client).put("owner", owner).put("carry", carry) }
+        history.leaveAccount(profiles.profiles.map(\.id))
+        startOver()
+    }
+
+    /// Signed out here: what this TV remembered of the account goes, so a later sign-in starts afresh.
+    func forgetAccount() {
+        entryFetch.forget()
+        let client = clientId
+        prefs.edit { $0.clear().put("client", client) }
+        startOver()
+    }
+
+    /// The account this TV was last in step with, as its user; the profiles it left here are under that name.
+    static var lastUser: String? {
+        Prefs.named("morivia_sync").string("owner")?.components(separatedBy: "|").last
+    }
+
+    /// The list of profiles was read, or asked for in vain.
+    func listAsked(_ answered: Bool) {
+        if answered {
+            listRead = true
+            listMissed = false
+        } else if !listRead {
+            listMissed = true
+        }
+    }
+
+    private func startOver() {
+        waiting = [:]
+        listRead = false
+        listMissed = false
+        addonsLeft = false
+        listMemory.failed()
         lastSynced = 0
     }
 
     // MARK: Fetching
 
-    /// Fetches the account's copy. Without [force], not more often than every few minutes.
+    /// The account and profile a full fetch is for.
+    private func fetchKey(_ profile: String) -> String { (account.userId ?? "") + "|" + profile }
+
+    /**
+     * Fetches the account's copy. Without [force] (a profile was entered) it is skipped only when a full fetch of the
+     * same profile succeeded less than half a minute ago, and while one runs no second one starts ([EntryFetch]).
+     * With [force] (Sync now, a sign-in), at most every half minute ([SyncPacing]).
+     */
     @discardableResult
     func pull(force: Bool = false) -> Bool {
         guard active, let profile = profiles.activeId else { return false }
-        showProfile()
-        if !force && nowMs() - lastSynced < Self.pullEveryMs { return false }
-        // Paced, never more often than its rules allow (`SyncPacing`).
-        let now = SyncPacing.upNow()
-        if !(force ? pacing.forced(profile, now) : pacing.entry(profile, now)) { return false }
-        pullEverything(profile)
+        let key = fetchKey(profile)
+        if force {
+            // Turned away, the row goes on saying what it said, a failure too.
+            if !pacing.forced(profile, upNow()) { return false }
+            showProfile()
+            entryFetch.started(key)
+        } else {
+            showProfile()
+            guard entryFetch.ask(key, now: upNow()) == .start else { return false }
+            pacing.entry(profile, upNow())
+        }
+        addonsPending = true
+        pullEverything(profile, key, listMayRest: !force)
         return true
     }
 
-    /// The app came to the front or went to the background. In front: everything when the last full fetch is
-    /// fifteen minutes old, else what is watched (at most every two minutes), and a look every fifteen minutes.
+    /**
+     * Fetches everything for [profile]. [full]: a profile was entered or Sync now was chosen, which also read the whole
+     * history; the other fetches (back after fifteen minutes, a heard change) read only its changes. [listMayRest]: a
+     * profile was entered, usually right after its list was read ([ProfileListMemory]).
+     */
+    private func pullEverything(_ profile: String, _ key: String, full: Bool = true, listMayRest: Bool = false) {
+        entryFetch.started(key)
+        Task { @MainActor in
+            let ok = await lock.withLock { await fetchAll(profile, full: full, listMayRest: listMayRest) }
+            // The next press of Sync now fetches again at once.
+            if !ok { pacing.forcedFailed() }
+            // One more after it, when it failed or was for another profile than the one entered since.
+            if let next = entryFetch.ended(key, ok: ok, now: upNow()) {
+                addonsPending = true
+                pullEverything(next.components(separatedBy: "|").last ?? "", next, listMayRest: true)
+            }
+        }
+    }
+
+    private func addonStepOver() {
+        addonsPending = false
+        addonRounds += 1
+    }
+
+    private func fetchAll(_ profile: String, full: Bool, listMayRest: Bool) async -> Bool {
+        guard profiles.activeId == profile else {
+            addonStepOver()
+            return false
+        }
+        syncing = true
+        failed = false
+        var addonsOver = false
+        defer {
+            if !addonsOver { addonStepOver() }
+            syncing = false
+        }
+        // The profile list first: when it cannot be had the whole fetch is tried again, three times, three seconds
+        // apart, unless the profile in use changed or the account is gone (385).
+        let listed = (try? await tryWhole(attempts: Self.profileTries, gapMs: Self.profileRetryMs,
+                                          keepOn: { active && profiles.activeId == profile }) {
+            followAccount()
+            try await pullProfiles(mayRest: listMayRest)
+        }) ?? false
+        guard listed else {
+            failed = true
+            return false
+        }
+        // Every other part fails on its own: what this TV has stays, and the parts after it still run.
+        // Another profile or account meanwhile: nothing more of this one's is asked for or put in, and the fetch does not count
+        // as done, so the next entry into the profile makes it whole.
+        let user = account.userId
+        func still() -> Bool { profiles.activeId == profile && account.userId == user }
+        let parts = FetchParts()
+        if still(), let n = numberOf(profile) {
+            // Add-ons follow the first profile's on the account, or the profile's own when it has them (379).
+            await parts.run { try await syncAddonsInUse() }
+            addonsOver = true
+            addonStepOver()
+            guard still() else { return false }
+            await parts.run { try await syncLibrary(n, profile) }
+            guard still() else { return false }
+            // Its numbers are counted as its lists come (395), so a slow one holds up no other.
+            listsArrived()
+            await parts.run { try await pullHistory(n, profile, full: full) }
+            guard still() else { return false }
+            if profile == profiles.primaryId { carryGuest() }
+            listsArrived()
+            changed()
+        }
+        guard still() else { return false }
+        await parts.run {
+            try await alsoPull()
+            if still() { prefs.put(Self.pluginsCome + profile, true) }
+        }
+        guard still() else { return false }
+        listsArrived()
+        lastSynced = nowMs()
+        prefs.put("at_\(profile)", lastSynced)
+        failed = parts.failed
+        return !parts.failed
+    }
+
+    /**
+     * Fetches the account's profiles on their own, so Who's watching has them straight after sign-in. Without an answer it
+     * is tried again while the page stays open, four times in all with longer and longer pauses, before it counts as failed;
+     * between the tries the account is free for what the viewer does meanwhile, such as a PIN (395).
+     */
+    func fetchProfiles() async {
+        guard active else { return }
+        let fetched = await tryAfter(Self.profileGaps) {
+            try await self.lock.withLock {
+                guard self.active else { return }
+                self.followAccount()
+                do { try await self.pullProfiles(mayRest: true) } catch {
+                    if !calledOff(error) { self.listAsked(false) }
+                    throw error
+                }
+            }
+        }
+        if !fetched { failed = true }
+    }
+
+    // MARK: What a guest brought
+
+    /**
+     * Once the account's first profile has its library, progress and watched marks here, what was saved without an
+     * account and the account lacks is added here and sent up; the account wins every overlap ([GuestCarry]).
+     */
+    private func carryGuest() {
+        guard let guest = guestCarry else { return }
+        guestCarry = nil
+        guard GuestCarry.on, !guest.isEmpty else { return }
+        var positions: [String: Int64] = [:]
+        for e in history.positions() { positions[e.videoId] = e.updatedAt }
+        let plan = GuestCarry.plan(guest, accountLibrary: history.libraryKeys(), accountProgress: positions, accountWatched: history.moriviaWatched())
+        history.adoptGuest(plan)
+        if !plan.library.isEmpty { pushLibrary() }
+        plan.progress.forEach(progress)
+        // Watched marks go up per title, with its kind and name where the guest had them.
+        var titles: [String: MetaPreview] = [:]
+        for title in guest.library.map(\.title) + guest.progress.map(\.title) { titles[title.id] = title }
+        for (id, videos) in Dictionary(grouping: plan.watched.map(GuestCarry.parts), by: { $0.0 }) {
+            let kind = videos.contains { $0.1 != nil } ? "series" : "movie"
+            sendWatched(id, titles[id]?.type ?? kind, titles[id]?.name ?? "", videos.map { ($0.1, $0.2) })
+        }
+    }
+
+    /// What a guest saved here that is still on its way to profile [id]: only the account's first profile gets it.
+    private func guestFor(_ id: String) -> GuestCarry.Snapshot? {
+        guard GuestCarry.on, let guest = guestCarry, !guest.isEmpty, id == profiles.primaryId else { return nil }
+        return guest
+    }
+
+    /// How many of a guest's titles are on their way to profile [id]'s Library (395).
+    func guestTitlesFor(_ id: String) -> Int { guestFor(id)?.library.count ?? 0 }
+
+    /// Which lists of [id], the profile in use, have come from the account since the sign-in; a guest's things join them first (395).
+    func listsCome(_ id: String) -> ListsCome {
+        let joined = guestFor(id) == nil
+        return ListsCome(addons: addonListHere, plugins: prefs.bool(Self.pluginsCome + id),
+                         library: joined && history.loadedProfile == id && history.libraryJoined,
+                         progress: joined && prefs.contains("progress_\(id)"))
+    }
+
+    // MARK: What the account keeps
+
+    /// What the account keeps for one profile, as Settings > Account shows it (383).
+    struct ProfileCounts: Equatable {
+        let addons: Int
+        let plugins: Int
+        let library: Int
+        let progress: Int
+        let watched: Int
+
+        static let zero = ProfileCounts(addons: 0, plugins: 0, library: 0, progress: 0, watched: 0)
+    }
+
+    /**
+     * What the account keeps for each profile on this TV, by profile id, from the account server (383); nil when
+     * it cannot be asked (offline, or a server without the overview). Only counts come back, never what is in them.
+     */
+    func overview() async -> [String: ProfileCounts]? {
+        guard active, let text = try? await account.userRpc("get_sync_overview"), let o = parseObject(text) else { return nil }
+        var out: [String: ProfileCounts] = [:]
+        for p in profiles.profiles {
+            guard let n = numberOf(p.id) else { continue }
+            func count(_ map: String) -> Int { o.obj(map)?.int(String(n)) ?? 0 }
+            // Of a first profile just made here the account may still count what lies there from before (395).
+            out[p.id] = ProfileCounts(addons: count("addons"), plugins: newFirst?.profileId == p.id ? 0 : count("plugins"),
+                                      library: count("library_items"), progress: count("watch_progress"), watched: count("watched_items"))
+        }
+        return out
+    }
+
+    /**
+     * The same while someone looks at it (395): read at once, and again when something changed here or was heard from
+     * another device, at most every four seconds. When it cannot be read, what was read before stands.
+     */
+    func followOverview(_ show: ([String: ProfileCounts]) -> Void) async {
+        var last: String?
+        while !Task.isCancelled {
+            let here = "\(AccountChanges.shared.count)|\(lastSynced)|" + profiles.profiles.map(\.id).joined(separator: ",")
+            if here != last {
+                last = here
+                if let counts = await overview() { show(counts) }
+                try? await pause(Self.overviewEveryMs)
+            } else {
+                try? await pause(250)
+            }
+        }
+    }
+
+    // MARK: In front and in the background
+
+    /**
+     * What is watched and the library, on their own: on another page, back in front and every fifteen minutes
+     * ([SyncPacing]). One at a time; a look asked for while one runs is not repeated.
+     */
+    private func watchState() {
+        guard active, watching == nil, let profile = profiles.activeId else { return }
+        watching = Task { @MainActor in
+            defer { watching = nil }
+            await lock.withLock {
+                guard let n = number(), profiles.activeId == profile else { return }
+                do {
+                    followAccount()
+                    try await syncLibrary(n, profile)
+                    try await pullHistory(n, profile)
+                    changed()
+                } catch {}
+            }
+        }
+    }
+
+    /// The viewer moved to another page or came back to the app: a quick look, at most every two minutes.
+    func nudgeLibrary() {
+        guard active, nudge == nil, let profile = profiles.activeId, pacing.activity(profile, upNow()) else { return }
+        look { self.watchState() }
+    }
+
+    /// Does [work] a moment from now.
+    private func look(_ work: @escaping () -> Void) {
+        nudge?.cancel()
+        nudge = Task { @MainActor in
+            guard (try? await pause(SyncPacing.activityDelayMs)) != nil else { return }
+            nudge = nil
+            work()
+        }
+    }
+
+    /**
+     * The app came to the front or went to the background. In front: everything when the last full fetch is fifteen
+     * minutes old, else what is watched, and a look every fifteen minutes; the live channel on top of that says at once
+     * when the account changed elsewhere, and when it is refused or down nothing else changes (379). Nothing runs in the
+     * background.
+     */
     func foreground(_ open: Bool) {
         ticking?.cancel()
         ticking = nil
         pacing.inFront = open
-        guard open else { return }
-        if active, let profile = profiles.activeId,
-           pacing.panel(profile, SyncPacing.upNow()) || pacing.activity(profile, SyncPacing.upNow()) {
-            nudge?.cancel()
-            nudge = Task { @MainActor in
-                try? await Task.sleep(for: .milliseconds(SyncPacing.activityDelayMs))
-                if Task.isCancelled || profiles.activeId != profile { return }
-                pullEverything(profile)
-            }
-        }
-        ticking = Task { @MainActor in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(SyncPacing.periodicMs))
-                if Task.isCancelled { return }
-                guard let now = profiles.activeId else { continue }
-                if active && pacing.periodic(now, SyncPacing.upNow()) { pullEverything(now) }
-            }
-        }
-    }
-
-    /// True once this TV has had the open profile's add-on list from the account at least once.
-    var addonListHere: Bool {
-        guard AccountScope.sendsSetup else { return profiles.activeId.map { prefs.bool(Self.ownJoined + $0) } ?? false }
-        guard let id = profiles.primaryId ?? profiles.activeId else { return false }
-        return prefs.bool("addons_joined_\(id)")
-    }
-
-    @ObservationIgnored private let pacing = SyncPacing()
-    @ObservationIgnored private var nudge: Task<Void, Never>?
-    @ObservationIgnored private var ticking: Task<Void, Never>?
-
-    /// What the account has forgotten on this TV after a sign-out: only this TV's id stays.
-    func forgetAccount() {
-        let client = clientId
-        prefs.edit { $0.clear().put("client", client) }
-        lastSynced = 0
-    }
-
-    private func pullEverything(_ profile: String) {
-        Task { @MainActor in
-            await lock.run { [self] in
-                guard profiles.activeId == profile else { return }
-                syncing = true
-                failed = false
-                defer { syncing = false }
-                do {
-                    followAccount()
-                    try await pullProfiles()
-                    if let n = number() {
-                        if AccountScope.sendsSetup {
-                            // Add-ons are shared by every profile here, so they follow the primary profile's on the account.
-                            if let first = numberOf(profiles.primaryId) { try await syncAddons(first, profiles.primaryId ?? profile) }
-                        } else {
-                            try await takeAddons(n, profile)
-                        }
-                        try await pullHistory(n, profile)
-                        changed()
-                    }
-                    await alsoPull()
-                    if profiles.activeId == profile {
-                        lastSynced = nowMs()
-                        prefs.put("at_\(profile)", lastSynced)
-                    }
-                } catch {
-                    failed = true
-                }
-            }
-        }
-    }
-
-    /// Fetches the account's profiles on their own, so Who's watching has them straight after sign-in.
-    func fetchProfiles() async {
-        guard active else { return }
-        await lock.run { [self] in
-            // Start-up fetch: three tries, a few seconds apart, before it counts as failed.
-            let fetched = await tryTimes(Self.profileTries, gap: .seconds(3)) {
-                followAccount()
-                try await pullProfiles()
-            }
-            if !fetched { failed = true }
-        }
-    }
-
-    /// A TV with no profile yet takes the account's first one as its primary profile. The others are
-    /// paired by name, and those the TV does not have are added.
-    private func pullProfiles() async throws {
-        let rows = parseArray(try await account.userRpc("sync_pull_profiles")).compactMap { $0 as? JSONObject }
-        let locked = Set(parseArray(try await account.userRpc("sync_pull_profile_locks")).compactMap { $0 as? JSONObject }
-            .filter { $0.bool("pin_enabled") }.compactMap { $0.int("profile_index") })
-        for row in rows.sorted(by: { ($0.int("profile_index") ?? 0) < ($1.int("profile_index") ?? 0) }) {
-            let n = row.int("profile_index") ?? 0
-            let name = row.str("name").trimmed
-            if n < 1 || name.isEmpty { continue }
-            var local = profiles.profiles.first { prefs.int("number_\($0.id)") == n }
-                ?? profiles.profiles.first { prefs.int("number_\($0.id)") == 0 && $0.name.caseInsensitiveCompare(name) == .orderedSame }
-            // Added once only: a profile removed on this TV stays removed.
-            if local == nil, !prefs.bool("added_\(n)"), profiles.profiles.count < maxProfiles {
-                local = profiles.create(name, accountTheme(row) ?? themeFor(row.str("avatar_color_hex")), avatar: accountAvatar(row) ?? "")
-            }
-            if let local { prefs.edit { $0.put("number_\(local.id)", n).put("added_\(n)", true) } }
-        }
-        var byIndex: [Int: JSONObject] = [:]
-        for row in rows { byIndex[row.int("profile_index") ?? 0] = row }
-        if AccountScope.sendsSetup { try await sendProfiles(byIndex) } else { takeProfiles(byIndex) }
-        // A lock set on the account locks the profile here, and one taken away there opens it here.
-        let onAccount = Set(rows.compactMap { $0.int("profile_index") })
-        for local in profiles.profiles {
-            guard let n = numberOf(local.id), onAccount.contains(n) else { continue }
-            if locked.contains(n) && !local.accountPin {
-                var p = local; p.accountPin = true; profiles.update(p)
-            } else if !locked.contains(n) && local.accountPin {
-                var p = local; p.accountPin = false; p.pinHash = nil; profiles.update(p)
-            }
-        }
-    }
-
-    /// Asks the account whether [pin] opens the profile. Nil when the account could not be asked
-    /// (offline, or the profile is not on the account): the TV then goes by the last PIN that was right.
-    func checkPin(_ profile: Profile, _ pin: String) async -> Bool? {
-        guard active, let n = numberOf(profile.id) else { return nil }
-        guard let answer = try? await account.userRpc("verify_profile_pin", ["p_profile_id": n, "p_pin": pin]) else { return nil }
-        return answer.trimmed == "true"
-    }
-
-    /// A profile changed on this TV (name or colour): the account follows straight away.
-    func profilesChanged() {
-        guard active else { return }
-        Task { @MainActor in
-            await lock.run { [self] in
-                do { followAccount(); try await pullProfiles() } catch { failed = true }
-            }
-        }
-    }
-
-    /// A profile removed on this TV goes from the account too, with what the account kept for it.
-    func profileDeleted(_ profileId: String) {
-        guard let n = numberOf(profileId) else { return }
-        if !AccountScope.sendsSetup {
-            // The account keeps the profile. That it was here once stays remembered, so it does not come back by itself.
-            forgetLinks(profileId)
+        guard open else {
+            again.stop()
+            live.stop()
             return
         }
-        prefs.edit { $0.remove("number_\(profileId)").remove("sent_\(profileId)").remove("seen_\(profileId)").remove("added_\(n)") }
-        guard active, let user = account.userId else { return }
-        Task { @MainActor in
-            do { try await account.userSend("DELETE", "/rest/v1/profiles?user_id=eq.\(user)&profile_index=eq.\(n)") } catch { failed = true }
+        again.start()
+        live.start()
+        if active, let profile = profiles.activeId, pacing.panel(profile, upNow()) {
+            look {
+                if self.profiles.activeId == profile { self.pullEverything(profile, self.fetchKey(profile), full: false) }
+            }
+        } else {
+            nudgeLibrary()
         }
-    }
-
-    /// A PIN chosen or taken away on this TV goes to the account, so every TV asks for the same one.
-    func setPin(_ profileId: String, _ pin: String?) {
-        guard AccountScope.sendsSetup, active else { return }
-        Task { @MainActor in
-            await lock.run { [self] in
-                do {
-                    followAccount()
-                    try await pullProfiles()
-                    guard let n = numberOf(profileId) else { return }
-                    _ = try await account.userRpc("set_profile_pin", ["p_profile_id": n, "p_pin": pin ?? ""])
-                    if var p = profiles.profiles.first(where: { $0.id == profileId }) { p.accountPin = pin != nil; profiles.update(p) }
-                } catch {
-                    failed = true
-                }
+        ticking = Task { @MainActor in
+            while (try? await pause(SyncPacing.periodicMs)) != nil {
+                if active, let now = profiles.activeId, pacing.periodic(now, upNow()) { watchState() }
             }
         }
     }
 
-    /// The other way: a profile made or renamed on this TV goes to the account, so a new account
-    /// gets the profile its owner makes here. A name changed on the account comes to the TV, unless
-    /// the profile was changed here since the two last agreed.
-    private func sendProfiles(_ onAccount: [Int: JSONObject]) async throws {
-        var taken = Set(onAccount.keys)
-        for p in profiles.profiles { taken.insert(prefs.int("number_\(p.id)")) }
-        for local in profiles.profiles {
-            var n = prefs.int("number_\(local.id)")
-            if n == 0 {
-                guard let free = (1...maxProfiles).first(where: { !taken.contains($0) }) else { continue }
-                n = free
-                taken.insert(n)
-                prefs.edit { $0.put("number_\(local.id)", n).put("added_\(n)", true) }
-            }
-            let row = onAccount[n]
-            // Name, theme and picture: what this TV last sent, and what it last saw on the account.
-            let here = profileState(local.name, local.theme.key, local.avatar)
-            let sent = prefs.string("sent_\(local.id)")
-            let seen = prefs.string("seen_\(local.id)")
-            let theirs = row?.str("name").trimmed ?? ""
-            let theirTheme = row.flatMap(accountTheme)
-            let theirAvatar = row.flatMap(accountAvatar)
-            let there = profileState(theirs.isEmpty ? local.name : theirs, theirTheme?.key ?? local.theme.key, theirAvatar ?? local.avatar)
-            let push: () async throws -> Void = { [self] in
-                _ = try await account.userRpc("sync_push_profile", [
-                    "p_profile_id": n, "p_name": local.name, "p_avatar_color_hex": String(format: "#%06X", local.theme.accentHex),
-                    "p_theme": local.theme.key, "p_avatar": local.avatar])
-                prefs.edit { $0.put("sent_\(local.id)", here).put("seen_\(local.id)", here) }
-            }
-            if row == nil && sent != nil {
-                // It was on the account and is there no longer: removed on the site or on another TV, so it goes
-                // from this one too. The account decides which profiles there are, also when none is left.
-                prefs.edit { $0.remove("number_\(local.id)").remove("sent_\(local.id)").remove("seen_\(local.id)").remove("added_\(n)") }
-                removeProfile(local.id)
-            } else if row == nil {
-                // Not on the account yet.
-                try await push()
-            } else if sent == nil {
-                // The two met for the first time: nothing is overwritten on either side.
-                prefs.edit { $0.put("sent_\(local.id)", here).put("seen_\(local.id)", there) }
-            } else if !sent!.hasPrefix(Self.stateV2) || sent != here {
-                // Last sent by an older Morivia, or changed here since it was last sent.
-                try await push()
-            } else if seen != there {
-                // Changed on the account (the site or another TV), and untouched here.
-                var p = local
-                p.name = theirs.isEmpty ? local.name : theirs
-                p.theme = theirTheme ?? local.theme
-                p.avatar = theirAvatar ?? local.avatar
-                profiles.update(p)
-                prefs.edit { $0.put("sent_\(local.id)", there).put("seen_\(local.id)", there) }
-            } else if row!.isNull("theme") || row!.isNull("avatar") {
-                // The account has no theme or picture yet (set from the site, or by an older Morivia).
-                try await push()
-            }
-        }
-    }
-
-    /// The account's name, theme and picture for each profile it has here. Nothing goes the other way: a profile made
-    /// on this TV stays on it, and one changed here keeps the change until the account's copy changes.
-    private func takeProfiles(_ onAccount: [Int: JSONObject]) {
-        for local in profiles.profiles {
-            guard let n = numberOf(local.id) else { continue }
-            guard let row = onAccount[n] else {
-                // It was on the account and is there no longer: it goes from this TV too. One that never reached the
-                // account is this TV's own.
-                let wasThere: Bool = prefs.string("sent_\(local.id)") != nil
-                forgetLinks(local.id)
-                prefs.remove("added_\(n)")
-                if wasThere { removeProfile(local.id) }
-                continue
-            }
-            let name: String = row.str("name").trimmed
-            var p = local
-            if !name.isEmpty { p.name = name }
-            if let theme = accountTheme(row) { p.theme = theme }
-            if let avatar = accountAvatar(row) { p.avatar = avatar }
-            let there = profileState(p.name, p.theme.key, p.avatar)
-            if prefs.string("sent_\(local.id)") != nil && prefs.string("seen_\(local.id)") == there { continue }
-            if p != local { profiles.update(p) }
-            prefs.edit { $0.put("sent_\(local.id)", there).put("seen_\(local.id)", there) }
-        }
-    }
-
-    /// What ties a profile here to the account's.
-    private func forgetLinks(_ id: String) {
-        prefs.edit { e in
-            for key in ["number_", "sent_", "seen_", Self.ownJoined, Self.ownKnown, Self.ownOrder] { e.remove(key + id) }
-        }
-    }
-
-    private func profileState(_ name: String, _ theme: String, _ avatar: String) -> String { "\(Self.stateV2)\(name)|\(theme)|\(avatar)" }
-
-    /// The profile's theme on the account, or nil when it has none or one this Morivia does not know.
-    private func accountTheme(_ row: JSONObject) -> MoriviaTheme? {
-        row.isNull("theme") ? nil : MoriviaTheme(rawValue: row.str("theme"))
-    }
-
-    /// The profile's picture on the account ("" for the initial), or nil when it has none or one this Morivia does not draw.
-    private func accountAvatar(_ row: JSONObject) -> String? {
-        guard !row.isNull("avatar") else { return nil }
-        let a = row.str("avatar")
-        return a.isEmpty || moriviaAvatars.contains(a) ? a : nil
-    }
-
-    private func themeFor(_ hex: String) -> MoriviaTheme {
-        guard let wanted = UInt32(hex.removingPrefix("#"), radix: 16) else { return .original }
-        func distance(_ c: UInt32) -> Int {
-            let r = Int((c >> 16) & 255) - Int((wanted >> 16) & 255)
-            let g = Int((c >> 8) & 255) - Int((wanted >> 8) & 255)
-            let b = Int(c & 255) - Int(wanted & 255)
-            return r * r + g * g + b * b
-        }
-        return MoriviaTheme.allCases.min { distance($0.accentHex) < distance($1.accentHex) } ?? .original
-    }
-
-    /// Keeps the add-on list the same on this TV and on the account, both ways: an add-on added,
-    /// taken away, switched off or moved on one side is added, taken away or moved on the other.
-    private func syncAddons(_ n: Int, _ profile: String) async throws {
-        guard let user = account.userId else { return }
-        // [profile] is the first profile, whose list every profile shares; the one in use may be another.
-        let inUse = profiles.activeId
-        let rows = parseArray(try await account.userGet("/rest/v1/addons?user_id=eq.\(user)&profile_id=eq.\(n)&select=url,sort_order,enabled"))
-            .compactMap { $0 as? JSONObject }.sorted { ($0.int("sort_order") ?? 0) < ($1.int("sort_order") ?? 0) }
-        // By the address the TV knows an add-on by; the account's own spelling is kept for writing back.
-        var remote: [(String, JSONObject)] = []
-        for row in rows {
-            let url = AddonStore.normalize(row.str("url"))
-            if !remote.contains(where: { $0.0 == url }) { remote.append((url, row)) }
-        }
-        let remoteUrls = Set(remote.map { $0.0 })
-        func remoteRow(_ url: String) -> JSONObject? { remote.first { $0.0 == url }?.1 }
-        let on = remote.filter { $0.1["enabled"] == nil || $0.1.bool("enabled") }.map { $0.0 }
-        var known = Set(prefs.stringSet("addons_\(profile)").map(AddonStore.normalize))
-        var skip = prefs.stringSet("addons_skip_\(profile)")
-        func here() -> [String] { addons.addons.map(\.manifestUrl) }
-        // An account with nothing where this TV knew several: its list was started over, so this TV fills it again.
-        if remote.isEmpty && known.count >= 2 { known.removeAll() }
-        var firstJoin = false
-        if !prefs.bool("addons_joined_\(profile)") {
-            firstJoin = true
-            // Add-ons another account left on this TV stay on the TV only.
-            if !prefs.bool("carry", true) { skip.formUnion(here().filter { !remoteUrls.contains($0) }) }
-            prefs.edit { $0.put("addons_joined_\(profile)", true).put("addons_skip_\(profile)", skip) }
-        }
-        applying = true
-        defer { applying = false }
-        if firstJoin {
-            // Defaults a guest was given by an earlier build leave this TV unless the account has them itself: nothing
-            // goes up to an account because it was a default.
-            let drop = guestDefaultsToDrop(remote: remoteUrls, here: addons.guestDefaults)
-            for a in addons.addons where drop.contains(a.manifestUrl) { addons.remove(a) }
-            addons.forgetGuestDefaults()
-        }
-        // Taken away or switched off on the account: goes from this TV too.
-        let gone = addons.addons.filter { (known.contains($0.manifestUrl) && !remoteUrls.contains($0.manifestUrl))
-            || (remoteUrls.contains($0.manifestUrl) && !on.contains($0.manifestUrl)) }
-        for a in gone { addons.remove(a) }
-        known.formIntersection(Set(on))
-        // New on the account: installed here.
-        for url in on where !known.contains(url) {
-            var installed = here().contains(url)
-            if !installed { installed = (try? await addons.install(url)) != nil }
-            if installed { known.insert(url) }
-        }
-        guard profiles.activeId == inUse else { return }
-        // Taken away here: goes from the account.
-        for url in known.filter({ !here().contains($0) }) {
-            let theirs = remoteRow(url)?.str("url") ?? url
-            try await account.userSend("DELETE", "/rest/v1/addons?user_id=eq.\(user)&profile_id=eq.\(n)&url=eq." + urlEncode(theirs))
-            known.remove(url)
-        }
-        let mine = here().filter { !skip.contains($0) && (!remoteUrls.contains($0) || on.contains($0)) }
-        let theirs = on.filter { mine.contains($0) }
-        let last = prefs.string("addons_order_\(profile)")
-        if let last, mine.joined(separator: "\n") == last, theirs.count == mine.count, theirs != mine {
-            // Only the order changed, and it changed on the account.
-            _ = await addons.arrange(theirs + here().filter { !theirs.contains($0) }, silently: true)
-        } else if mine != theirs {
-            // Added or moved here: the account takes this TV's list.
-            let body: [JSONObject] = mine.enumerated().compactMap { i, url in
-                guard let addon = addons.addons.first(where: { $0.manifestUrl == url }) else { return nil }
-                return ["profile_id": n, "url": remoteRow(url)?.str("url") ?? url, "name": addon.name, "sort_order": i, "enabled": true]
-            }
-            if !body.isEmpty {
-                try await account.userSend("POST", "/rest/v1/addons?on_conflict=user_id,profile_id,url", body: jsonString(body),
-                                           prefer: "resolution=merge-duplicates,return=minimal")
-            }
-        }
-        let now = here().filter { !skip.contains($0) }
-        known.formUnion(now)
-        prefs.edit { $0.put("addons_\(profile)", known).put("addons_order_\(profile)", now.joined(separator: "\n")) }
-    }
+    // MARK: Changes heard over the live channel
 
     /**
-     * The profile's own add-ons as the account has them: new ones are installed here, ones taken away or switched off
-     * there go from here, and a changed order is followed. An add-on added or taken away on this TV stays so on this TV.
-     * Nothing is sent.
+     * A change was heard: fetched once the burst of changes is over, while nobody is pressing keys and nothing plays
+     * (a change heard during playback waits for its end). This TV's own writes coming back are left alone (379); what
+     * may be its own or another device's is fetched once, when this TV has written nothing for a moment (395).
      */
-    private func takeAddons(_ n: Int, _ profile: String) async throws {
-        guard let user = account.userId else { return }
-        let rows: [JSONObject] = parseArray(try await account.userGet("/rest/v1/addons?user_id=eq.\(user)&profile_id=eq.\(n)&select=url,sort_order,enabled"))
-            .compactMap { $0 as? JSONObject }
-            .sorted { ($0.int("sort_order") ?? 0) < ($1.int("sort_order") ?? 0) }
-        var on: [String] = []
-        for row in rows where row["enabled"] == nil || row.bool("enabled") {
-            let url: String = AddonStore.normalize(row.str("url"))
-            if !url.isEmpty && !on.contains(url) { on.append(url) }
-        }
-        guard profiles.activeId == profile else { return }
-        // What this TV took before; an earlier build kept the first profile's under another name.
-        let joined: Bool = prefs.bool(Self.ownJoined + profile)
-        let known: Set<String> = joined
-            ? prefs.stringSet(Self.ownKnown + profile)
-            : Set(prefs.stringSet("addons_\(profile)").map(AddonStore.normalize))
-        let before: [String] = addons.addons.map(\.manifestUrl)
-        let wanted: [String] = on.filter { !known.contains($0) && !before.contains($0) }
-        let fetched: [String: Addon] = await Self.manifests(wanted)
-        guard profiles.activeId == profile else { return }
-        let here: [Addon] = addons.addons
-        // Taken away or switched off on the account: goes from this TV too.
-        let kept: [Addon] = here.filter { on.contains($0.manifestUrl) || !known.contains($0.manifestUrl) }
-        let order: String = on.joined(separator: "\n")
-        var next: [Addon]
-        if prefs.string(Self.ownOrder + profile) == order {
-            next = kept + wanted.compactMap { fetched[$0] }
-        } else {
-            next = on.compactMap { url in kept.first { $0.manifestUrl == url } ?? fetched[url] }
-            next += kept.filter { !on.contains($0.manifestUrl) }
-        }
-        next = next.distinct { $0.id }
-        if next.map(\.manifestUrl) != here.map(\.manifestUrl) {
-            applying = true
-            addons.replace(next, for: profile)
-            applying = false
-        }
-        // One that did not answer is not known yet: it is asked for again at the next fetch.
-        let taken: [String] = on.filter { known.contains($0) || before.contains($0) || fetched[$0] != nil }
-        let whole: Bool = taken.count == on.count
-        prefs.edit { e in
-            e.put(Self.ownKnown + profile, taken)
-            e.put(Self.ownJoined + profile, true)
-            e.put(Self.ownOrder + profile, whole ? order : nil)
-        }
-    }
-
-    /// The manifests of several add-ons, asked for at the same time; one that does not answer is left out.
-    private static func manifests(_ urls: [String]) async -> [String: Addon] {
-        if urls.isEmpty { return [:] }
-        return await withTaskGroup(of: (String, Addon?).self) { group -> [String: Addon] in
-            for url in urls {
-                group.addTask { (url, try? await AddonStore.fetchManifest(url)) }
+    private func heard(_ what: OwnWrites.Hear) {
+        switch what {
+        case .own: return
+        case .now: putIn()
+        case .after:
+            if afterOwn != nil { return }
+            afterOwn = Task { @MainActor in
+                defer { afterOwn = nil }
+                while OwnWrites.left > 0 { try? await pause(OwnWrites.left) }
+                // Should such a fetch send something itself, the next one is not on its heels.
+                try? await pause(afterOwnAt + Self.afterOwnEveryMs - Uptime.ms)
+                afterOwnAt = Uptime.ms
+                putIn()
             }
-            var out: [String: Addon] = [:]
-            for await (url, addon) in group { if let addon { out[url] = addon } }
-            return out
         }
     }
 
-    /// The profile's own list has been taken from the account; its addresses then, and the account's order.
-    private static let ownJoined = "own_addons_joined_"
-    private static let ownKnown = "own_addons_known_"
-    private static let ownOrder = "own_addons_order_"
-    /// Marks a profile state that holds theme and picture too.
-    private static let stateV2 = "v2|"
-    private static let pullEveryMs: Int64 = 5 * 60_000
-    /// Tries at fetching the account's profiles (three, three seconds apart).
-    private static let profileTries = 3
-    private static let addonsAfterMs = 3_000
-}
+    private func putIn() {
+        hearing?.cancel()
+        hearing = Task { @MainActor in
+            do {
+                try await pause(Self.heardAfterMs)
+                while !Self.stillNow(playing: isPlaying(), sinceKeyMs: Uptime.ms - lastInputAt()) { try await pause(Self.stillLookMs) }
+            } catch { return }
+            guard active, pacing.inFront else { return }
+            guard let profile = profiles.activeId else {
+                // No profile chosen yet, so Who's watching is open: its profiles follow the account (395).
+                await lock.withLock {
+                    if active && profiles.activeId == nil {
+                        followAccount()
+                        try? await pullProfiles()
+                    }
+                }
+                return
+            }
+            addonsPending = true
+            pullEverything(profile, fetchKey(profile), full: false)
+        }
+    }
 
-/// The guest defaults given by an earlier build that leave this TV when a profile first joins an account: every one
-/// the account does not have itself, also when the account has no add-ons. Nothing goes up because it was a default.
-func guestDefaultsToDrop(remote: Set<String>, here defaults: [String]) -> [String] {
-    defaults.filter { !remote.contains($0) }
+    /// Whether a heard change can be put in now: nothing plays and no key was pressed for [stillAfterMs].
+    nonisolated static func stillNow(playing: Bool, sinceKeyMs: Int64) -> Bool { !playing && sinceKeyMs >= stillAfterMs }
+
+    // MARK: Again by itself
+
+    /**
+     * Before Sign out (395): what still waits its moment to be sent goes now, positions too, and so does what the account
+     * could not take before. What was just watched goes first; one part that fails does not stop the others.
+     */
+    func sendLast() async {
+        guard active else { return }
+        flushing?.cancel()
+        flushing = nil
+        for profile in Array(waiting.keys) { await sendNew(profile, withPlaces: true) }
+        if addonsJob != nil { addonsLeft = true }
+        addonsJob?.cancel()
+        addonsJob = nil
+        _ = await sendLeft(lists: true)
+    }
+
+    /// Sends what the account could not take before; [lists]: also what is more than history, which reads the account's lists.
+    private func sendLeft(lists: Bool) async -> Bool {
+        let parts = FetchParts()
+        if lists {
+            await lock.withLock {
+                if addonsLeft || profilesWait() {
+                    await parts.run {
+                        followAccount()
+                        try await pullProfiles()
+                    }
+                }
+                if addonsLeft { await parts.run { try await syncAddonsInUse() } }
+                if libraryWaits(), let profile = profiles.activeId, let n = number() { await parts.run { try await syncLibrary(n, profile) } }
+            }
+        }
+        for profile in profiles.profiles.map(\.id) {
+            guard let n = numberOf(profile), !waitingOf(profile).all().isEmpty else { continue }
+            await sendOld(n, profile)
+        }
+        return !parts.failed
+    }
+
+    private func sendLeftAgain() async {
+        // While something plays only what was watched goes; what reads the account's lists waits for the end.
+        let playing = isPlaying()
+        let sent = await sendLeft(lists: !playing)
+        if playing { return }
+        await sendOthers()
+        if sent && active && !leftOver() { failed = false }
+    }
+
+    /// The TV has a network again (395): what waits goes at once.
+    func networkBack() {
+        networks += 1
+        again.networkBack()
+    }
+
+    private func libraryWaits() -> Bool {
+        guard number() != nil else { return false }
+        let waits = history.pendingLibrary()
+        return waits.profileId == profiles.activeId && !(waits.saved.isEmpty && waits.removed.isEmpty)
+    }
+
+    /// Whether anything tried before is still not on the account. A profile the account has no number for is not waited for.
+    private func leftOver() -> Bool {
+        profiles.profiles.contains { numberOf($0.id) != nil && waitingOf($0.id).leftOver } || addonsLeft || libraryWaits()
+            || profilesWait(numbered: true) || othersWait()
+    }
+
+    // MARK: Numbers
+
+    /// Tries at fetching the account's profiles, and the time between them (three, three seconds apart).
+    private static let profileTries = 3
+    private static let profileRetryMs: Int64 = 3_000
+    private static let profileGaps: [Duration] = [.seconds(2), .seconds(4), .seconds(6)]
+    /// The numbers in Settings > Account are read again at most this often while they are seen (395).
+    private static let overviewEveryMs: Int64 = 4_000
+    private static let heardAfterMs: Int64 = 1_000
+    private static let stillLookMs: Int64 = 1_000
+    /// Fetches after own writes are at least this far apart (395).
+    private static let afterOwnEveryMs: Int64 = 15_000
+    /// How long no key may have been pressed before a heard change is put in.
+    nonisolated static let stillAfterMs: Int64 = 1_500
+    /// Set once a profile's settings, plugins among them, were fetched (395).
+    private static let pluginsCome = "plugins_come_"
 }

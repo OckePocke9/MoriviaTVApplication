@@ -59,6 +59,17 @@ class KeySync(context: Context, private val account: AccountStore, private val p
         state.edit { state.all.keys.filter { it.startsWith("keys_") }.forEach { remove(it) } }
     }
 
+    /** Whether a key of the profile in use is another here than what this TV and the account last agreed on (395). */
+    fun unsent(): Boolean {
+        val id = profiles.activeId ?: return false
+        val first = profiles.primaryId ?: id
+        return slots().any { slot ->
+            val holder = if (id != first && profiles.ownsLogin(id, slot.login)) "own_$id" else "first"
+            val here = slot.read() ?: return@any false
+            hash(here) != state.getString("keys_${holder}_${slot.service}_hash", "").orEmpty()
+        }
+    }
+
     suspend fun sync(profileNumber: (String?) -> Int?) {
         if (!account.signedIn) return
         val user = account.userId ?: return
@@ -162,6 +173,7 @@ class KeySync(context: Context, private val account: AccountStore, private val p
         val now = System.currentTimeMillis()
         val body = JSONObject().put("user_id", user).put("profile_index", target).put("service", slot.service)
             .put("value", local).put("updated_at", now)
+        OwnWrites.sends(OwnWrites.rowOf("account_keys", body))
         OwnWrites.around {
             account.userSend(
                 "POST", "/rest/v1/account_keys?on_conflict=user_id,profile_index,service",

@@ -65,6 +65,17 @@ object AppPrefs {
         prefs?.edit { putBoolean("startup_splash", value) }
     }
 
+    /** After Sign out of an account (394): the loading screen on, no profile remembered, and leaving keeps the app. */
+    fun resetStartChoices() {
+        changeStartupSplash(START_SPLASH_DEFAULT)
+        changeRememberLastProfile(REMEMBER_LAST_DEFAULT)
+        changeCloseFully(CLOSE_FULLY_DEFAULT)
+    }
+
+    const val START_SPLASH_DEFAULT = true
+    const val REMEMBER_LAST_DEFAULT = false
+    const val CLOSE_FULLY_DEFAULT = false
+
     fun changeBetaUpdates(value: Boolean) {
         betaUpdates = value
         prefs?.edit { putBoolean("beta_updates", value) }

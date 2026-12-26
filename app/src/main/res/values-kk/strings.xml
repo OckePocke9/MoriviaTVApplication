@@ -3,6 +3,7 @@
 
     <string name="who_title">Кім көріп отыр?</string>
     <string name="who_subtitle">Жалғастыру үшін профильді таңдаңыз</string>
+    <string name="who_subtitle_none">Жалғастыру үшін профиль жасаңыз</string>
     <string name="who_add">Профиль қосу</string>
 
     <string name="editor_new_title">Профиль қосу</string>
@@ -31,6 +32,9 @@
     <string name="pin_choose">4 таңбалы PIN таңдаңыз</string>
     <string name="pin_confirm">PIN-ді қайта енгізіңіз</string>
     <string name="pin_wrong">PIN қате. Қайталап көріңіз.</string>
+    <string name="pin_already">Бұл профильде PIN бұрыннан бар. Алдымен соны енгізіңіз.</string>
+    <string name="pin_cant_check">PIN кодты қазір тексеру мүмкін емес. Қайталап көріңіз.</string>
+    <string name="pin_checking">Тексерілуде…</string>
     <string name="pin_blocked">Қате әрекеттер тым көп. %1$s кейін қайталап көріңіз</string>
     <string name="pin_mismatch">PIN кодтар сәйкес келмеді. PIN-ді қайта таңдаңыз.</string>
     <string name="pin_cancel">Бас тарту</string>
@@ -603,6 +607,7 @@
     <string name="experience_essential_card">Қарапайым таңдау. Көпшілікке керек баптаулар ғана: қосымшалар, сыртқы түрі, негізгі ойнату және бақылау.</string>
     <string name="experience_advanced_card">Толық бақылау. Morivia-ның барлық баптаулары, ойнату мен орналасудың нәзік тұстарын қоса.</string>
     <string name="experience_pane_intro">Ауыстыру тек беттерді жасырады немесе көрсетеді. Баптауларыңыз өзгеріссіз қалады.</string>
+    <string name="experience_change_to">%1$s режиміне ауысу керек пе?</string>
     <string name="phone_page_plugins">Плагин репозиторийлері</string>
     <string name="more_audio_delay">Дыбыс кешігуі  %1$s с</string>
     <string name="more_audio_later">Дыбысты кешірек</string>
@@ -795,7 +800,7 @@
     <string name="tmdb_most_voted">Ең көп дауыс берілген</string>
     <string name="notice_standard_player">MPV бұл бейнені мұнда ойнатуда қиналады, сондықтан оны стандартты ойнатқыш ойнатады.</string>
     <string name="signin_sign_in">Кіру</string>
-    <string name="signin_guest">Тіркелгісіз жалғастыру</string>
+    <string name="signin_guest">Тіркелгісіз</string>
     <string name="signin_sign_up">Тіркелу</string>
     <string name="settings_sign_out">Шығу</string>
     <string name="settings_account">Тіркелгі</string>
@@ -820,19 +825,20 @@
     <string name="account_check_email">Поштаңызды тексеріп, мекенжайды растаңыз, содан кейін кіріңіз.</string>
     <string name="account_bad_email">Жарамды email мекенжайын енгізіңіз.</string>
     <string name="account_password_short">Құпиясөзде кемінде 8 таңба болуы керек.</string>
+    <string name="signin_password_empty">Құпиясөзіңізді енгізіңіз.</string>
     <string name="account_wrong">Email немесе құпиясөз қате.</string>
     <string name="account_signup_refused">Сервер бұл тіркелгіні қабылдамады. Мүмкін, ол бұрыннан бар.</string>
     <string name="account_failed">Тіркелгі серверіне қосылу мүмкін болмады. Қайталап көріңіз.</string>
 
     <string name="account_connected_title">Аккаунт қосылды</string>
 
-    <string name="account_connected_new">Аккаунт жасалды</string>
 
-    <string name="account_connected_body">Аккаунтыңыз осы теледидарда қосылған. Қосымшаларыңыз, плагиндер, Кітапхана және Көруді жалғастыру аккаунтыңыздан келеді.</string>
+    <string name="welcome_back_name">Қайта қош келдіңіз, %1$s</string>
+    <string name="welcome_name">Қош келдіңіз, %1$s</string>
+    <string name="welcome_body">Қосымшаларыңыз, плагиндер, Кітапхана және Көруді жалғастыру аккаунтыңыздан келеді.</string>
 
     <string name="account_continue">Жалғастыру</string>
 
-    <string name="account_connected_in_progress">Көріліп жатыр</string>
     <string name="account_total">Барлығы</string>
     <string name="account_too_many">Тым көп әрекет. Біраз күтіп, қайта көріңіз.</string>
     <string name="account_no_network">Интернет байланысы жоқ. Желіні тексеріп, қайта көріңіз.</string>
@@ -1118,23 +1124,15 @@
     <string name="theme_amber">Янтарь</string>
     <string name="theme_aqua">Аква</string>
     <string name="theme_crimson">Таңқурай</string>
-    <string name="theme_emerald">Зүмірет</string>
-    <string name="theme_gold">Алтын</string>
     <string name="theme_indigo">Индиго</string>
     <string name="theme_magenta">Маджента</string>
     <string name="theme_ocean">Мұхит</string>
     <string name="theme_original">Түпнұсқа</string>
     <string name="theme_purple">Күлгін</string>
-    <string name="theme_teal">Көкжасыл</string>
-    <string name="theme_white">Ақ</string>
-    <string name="theme_cerulean">Аспан көк</string>
-    <string name="theme_cocoa">Какао</string>
+    <string name="theme_peach">Шабдалы</string>
     <string name="theme_forest">Орман</string>
-    <string name="theme_midnight">Түн ортасы</string>
     <string name="theme_olive">Зәйтүн</string>
     <string name="theme_plum">Алхоры</string>
-    <string name="theme_scarlet">Ал қызыл</string>
-    <string name="theme_wine">Шарап</string>
     <string name="player_channels_mono">Моно</string>
     <string name="player_channels_stereo">Стерео</string>
     <string name="player_channels_count">%1$d арна</string>
@@ -1209,8 +1207,10 @@
     <string name="profile_pin_saved">PIN сақталды</string>
     <string name="profile_pin_changed">PIN өзгертілді</string>
     <string name="profile_pin_removed">PIN құлпы алынды</string>
+    <string name="profile_pin_not_saved">PIN өзгерісі сақталмады. Желіні тексеріп, қайталап көріңіз.</string>
     <string name="profile_settings_copied">Баптаулар көшірілді</string>
     <string name="profile_keys_copied">API кілттері көшірілді</string>
+    <string name="profile_keys_none_missing">Көшіретін жетіспейтін API кілттері жоқ</string>
     <string name="editor_your_picture">Сіздің суретіңіз</string>
     <string name="editor_picture_on_site">Өз суретіңізді morivia.app сайтында қосыңыз</string>
     <string name="addons_web_where">Кодты сканерлеңіз немесе телефон не компьютерде %1$s ашып, %2$s таңдаңыз.</string>
@@ -1221,7 +1221,13 @@
     <string name="addons_tv_page_added">Қосылды: %1$s</string>
     <string name="home_layout_title">Басты бет қандай болсын?</string>
     <string name="home_layout_sub">Осы профильдің Басты беті ашылатын орналасу.</string>
-    <string name="home_layout_spotlight">Назарда</string>
-    <string name="home_layout_spotlight_sub">Жоғарыда үлкен таңдаулы атау, содан кейін фильмдер мен сериалдар қатарлары</string>
+    <string name="settings_home_layout">Басты бет орналасуы</string>
+    <string name="home_layout_classic">Классикалық</string>
+    <string name="home_layout_grid">Тор</string>
+    <string name="home_layout_modern">Заманауи</string>
+    <string name="home_layout_classic_sub">Жоғарыда таңдаулы атау, содан кейін әр санатқа бір қатар.</string>
+    <string name="home_layout_grid_sub">Бәрі бір торда, әр санаттың атауы көз алдында қалады.</string>
+    <string name="home_layout_modern_sub">Таңдалған атаудың үлкен суреті астында бір мезетте бір қатар.</string>
+    <string name="home_layout_later">Келесі нұсқалардың бірінде шығады</string>
     <string name="numbers_hours_watched">Көрілген сағаттар</string>
 </resources>

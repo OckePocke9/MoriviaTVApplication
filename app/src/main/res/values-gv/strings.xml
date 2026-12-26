@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Quoi ta jeeaghyn?</string>
     <string name="who_subtitle">Reih proaffil dy gholl er</string>
+    <string name="who_subtitle_none">Croo proaffil dy gholl er</string>
     <string name="who_add">Cur proaffil stiagh</string>
     <string name="editor_new_title">Cur proaffil stiagh</string>
     <string name="editor_edit_title">Caghlaa proaffil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Reih PIN lesh 4 figganyn</string>
     <string name="pin_confirm">Cur stiagh yn PIN reesht</string>
     <string name="pin_wrong">Cha nel y PIN kiart. Prow reesht.</string>
+    <string name="pin_already">Ta PIN ec y phroaffil shoh hannah. Cur stiagh eh hoshiaght.</string>
+    <string name="pin_cant_check">Cha nod y PIN ve er ny scrudeyrey nish. Prow reesht.</string>
+    <string name="pin_checking">Scrudeyrey…</string>
     <string name="pin_blocked">Rouyr dy phrowallyn neuchair. Prow reesht ayns %1$s</string>
     <string name="pin_mismatch">Cha row ny PINyn yn un red. Reih PIN reesht.</string>
     <string name="pin_cancel">Cur ass</string>
@@ -606,6 +610,7 @@
     <string name="experience_essential_card">Yn reih aashagh. Agh ny reiltyn ta feme ec y chooid smoo: add-ons, cummey, cloie bunneydagh as lorgaghey.</string>
     <string name="experience_advanced_card">Stiurey slane. Dagh reiltys ayns Morivia, marish ny mynphoyntyn jeh cloie as aght soiaghey.</string>
     <string name="experience_pane_intro">Ta caghlaa ynrican follaghey ny soilshaghey duillagyn. Ta dty reihghyn fuirraght myr t’ad.</string>
+    <string name="experience_change_to">Caghlaa gys %1$s?</string>
     <string name="phone_page_plugins">Stoyryn plugin</string>
     <string name="more_audio_delay">Lhiggey-shaghey sheean  %1$s s</string>
     <string name="more_audio_later">Sheean ny s’anmey</string>
@@ -798,7 +803,7 @@
     <string name="tmdb_most_voted">Y chooid smoo dy votyn</string>
     <string name="notice_standard_player">Ta doilleeid ec MPV lesh y video shoh ayns shoh, myr shen ta’n cloieder cadjin dy chloie eh.</string>
     <string name="signin_sign_in">Goll stiagh</string>
-    <string name="signin_guest">Goll er gyn coontey</string>
+    <string name="signin_guest">Gyn coontey</string>
     <string name="signin_sign_up">Screeu stiagh</string>
     <string name="settings_sign_out">Goll magh</string>
     <string name="settings_account">Coontey</string>
@@ -823,19 +828,20 @@
     <string name="account_check_email">Jeeagh er dty phost-l as shickyree yn enmys, as eisht gow stiagh.</string>
     <string name="account_bad_email">Cur stiagh enmys post-l kiart.</string>
     <string name="account_password_short">Ta feme ec y fockle follit er 8 lettyryn ec y chooid sloo.</string>
+    <string name="signin_password_empty">Cur stiagh dty ockle follit.</string>
     <string name="account_wrong">Post-l ny fockle follit neuchiart.</string>
     <string name="account_signup_refused">Cha ghow y sherver y coontey shen. Foddee dy vel eh ayn hannah.</string>
     <string name="account_failed">Cha dod sherver ny coontyssyn ve roshtyn. Prow reesht.</string>
 
     <string name="account_connected_title">Coontys kianglt</string>
 
-    <string name="account_connected_new">Coontys croo</string>
 
-    <string name="account_connected_body">Ta dty choontys kianglt er y çhellveeish shoh. Ta dty add-ons, plugins, Lioarlann as Tannaghtyn jeeaghyn çheet veih dty choontys.</string>
+    <string name="welcome_back_name">Failt erash, %1$s</string>
+    <string name="welcome_name">Failt, %1$s</string>
+    <string name="welcome_body">Ta dty add-ons, plugins, Lioarlann as Tannaghtyn jeeaghyn çheet veih dty choontys.</string>
 
     <string name="account_continue">Tannaghtyn</string>
 
-    <string name="account_connected_in_progress">Fo raad</string>
     <string name="account_total">Slane</string>
     <string name="account_too_many">Ro vooar dy phrowallyn. Fuirree tammylt as prow reesht.</string>
     <string name="account_no_network">Cha nel coonaghey eddyr-voggyl ayn. Jeeagh er y voggyl as prow reesht.</string>
@@ -1121,23 +1127,15 @@
     <string name="theme_amber">Ambyr</string>
     <string name="theme_aqua">Ushtey</string>
     <string name="theme_crimson">Jiarg dorraghey</string>
-    <string name="theme_emerald">Emerald</string>
-    <string name="theme_gold">Airh</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Mooir</string>
     <string name="theme_original">Bunneydagh</string>
     <string name="theme_purple">Purpyr</string>
-    <string name="theme_teal">Gorrym-glass dorraghey</string>
-    <string name="theme_white">Bane</string>
-    <string name="theme_cerulean">Gorrym-niaghey</string>
-    <string name="theme_cocoa">Cocoa</string>
+    <string name="theme_peach">Peitshag</string>
     <string name="theme_forest">Keyll</string>
-    <string name="theme_midnight">Mean-oie</string>
     <string name="theme_olive">Olive</string>
     <string name="theme_plum">Plumbys</string>
-    <string name="theme_scarlet">Jiarg</string>
-    <string name="theme_wine">Feeyn</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d chan.</string>
@@ -1212,8 +1210,10 @@
     <string name="profile_pin_saved">PIN sauailit</string>
     <string name="profile_pin_changed">PIN caghlaait</string>
     <string name="profile_pin_removed">Glass PIN scughit</string>
+    <string name="profile_pin_not_saved">Cha row caghlaa y PIN sauailt. Scrue yn eddyr-voggyl as prow reesht.</string>
     <string name="profile_settings_copied">Coip jeant jeh ny reihghyn</string>
     <string name="profile_keys_copied">Coip jeant jeh ny oghiryn API</string>
+    <string name="profile_keys_none_missing">Cha nel eochracyn API ersooyl dy chopal</string>
     <string name="editor_your_picture">Dty yalloo</string>
     <string name="editor_picture_on_site">Cur jalloo dt’ayd hene stiagh ec morivia.app</string>
     <string name="addons_web_where">Scane y code, ny immee gys %1$s er dty çhellvane ny co-earrooder as reih %2$s.</string>
@@ -1224,7 +1224,13 @@
     <string name="addons_tv_page_added">Currit stiagh: %1$s</string>
     <string name="home_layout_title">Kys lhisagh Thie jeeaghyn?</string>
     <string name="home_layout_sub">Yn aghaue ta Thie y phroaffil shoh fosley lesh.</string>
-    <string name="home_layout_spotlight">Soilshey</string>
-    <string name="home_layout_spotlight_sub">Ard-ennym mooar er lheh ec y vullagh, eisht rheynyn dy filmyn as sheiraghyn</string>
+    <string name="settings_home_layout">Reaghey y thie</string>
+    <string name="home_layout_classic">Classicagh</string>
+    <string name="home_layout_grid">Greie</string>
+    <string name="home_layout_modern">Noa-emshiragh</string>
+    <string name="home_layout_classic_sub">Ard-ennym er lheh ec y vullagh, eisht rheynn son dy chooilley ronney.</string>
+    <string name="home_layout_grid_sub">Dy chooilley nhee ayns un ghreie, as ennym dy chooilley ronney ry-akin.</string>
+    <string name="home_layout_modern_sub">Un rheynn ec y traa fo jalloo mooar jeh’n ennym reiht.</string>
+    <string name="home_layout_later">Çheet ayns lhieggan ry-heet</string>
     <string name="numbers_hours_watched">Ooryn jeeaghit</string>
 </resources>

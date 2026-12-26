@@ -21,6 +21,18 @@ object TvCodeAhead {
     /** How often the menu looks at the code it holds. */
     const val CHECK_EVERY_MS = 15_000L
 
+    /** How long a page opened before the code made ahead has come waits for it, before it asks for one itself (395). */
+    const val COMING_WAIT_MS = 4_000L
+
+    /** Waits for the request making a code, [onItsWay]; false when there is none or it takes longer than [waitMs]. */
+    suspend fun waitFor(onItsWay: kotlinx.coroutines.Job?, waitMs: Long = COMING_WAIT_MS): Boolean {
+        if (onItsWay?.isActive != true) return false
+        return kotlinx.coroutines.withTimeoutOrNull(waitMs) { onItsWay.join() } != null
+    }
+
+    /** Which of its tries a page's own first request is: the code it [waited] for in vain was the first (395). */
+    fun firstOwnTry(waited: Boolean): Int = if (waited) 2 else 1
+
     /** Whether a code may be put on screen: the server still gives it five minutes and the margin. */
     fun usable(expiresAtMs: Long, nowMs: Long): Boolean = expiresAtMs - nowMs >= SHOWN_MS + MARGIN_MS
 

@@ -47,7 +47,7 @@ class PluginStore(private val context: Context) {
         private set
     private var off by mutableStateOf<Set<String>>(emptySet())
 
-    private fun prefs(id: String) = context.getSharedPreferences("morivia_plugins_$id", Context.MODE_PRIVATE)
+    private fun prefs(id: String) = context.stored("morivia_plugins_$id")
 
     private fun folder(id: String) = File(context.filesDir, "plugins/$id")
 
@@ -57,8 +57,9 @@ class PluginStore(private val context: Context) {
         enabled = p.getBoolean("enabled", true)
         off = p.getStringSet("off", emptySet()).orEmpty().toSet()
         repositories = runCatching {
-            JSONArray(p.getString("repositories", "[]")).objectList().map { o ->
-                parse(o.getString("url"), o.getJSONObject("manifest"))
+            // One that cannot be read leaves the others standing.
+            JSONArray(p.getString("repositories", "[]")).objectList().mapNotNull { o ->
+                runCatching { parse(o.getString("url"), o.getJSONObject("manifest")) }.getOrNull()
             }
         }.getOrDefault(emptyList())
     }

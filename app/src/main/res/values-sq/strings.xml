@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Kush po shikon?</string>
     <string name="who_subtitle">Zgjidhni një profil për të vazhduar</string>
+    <string name="who_subtitle_none">Krijoni një profil për të vazhduar</string>
     <string name="who_add">Shto profil</string>
     <string name="editor_new_title">Shto profil</string>
     <string name="editor_edit_title">Ndrysho profilin</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Zgjidhni një PIN me 4 shifra</string>
     <string name="pin_confirm">Shkruani PIN-in përsëri</string>
     <string name="pin_wrong">PIN i gabuar. Provoni përsëri.</string>
+    <string name="pin_already">Ky profil ka tashmë një PIN. Shkruajeni atë më parë.</string>
+    <string name="pin_cant_check">PIN-i nuk mund të kontrollohet tani. Provoni përsëri.</string>
+    <string name="pin_checking">Po kontrollohet…</string>
     <string name="pin_blocked">Shumë përpjekje të gabuara. Provo përsëri pas %1$s</string>
     <string name="pin_mismatch">PIN-at nuk përputheshin. Zgjidhni përsëri.</string>
     <string name="pin_cancel">Anulo</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">Zgjedhja e thjeshtë. Vetëm cilësimet që u duhen shumicës: shtesat, pamja, luajtja bazë dhe gjurmimi.</string>
     <string name="experience_advanced_card">Kontroll i plotë. Çdo cilësim në Morivia, përfshirë detajet e holla të luajtjes dhe të paraqitjes.</string>
     <string name="experience_pane_intro">Ndërrimi vetëm shfaq ose fsheh faqe. Cilësimet mbeten.</string>
+    <string name="experience_change_to">Të kalohet në %1$s?</string>
     <string name="phone_page_plugins">Depo plugin</string>
     <string name="more_audio_delay">Vonesa e zërit  %1$s s</string>
     <string name="more_audio_later">Zëri më vonë</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Më shumë vota</string>
     <string name="notice_standard_player">MPV ka vështirësi me këtë video këtu, ndaj e luan luajtësi standard.</string>
     <string name="signin_sign_in">Hyr</string>
-    <string name="signin_guest">Vazhdo pa llogari</string>
+    <string name="signin_guest">Pa llogari</string>
     <string name="signin_sign_up">Regjistrohu</string>
     <string name="settings_sign_out">Dil</string>
     <string name="settings_account">Llogaria</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Kontrolloni emailin, konfirmoni adresën dhe hyni.</string>
     <string name="account_bad_email">Shkruani një adresë emaili të vlefshme.</string>
     <string name="account_password_short">Fjalëkalimi duhet të ketë të paktën 8 shenja.</string>
+    <string name="signin_password_empty">Shkruaj fjalëkalimin.</string>
     <string name="account_wrong">Email ose fjalëkalim i gabuar.</string>
     <string name="account_signup_refused">Serveri nuk e pranoi llogarinë. Ndoshta ekziston.</string>
     <string name="account_failed">Serveri i llogarive nuk arrihet. Provoni përsëri.</string>
 
     <string name="account_connected_title">Llogaria u lidh</string>
 
-    <string name="account_connected_new">Llogaria u krijua</string>
 
-    <string name="account_connected_body">Llogaria jote është e lidhur në këtë televizor. Shtesat, plugin-et, Biblioteka dhe Vazhdo shikimin vijnë nga llogaria jote.</string>
+    <string name="welcome_back_name">Mirë se u ktheve, %1$s</string>
+    <string name="welcome_name">Mirë se erdhe, %1$s</string>
+    <string name="welcome_body">Shtesat, plugin-et, Biblioteka dhe Vazhdo shikimin vijnë nga llogaria jote.</string>
 
     <string name="account_continue">Vazhdo</string>
 
-    <string name="account_connected_in_progress">Në vazhdim</string>
     <string name="account_total">Gjithsej</string>
     <string name="account_too_many">Shumë përpjekje. Prisni pak dhe provoni përsëri.</string>
     <string name="account_no_network">Nuk ka lidhje interneti. Kontrolloni rrjetin dhe provoni përsëri.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Qelibar</string>
     <string name="theme_aqua">Akua</string>
     <string name="theme_crimson">Purpur</string>
-    <string name="theme_emerald">Smerald</string>
-    <string name="theme_gold">Ar</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Oqean</string>
     <string name="theme_original">Origjinal</string>
     <string name="theme_purple">Vjollcë</string>
-    <string name="theme_teal">Gurkali</string>
-    <string name="theme_white">E bardhë</string>
-    <string name="theme_cerulean">Qiellore</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Pjeshkë</string>
     <string name="theme_forest">Pyll</string>
-    <string name="theme_midnight">Mesnatë</string>
     <string name="theme_olive">Ulli</string>
     <string name="theme_plum">Kumbull</string>
-    <string name="theme_scarlet">Flakë</string>
-    <string name="theme_wine">Verë</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN-i u ruajt</string>
     <string name="profile_pin_changed">PIN-i u ndryshua</string>
     <string name="profile_pin_removed">Kyçja me PIN u hoq</string>
+    <string name="profile_pin_not_saved">Ndryshimi i PIN-it nuk u ruajt. Kontrolloni rrjetin dhe provoni përsëri.</string>
     <string name="profile_settings_copied">Cilësimet u kopjuan</string>
     <string name="profile_keys_copied">Çelësat API u kopjuan</string>
+    <string name="profile_keys_none_missing">Nuk ka çelësa API që mungojnë për t’u kopjuar</string>
     <string name="editor_your_picture">Fotoja jote</string>
     <string name="editor_picture_on_site">Shto një foto tënden në morivia.app</string>
     <string name="addons_web_where">Skanoni kodin, ose shkoni te %1$s në telefon ose kompjuter dhe zgjidhni %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">U shtua: %1$s</string>
     <string name="home_layout_title">Si duhet të duket Kreu?</string>
     <string name="home_layout_sub">Struktura me të cilën hapet Kreu i këtij profili.</string>
-    <string name="home_layout_spotlight">Në qendër</string>
-    <string name="home_layout_spotlight_sub">Një titull i madh i rekomanduar sipër, pastaj rreshta filmash dhe serialesh</string>
+    <string name="settings_home_layout">Paraqitja e kreut</string>
+    <string name="home_layout_classic">Klasike</string>
+    <string name="home_layout_grid">Rrjetë</string>
+    <string name="home_layout_modern">Moderne</string>
+    <string name="home_layout_classic_sub">Një titull i rekomanduar sipër, pastaj një rresht për çdo kategori.</string>
+    <string name="home_layout_grid_sub">Gjithçka në një rrjetë, me emrin e çdo kategorie gjithmonë në pamje.</string>
+    <string name="home_layout_modern_sub">Një rresht në një kohë nën një foto të madhe të titullit të zgjedhur.</string>
+    <string name="home_layout_later">Vjen në një version të ardhshëm</string>
     <string name="numbers_hours_watched">Orë të shikuara</string>
 </resources>

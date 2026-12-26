@@ -58,7 +58,7 @@ struct ContentPane: View {
                 installError = nil
                 Task {
                     do {
-                        _ = try await store.install(url)
+                        _ = try await store.install(url, byUser: true)
                         installing = false
                         app.showNotice("addons_installed")
                     } catch {
@@ -74,7 +74,7 @@ struct ContentPane: View {
                 AddonDialog(addon: open, position: store.addons.firstIndex(of: open) ?? 0, count: store.addons.count,
                             onMove: { store.move(open, $0) },
                             onRemove: {
-                                store.remove(open)
+                                store.removeByUser(open)
                                 openAddonId = nil
                             },
                             onDismiss: { openAddonId = nil })

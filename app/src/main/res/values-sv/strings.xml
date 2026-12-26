@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="who_title">Vem tittar?</string>
-    <string name="who_subtitle">Välj en profil för att fortsätta</string>
+    <string name="who_subtitle">Välj en profil för att gå vidare</string>
+    <string name="who_subtitle_none">Skapa en profil för att fortsätta</string>
     <string name="who_add">Lägg till profil</string>
     <string name="editor_new_title">Lägg till profil</string>
     <string name="editor_edit_title">Redigera profil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Välj en 4-siffrig PIN-kod</string>
     <string name="pin_confirm">Ange PIN-koden igen</string>
     <string name="pin_wrong">Fel PIN-kod. Försök igen.</string>
+    <string name="pin_already">Profilen har redan en PIN-kod. Ange den först.</string>
+    <string name="pin_cant_check">PIN-koden kan inte kontrolleras just nu. Försök igen.</string>
+    <string name="pin_checking">Kontrollerar…</string>
     <string name="pin_blocked">För många felaktiga försök. Försök igen om %1$s</string>
     <string name="pin_mismatch">PIN-koderna stämde inte överens. Välj en PIN-kod igen.</string>
     <string name="pin_cancel">Avbryt</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">Det enkla valet. Bara de inställningar som de flesta behöver: tillägg, utseende, grundläggande uppspelning och spårning.</string>
     <string name="experience_advanced_card">Full kontroll. Alla inställningar i Morivia, även de fina detaljerna i uppspelning och layout.</string>
     <string name="experience_pane_intro">Bytet visar eller döljer bara sidor. Dina inställningar finns kvar.</string>
+    <string name="experience_change_to">Byta till %1$s?</string>
     <string name="phone_page_plugins">Arkiv för insticksprogram</string>
     <string name="more_audio_delay">Ljudfördröjning  %1$s s</string>
     <string name="more_audio_later">Ljud senare</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Flest röster</string>
     <string name="notice_standard_player">MPV har svårt med den här videon här, så standardspelaren spelar den.</string>
     <string name="signin_sign_in">Logga in</string>
-    <string name="signin_guest">Fortsätt utan konto</string>
+    <string name="signin_guest">Utan konto</string>
     <string name="signin_sign_up">Skapa konto</string>
     <string name="settings_sign_out">Logga ut</string>
     <string name="settings_account">Konto</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Kontrollera din e-post och bekräfta adressen, logga sedan in.</string>
     <string name="account_bad_email">Ange en giltig e-postadress.</string>
     <string name="account_password_short">Lösenordet måste ha minst 8 tecken.</string>
+    <string name="signin_password_empty">Ange ditt lösenord.</string>
     <string name="account_wrong">Fel e-post eller lösenord.</string>
     <string name="account_signup_refused">Servern godtog inte kontot. Det kanske redan finns.</string>
     <string name="account_failed">Kunde inte nå kontoservern. Försök igen.</string>
 
     <string name="account_connected_title">Konto anslutet</string>
 
-    <string name="account_connected_new">Konto skapat</string>
 
-    <string name="account_connected_body">Ditt konto är anslutet på den här tv:n. Dina tillägg, insticksprogram, Bibliotek och Fortsätt titta följer med från ditt konto.</string>
+    <string name="welcome_back_name">Välkommen tillbaka, %1$s</string>
+    <string name="welcome_name">Välkommen, %1$s</string>
+    <string name="welcome_body">Dina tillägg, insticksprogram, Bibliotek och Fortsätt titta följer med från ditt konto.</string>
 
     <string name="account_continue">Fortsätt</string>
 
-    <string name="account_connected_in_progress">Påbörjade</string>
     <string name="account_total">Totalt</string>
     <string name="account_too_many">För många försök. Vänta en stund och försök igen.</string>
     <string name="account_no_network">Ingen internetanslutning. Kontrollera nätverket och försök igen.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Bärnsten</string>
     <string name="theme_aqua">Akva</string>
     <string name="theme_crimson">Karmosin</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Guld</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Hav</string>
     <string name="theme_original">Original</string>
     <string name="theme_purple">Lila</string>
-    <string name="theme_teal">Blågrön</string>
-    <string name="theme_white">Vit</string>
-    <string name="theme_cerulean">Azur</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Persika</string>
     <string name="theme_forest">Skog</string>
-    <string name="theme_midnight">Midnatt</string>
     <string name="theme_olive">Oliv</string>
     <string name="theme_plum">Plommon</string>
-    <string name="theme_scarlet">Scharlakan</string>
-    <string name="theme_wine">Vin</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN-koden sparad</string>
     <string name="profile_pin_changed">PIN-koden ändrad</string>
     <string name="profile_pin_removed">PIN-låset borttaget</string>
+    <string name="profile_pin_not_saved">PIN-ändringen sparades inte. Kontrollera nätverket och försök igen.</string>
     <string name="profile_settings_copied">Inställningarna kopierade</string>
     <string name="profile_keys_copied">API-nycklarna kopierade</string>
+    <string name="profile_keys_none_missing">Inga saknade API-nycklar att kopiera</string>
     <string name="editor_your_picture">Din bild</string>
     <string name="editor_picture_on_site">Lägg till en egen bild på morivia.app</string>
     <string name="addons_web_where">Skanna koden, eller gå till %1$s på telefonen eller datorn och välj %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Tillagt: %1$s</string>
     <string name="home_layout_title">Hur ska startsidan se ut?</string>
     <string name="home_layout_sub">Layouten som den här profilens startsida öppnas med.</string>
-    <string name="home_layout_spotlight">Strålkastare</string>
-    <string name="home_layout_spotlight_sub">En stor utvald titel överst, sedan rader med filmer och serier</string>
+    <string name="settings_home_layout">Startsidans layout</string>
+    <string name="home_layout_classic">Klassisk</string>
+    <string name="home_layout_grid">Rutnät</string>
+    <string name="home_layout_modern">Modern</string>
+    <string name="home_layout_classic_sub">En utvald titel överst, sedan en rad för varje kategori.</string>
+    <string name="home_layout_grid_sub">Allt i ett rutnät, med varje kategoris namn hela tiden i sikte.</string>
+    <string name="home_layout_modern_sub">En rad i taget under en stor bild av titeln i fokus.</string>
+    <string name="home_layout_later">Kommer i en framtida version</string>
     <string name="numbers_hours_watched">Timmar sett</string>
 </resources>

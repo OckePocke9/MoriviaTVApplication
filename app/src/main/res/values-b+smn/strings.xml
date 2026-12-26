@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Kii lii keččâmin?</string>
     <string name="who_subtitle">Väljee profiil jotkâđ várás</string>
+    <string name="who_subtitle_none">Ráhtá profiil jotkâđ várás</string>
     <string name="who_add">Lasseet profiil</string>
 
     <string name="editor_new_title">Lasseet profiil</string>
@@ -30,6 +31,9 @@
     <string name="pin_choose">Väljee 4-loho PIN-koodi</string>
     <string name="pin_confirm">Čääli PIN-koodi uđđâsist</string>
     <string name="pin_wrong">Puásttu PIN-koodi. Keččal uđđâsist.</string>
+    <string name="pin_already">Taan profiilist lii jo PIN-koodi. Čääli tom vuosâsân.</string>
+    <string name="pin_cant_check">PIN-koodi ij pyevti tääl tärhistiđ. Keččal uđđâsist.</string>
+    <string name="pin_checking">Tärhistuvvoo…</string>
     <string name="pin_blocked">Ennuv ovtâgâs feeilâ geeččâlmeh. Geeččâl uđđâsist %1$s maŋa</string>
     <string name="pin_mismatch">PIN-kooduh iä lamaš siämmááh. Väljee PIN-koodi uđđâsist.</string>
     <string name="pin_cancel">Heittii</string>
@@ -606,6 +610,7 @@
     <string name="experience_essential_card">Älkkee valjim. Tuše asâttâsah moid enâmus tárbâšeh: lasseuásih, olgohäämi, vuáđučuojâttem já čuávumâš.</string>
     <string name="experience_advanced_card">Olles stivrim. Puoh Morivia asâttâsah, meiddei čuojâttem já orniimij uccâ detaljeh.</string>
     <string name="experience_pane_intro">Lonottem tuše čiegâd tâi čáittá siijđoid. Tuu heivâttâsah pásih nuuvt go láá.</string>
+    <string name="experience_change_to">Molsoođ %1$s:n?</string>
     <string name="phone_page_plugins">Plugin-vuorkkah</string>
     <string name="more_audio_delay">Jiena maŋedem  %1$s s</string>
     <string name="more_audio_later">Jienâ maŋeláá</string>
@@ -798,7 +803,7 @@
     <string name="tmdb_most_voted">Eenâmuš jienâstum</string>
     <string name="notice_standard_player">MPV:st láá vaigâdvuođah tán videoin tääbbin, nuuvt táválâš čuojâtteijee čuojât tom.</string>
     <string name="signin_sign_in">Čáládâ siisâ</string>
-    <string name="signin_guest">Jotkâ kontu haaldâšemettáá</string>
+    <string name="signin_guest">Kontottáá</string>
     <string name="signin_sign_up">Registerist</string>
     <string name="settings_sign_out">Čáládâ olgos</string>
     <string name="settings_account">Kontu</string>
@@ -823,19 +828,20 @@
     <string name="account_check_email">Tärhist tuu e-poostâ já tuhhiit čujottâs, já čáládâ maŋa siisâ.</string>
     <string name="account_bad_email">Čääli vuoigâdlâš e-poostâčujottâs.</string>
     <string name="account_password_short">Peittisäänist kalga leđe uccemustáá 8 merkkâ.</string>
+    <string name="signin_password_empty">Čáálláá peittisanádâd.</string>
     <string name="account_wrong">Puásttu e-poostâ tâi peittisääni.</string>
     <string name="account_signup_refused">Serveer ij tuhhiittâm tom kontu. Tot lii tuáivuttávt jo.</string>
     <string name="account_failed">Kontuserveerân ij lamaš máhđulâš ohtâtiđ. Keččal uđđâsist.</string>
 
     <string name="account_connected_title">Tile lekkum</string>
 
-    <string name="account_connected_new">Tile rähtum</string>
 
-    <string name="account_connected_body">Tuu tile lii lekkum tán TV:st. Tuu lasseuásih, plugineh, Kirjerááju já Jotkâ keččâm puátih tuu tiilâst.</string>
+    <string name="welcome_back_name">Tiervâpuáttim maassâd, %1$s</string>
+    <string name="welcome_name">Tiervâpuáttim, %1$s</string>
+    <string name="welcome_body">Tuu lasseuásih, plugineh, Kirjerááju já Jotkâ keččâm puátih tuu tiilâst.</string>
 
     <string name="account_continue">Jotkâ</string>
 
-    <string name="account_connected_in_progress">Juátust</string>
     <string name="account_total">Oleslâšâi</string>
     <string name="account_too_many">Ennuv kiäčáluvah. Vuárdi uccáá já kiäččál uđđâsist.</string>
     <string name="account_no_network">Ij interneetčonâstâh. Tárkkist viermi já kiäččál uđđâsist.</string>
@@ -1121,23 +1127,15 @@
     <string name="theme_amber">Ambra</string>
     <string name="theme_aqua">Čäcci</string>
     <string name="theme_crimson">Karmiin</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Kollé</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Mere</string>
     <string name="theme_original">Algâalgâlâš</string>
     <string name="theme_purple">Ruávsukruopsâd</string>
-    <string name="theme_teal">Čuovžâdruánáá</string>
-    <string name="theme_white">Vielgâd</string>
-    <string name="theme_cerulean">Almečuovžâd</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Persik</string>
     <string name="theme_forest">Vuovdi</string>
-    <string name="theme_midnight">Kuoskâijâ</string>
     <string name="theme_olive">Oliiv</string>
     <string name="theme_plum">Ploomâ</string>
-    <string name="theme_scarlet">Šaddoruopsâd</string>
-    <string name="theme_wine">Viini</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1212,8 +1210,10 @@
     <string name="profile_pin_saved">PIN vuorkkejum</string>
     <string name="profile_pin_changed">PIN nubástittum</string>
     <string name="profile_pin_removed">PIN-lukkoväldđum meddâl</string>
+    <string name="profile_pin_not_saved">PIN-koodi nubástus ij vuorkkojuvvum. Tärhist näädi já keččal uđđâsist.</string>
     <string name="profile_settings_copied">Heivâttâsah koopâum</string>
     <string name="profile_keys_copied">API-čoovdah koopâum</string>
+    <string name="profile_keys_none_missing">Ij lah API-čoovdâgeh moh vánigeh já máttojeh kopiijâđ</string>
     <string name="editor_your_picture">Tuu kove</string>
     <string name="editor_picture_on_site">Lasseet jieijâd kove čujottâsâst morivia.app</string>
     <string name="addons_web_where">Skannii koodâ, tâi mana %1$s:n telefovnáin tâi koneest já vali %2$s.</string>
@@ -1224,7 +1224,13 @@
     <string name="addons_tv_page_added">Lasettum: %1$s</string>
     <string name="home_layout_title">Maht Päikki kalga orroo?</string>
     <string name="home_layout_sub">Hammim mainijn taan profiil Päikki rapâšuvá.</string>
-    <string name="home_layout_spotlight">Čuovâ</string>
-    <string name="home_layout_spotlight_sub">Stuorrâ oovdâstum nommâ pajeuásist, ton maŋa filmâi já raiduiguin rááiduh</string>
+    <string name="settings_home_layout">Päikkisiijdo ornim</string>
+    <string name="home_layout_classic">Klassisâš</string>
+    <string name="home_layout_grid">Viermi</string>
+    <string name="home_layout_modern">Uđđâáigásâš</string>
+    <string name="home_layout_classic_sub">Oovdâstum nommâ pajeuásist, ton maŋa ohtâ rááiđu jyehi kategoriai.</string>
+    <string name="home_layout_grid_sub">Puoh ohtân viermist, jyehi kategoria nommâ oinust.</string>
+    <string name="home_layout_modern_sub">Ohtâ rááiđu ain stuorrâ kove vuálážist nommâst mii lii fokusist.</string>
+    <string name="home_layout_later">Puátá puátteevâš veersioost</string>
     <string name="numbers_hours_watched">Keččâm tiijmeh</string>
 </resources>

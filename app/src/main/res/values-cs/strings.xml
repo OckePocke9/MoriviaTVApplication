@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Kdo se dívá?</string>
     <string name="who_subtitle">Vyberte profil a pokračujte</string>
+    <string name="who_subtitle_none">Vytvořte profil a pokračujte</string>
     <string name="who_add">Přidat profil</string>
     <string name="editor_new_title">Přidat profil</string>
     <string name="editor_edit_title">Upravit profil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Zvolte 4místný PIN</string>
     <string name="pin_confirm">Zadejte PIN znovu</string>
     <string name="pin_wrong">Špatný PIN. Zkuste to znovu.</string>
+    <string name="pin_already">Tento profil už PIN má. Nejdřív ho zadejte.</string>
+    <string name="pin_cant_check">PIN teď nelze ověřit. Zkuste to znovu.</string>
+    <string name="pin_checking">Ověřování…</string>
     <string name="pin_blocked">Příliš mnoho chybných pokusů. Zkuste to znovu za %1$s</string>
     <string name="pin_mismatch">PINy se neshodovaly. Zvolte PIN znovu.</string>
     <string name="pin_cancel">Zrušit</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">Jednoduchá volba. Jen nastavení, která potřebuje většina lidí: doplňky, vzhled, základní přehrávání a sledování.</string>
     <string name="experience_advanced_card">Úplná kontrola. Všechna nastavení v Morivii, včetně jemných detailů přehrávání a rozvržení.</string>
     <string name="experience_pane_intro">Přepnutí jen zobrazí nebo skryje stránky. Nastavení zůstanou.</string>
+    <string name="experience_change_to">Přepnout na %1$s?</string>
     <string name="phone_page_plugins">Repozitáře pluginů</string>
     <string name="more_audio_delay">Zpoždění zvuku  %1$s s</string>
     <string name="more_audio_later">Zvuk později</string>
@@ -795,7 +800,7 @@
     <string name="tmdb_most_voted">Nejvíce hlasů</string>
     <string name="notice_standard_player">MPV má s tímto videem zde potíže, proto ho přehrává standardní přehrávač.</string>
     <string name="signin_sign_in">Přihlásit se</string>
-    <string name="signin_guest">Pokračovat bez účtu</string>
+    <string name="signin_guest">Bez účtu</string>
     <string name="signin_sign_up">Registrovat se</string>
     <string name="settings_sign_out">Odhlásit se</string>
     <string name="settings_account">Účet</string>
@@ -820,19 +825,20 @@
     <string name="account_check_email">Zkontrolujte e-mail, potvrďte adresu a pak se přihlaste.</string>
     <string name="account_bad_email">Zadejte platnou e-mailovou adresu.</string>
     <string name="account_password_short">Heslo musí mít alespoň 8 znaků.</string>
+    <string name="signin_password_empty">Zadejte heslo.</string>
     <string name="account_wrong">Špatný e-mail nebo heslo.</string>
     <string name="account_signup_refused">Server účet nepřijal. Možná už existuje.</string>
     <string name="account_failed">Server účtů není dostupný. Zkuste to znovu.</string>
 
     <string name="account_connected_title">Účet připojen</string>
 
-    <string name="account_connected_new">Účet vytvořen</string>
 
-    <string name="account_connected_body">Váš účet je na této televizi připojen. Vaše doplňky, pluginy, Knihovna a Pokračovat ve sledování se přenesou z vašeho účtu.</string>
+    <string name="welcome_back_name">Vítejte zpět, %1$s</string>
+    <string name="welcome_name">Vítejte, %1$s</string>
+    <string name="welcome_body">Vaše doplňky, pluginy, Knihovna a Pokračovat ve sledování se přenesou z vašeho účtu.</string>
 
     <string name="account_continue">Pokračovat</string>
 
-    <string name="account_connected_in_progress">Rozkoukané</string>
     <string name="account_total">Celkem</string>
     <string name="account_too_many">Příliš mnoho pokusů. Chvíli počkejte a zkuste to znovu.</string>
     <string name="account_no_network">Žádné připojení k internetu. Zkontrolujte síť a zkuste to znovu.</string>
@@ -1118,23 +1124,15 @@
     <string name="theme_amber">Jantar</string>
     <string name="theme_aqua">Akva</string>
     <string name="theme_crimson">Karmínová</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Zlato</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Oceán</string>
     <string name="theme_original">Originál</string>
     <string name="theme_purple">Fialová</string>
-    <string name="theme_teal">Modrozelená</string>
-    <string name="theme_white">Bílá</string>
-    <string name="theme_cerulean">Azurová</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Broskev</string>
     <string name="theme_forest">Les</string>
-    <string name="theme_midnight">Půlnoc</string>
     <string name="theme_olive">Oliva</string>
     <string name="theme_plum">Švestka</string>
-    <string name="theme_scarlet">Šarlat</string>
-    <string name="theme_wine">Víno</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1209,8 +1207,10 @@
     <string name="profile_pin_saved">PIN uložen</string>
     <string name="profile_pin_changed">PIN změněn</string>
     <string name="profile_pin_removed">Zámek PIN odstraněn</string>
+    <string name="profile_pin_not_saved">Změna PINu nebyla uložena. Zkontrolujte síť a zkuste to znovu.</string>
     <string name="profile_settings_copied">Nastavení zkopírována</string>
     <string name="profile_keys_copied">Klíče API zkopírovány</string>
+    <string name="profile_keys_none_missing">Žádné chybějící klíče API ke zkopírování</string>
     <string name="editor_your_picture">Váš obrázek</string>
     <string name="editor_picture_on_site">Vlastní obrázek přidáte na morivia.app</string>
     <string name="addons_web_where">Naskenujte kód, nebo v telefonu či počítači otevřete %1$s a vyberte %2$s.</string>
@@ -1221,7 +1221,13 @@
     <string name="addons_tv_page_added">Přidáno: %1$s</string>
     <string name="home_layout_title">Jak má vypadat Domů?</string>
     <string name="home_layout_sub">Rozvržení, se kterým se otevře Domů tohoto profilu.</string>
-    <string name="home_layout_spotlight">Reflektor</string>
-    <string name="home_layout_spotlight_sub">Velký doporučený titul nahoře, pak řady filmů a seriálů</string>
+    <string name="settings_home_layout">Rozložení domovské stránky</string>
+    <string name="home_layout_classic">Klasické</string>
+    <string name="home_layout_grid">Mřížka</string>
+    <string name="home_layout_modern">Moderní</string>
+    <string name="home_layout_classic_sub">Doporučený titul nahoře, pak jedna řada pro každou kategorii.</string>
+    <string name="home_layout_grid_sub">Vše v jedné mřížce, název každé kategorie zůstává na očích.</string>
+    <string name="home_layout_modern_sub">Vždy jedna řada pod velkým obrázkem titulu, na kterém je výběr.</string>
+    <string name="home_layout_later">Přijde v některé z příštích verzí</string>
     <string name="numbers_hours_watched">Zhlédnuté hodiny</string>
 </resources>

@@ -55,7 +55,7 @@ class CollectionStore(private val context: Context) {
     /** Changes whenever Home has to be rebuilt for the collections. */
     val signature: String get() = collections.joinToString(";") { it.toString() }
 
-    private fun prefs(id: String) = context.getSharedPreferences("morivia_collections_$id", Context.MODE_PRIVATE)
+    private fun prefs(id: String) = context.stored("morivia_collections_$id")
 
     fun loadFor(id: String) {
         profileId = id

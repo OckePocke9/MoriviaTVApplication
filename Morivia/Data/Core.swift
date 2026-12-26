@@ -61,34 +61,67 @@ final class Prefs {
     func bool(_ key: String, _ fallback: Bool = false) -> Bool { (values[key] as? NSNumber)?.boolValue ?? fallback }
     func stringSet(_ key: String) -> Set<String> { Set((values[key] as? [String]) ?? []) }
 
-    /// Changes several values at once and saves them together.
+    /// Changes several values at once and saves them together. Only what really became another value counts as a change.
     func edit(_ change: (Editor) -> Void) {
         let editor = Editor()
         change(editor)
-        if editor.clearAll {
+        var touched: [String] = []
+        var emptied = false
+        if editor.clearAll && !values.isEmpty {
+            emptied = true
             values.removeAll()
             if defaults != nil { UserDefaults.standard.removePersistentDomain(forName: "morivia.\(name)") }
         }
         for (key, value) in editor.changes {
             if let value {
+                if let had = values[key], Self.same(had, value) { continue }
                 values[key] = value
                 defaults?.set(value, forKey: key)
             } else {
-                values.removeValue(forKey: key)
+                if values.removeValue(forKey: key) == nil { continue }
                 defaults?.removeObject(forKey: key)
             }
+            touched.append(key)
         }
+        if !emptied && touched.isEmpty { return }
         if backing == .file { saveFile() }
-        Prefs.changed?(name, editor.clearAll ? nil : editor.changes.map { $0.0 })
+        Prefs.tell(name, emptied ? nil : touched)
     }
 
-    /// Told after every change: the set's name and the keys changed (nil when it was emptied). The account's shared
-    /// settings follow through it.
-    nonisolated(unsafe) static var changed: ((String, [String]?) -> Void)?
+    private static func same(_ a: Any, _ b: Any) -> Bool {
+        guard let a = a as? NSObject, let b = b as? NSObject else { return false }
+        // True is not the same as 1 here: the account keeps them as different kinds.
+        if let x = a as? NSNumber, let y = b as? NSNumber, isTruth(x) != isTruth(y) { return false }
+        return a.isEqual(b)
+    }
+
+    /// Whether a number is really true or false.
+    static func isTruth(_ n: NSNumber) -> Bool { CFGetTypeID(n) == CFBooleanGetTypeID() }
+
+    /// Told at once after every change: the set's name and the keys changed (nil when it was emptied). What the account
+    /// keeps of the settings follows through these.
+    @MainActor private static var listeners: [@MainActor (String, [String]?) -> Void] = []
+
+    private static func tell(_ name: String, _ keys: [String]?) {
+        if Thread.isMainThread {
+            MainActor.assumeIsolated { listeners.forEach { $0(name, keys) } }
+        } else {
+            Task { @MainActor in listeners.forEach { $0(name, keys) } }
+        }
+    }
+
+    @MainActor static func listen(_ hears: @escaping @MainActor (String, [String]?) -> Void) { listeners.append(hears) }
 
     func put(_ key: String, _ value: Any?) { edit { $0.put(key, value) } }
     func remove(_ key: String) { edit { $0.remove(key) } }
     func clear() { edit { $0.clear() } }
+    /// The whole set becomes [values], saved once.
+    func replace(with values: [String: Any]) {
+        edit { e in
+            e.clear()
+            for (key, value) in values { e.put(key, value) }
+        }
+    }
 
     private func saveFile() {
         let url = Prefs.fileURL(name)
@@ -103,7 +136,7 @@ final class Prefs {
         fileprivate var clearAll = false
         @discardableResult func put(_ key: String, _ value: Any?) -> Editor {
             switch value {
-            case let set as Set<String>: changes.append((key, Array(set)))
+            case let set as Set<String>: changes.append((key, set.sorted()))
             case let v?: changes.append((key, v))
             case nil: changes.append((key, nil))
             }
@@ -220,6 +253,23 @@ enum MoriviaHttp {
     /// Sends a request and returns the status code and the body as text. Never throws for an HTTP error code.
     static func send(_ method: String, _ url: String, headers: [String: String] = [:], body: Data? = nil,
                      timeout: TimeInterval = 20) async throws -> (code: Int, text: String) {
+        let answer = try await exchange(method, url, headers: headers, body: body, timeout: timeout)
+        return (answer.code, answer.text)
+    }
+
+    /// What a server answered: its status, its text and the two headers the account reads.
+    struct Answer {
+        let code: Int
+        let text: String
+        /// When to come back, in the server's own words ("Retry-After").
+        var retryAfter: String?
+        /// The server's own time of day ("Date").
+        var date: String?
+    }
+
+    /// The same as [send], with the headers.
+    static func exchange(_ method: String, _ url: String, headers: [String: String] = [:], body: Data? = nil,
+                         timeout: TimeInterval = 20) async throws -> Answer {
         guard let u = URL(string: url) else { throw HttpError(code: 0, message: "bad address") }
         var request = URLRequest(url: u, timeoutInterval: timeout)
         request.httpMethod = method
@@ -229,8 +279,9 @@ enum MoriviaHttp {
             if headers["Content-Type"] == nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
         }
         let (data, response) = try await session.data(for: request)
-        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-        return (code, String(decoding: data, as: UTF8.self))
+        let http = response as? HTTPURLResponse
+        return Answer(code: http?.statusCode ?? 0, text: String(decoding: data, as: UTF8.self),
+                      retryAfter: http?.value(forHTTPHeaderField: "Retry-After"), date: http?.value(forHTTPHeaderField: "Date"))
     }
 
     static func getText(_ url: String, headers: [String: String] = [:], timeout: TimeInterval = 20) async throws -> String {
@@ -308,6 +359,25 @@ extension String {
 
 /// Milliseconds since 1970.
 func nowMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+
+/// The time since the TV started, asleep or not: nobody sets it, so waits and codes are counted on it.
+enum Uptime {
+    static var ms: Int64 {
+        var t = timespec()
+        clock_gettime(CLOCK_MONOTONIC, &t)
+        return Int64(t.tv_sec) * 1000 + Int64(t.tv_nsec) / 1_000_000
+    }
+}
+
+/// A web date such as "Sat, 26 Dec 2026 17:00:00 GMT", in milliseconds since 1970; nil when it cannot be read.
+func webDateMs(_ text: String?) -> Int64? {
+    guard let text = text?.trimmed, !text.isEmpty else { return nil }
+    let f = DateFormatter()
+    f.locale = Locale(identifier: "en_US_POSIX")
+    f.timeZone = TimeZone(identifier: "GMT")
+    f.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+    return f.date(from: text).map { Int64($0.timeIntervalSince1970 * 1000) }
+}
 
 /// Today as yyyy-MM-dd in the device's time zone.
 func todayString() -> String {

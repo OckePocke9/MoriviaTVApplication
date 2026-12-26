@@ -143,28 +143,3 @@ struct DiscoverScreen: View {
     }
 }
 
-/// A filter as a glass pill: a small label over the value, with a chevron. White in focus.
-struct FilterChip: View {
-    let label: String
-    let value: String
-    let action: () -> Void
-
-    var body: some View {
-        FocusButton(action: action) { focused in
-            let ink: Color = focused ? MoriviaColors.inkDark : .white
-            HStack(spacing: dp(14)) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(label).font(MoriviaText.small)
-                        .foregroundStyle(focused ? MoriviaColors.inkDark.opacity(0.6) : MoriviaColors.textTertiary).lineLimit(1)
-                    Text(value).font(MoriviaText.body).foregroundStyle(ink).lineLimit(1)
-                }
-                Image(systemName: "chevron.down").font(.system(size: dp(14), weight: .semibold)).foregroundStyle(ink)
-            }
-            .padding(.leading, dp(26))
-            .padding(.trailing, dp(20))
-            .frame(height: dp(60))
-            .background(Capsule().fill(focused ? Color.white : MoriviaColors.glassButton))
-            .animation(.easeOut(duration: focusDuration), value: focused)
-        }
-    }
-}

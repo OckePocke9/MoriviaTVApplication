@@ -130,7 +130,7 @@ class TraktStore(private val context: Context, private val scope: CoroutineScope
     var userName by mutableStateOf("")
         private set
 
-    private fun prefs(id: String) = context.getSharedPreferences("morivia_trakt_$id", Context.MODE_PRIVATE)
+    private fun prefs(id: String) = context.stored("morivia_trakt_$id")
 
     /** True when Trakt refused the sign-in even after renewing it: the profile has to connect again. */
     var expired by mutableStateOf(false)
@@ -621,7 +621,7 @@ class MdblistStore(private val context: Context, private val scope: CoroutineSco
     val keyConnected: Boolean get() = key != null
     val canRate: Boolean get() = key != null || token != null
 
-    private fun prefs(id: String) = context.getSharedPreferences("morivia_mdblist_$id", Context.MODE_PRIVATE)
+    private fun prefs(id: String) = context.stored("morivia_mdblist_$id")
 
     // Whose API key is in use: this profile's, or the first profile's when the key is shared.
     private var keyOwner: String? = null
@@ -634,11 +634,17 @@ class MdblistStore(private val context: Context, private val scope: CoroutineSco
         keyUser = prefs(keyFrom).getString("user", "").orEmpty()
         token = prefs(id).getString("token", null)
         userName = prefs(id).getString("name", "").orEmpty()
-        ratingsOn = prefs(id).getBoolean("ratings_on", true)
-        ratingsOnHome = prefs(id).getBoolean("ratings_home", false)
-        sitesOff = prefs(id).getStringSet("sites_off", emptySet()).orEmpty().toSet()
-        siteOrder = ordered(prefs(id).getString("sites_order", "").orEmpty().split(','))
+        readChoices()
         ratingCache.clear()
+    }
+
+    /** Which ratings show and where, as the profile's file has it now: when loaded, and when it came from the account (395). */
+    fun readChoices() {
+        val p = prefs(profileId ?: return)
+        ratingsOn = p.getBoolean("ratings_on", true)
+        ratingsOnHome = p.getBoolean("ratings_home", false)
+        sitesOff = p.getStringSet("sites_off", emptySet()).orEmpty().toSet()
+        siteOrder = ordered(p.getString("sites_order", "").orEmpty().split(','))
     }
 
     /** True when ratings can be read and the viewer wants them shown. */

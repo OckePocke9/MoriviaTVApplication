@@ -31,7 +31,7 @@ class ProfileDataSync(
     /** Called on the main thread with the profile and kind whose document came from the account. */
     var applied: (String, OwnData) -> Unit = { _, _ -> }
 
-    private val state = context.getSharedPreferences("morivia_sync", Context.MODE_PRIVATE)
+    private val marks = SyncMarks(context.getSharedPreferences("morivia_sync", Context.MODE_PRIVATE), "own_data_changed_", "own_data_seen_")
     private val lock = Mutex()
     private var applying = false
     private var pushJob: Job? = null
@@ -42,7 +42,7 @@ class ProfileDataSync(
         if (applying) return@OnSharedPreferenceChangeListener
         val (id, kind) = watched[prefs] ?: return@OnSharedPreferenceChangeListener
         if (!profiles.ownsData(id, kind)) return@OnSharedPreferenceChangeListener
-        state.edit { putLong(changedKey(id, kind), System.currentTimeMillis()) }
+        marks.changed(markOf(id, kind))
         schedulePush()
     }
 
@@ -61,7 +61,7 @@ class ProfileDataSync(
     /** Forgets what this TV and the account last agreed on, at every sign-in and sign-out. */
     fun newSession() {
         pushJob?.cancel()
-        state.edit { state.all.keys.filter { it.startsWith(PREFIX_CHANGED) || it.startsWith(PREFIX_SEEN) }.forEach { remove(it) } }
+        marks.forgetAll()
     }
 
     /** A profile now keeps [kind] of its own: its document is brought up to date at once (382). */
@@ -71,9 +71,7 @@ class ProfileDataSync(
     }
 
     /** A profile's own list was just copied from the first profile's (385): it goes to the account with the next sync. */
-    fun markChanged(profileId: String, kind: OwnData) {
-        state.edit { putLong(changedKey(profileId, kind), System.currentTimeMillis()) }
-    }
+    fun markChanged(profileId: String, kind: OwnData) = marks.changed(markOf(profileId, kind))
 
     private fun schedulePush() {
         if (!account.signedIn) return
@@ -82,6 +80,16 @@ class ProfileDataSync(
             delay(PUSH_AFTER_MS)
             runCatching { sync() }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }
         }
+    }
+
+    /** Whether a change here was not taken by the account although its moment has come (395). */
+    fun waits(): Boolean = pushJob?.isActive != true && marks.unsent { numberOf(it.substringAfterLast('_')) != null }
+
+    /** Before Sign out (395): a change still waiting its moment, or not taken by the account before, goes now. */
+    suspend fun sendLast() {
+        if (pushJob?.isActive != true && !marks.unsent()) return
+        pushJob?.cancel()
+        sync()
     }
 
     /** Brings both sides up to date for every list a profile keeps of its own. */
@@ -100,21 +108,25 @@ class ProfileDataSync(
                     val prefs = fileOf(profile.id, kind)
                     val theirs = remote[n to kind.key]
                     val theirAt = theirs?.let { ProfileSettingsSync.accountTime(it.optString("updated_at")) } ?: 0L
-                    val changedAt = state.getLong(changedKey(profile.id, kind), 0L)
-                    val seenAt = state.getLong(seenKey(profile.id, kind), 0L)
+                    val mark = markOf(profile.id, kind)
+                    marks.found(mark, theirs?.optJSONObject("data"), theirAt)
+                    // Read before the values: a change that comes after them moves it.
+                    val changedAt = marks.changedAt(mark)
                     val mine = encodeValues(prefs.all) { true }
-                    when (sharedStep(theirs != null, theirAt, seenAt, changedAt, mine.length() == 0)) {
+                    val theirsHold = theirs?.optJSONObject("data")?.let { decodeValues(it) { true }.isNotEmpty() } == true
+                    when (sharedStep(theirs != null, theirAt, marks.seenAt(mark), changedAt, mine.length() == 0, theirsHold)) {
                         SharedStep.Nothing -> Unit
                         SharedStep.Take -> {
-                            val data = theirs?.optJSONObject("data") ?: JSONObject()
+                            val data = theirs?.optJSONObject("data") ?: mine // Not a row this app can read: what is here stays.
                             if (data.toString() != mine.toString()) {
                                 applying = true
                                 try { take(prefs, data) } finally { applying = false }
                                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) { applied(profile.id, kind) }
                             }
-                            state.edit { putLong(seenKey(profile.id, kind), theirAt).putLong(changedKey(profile.id, kind), theirAt) }
+                            marks.taken(mark, theirAt)
                         }
                         SharedStep.Send -> try {
+                            marks.sending(mark, mine, changedAt)
                             val answer = OwnWrites.around {
                                 account.userRpc(
                                     "sync_push_profile_data",
@@ -123,7 +135,7 @@ class ProfileDataSync(
                                 )
                             }
                             val at = ProfileSettingsSync.accountTime(answer.trim().trim('"')).takeIf { it > 0 } ?: System.currentTimeMillis()
-                            state.edit { putLong(seenKey(profile.id, kind), at).putLong(changedKey(profile.id, kind), at) }
+                            marks.sent(mark, at)
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             throw e
                         } catch (e: Exception) {
@@ -137,12 +149,9 @@ class ProfileDataSync(
     }
 
     /** A deleted profile's marks go with it; the account removes its documents with the profile. */
-    fun forget(profileId: String) {
-        state.edit { OwnData.entries.forEach { remove(changedKey(profileId, it)).remove(seenKey(profileId, it)) } }
-    }
+    fun forget(profileId: String) = OwnData.entries.forEach { marks.forget(markOf(profileId, it)) }
 
-    private fun changedKey(id: String, kind: OwnData) = PREFIX_CHANGED + kind.key + "_" + id
-    private fun seenKey(id: String, kind: OwnData) = PREFIX_SEEN + kind.key + "_" + id
+    private fun markOf(id: String, kind: OwnData) = kind.key + "_" + id
 
     private fun take(prefs: SharedPreferences, data: JSONObject) {
         prefs.edit(commit = true) {
@@ -163,7 +172,5 @@ class ProfileDataSync(
 
     private companion object {
         const val PUSH_AFTER_MS = 2_000L
-        const val PREFIX_CHANGED = "own_data_changed_"
-        const val PREFIX_SEEN = "own_data_seen_"
     }
 }

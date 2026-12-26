@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Tgi guarda?</string>
     <string name="who_subtitle">Tscherna in profil per cuntinuar</string>
+    <string name="who_subtitle_none">Creescha in profil per cuntinuar</string>
     <string name="who_add">Agiuntar in profil</string>
     <string name="editor_new_title">Agiuntar in profil</string>
     <string name="editor_edit_title">Modifitgar il profil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Tscherna in PIN da 4 cifras</string>
     <string name="pin_confirm">Endatescha il PIN anc ina giada</string>
     <string name="pin_wrong">PIN fauss. Emprova anc ina giada.</string>
+    <string name="pin_already">Quest profil ha gia in PIN. Endatescha l’emprim quel.</string>
+    <string name="pin_cant_check">Il PIN na po ussa betg vegnir controllà. Emprova anc ina giada.</string>
+    <string name="pin_checking">Controlla…</string>
     <string name="pin_blocked">Memia blers sbagls. Empruvai danovamain en %1$s</string>
     <string name="pin_mismatch">Ils PIN na correspundevan betg. Tscherna anc ina giada in PIN.</string>
     <string name="pin_cancel">Interrumper</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">La tscherna simpla. Mo ils parameters che la gronda part dovra: supplements, apparientscha, reproducziun da basa e persequitaziun.</string>
     <string name="experience_advanced_card">Controlla cumpletta. Tut ils parameters da Morivia, er ils detagls fins da la reproducziun e da la disposiziun.</string>
     <string name="experience_pane_intro">La midada zuppa u mussa mo paginas. Tes parameters restan sco ch’els èn.</string>
+    <string name="experience_change_to">Midar a %1$s?</string>
     <string name="phone_page_plugins">Repositoris da plugins</string>
     <string name="more_audio_delay">Retard da l’audio  %1$s s</string>
     <string name="more_audio_later">Audio pli tard</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Las pli bleras vuschs</string>
     <string name="notice_standard_player">MPV ha problems cun quest video qua, perquai al reproducescha il reproductur standard.</string>
     <string name="signin_sign_in">S’annunziar</string>
-    <string name="signin_guest">Cuntinuar senza conto</string>
+    <string name="signin_guest">Senza conto</string>
     <string name="signin_sign_up">Sa registrar</string>
     <string name="settings_sign_out">Sa deconnectar</string>
     <string name="settings_account">Conto</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Controllescha tes e-mail e conferma l’adressa, lura t’annunzia.</string>
     <string name="account_bad_email">Endatescha in’adressa d’e-mail valaivla.</string>
     <string name="account_password_short">Il pled-clav sto avair almain 8 caracters.</string>
+    <string name="signin_password_empty">Endatescha tes pled-clav.</string>
     <string name="account_wrong">E-mail u pled-clav fauss.</string>
     <string name="account_signup_refused">Il server n’ha betg acceptà quest conto. Forsa exista el gia.</string>
     <string name="account_failed">Il server da contos n’era betg cuntanschibel. Emprova anc ina giada.</string>
 
     <string name="account_connected_title">Conto collià</string>
 
-    <string name="account_connected_new">Conto creà</string>
 
-    <string name="account_connected_body">Tes conto è collià sin questa televisiun. Tes supplements, plugins, la Biblioteca e Cuntinuar a guardar vegnan da tes conto.</string>
+    <string name="welcome_back_name">Bainvegni enavos, %1$s</string>
+    <string name="welcome_name">Bainvegni, %1$s</string>
+    <string name="welcome_body">Tes supplements, plugins, la Biblioteca e Cuntinuar a guardar vegnan da tes conto.</string>
 
     <string name="account_continue">Cuntinuar</string>
 
-    <string name="account_connected_in_progress">En lavur</string>
     <string name="account_total">Total</string>
     <string name="account_too_many">Memia blers emprovs. Spetga in mument ed emprova anc ina giada.</string>
     <string name="account_no_network">Nagina connexiun d\'internet. Controllescha la rait ed emprova anc ina giada.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Ambra</string>
     <string name="theme_aqua">Aqua</string>
     <string name="theme_crimson">Carmesin</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Aur</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Ocean</string>
     <string name="theme_original">Original</string>
     <string name="theme_purple">Violet</string>
-    <string name="theme_teal">Verd-blau</string>
-    <string name="theme_white">Alv</string>
-    <string name="theme_cerulean">Azur</string>
-    <string name="theme_cocoa">Cacao</string>
+    <string name="theme_peach">Persic</string>
     <string name="theme_forest">Guaud</string>
-    <string name="theme_midnight">Mesanotg</string>
     <string name="theme_olive">Oliva</string>
     <string name="theme_plum">Pruna</string>
-    <string name="theme_scarlet">Scarlat</string>
-    <string name="theme_wine">Vin</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d chan.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN memorisà</string>
     <string name="profile_pin_changed">PIN midà</string>
     <string name="profile_pin_removed">Bloccaziun cun PIN allontanada</string>
+    <string name="profile_pin_not_saved">La midada dal PIN n’è betg vegnida memorisada. Controllescha la rait ed emprova anc ina giada.</string>
     <string name="profile_settings_copied">Parameters copiads</string>
     <string name="profile_keys_copied">Clavs API copiadas</string>
+    <string name="profile_keys_none_missing">Naginas clavs API mancantas da copiar</string>
     <string name="editor_your_picture">Voss maletg</string>
     <string name="editor_picture_on_site">Agiuntai in agen maletg sin morivia.app</string>
     <string name="addons_web_where">Scannescha il code, u va sin %1$s cun il telefon u il computer e tscherna %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Agiuntà: %1$s</string>
     <string name="home_layout_title">Co duai la Pagina iniziala vesair ora?</string>
     <string name="home_layout_sub">La disposiziun cun la quala la Pagina iniziala da quest profil s’avra.</string>
-    <string name="home_layout_spotlight">En la glischfuma</string>
-    <string name="home_layout_spotlight_sub">In grond titel accentuà sisum, lura retschas da films e seria</string>
+    <string name="settings_home_layout">Disposiziun da la pagina iniziala</string>
+    <string name="home_layout_classic">Classic</string>
+    <string name="home_layout_grid">Rasch</string>
+    <string name="home_layout_modern">Modern</string>
+    <string name="home_layout_classic_sub">In titel accentuà sisum, lura ina retscha per mintga categoria.</string>
+    <string name="home_layout_grid_sub">Tut en in rasch, il num da mintga categoria resta visibel.</string>
+    <string name="home_layout_modern_sub">Ina retscha a la giada sut in grond maletg dal titel tschernì.</string>
+    <string name="home_layout_later">Vegn en ina versiun futura</string>
     <string name="numbers_hours_watched">Uras guardadas</string>
 </resources>

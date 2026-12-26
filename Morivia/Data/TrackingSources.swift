@@ -141,8 +141,8 @@ final class TrackingSources {
         return prefs(profileId).long("synced_\(service)", 0)
     }
 
-    func markSynced(_ service: String) {
-        if let profileId { prefs(profileId).put("synced_\(service)", NSNumber(value: nowMs())) }
+    func markSynced(_ service: String, at: Int64 = nowMs()) {
+        if let profileId { prefs(profileId).put("synced_\(service)", NSNumber(value: at)) }
         syncedChanges += 1
     }
 

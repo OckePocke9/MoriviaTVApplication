@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="who_title">Кой гледа?</string>
-    <string name="who_subtitle">Изберете профил, за да продължите</string>
+    <string name="who_subtitle">Изберете профил за продължаване</string>
+    <string name="who_subtitle_none">Създайте профил, за да продължите</string>
     <string name="who_add">Добавяне на профил</string>
     <string name="editor_new_title">Добавяне на профил</string>
     <string name="editor_edit_title">Редактиране на профил</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Изберете 4-цифрен ПИН</string>
     <string name="pin_confirm">Въведете ПИН кода отново</string>
     <string name="pin_wrong">Грешен ПИН. Опитайте отново.</string>
+    <string name="pin_already">Този профил вече има ПИН. Първо въведете него.</string>
+    <string name="pin_cant_check">ПИН кодът не може да бъде проверен сега. Опитайте отново.</string>
+    <string name="pin_checking">Проверява се…</string>
     <string name="pin_blocked">Твърде много грешни опити. Опитайте отново след %1$s</string>
     <string name="pin_mismatch">ПИН кодовете не съвпаднаха. Изберете отново.</string>
     <string name="pin_cancel">Отказ</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">Простият избор. Само настройките, които са нужни на повечето хора: добавки, облик, основно възпроизвеждане и проследяване.</string>
     <string name="experience_advanced_card">Пълен контрол. Всички настройки в Morivia, включително фините детайли на възпроизвеждането и оформлението.</string>
     <string name="experience_pane_intro">Смяната само показва или скрива страници. Настройките остават.</string>
+    <string name="experience_change_to">Превключване към %1$s?</string>
     <string name="phone_page_plugins">Хранилища за плъгини</string>
     <string name="more_audio_delay">Закъснение на звука  %1$s с</string>
     <string name="more_audio_later">Звук по-късно</string>
@@ -788,7 +793,7 @@
     <string name="tmdb_most_voted">Най-много гласове</string>
     <string name="notice_standard_player">MPV се затруднява с това видео тук, затова го пуска стандартният плейър.</string>
     <string name="signin_sign_in">Вход</string>
-    <string name="signin_guest">Продължи без профил в акаунт</string>
+    <string name="signin_guest">Без акаунт</string>
     <string name="signin_sign_up">Регистрация</string>
     <string name="settings_sign_out">Изход</string>
     <string name="settings_account">Акаунт</string>
@@ -813,14 +818,15 @@
     <string name="account_check_email">Проверете пощата си, потвърдете адреса и влезте.</string>
     <string name="account_bad_email">Въведете валиден имейл адрес.</string>
     <string name="account_password_short">Паролата трябва да е поне 8 знака.</string>
+    <string name="signin_password_empty">Въведете паролата си.</string>
     <string name="account_wrong">Грешен имейл или парола.</string>
     <string name="account_signup_refused">Сървърът не прие акаунта. Може вече да съществува.</string>
     <string name="account_failed">Сървърът за акаунти е недостъпен. Опитайте пак.</string>
     <string name="account_connected_title">Акаунтът е свързан</string>
-    <string name="account_connected_new">Акаунтът е създаден</string>
-    <string name="account_connected_body">Акаунтът ви е свързан на този телевизор. Добавките, плъгините, Библиотеката и Продължи гледането идват от акаунта ви.</string>
+    <string name="welcome_back_name">Добре дошли отново, %1$s</string>
+    <string name="welcome_name">Добре дошли, %1$s</string>
+    <string name="welcome_body">Добавките, плъгините, Библиотеката и Продължи гледането идват от акаунта ви.</string>
     <string name="account_continue">Продължи</string>
-    <string name="account_connected_in_progress">В процес</string>
     <string name="account_total">Общо</string>
     <string name="account_too_many">Твърде много опити. Изчакайте малко и опитайте отново.</string>
     <string name="account_no_network">Няма връзка с интернет. Проверете мрежата и опитайте отново.</string>
@@ -1100,23 +1106,15 @@
     <string name="theme_amber">Кехлибар</string>
     <string name="theme_aqua">Аква</string>
     <string name="theme_crimson">Пурпурен</string>
-    <string name="theme_emerald">Смарагд</string>
-    <string name="theme_gold">Злато</string>
     <string name="theme_indigo">Индиго</string>
     <string name="theme_magenta">Маджента</string>
     <string name="theme_ocean">Океан</string>
     <string name="theme_original">Оригинал</string>
     <string name="theme_purple">Лилав</string>
-    <string name="theme_teal">Синьозелен</string>
-    <string name="theme_white">Бял</string>
-    <string name="theme_cerulean">Лазур</string>
-    <string name="theme_cocoa">Какао</string>
+    <string name="theme_peach">Праскова</string>
     <string name="theme_forest">Гора</string>
-    <string name="theme_midnight">Полунощ</string>
     <string name="theme_olive">Маслина</string>
     <string name="theme_plum">Слива</string>
-    <string name="theme_scarlet">Алено</string>
-    <string name="theme_wine">Вино</string>
     <string name="player_channels_mono">Моно</string>
     <string name="player_channels_stereo">Стерео</string>
     <string name="player_channels_count">%1$d кан.</string>
@@ -1191,8 +1189,10 @@
     <string name="profile_pin_saved">ПИН кодът е запазен</string>
     <string name="profile_pin_changed">ПИН кодът е сменен</string>
     <string name="profile_pin_removed">Заключването с ПИН е премахнато</string>
+    <string name="profile_pin_not_saved">Промяната на ПИН кода не е запазена. Проверете мрежата и опитайте отново.</string>
     <string name="profile_settings_copied">Настройките са копирани</string>
     <string name="profile_keys_copied">API ключовете са копирани</string>
+    <string name="profile_keys_none_missing">Няма липсващи API ключове за копиране</string>
     <string name="editor_your_picture">Вашата картина</string>
     <string name="editor_picture_on_site">Добавете своя картина на morivia.app</string>
     <string name="addons_web_where">Сканирайте кода или отворете %1$s на телефон или компютър и изберете %2$s.</string>
@@ -1203,7 +1203,13 @@
     <string name="addons_tv_page_added">Добавено: %1$s</string>
     <string name="home_layout_title">Как да изглежда Начало?</string>
     <string name="home_layout_sub">Изгледът, с който се отваря Начало на този профил.</string>
-    <string name="home_layout_spotlight">На фокус</string>
-    <string name="home_layout_spotlight_sub">Голямо препоръчано заглавие горе, после редове с филми и сериали</string>
+    <string name="settings_home_layout">Оформление на началото</string>
+    <string name="home_layout_classic">Класическо</string>
+    <string name="home_layout_grid">Мрежа</string>
+    <string name="home_layout_modern">Модерно</string>
+    <string name="home_layout_classic_sub">Препоръчано заглавие горе, после по един ред за всяка категория.</string>
+    <string name="home_layout_grid_sub">Всичко в една мрежа, а името на всяка категория остава видимо.</string>
+    <string name="home_layout_modern_sub">По един ред под голяма снимка на заглавието във фокус.</string>
+    <string name="home_layout_later">Очаквайте в следваща версия</string>
     <string name="numbers_hours_watched">Изгледани часове</string>
 </resources>

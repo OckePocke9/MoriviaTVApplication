@@ -6,9 +6,9 @@ A free, open-source TV app from Morivia, for Google TV, Android TV, Fire TV and 
 
 Download the latest files from [Releases](https://github.com/OckePocke9/MoriviaTVApplication/releases):
 
-- `MoriviaTV-v0.1.Android.apk`: the app for **Google TV**, **Android TV** and **Fire TV**, installed with **Downloader** or **adb**.
-- `MoriviaTV-v0.1.Sideloadly.ipa`: the Apple TV app for **Sideloadly**.
-- `MoriviaTV-v0.1.Sideload.ipa`: the Apple TV app for **Xcode**, **Apple Configurator** and other sideload tools.
+- `MoriviaTV-v0.1.Android.apk Beta`: the app for **Google TV**, **Android TV** and **Fire TV**, installed with **Downloader** or **adb**.
+- `MoriviaTV-v0.1.Sideloadly.ipa Beta`: the Apple TV app for **Sideloadly**.
+- `MoriviaTV-v0.1.Sideload.ipa Beta`: the Apple TV app for **Xcode**, **Apple Configurator** and other sideload tools.
 
 The Apple TV files are not signed and run on Apple TV HD and Apple TV 4K with tvOS 17 or newer. The sideload tool signs them with your own Apple ID while it installs them.
 

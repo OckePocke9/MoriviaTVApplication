@@ -182,6 +182,23 @@ final class PictureCache {
         return image
     }
 
+    /// Counts the times the TV got a network: a picture on the screen that could not be had is then asked for again (397).
+    let networks = NetworkRounds()
+
+    func networkBack() { networks.count += 1 }
+
+    /// Reads [urls], [atOnce] at a time, and returns once each is there or cannot be had.
+    func ready(_ urls: [String], atOnce: Int = 12) async {
+        let wanted = urls.distinct { $0 }.filter { cached($0) == nil }
+        await withTaskGroup(of: Void.self) { group in
+            for (i, url) in wanted.enumerated() {
+                if i >= atOnce { await group.next() }
+                if Task.isCancelled { break }
+                group.addTask { @MainActor in _ = await self.load(url) }
+            }
+        }
+    }
+
     /// Reads pictures ahead, so they are ready when their cards come into view.
     func prefetch(_ urls: [String]) {
         for url in urls where cached(url) == nil && running[url] == nil {
@@ -190,11 +207,27 @@ final class PictureCache {
     }
 }
 
+/// See `PictureCache.networks`.
+@MainActor @Observable
+final class NetworkRounds {
+    fileprivate(set) var count = 0
+}
+
 /// A picture from the network, filling its frame; it fades in when it arrives, or shows at once when cached.
 struct CachedPicture: View {
     let url: String?
     var onLoaded: () -> Void = {}
+    /// Called when the picture cannot be had.
+    var onFailed: () -> Void = {}
     @State private var image: UIImage?
+    /// The picture could not be had; it is asked for again when the TV gets a network.
+    @State private var missed = false
+    @State private var again = 0
+
+    private struct Ask: Equatable {
+        let url: String?
+        let again: Int
+    }
 
     var body: some View {
         ZStack {
@@ -204,7 +237,9 @@ struct CachedPicture: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
-        .task(id: url) {
+        .onChange(of: PictureCache.shared.networks.count) { _, _ in if missed { again += 1 } }
+        .task(id: Ask(url: url, again: again)) {
+            missed = false
             guard let url else { image = nil; return }
             if let hit = PictureCache.shared.cached(url) {
                 image = hit
@@ -214,8 +249,9 @@ struct CachedPicture: View {
             image = nil
             let loaded = await PictureCache.shared.load(url)
             guard !Task.isCancelled else { return }
+            missed = loaded == nil
             withAnimation(.easeOut(duration: 0.2)) { image = loaded }
-            if loaded != nil { onLoaded() }
+            if loaded != nil { onLoaded() } else { onFailed() }
         }
     }
 }

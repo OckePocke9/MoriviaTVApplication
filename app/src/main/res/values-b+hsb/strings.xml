@@ -4,6 +4,7 @@
 
     <string name="who_title">Štó hlada?</string>
     <string name="who_subtitle">Wubjerće profil, zo byšće pokročowali</string>
+    <string name="who_subtitle_none">Wutworće profil, zo byšće pokročowali</string>
     <string name="who_add">Profil přidać</string>
 
     <string name="editor_new_title">Profil přidać</string>
@@ -32,6 +33,9 @@
     <string name="pin_choose">Wubjerće 4-městnowy PIN</string>
     <string name="pin_confirm">Zapodajće PIN hišće raz</string>
     <string name="pin_wrong">Wopačny PIN. Spytajće hišće raz.</string>
+    <string name="pin_already">Tutón profil hižo PIN ma. Zapodajće jón najprjedy.</string>
+    <string name="pin_cant_check">PIN njeda so nětko přepruwować. Spytajće hišće raz.</string>
+    <string name="pin_checking">Přepruwuje so…</string>
     <string name="pin_blocked">Přewjele wopačnych pospytow. Spytajće hišće raz za %1$s</string>
     <string name="pin_mismatch">PIN-y so njewotpowědujetej. Wubjerće PIN znowa.</string>
     <string name="pin_cancel">Přetorhnyć</string>
@@ -611,6 +615,7 @@
     <string name="experience_essential_card">Jednory wuběr. Jenož nastajenja, kotrež najwjace ludźi trjeba: add-ony, napohlad, zakładne wothraće a slědowanje.</string>
     <string name="experience_advanced_card">Połna kontrola. Wšě nastajenja w Morivia, tež drobne podrobnosće wothraća a wuhotowanja.</string>
     <string name="experience_pane_intro">Přepinanje jenož strony chowa abo pokazuje. Waše nastajenja wostanu, kaž su.</string>
+    <string name="experience_change_to">Na %1$s přeńć?</string>
     <string name="phone_page_plugins">Repozitorije pluginow</string>
     <string name="more_audio_delay">Zapozdźenje zwuka  %1$s s</string>
     <string name="more_audio_later">Zwuk pozdźišo</string>
@@ -803,7 +808,7 @@
     <string name="tmdb_most_voted">Najwjace hłosow</string>
     <string name="notice_standard_player">MPV ma tu problemy z tutym widejom, tohodla jo standardny wothrawak wothrawa.</string>
     <string name="signin_sign_in">Přizjewić so</string>
-    <string name="signin_guest">Bjez konta pokročować</string>
+    <string name="signin_guest">Bjez konta</string>
     <string name="signin_sign_up">Registrować so</string>
     <string name="settings_sign_out">Wotzjewić so</string>
     <string name="settings_account">Konto</string>
@@ -828,19 +833,20 @@
     <string name="account_check_email">Přepruwujće swoje e-mejle a wobkrućće adresu, potom so přizjewće.</string>
     <string name="account_bad_email">Zapodajće płaćiwu e-mejlowu adresu.</string>
     <string name="account_password_short">Hesło trjeba znajmjeńša 8 znamješkow.</string>
+    <string name="signin_password_empty">Zapodajće swoje hesło.</string>
     <string name="account_wrong">Wopačny e-mejl abo hesło.</string>
     <string name="account_signup_refused">Serwer tute konto njeje přiwzał. Snano hižo eksistuje.</string>
     <string name="account_failed">Serwer kontow njebě docpějomny. Spytajće hišće raz.</string>
 
     <string name="account_connected_title">Konto zwjazane</string>
 
-    <string name="account_connected_new">Konto wutworjene</string>
 
-    <string name="account_connected_body">Waše konto je na tutym telewizoru zwjazane. Waše add-ony, plugins, Biblioteka a Dale hladać přińdu z wašeho konta.</string>
+    <string name="welcome_back_name">Witajće zaso, %1$s</string>
+    <string name="welcome_name">Witajće, %1$s</string>
+    <string name="welcome_body">Waše add-ony, plugins, Biblioteka a Dale hladać přińdu z wašeho konta.</string>
 
     <string name="account_continue">Dale</string>
 
-    <string name="account_connected_in_progress">Běži</string>
     <string name="account_total">Hromadźe</string>
     <string name="account_too_many">Přewjele pospytow. Počakaj wokomik a spytaj hišće raz.</string>
     <string name="account_no_network">Žadyn internetny zwisk. Přepruwuj syć a spytaj hišće raz.</string>
@@ -1126,23 +1132,15 @@
     <string name="theme_amber">Jantar</string>
     <string name="theme_aqua">Aqua</string>
     <string name="theme_crimson">Karminowa</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Złoto</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Ocean</string>
     <string name="theme_original">Original</string>
     <string name="theme_purple">Purpurowa</string>
-    <string name="theme_teal">Módrozelena</string>
-    <string name="theme_white">Běła</string>
-    <string name="theme_cerulean">Njebjomódra</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Brěška</string>
     <string name="theme_forest">Lěs</string>
-    <string name="theme_midnight">Połnóc</string>
     <string name="theme_olive">Oliwowa</string>
     <string name="theme_plum">Słowka</string>
-    <string name="theme_scarlet">Šarlachowa</string>
-    <string name="theme_wine">Wino</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1217,8 +1215,10 @@
     <string name="profile_pin_saved">PIN składowany</string>
     <string name="profile_pin_changed">PIN změnjeny</string>
     <string name="profile_pin_removed">PIN-zamknjenje wotstronjene</string>
+    <string name="profile_pin_not_saved">Změna PIN njeje so składowała. Přepruwujće syć a spytajće hišće raz.</string>
     <string name="profile_settings_copied">Nastajenja kopěrowane</string>
     <string name="profile_keys_copied">API-kluče kopěrowane</string>
+    <string name="profile_keys_none_missing">Njejsu žane falowace API-kluče za kopěrowanje</string>
     <string name="editor_your_picture">Waš wobraz</string>
     <string name="editor_picture_on_site">Přidajće swójski wobraz na morivia.app</string>
     <string name="addons_web_where">Skenujće kod abo dźiće na telefonje abo kompjuterje na %1$s a wubjerće %2$s.</string>
@@ -1229,7 +1229,13 @@
     <string name="addons_tv_page_added">Přidate: %1$s</string>
     <string name="home_layout_title">Kak ma Start wupadać?</string>
     <string name="home_layout_sub">Wuhotowanje, z kotrymž so Start tutoho profila wočinja.</string>
-    <string name="home_layout_spotlight">Wuzběhnjene</string>
-    <string name="home_layout_spotlight_sub">Wulki wuzběhnjeny titul horjeka, potom rjady filmow a serijow</string>
+    <string name="settings_home_layout">Wuhotowanje starta</string>
+    <string name="home_layout_classic">Klasiski</string>
+    <string name="home_layout_grid">Syć</string>
+    <string name="home_layout_modern">Moderny</string>
+    <string name="home_layout_classic_sub">Wuzběhnjeny titul horjeka, potom jedyn rjad za kóždu kategoriju.</string>
+    <string name="home_layout_grid_sub">Wšitko w jednej syći, mjeno kóždeje kategorije wostanje widźomne.</string>
+    <string name="home_layout_modern_sub">Jedyn rjad po druhim pod wulkim wobrazom fokusowaneho titula.</string>
+    <string name="home_layout_later">Přińdźe w přichodnej wersiji</string>
     <string name="numbers_hours_watched">Wobhladane hodźiny</string>
 </resources>

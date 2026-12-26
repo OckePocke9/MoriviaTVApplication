@@ -15,8 +15,18 @@ struct AddonCatalog: Equatable {
     let name: String
     let extras: [CatalogExtra]
 
-    /// Catalogs that need input (a search word, a year) can't be shown as a plain Home row.
-    var needsInput: Bool { extras.contains { $0.required } }
+    /**
+     * Catalogs that need input with nothing to pick from (a search word) can't be shown as a plain Home row.
+     * One that needs a genre or a year from its own list is shown with the first one.
+     */
+    var needsInput: Bool { extras.contains { $0.required && $0.options.isEmpty } }
+    /// The first option of every required extra that has a list, for a row nobody has picked anything for.
+    var defaults: [(String, String)] {
+        extras.compactMap { extra in
+            guard extra.required, let first = extra.options.first else { return nil }
+            return (extra.name, first)
+        }
+    }
     func supports(_ extra: String) -> Bool { extras.contains { $0.name == extra } }
     func options(_ extra: String) -> [String] { extras.first { $0.name == extra }?.options ?? [] }
 }
@@ -158,6 +168,8 @@ struct Video: Identifiable, Hashable {
     var released: String?
     /// The episode's rating out of 10, when the add-on or TMDB gives one.
     var rating: Double? = nil
+    /// The running time in minutes, when the add-on or TMDB gives one.
+    var runtime: Int? = nil
 }
 
 /// Everything the detail page shows about a title, as an add-on describes it.
@@ -212,7 +224,8 @@ struct MetaDetail: Equatable {
                          episode: v.isNull("episode") ? (v.isNull("number") ? nil : v.int("number")) : v.int("episode"),
                          overview: (v.text("overview") ?? v.text("description"))?.htmlDecoded, thumbnail: v.text("thumbnail"),
                          released: (v.text("released") ?? v.text("firstAired")).map { String($0.prefix(10)) },
-                         rating: v.text("rating").flatMap(Double.init).flatMap { $0 > 0 ? $0 : nil })
+                         rating: v.text("rating").flatMap(Double.init).flatMap { $0 > 0 ? $0 : nil },
+                         runtime: v.text("runtime").flatMap(minutesOf))
         }.sorted(by: Video.inOrder)
         return MetaDetail(
             id: m.str("id").trimmed.isEmpty ? m.str("imdb_id") : m.str("id"),
@@ -356,64 +369,88 @@ final class AddonStore {
 
     private func prefs(_ id: String) -> Prefs { Prefs.named("morivia_addons_\(id)", .file) }
 
+    /// Changes made inside [batch] count as one: Home is told once, at the end, and only if the list really changed.
+    @ObservationIgnored private var changes = ChangeBatch<[String]>()
+
+    private func signature(_ list: [Addon]) -> [String] { list.flatMap { [$0.manifestUrl, $0.rawManifest] } }
+
     /// Shows the profile's own add-ons.
     func loadFor(_ id: String) {
+        let same = id == profileId
+        let before = signature(addons)
         profileId = id
         prefs = prefs(id)
         addons = parseArray(prefs?.string(Self.keyList) ?? "[]").compactMap { item in
             guard let o = item as? JSONObject else { return nil }
             return try? Addon.parse(o.str("url"), o.str("manifest"))
         }
-        revision += 1
+        // The same list read again (the same profile again): Home is not rebuilt for a list that did not change.
+        if !same || signature(addons) != before { revision += 1 }
     }
 
     func deleteFor(_ id: String) { prefs(id).clear() }
 
+    /// A profile's own list begun now (379): empty, and kept empty: no defaults are put in it, not even a guest's.
+    func startEmpty(_ id: String) { prefs(id).edit { $0.clear().put(Self.keyGuestDefaultsDone, true) } }
+
+    /// The add-ons here that came as a guest's defaults, given by an earlier build (not added by the viewer).
+    var guestDefaults: Set<String> { prefs?.stringSet(Self.keyGuestDefaults) ?? [] }
+
+    /// True when [url] was one of the guest's defaults; it no longer is.
+    @discardableResult
+    func forgetGuestDefault(_ url: String) -> Bool {
+        var left = guestDefaults
+        guard left.remove(url) != nil else { return false }
+        prefs?.put(Self.keyGuestDefaults, left)
+        return true
+    }
+
     /**
-     * The first time a profile is used. An account's profile starts with no add-ons: the viewer chooses their own.
-     * A guest's empty profile would get [guestDefaultUrls] once, all or none, in one change before Home is built; the
-     * list is empty since build 376, so nothing is fetched. They are remembered as defaults, so an account they never belonged to never gets them.
+     * Addresses the viewer took away on this TV and the account still has to be told about. Only these are ever
+     * deleted on the account: an add-on missing here for any other reason is fetched again instead.
      */
-    func ensureDefaults(guest: Bool = false) async {
-        guard let prefs else { return }
-        if !prefs.bool(Self.keyDefaultsDone) { prefs.put(Self.keyDefaultsDone, true) }
-        guard guest, !Self.guestDefaultUrls.isEmpty, addons.isEmpty, !prefs.bool(Self.keyGuestDefaultsDone) else { return }
-        let id = profileId
-        var got: [Addon] = []
-        for url in Self.guestDefaultUrls {
-            guard let addon = try? await fetch(url) else { return }
-            got.append(addon)
-        }
-        guard profileId == id, addons.isEmpty, let now = self.prefs else { return }
-        now.edit { $0.put(Self.keyGuestDefaults, got.map(\.manifestUrl)).put(Self.keyGuestDefaultsDone, true) }
-        save(got)
+    var removedByUser: Set<String> { prefs?.stringSet(Self.keyRemoved) ?? [] }
+
+    /// The account was told, or has no such add-on any more.
+    func forgetRemoved(_ urls: [String]) {
+        if !urls.isEmpty { prefs?.put(Self.keyRemoved, removedByUser.subtracting(urls)) }
     }
 
-    /// The guest defaults still on this profile as they were given (not installed by the viewer since).
-    var guestDefaults: [String] { Array(prefs?.stringSet(Self.keyGuestDefaults) ?? []) }
-
-    /// The add-on at [url] is the viewer's own from now on, not a default given to a guest.
-    func forgetGuestDefault(_ url: String) {
-        guard let prefs else { return }
-        var left = prefs.stringSet(Self.keyGuestDefaults)
-        if left.remove(url) != nil { prefs.put(Self.keyGuestDefaults, Array(left)) }
+    private func remembered(_ url: String, _ removed: Bool) {
+        var now = removedByUser
+        if removed { now.insert(url) } else { now.remove(url) }
+        prefs?.put(Self.keyRemoved, now)
     }
-
-    /// Forgets that any add-on here was a guest default.
-    func forgetGuestDefaults() { prefs?.remove(Self.keyGuestDefaults) }
 
     /// Installs an add-on from its address, or replaces the installed copy with the same id.
     @discardableResult
-    func install(_ input: String) async throws -> Addon {
+    func install(_ input: String, byUser: Bool = false) async throws -> Addon {
         let addon = try await fetch(Self.normalize(input))
-        forgetGuestDefault(addon.manifestUrl)
+        let existing = addons.firstIndex { $0.id == addon.id }
+        // Brought by the account while another copy of the same add-on is here: both stay where they are,
+        // so nothing the viewer did not touch is lost on the account.
+        if let existing, !byUser, addons[existing].manifestUrl != addon.manifestUrl { return addon }
+        if byUser {
+            // Added by the viewer: no longer one of the guest's defaults.
+            forgetGuestDefault(addon.manifestUrl)
+            remembered(addon.manifestUrl, false)
+            if let existing, addons[existing].manifestUrl != addon.manifestUrl { remembered(addons[existing].manifestUrl, true) }
+        }
         var list = addons
-        if let existing = list.firstIndex(where: { $0.id == addon.id }) { list[existing] = addon } else { list.append(addon) }
+        if let existing { list[existing] = addon } else { list.append(addon) }
         save(list)
         return addon
     }
 
+    /// Takes an add-on away because the account no longer has it: the account is not told.
     func remove(_ addon: Addon) { save(addons.filter { $0.id != addon.id }) }
+
+    /// The viewer took the add-on away on this TV: the account takes it away too at the next sync.
+    func removeByUser(_ addon: Addon) {
+        // A guest default taken away is only gone from this TV: an account that has the same add-on keeps it.
+        for a in addons where a.id == addon.id && !forgetGuestDefault(a.manifestUrl) { remembered(a.manifestUrl, true) }
+        remove(addon)
+    }
 
     func move(_ addon: Addon, _ delta: Int) {
         var list = addons
@@ -423,21 +460,27 @@ final class AddonStore {
     }
 
     /// Makes the list exactly [urls], in that order, installing the ones that are new. Returns the addresses that could not be added.
-    func arrange(_ urls: [String], silently: Bool = false) async -> [String] {
+    @discardableResult
+    func arrange(_ urls: [String], byUser: Bool = false) async -> [String] {
+        if byUser {
+            for a in addons where !urls.contains(a.manifestUrl) { remembered(a.manifestUrl, true) }
+            for url in urls { remembered(url, false) }
+        }
         var failed: [String] = []
         var next: [Addon] = []
         for url in urls {
             if let known = addons.first(where: { $0.manifestUrl == url }) { next.append(known); continue }
             if let fetched = try? await fetch(Self.normalize(url)) { next.append(fetched) } else { failed.append(url) }
         }
-        save(next.distinct { $0.id }, notify: !silently)
+        save(next.distinct { $0.id })
         return failed
     }
 
-    /// Puts the account's list in place of the profile's, if [id] is still the profile on show.
-    func replace(_ list: [Addon], for id: String) {
-        guard profileId == id else { return }
-        save(list)
+    /// Runs [work], whose changes to the list reach Home as one change (none if the list ends as it started).
+    func batch<T>(_ work: () async throws -> T) async rethrows -> T {
+        changes.open(signature(addons))
+        defer { if changes.close(signature(addons)) { revision += 1 } }
+        return try await work()
     }
 
     /// Fetches every manifest again, keeping the old copy of any add-on that doesn't answer.
@@ -454,7 +497,8 @@ final class AddonStore {
         save(fresh)
     }
 
-    func catalog(_ addon: Addon, _ catalog: AddonCatalog, extras: [(String, String)] = []) async throws -> [MetaPreview] {
+    func catalog(_ addon: Addon, _ catalog: AddonCatalog, extras given: [(String, String)] = []) async throws -> [MetaPreview] {
+        let extras: [(String, String)] = catalog.defaults.filter { own in !given.contains { $0.0 == own.0 } } + given
         if addon.id == TmdbStore.sourceId { return try await tmdb?.titles(catalog.type, catalog.id, extras) ?? [] }
         if addon.id.hasPrefix(MediaStore.sourcePrefix) {
             guard let media else { return [] }
@@ -498,21 +542,18 @@ final class AddonStore {
         try Addon.parse(url, try await MoriviaHttp.getText(url))
     }
 
-    private func save(_ list: [Addon], notify: Bool = true) {
+    private func save(_ list: [Addon]) {
         guard profileId != nil else { return }
         addons = list
-        revision += 1
-        if notify { onChanged?() }
+        if !changes.isOpen { revision += 1 }
+        onChanged?()
         prefs?.put(Self.keyList, jsonString(list.map { ["url": $0.manifestUrl, "manifest": $0.rawManifest] as JSONObject }))
     }
 
     private static let keyList = "list"
-    private static let keyDefaultsDone = "defaults_done"
     private static let keyGuestDefaults = "guest_defaults"
     private static let keyGuestDefaultsDone = "guest_defaults_done"
-    /// Defaults for a viewer without an account (Android: `AddonStore.GUEST_DEFAULTS`). Empty on purpose since build
-    /// 376: no profile, guest or account, ever gets an add-on by itself; a guest starts with none, as an account does.
-    static let guestDefaultUrls: [String] = []
+    private static let keyRemoved = "removed_by_user"
 
     /// Accepts stremio:// links, addresses without https:// and addresses without /manifest.json.
     nonisolated static func normalize(_ input: String) -> String {

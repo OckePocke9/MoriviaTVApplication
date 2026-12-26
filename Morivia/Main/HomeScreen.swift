@@ -5,10 +5,7 @@ struct HomeScreen: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
-        // Home is not built yet in the locked-only Apple TV app: the page stays empty.
-        if LockedScope.lockedOnly {
-            Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if app.continueAll {
+        if app.continueAll {
             ContinueAllScreen()
         } else {
             page
@@ -177,7 +174,10 @@ private struct HeroBackdrop: View {
         let whole = app.settings.fullHero
         let page = surfaces.background
         ZStack {
-            CachedPicture(url: item.background)
+            // The loading screen waits a moment for the first of these, so Home never shows without it; one that cannot be
+            // had is not waited for.
+            CachedPicture(url: item.background, onLoaded: { SharedStage.shared.homePicture = true },
+                          onFailed: { SharedStage.shared.homePicture = true })
                 .id(item.background)
                 .transition(.opacity.animation(.easeInOut(duration: 0.6)))
             if let trailer {
@@ -237,7 +237,7 @@ private struct HeroPanel: View {
                 CapsuleButton(goTo, primary: true) { app.openTitle(item) }
                     .focused(focus)
                 if count > 1 {
-                    IconCapsule(symbol: "chevron.right", label: L("home_next"), action: onNext)
+                    IconCapsule(glyph: MoriviaIcons.chevronRight, label: L("home_next"), action: onNext)
                     Spacer().frame(width: dp(10))
                     HeroDots(index: index, count: count)
                 }

@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Kurš skatās?</string>
     <string name="who_subtitle">Izvēlies profilu, lai turpinātu</string>
+    <string name="who_subtitle_none">Izveido profilu, lai turpinātu</string>
     <string name="who_add">Pievienot profilu</string>
     <string name="editor_new_title">Pievienot profilu</string>
     <string name="editor_edit_title">Rediģēt profilu</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Izvēlies 4 ciparu PIN kodu</string>
     <string name="pin_confirm">Ievadi PIN kodu vēlreiz</string>
     <string name="pin_wrong">Nepareizs PIN kods. Mēģini vēlreiz.</string>
+    <string name="pin_already">Šim profilam jau ir PIN kods. Vispirms ievadi to.</string>
+    <string name="pin_cant_check">PIN kodu pašlaik nevar pārbaudīt. Mēģini vēlreiz.</string>
+    <string name="pin_checking">Pārbauda…</string>
     <string name="pin_blocked">Pārāk daudz nepareizu mēģinājumu. Mēģiniet vēlreiz pēc %1$s</string>
     <string name="pin_mismatch">PIN kodi nesakrita. Izvēlies PIN kodu vēlreiz.</string>
     <string name="pin_cancel">Atcelt</string>
@@ -600,6 +604,7 @@
     <string name="experience_essential_card">Vienkāršā izvēle. Tikai iestatījumi, kas vajadzīgi lielākajai daļai: papildinājumi, izskats, pamata atskaņošana un izsekošana.</string>
     <string name="experience_advanced_card">Pilna kontrole. Visi Morivia iestatījumi, arī atskaņošanas un izkārtojuma smalkākās detaļas.</string>
     <string name="experience_pane_intro">Mainīšana tikai slēpj vai rāda lapas. Tavi iestatījumi paliek, kā ir.</string>
+    <string name="experience_change_to">Pārslēgt uz %1$s?</string>
     <string name="phone_page_plugins">Spraudņu krātuves</string>
     <string name="more_audio_delay">Skaņas aizture  %1$s s</string>
     <string name="more_audio_later">Skaņa vēlāk</string>
@@ -792,7 +797,7 @@
     <string name="tmdb_most_voted">Visvairāk balsu</string>
     <string name="notice_standard_player">MPV šeit ir problēmas ar šo video, tāpēc to atskaņo standarta atskaņotājs.</string>
     <string name="signin_sign_in">Pierakstīties</string>
-    <string name="signin_guest">Turpināt bez konta</string>
+    <string name="signin_guest">Bez konta</string>
     <string name="signin_sign_up">Reģistrēties</string>
     <string name="settings_sign_out">Izrakstīties</string>
     <string name="settings_account">Konts</string>
@@ -817,19 +822,20 @@
     <string name="account_check_email">Pārbaudi e-pastu un apstiprini adresi, tad pierakstieties.</string>
     <string name="account_bad_email">Ievadi derīgu e-pasta adresi.</string>
     <string name="account_password_short">Parolei vajag vismaz 8 rakstzīmes.</string>
+    <string name="signin_password_empty">Ievadiet paroli.</string>
     <string name="account_wrong">Nepareizs e-pasts vai parole.</string>
     <string name="account_signup_refused">Serveris nepieņēma šo kontu. Varbūt tas jau pastāv.</string>
     <string name="account_failed">Neizdevās sasniegt kontu serveri. Mēģini vēlreiz.</string>
 
     <string name="account_connected_title">Konts pievienots</string>
 
-    <string name="account_connected_new">Konts izveidots</string>
 
-    <string name="account_connected_body">Jūsu konts ir pievienots šajā televizorā. Jūsu papildinājumi, spraudņi, Bibliotēka un Turpināt skatīties nāk no jūsu konta.</string>
+    <string name="welcome_back_name">Laipni lūdzam atpakaļ, %1$s</string>
+    <string name="welcome_name">Laipni lūdzam, %1$s</string>
+    <string name="welcome_body">Jūsu papildinājumi, spraudņi, Bibliotēka un Turpināt skatīties nāk no jūsu konta.</string>
 
     <string name="account_continue">Turpināt</string>
 
-    <string name="account_connected_in_progress">Procesā</string>
     <string name="account_total">Kopā</string>
     <string name="account_too_many">Pārāk daudz mēģinājumu. Brīdi uzgaidiet un mēģiniet vēlreiz.</string>
     <string name="account_no_network">Nav interneta savienojuma. Pārbaudiet tīklu un mēģiniet vēlreiz.</string>
@@ -1115,23 +1121,15 @@
     <string name="theme_amber">Dzintars</string>
     <string name="theme_aqua">Akva</string>
     <string name="theme_crimson">Karmīns</string>
-    <string name="theme_emerald">Smaragds</string>
-    <string name="theme_gold">Zelts</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Madženta</string>
     <string name="theme_ocean">Okeāns</string>
     <string name="theme_original">Oriģināls</string>
     <string name="theme_purple">Violets</string>
-    <string name="theme_teal">Zilganzaļš</string>
-    <string name="theme_white">Balts</string>
-    <string name="theme_cerulean">Debeszila</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Persiks</string>
     <string name="theme_forest">Mežs</string>
-    <string name="theme_midnight">Pusnakts</string>
     <string name="theme_olive">Olīva</string>
     <string name="theme_plum">Plūme</string>
-    <string name="theme_scarlet">Koši sarkana</string>
-    <string name="theme_wine">Vīns</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1206,8 +1204,10 @@
     <string name="profile_pin_saved">PIN kods saglabāts</string>
     <string name="profile_pin_changed">PIN kods mainīts</string>
     <string name="profile_pin_removed">PIN bloķēšana noņemta</string>
+    <string name="profile_pin_not_saved">PIN koda maiņa netika saglabāta. Pārbaudi tīklu un mēģini vēlreiz.</string>
     <string name="profile_settings_copied">Iestatījumi nokopēti</string>
     <string name="profile_keys_copied">API atslēgas nokopētas</string>
+    <string name="profile_keys_none_missing">Nav trūkstošu API atslēgu, ko kopēt</string>
     <string name="editor_your_picture">Jūsu attēls</string>
     <string name="editor_picture_on_site">Pievienojiet savu attēlu vietnē morivia.app</string>
     <string name="addons_web_where">Noskenē kodu vai tālrunī vai datorā atver %1$s un izvēlies %2$s.</string>
@@ -1218,7 +1218,13 @@
     <string name="addons_tv_page_added">Pievienots: %1$s</string>
     <string name="home_layout_title">Kādam jāizskatās Sākumam?</string>
     <string name="home_layout_sub">Izkārtojums, ar kuru atveras šī profila Sākums.</string>
-    <string name="home_layout_spotlight">Uzmanības centrā</string>
-    <string name="home_layout_spotlight_sub">Augšā liels izcelts nosaukums, tad filmu un seriālu rindas</string>
+    <string name="settings_home_layout">Sākuma izkārtojums</string>
+    <string name="home_layout_classic">Klasisks</string>
+    <string name="home_layout_grid">Režģis</string>
+    <string name="home_layout_modern">Moderns</string>
+    <string name="home_layout_classic_sub">Augšā izcelts nosaukums, tad pa rindai katrai kategorijai.</string>
+    <string name="home_layout_grid_sub">Viss vienā režģī, katras kategorijas nosaukums paliek redzams.</string>
+    <string name="home_layout_modern_sub">Pa vienai rindai zem liela izvēlētā nosaukuma attēla.</string>
+    <string name="home_layout_later">Būs pieejams kādā no nākamajām versijām</string>
     <string name="numbers_hours_watched">Skatītās stundas</string>
 </resources>

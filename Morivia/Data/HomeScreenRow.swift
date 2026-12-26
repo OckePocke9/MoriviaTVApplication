@@ -51,6 +51,26 @@ enum HomeScreenRow {
     }
 }
 
+/**
+ * What becomes of a title chosen in the Top Shelf (395). The press is for the profile the card belongs to, and for this
+ * once: it waits while the app opens and while Who's watching asks for that profile's PIN, and is over as soon as the
+ * viewer goes another way.
+ */
+enum PressedCard {
+    enum Step { case wait, enterItsProfile, open, forget }
+
+    /// [card]: the profile the card belongs to, [known] when this TV has it; [active]: the profile in use.
+    static func step(_ screen: Screen, card: String?, active: String?, known: Bool, locked: Bool) -> Step {
+        switch screen {
+        case .loading: return .wait
+        case .whoIsWatching: return known && !locked ? .enterItsProfile : .wait
+        // A card left from a profile that is gone still opens its title; one of another viewer's here does not.
+        case .main: return card == active || !known ? .open : .forget
+        default: return .forget
+        }
+    }
+}
+
 extension AppModel {
     /// Brings the Top Shelf's Continue Watching cards up to date. A locked profile shows none.
     func publishHomeRow() {
@@ -62,8 +82,7 @@ extension AppModel {
             try? await Task.sleep(for: .milliseconds(1200))
             let profile: Profile? = profiles.active
             let unlocked: Bool = profile.map { !$0.locked } ?? false
-            // Titles are hidden in the locked-only app: the Top Shelf shows no cards (and fetches no pictures) there.
-            let shown: Bool = !LockedScope.lockedOnly && unlocked && settings.homeScreenRow && session.mode != .signedOut
+            let shown: Bool = unlocked && settings.homeScreenRow && session.mode != .signedOut
             var entries: [WatchEntry] = []
             if shown {
                 let all: [WatchEntry] = history.continueWatching().filter { !$0.unreleased }
@@ -86,16 +105,21 @@ extension AppModel {
     }
 
     func openPendingLink() {
-        guard LockedScope.opensLinks else { pendingLink = nil; return }
         guard let link = pendingLink else { return }
         let parts: [String: String] = HomeScreenRow.query(link)
         // A card belongs to a profile; an unlocked one opens straight away, otherwise the viewer picks.
-        if screen == .whoIsWatching {
-            let wanted: String = parts["profile"] ?? ""
-            if let profile = profiles.profiles.first(where: { $0.id == wanted && !$0.locked }) { enterProfile(profile) }
+        let card = parts["profile"]
+        let its = profiles.profiles.first { $0.id == card }
+        switch PressedCard.step(screen, card: card, active: profiles.activeId, known: its != nil, locked: its?.locked == true) {
+        case .wait: return
+        case .enterItsProfile:
+            if let its { enterProfile(its) }
             return
+        case .forget:
+            pendingLink = nil
+            return
+        case .open: break
         }
-        if screen != .main { return }
         pendingLink = nil
         let type: String = parts["type"] ?? ""
         let id: String = parts["id"] ?? ""

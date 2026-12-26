@@ -255,6 +255,38 @@ class SyncLikeReferenceTest {
         assertEquals(listOf(3_000L), slept)
     }
 
+    /** Build 395: with more than a few seconds left, what a viewer waits for is told so at once, and the server not asked. */
+    @Test fun aViewerIsToldAtOnceInsteadOfKeptWaiting() {
+        AccountCooldown.until = 60_000L
+        val own = listOf(
+            "/auth/v1/token?grant_type=password", "/auth/v1/signup", "/rest/v1/rpc/tv_start", "/rest/v1/rpc/tv_status",
+            "/rest/v1/rpc/profile_pin_check", "/rest/v1/rpc/profile_pin_change",
+        )
+        for (path in own) {
+            val chain = Chain(post(path), mutableListOf(200 to null))
+            val answer = chain.send()
+            assertEquals(path, 429, answer.code)
+            assertEquals("60", answer.header("Retry-After"))
+            assertEquals(0, chain.calls)
+        }
+        assertTrue(slept.isEmpty())
+        assertEquals(60_000L, AccountCooldown.until)
+        assertTrue(AccountCooldown.turnsAway())
+        // Nobody stands waiting for these: they wait as before.
+        for (path in listOf("/auth/v1/token?grant_type=refresh_token", "/rest/v1/rpc/tv_drop", "/rest/v1/rpc/sync_push_library")) {
+            now = 0L; slept.clear()
+            assertEquals(200, Chain(post(path), mutableListOf(200 to null)).send().code)
+            assertEquals(listOf(60_000L), slept)
+        }
+    }
+
+    @Test fun aFewSecondsAreStillWaitedFor() {
+        AccountCooldown.until = AccountCooldown.VIEWER_WAITS_MS
+        assertFalse(AccountCooldown.turnsAway())
+        assertEquals(200, Chain(post("/rest/v1/rpc/tv_start"), mutableListOf(200 to null)).send().code)
+        assertEquals(listOf(AccountCooldown.VIEWER_WAITS_MS), slept)
+    }
+
     @Test fun withoutASlowDownSignInIsNeverHeldUp() {
         // No 429 / 503 with Retry-After has come: sign-in calls go at once, exactly as before 386.
         listOf("/auth/v1/token", "/rest/v1/rpc/tv_start", "/rest/v1/rpc/tv_status", "/auth/v1/signup").forEach { path ->

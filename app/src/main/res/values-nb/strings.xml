@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="who_title">Hvem ser?</string>
-    <string name="who_subtitle">Velg en profil for å fortsette</string>
+    <string name="who_subtitle">Velg en profil for å gå videre</string>
+    <string name="who_subtitle_none">Opprett en profil for å fortsette</string>
     <string name="who_add">Legg til profil</string>
     <string name="editor_new_title">Legg til profil</string>
     <string name="editor_edit_title">Rediger profil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Velg en 4-sifret PIN-kode</string>
     <string name="pin_confirm">Skriv inn PIN-koden igjen</string>
     <string name="pin_wrong">Feil PIN-kode. Prøv igjen.</string>
+    <string name="pin_already">Profilen har allerede en PIN-kode. Skriv inn den først.</string>
+    <string name="pin_cant_check">PIN-koden kan ikke kontrolleres nå. Prøv igjen.</string>
+    <string name="pin_checking">Kontrollerer…</string>
     <string name="pin_blocked">For mange feil forsøk. Prøv igjen om %1$s</string>
     <string name="pin_mismatch">PIN-kodene var ikke like. Velg en PIN-kode igjen.</string>
     <string name="pin_cancel">Avbryt</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">Det enkle valget. Bare innstillingene folk flest trenger: tillegg, utseende, grunnleggende avspilling og sporing.</string>
     <string name="experience_advanced_card">Full kontroll. Alle innstillinger i Morivia, også de fine detaljene i avspilling og oppsett.</string>
     <string name="experience_pane_intro">Byttet viser eller skjuler bare sider. Innstillingene beholdes.</string>
+    <string name="experience_change_to">Bytte til %1$s?</string>
     <string name="phone_page_plugins">Lagre for programtillegg</string>
     <string name="more_audio_delay">Lydforsinkelse  %1$s s</string>
     <string name="more_audio_later">Lyd senere</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Flest stemmer</string>
     <string name="notice_standard_player">MPV har problemer med denne videoen her, så standardspilleren spiller den av.</string>
     <string name="signin_sign_in">Logg inn</string>
-    <string name="signin_guest">Fortsett uten konto</string>
+    <string name="signin_guest">Uten konto</string>
     <string name="signin_sign_up">Registrer deg</string>
     <string name="settings_sign_out">Logg ut</string>
     <string name="settings_account">Konto</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Sjekk e-posten og bekreft adressen, og logg deretter inn.</string>
     <string name="account_bad_email">Skriv inn en gyldig e-postadresse.</string>
     <string name="account_password_short">Passordet må ha minst 8 tegn.</string>
+    <string name="signin_password_empty">Skriv inn passordet ditt.</string>
     <string name="account_wrong">Feil e-post eller passord.</string>
     <string name="account_signup_refused">Serveren godtok ikke kontoen. Kanskje den finnes fra før.</string>
     <string name="account_failed">Fikk ikke kontakt med kontoserveren. Prøv igjen.</string>
 
     <string name="account_connected_title">Konto tilkoblet</string>
 
-    <string name="account_connected_new">Konto opprettet</string>
 
-    <string name="account_connected_body">Kontoen din er tilkoblet på denne TV-en. Tilleggene, programtilleggene, Bibliotek og Fortsett å se følger med fra kontoen din.</string>
+    <string name="welcome_back_name">Velkommen tilbake, %1$s</string>
+    <string name="welcome_name">Velkommen, %1$s</string>
+    <string name="welcome_body">Tilleggene, programtilleggene, Bibliotek og Fortsett å se følger med fra kontoen din.</string>
 
     <string name="account_continue">Fortsett</string>
 
-    <string name="account_connected_in_progress">Påbegynt</string>
     <string name="account_total">Totalt</string>
     <string name="account_too_many">For mange forsøk. Vent litt og prøv igjen.</string>
     <string name="account_no_network">Ingen internettilkobling. Sjekk nettverket og prøv igjen.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Rav</string>
     <string name="theme_aqua">Akva</string>
     <string name="theme_crimson">Karmosin</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Gull</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Hav</string>
     <string name="theme_original">Original</string>
     <string name="theme_purple">Lilla</string>
-    <string name="theme_teal">Blågrønn</string>
-    <string name="theme_white">Hvit</string>
-    <string name="theme_cerulean">Asur</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Fersken</string>
     <string name="theme_forest">Skog</string>
-    <string name="theme_midnight">Midnatt</string>
     <string name="theme_olive">Oliven</string>
     <string name="theme_plum">Plomme</string>
-    <string name="theme_scarlet">Skarlagen</string>
-    <string name="theme_wine">Vin</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN-koden er lagret</string>
     <string name="profile_pin_changed">PIN-koden er endret</string>
     <string name="profile_pin_removed">PIN-låsen er fjernet</string>
+    <string name="profile_pin_not_saved">PIN-endringen ble ikke lagret. Sjekk nettverket og prøv igjen.</string>
     <string name="profile_settings_copied">Innstillingene er kopiert</string>
     <string name="profile_keys_copied">API-nøklene er kopiert</string>
+    <string name="profile_keys_none_missing">Ingen manglende API-nøkler å kopiere</string>
     <string name="editor_your_picture">Bildet ditt</string>
     <string name="editor_picture_on_site">Legg til ditt eget bilde på morivia.app</string>
     <string name="addons_web_where">Skann koden, eller gå til %1$s på telefonen eller datamaskinen og velg %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Lagt til: %1$s</string>
     <string name="home_layout_title">Hvordan skal Hjem se ut?</string>
     <string name="home_layout_sub">Oppsettet som Hjem for denne profilen åpner med.</string>
-    <string name="home_layout_spotlight">Spotlight</string>
-    <string name="home_layout_spotlight_sub">En stor utvalgt tittel øverst, så rader med filmer og serier</string>
+    <string name="settings_home_layout">Hjem-oppsett</string>
+    <string name="home_layout_classic">Klassisk</string>
+    <string name="home_layout_grid">Rutenett</string>
+    <string name="home_layout_modern">Moderne</string>
+    <string name="home_layout_classic_sub">En utvalgt tittel øverst, så én rad for hver kategori.</string>
+    <string name="home_layout_grid_sub">Alt i ett rutenett, med navnet på hver kategori alltid synlig.</string>
+    <string name="home_layout_modern_sub">Én rad om gangen under et stort bilde av tittelen i fokus.</string>
+    <string name="home_layout_later">Kommer i en senere versjon</string>
     <string name="numbers_hours_watched">Timer sett</string>
 </resources>

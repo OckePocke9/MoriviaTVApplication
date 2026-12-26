@@ -470,29 +470,6 @@ private struct SeasonRow: View {
     }
 }
 
-/// A chip in a row of choices; the chosen one has the theme colour, the one in focus is white.
-struct SelectChip: View {
-    let text: String
-    let selected: Bool
-    let onClick: () -> Void
-    @Environment(\.moriviaTheme) private var theme
-
-    var body: some View {
-        FocusButton(action: onClick) { focused in
-            let fill: Color = focused ? .white : (selected ? theme.accent : MoriviaColors.glassButton)
-            let ink: Color = focused || (selected && theme.isLight) ? MoriviaColors.inkDark : .white
-            Text(text)
-                .font(MoriviaText.body)
-                .foregroundStyle(ink)
-                .lineLimit(1)
-                .padding(.horizontal, dp(22))
-                .frame(height: dp(44))
-                .background(Capsule().fill(fill))
-                .animation(.easeOut(duration: focusDuration), value: focused)
-        }
-    }
-}
-
 private struct EpisodeRow: View {
     let meta: MetaDetail
     let episodes: [Video]

@@ -26,6 +26,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -55,6 +57,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -71,6 +75,7 @@ import com.morivia.tv.design.LocalMoriviaTheme
 import com.morivia.tv.design.MoriviaColors
 import com.morivia.tv.design.MoriviaStage
 import com.morivia.tv.design.MoriviaText
+import com.morivia.tv.design.ownDirection
 import com.morivia.tv.design.MoriviaTheme
 import com.morivia.tv.design.PinPad
 import com.morivia.tv.design.Reveal
@@ -79,7 +84,9 @@ import com.morivia.tv.design.Choice
 import com.morivia.tv.design.ChoiceDialog
 import com.morivia.tv.design.SettingToggle
 import com.morivia.tv.design.railMotion
+import com.morivia.tv.design.typedIn
 import com.morivia.tv.profiles.EditorNavigation.Section
+import kotlinx.coroutines.async
 import kotlinx.coroutines.launch
 
 /** Profile editor: name and theme; delete for an existing profile. New profiles start in Original. */
@@ -122,6 +129,8 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
     // Another profile whose own settings (Live TV, tracking choices) this one takes on Save.
     var settingsFrom by remember { mutableStateOf<String?>(null) }
     var choosingSettings by remember { mutableStateOf(false) }
+    // The theme the profile has or was last given by hand (395): back again when copying is set to none.
+    var ownTheme by remember { mutableStateOf(theme) }
     // The profile Save just made (387): it is no other profile to copy from, so the Copy rows do not show up while the
     // editor fades out after the first profile is saved.
     var savedAs by remember { mutableStateOf<String?>(null) }
@@ -133,6 +142,7 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
     var pinAttempt by remember { mutableIntStateOf(0) }
     val pinMismatch = stringResource(R.string.pin_mismatch)
     val wrongPin = stringResource(R.string.pin_wrong)
+    val cantCheckPin = stringResource(R.string.pin_cant_check)
     // Turning a lock off asks for the PIN it has now, so nobody else can take it away.
     var removingPin by remember { mutableStateOf(false) }
     // Changing the PIN of a profile that is already locked asks for the old one first, too.
@@ -140,12 +150,18 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
     var pinChecked by remember { mutableStateOf(false) }
     // The PIN the profile had, once it was given here: the account checks it again when the new one goes up (378).
     val checkedPin = remember { arrayOfNulls<String>(1) }
+    // A first PIN chosen here while the profile got one on another TV (395): kept while the pad asks for that one.
+    val chosenPin = remember { arrayOfNulls<String>(1) }
+    val lockAsked = remember { arrayOfNulls<kotlinx.coroutines.Deferred<Boolean>>(1) }
+    val pinAlready = stringResource(R.string.pin_already)
     // Delete of a locked profile asks for its PIN first, as on Who's watching (378).
     var deleteAfterCheck by remember { mutableStateOf(false) }
     val deleteRequester = remember { FocusRequester() }
     val pinScope = androidx.compose.runtime.rememberCoroutineScope()
     // The running check of an entered PIN: one at a time, and stopped when the pad is closed.
     var pinCheck by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    // True while a typed PIN is checked, so the pad can say so if it takes a while (391).
+    var pinWaiting by remember { mutableStateOf(false) }
     val surfaces = LocalMoriviaSurfaces.current
     val lockOn = newPin != null || (!pinRemoved && existing?.locked == true)
     val pinRowRequester = remember { FocusRequester() }
@@ -155,6 +171,9 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
     // The pad began by asking the PIN the profile has (a change): its note keeps its room for the steps after (387).
     val padWithCheck = remember { booleanArrayOf(false) }
     val saveRequester = remember { FocusRequester() }
+    val cancelRequester = remember { FocusRequester() }
+    // With no name Save is off and cannot take focus (394): the way onto the buttons lands on Cancel instead.
+    val buttonsRequester = if (name.isBlank()) cancelRequester else saveRequester
     val copySettingsRequester = remember { FocusRequester() }
     val copyKeysRequester = remember { FocusRequester() }
     // The initial first, then the pictures; then the colours.
@@ -185,7 +204,7 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
         Section.COPY_SETTINGS -> copySettingsRequester
         Section.COPY_KEYS -> copyKeysRequester
         Section.PIN_LOCK -> pinRowRequester
-        Section.BUTTONS -> saveRequester
+        Section.BUTTONS -> buttonsRequester
     }
 
     fun below(section: Section): FocusRequester =
@@ -194,23 +213,62 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
     fun above(section: Section): FocusRequester =
         EditorNavigation.above(section, canCopy)?.let { requesterOf(it, fromAbove = false) } ?: FocusRequester.Cancel
 
+    val placeAtOpen = remember { store.profiles.indexOfFirst { it.id == profileId } }
     fun close(focusOn: String? = profileId ?: WHO_FOCUS_ADD.takeIf { !fromSettings }) {
+        // Settings puts focus back on the profile's row, whatever it is called now; on the nearest one when it is gone,
+        // and on the new profile when it was the last there is room for, as Add profile is gone then (395).
+        if (fromSettings) {
+            val all = store.profiles
+            val row = when {
+                profileId != null -> all.firstOrNull { it.id == profileId } ?: all.getOrNull(placeAtOpen.coerceIn(0, maxOf(0, all.lastIndex)))
+                all.size >= MAX_PROFILES -> all.firstOrNull { it.id == focusOn }
+                else -> null
+            }
+            row?.let { com.morivia.tv.design.SettingsFocus.returnToRow(ownDirection(it.name)) }
+        }
         // Who's watching puts focus back on the profile just edited, or on the new one (378); Add profile left
         // without saving puts it back on the Add profile card it was opened from (380).
         graph.whoFocusId = focusOn
         graph.screen = if (fromSettings) Screen.Main else Screen.WhoIsWatching
     }
 
+    // The profile was removed on the account or another TV while it is edited here (395): the page and whatever is open on
+    // it close softly, and nothing is saved. As after Delete here, someone picks another when it was the one in use.
+    val removedElsewhere = profileId != null && store.profiles.none { it.id == profileId }
+    LaunchedEffect(removedElsewhere) {
+        if (!removedElsewhere || graph.screen !is Screen.ProfileEditor) return@LaunchedEffect
+        pinCheck?.cancel()
+        removingPin = false
+        pinStep = 0
+        keyboard?.hide()
+        graph.hideNotice()
+        if (store.active == null) graph.screen = Screen.WhoIsWatching else close()
+    }
+
     fun save() {
         // Already saved and fading out: a second press of Save adds nothing twice.
         if (graph.screen !is Screen.ProfileEditor) return
-        if (name.isBlank()) {
-            editingName = true
-            return
+        // Gone meanwhile: the page is about to close (395).
+        if (removedElsewhere) return
+        // Save is off while the name is blank (394); nothing happens, should a press still arrive.
+        if (name.isBlank()) return
+        // On an account the PIN is the account's: it goes to the account at Save (393), and the lock comes here with
+        // the account's yes (391). Without an account it is stored at once, as before.
+        val pinOnAccount = graph.pinsOnAccount && (newPin != null || pinRemoved)
+        // The PIN is asked of the account first and alone (393): its call starts now, ahead of the profile's other
+        // messages to the account, which queue behind it and go once it has its answer, whatever it is.
+        val savedAt = android.os.SystemClock.elapsedRealtime()
+        var pinAnswer: kotlinx.coroutines.Deferred<Int?>? = null
+        fun sendPin(id: String) {
+            if (!pinOnAccount) return
+            val pin = newPin
+            val current = checkedPin[0]
+            pinAnswer = graph.scope.async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) { graph.changePin(id, pin, current) }
         }
         val saved = if (existing == null) {
-            store.create(name, theme, newPin, avatar).also {
+            store.create(name, theme, newPin.takeUnless { pinOnAccount }, avatar).also {
                 savedAs = it.id
+                sendPin(it.id)
                 graph.startOwnAddons(it.id)
                 graph.startOwnData(it.id)
                 graph.startOwnKeys(it.id)
@@ -220,27 +278,52 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
             // Your picture, or a built-in one again (382): the link itself stays on the account.
             val linkChanged = pictureLink != null && useLink != existing.usesPictureLink
             if (linkChanged) updated = updated.copy(usesPictureLink = useLink)
-            if (newPin != null) updated = updated.withPin(newPin) else if (pinRemoved) updated = updated.withPin(null)
+            if (!pinOnAccount) {
+                if (newPin != null) updated = updated.withPin(newPin) else if (pinRemoved) updated = updated.withPin(null)
+            }
             store.update(updated)
+            sendPin(existing.id)
             if (existing.id == store.activeId) graph.refreshLauncherIcon()
             if (linkChanged) graph.sync.usePictureLink(existing.id, useLink)
             updated
         }
-        settingsFrom?.let { graph.copySettings(it, saved.id) }
-        keysFrom?.let { graph.copyKeys(it, saved.id) }
+        // Its theme is on the page already, unless another was chosen by hand after it (395).
+        // A profile chosen to copy from that is gone since gives nothing (395).
+        val settingsSource = settingsFrom?.takeIf { id -> others.any { it.id == id } }
+        settingsSource?.let { graph.copySettings(it, saved.id, withTheme = false) }
+        val keysFilled = keysFrom?.takeIf { id -> others.any { it.id == id } }?.let { graph.copyKeys(it, saved.id) }
         // The account follows a new name or colour, so the site and the other TVs show the same.
         graph.sync.profilesChanged()
-        // On an account the lock is the account's, so every TV asks for the same PIN.
-        if (newPin != null) graph.sync.setPin(saved.id, newPin, current = checkedPin[0])
-        else if (pinRemoved) graph.sync.setPin(saved.id, null, current = checkedPin[0])
+        // On an account the lock is the account's, so every TV asks for the same PIN. Its notice comes with the
+        // account's answer, after the others.
+        pinAnswer?.let { answer ->
+            val pin = newPin
+            val wasLocked = existing?.locked == true
+            graph.scope.launch {
+                val notSaved = answer.await()
+                // Never over the closing editor: the notice still waits until it has gone.
+                val left = NOTICE_AFTER_CLOSE_MS - (android.os.SystemClock.elapsedRealtime() - savedAt)
+                if (!graph.settings.reduceMotion && left > 0L) kotlinx.coroutines.delay(left)
+                graph.showNoticesAfter(
+                    listOf(
+                        notSaved ?: when {
+                            pin == null -> R.string.profile_pin_removed
+                            wasLocked -> R.string.profile_pin_changed
+                            else -> R.string.profile_pin_saved
+                        },
+                    ),
+                )
+            }
+        }
         // What was done, once the editor has faded out (382).
         graph.showNotices(
             com.morivia.tv.data.ProfileNotices.afterSave(
-                pinSet = newPin != null,
+                pinSet = newPin != null && !pinOnAccount,
                 wasLocked = existing?.locked == true,
-                pinRemoved = pinRemoved,
-                settingsCopied = settingsFrom != null,
-                keysCopied = keysFrom != null,
+                pinRemoved = pinRemoved && !pinOnAccount,
+                settingsCopied = settingsSource != null,
+                keysCopied = (keysFilled ?: 0) > 0,
+                keysMissingNone = keysFilled == 0,
             ).map { notice ->
                 when (notice) {
                     com.morivia.tv.data.ProfileNotices.Notice.PIN_SAVED -> R.string.profile_pin_saved
@@ -248,6 +331,7 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     com.morivia.tv.data.ProfileNotices.Notice.PIN_REMOVED -> R.string.profile_pin_removed
                     com.morivia.tv.data.ProfileNotices.Notice.SETTINGS_COPIED -> R.string.profile_settings_copied
                     com.morivia.tv.data.ProfileNotices.Notice.KEYS_COPIED -> R.string.profile_keys_copied
+                    com.morivia.tv.data.ProfileNotices.Notice.NO_KEYS_MISSING -> R.string.profile_keys_none_missing
                 }
             },
             after = if (graph.settings.reduceMotion) 0L else NOTICE_AFTER_CLOSE_MS,
@@ -260,6 +344,7 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
     fun startPinChoice(afterCheck: Boolean = false) {
         pinWasOpen = true
         padWithCheck[0] = afterCheck
+        lockAsked[0] = existing?.takeIf { !it.locked && !afterCheck }?.let { graph.askLock(it.id) }
         firstPin = ""
         pinError = null
         // A change goes on in the same pad: the digits clear for the new PIN (387).
@@ -274,7 +359,8 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
         pinCheck = pinScope.launch {
             // A lock from the account is checked there (five wrong tries lock it for three minutes, 386);
             // offline, the last PIN that was right, under the same rule.
-            val answer = graph.checkPin(profile, pin)
+            pinWaiting = true
+            val answer = try { graph.checkPin(profile, pin) } finally { pinWaiting = false }
             // Closed with Back while the account was asked: the answer changes nothing.
             if (!removingPin) return@launch
             if (answer.ok) {
@@ -282,7 +368,13 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                 removingPin = false
                 pinChecked = true
                 checkedPin[0] = pin
-                if (deleteAfterCheck) {
+                val chosen = chosenPin[0]
+                if (chosen != null) {
+                    // The PIN set elsewhere was right: the one chosen before takes its place at Save (395).
+                    chosenPin[0] = null
+                    newPin = chosen
+                    pinRemoved = false
+                } else if (deleteAfterCheck) {
                     // Delete: the PIN was right, the button now asks to press again.
                     deleteAfterCheck = false
                     confirmDelete = true
@@ -296,15 +388,17 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     pinRemoved = true
                 }
             } else {
-                pinError = if (answer.blockedUntil > 0L) null else wrongPin
+                pinError = if (answer.blockedUntil > 0L) null else if (answer.unchecked) cantCheckPin else wrongPin
                 pinAttempt++
             }
         }
     }
 
-    BackHandler {
-        if (editingName) editingName = false else close()
-    }
+    // The keyboard takes the first Back for itself; the next one leaves the page (395).
+    BackHandler { close() }
+
+    // Whether the name holds focus: nobody has gone on to something else while the page was opening.
+    val nameFocused = remember { booleanArrayOf(false) }
 
     LaunchedEffect(editingName) {
         if (editingName) {
@@ -329,6 +423,13 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                 com.morivia.tv.design.RootFade.await(com.morivia.tv.design.RootFade.starts) { it is Screen.ProfileEditor }
             }
             runCatching { nameRowRequester.requestFocus() }
+            // The page is in and stands still: typing begins and the keyboard comes, this once (395). Not when the page
+            // was left meanwhile, or something else on it is in focus.
+            androidx.compose.runtime.snapshotFlow {
+                graph.screen !is Screen.ProfileEditor ||
+                    (com.morivia.tv.design.RootFade.shown is Screen.ProfileEditor && !com.morivia.tv.design.RootFade.fading)
+            }.first { it }
+            if (graph.screen is Screen.ProfileEditor && nameFocused[0]) editingName = true
         }
     }
 
@@ -352,16 +453,24 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     // A new picture or colour fades in over the old one, as softly as the light behind glides.
-                    val initial = name.trim().firstOrNull()?.uppercase() ?: "?"
+                    val initial = com.morivia.tv.data.Profile.initialOf(name)
                     androidx.compose.animation.Crossfade(shownTheme to (if (useLink) LINK_MARK + avatar else avatar), animationSpec = com.morivia.tv.design.themeGlide(), label = "editorAvatar") { (t, a) ->
                         ProfileAvatar(t, initial, 136.dp, a.removePrefix(LINK_MARK), pictureLink?.takeIf { a.startsWith(LINK_MARK) })
                     }
                     Spacer(Modifier.height(18.dp))
-                    BasicText(
-                        name.ifBlank { " " },
-                        maxLines = 1,
-                        style = MoriviaText.Title.copy(fontSize = 22.sp, color = Color.White),
-                    )
+                    // A name wider than the card gets smaller instead of being cut in the middle of a letter; the line
+                    // keeps its height, so nothing under it moves while the name is typed (395).
+                    Box(contentAlignment = Alignment.Center) {
+                        val nameStyle = MoriviaText.Title.copy(fontSize = 22.sp, color = Color.White)
+                        BasicText(" ", maxLines = 1, style = nameStyle)
+                        BasicText(
+                            ownDirection(name).ifBlank { " " },
+                            maxLines = 1,
+                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                            style = nameStyle,
+                            autoSize = com.morivia.tv.design.fitText(12.sp, 22.sp),
+                        )
+                    }
                     Spacer(Modifier.height(6.dp))
                     // The card's whole width, each name centred in it: the old and the new name only fade, neither moves
                     // sideways while the two are drawn together (390).
@@ -404,11 +513,22 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     BasicText(stringResource(R.string.editor_name), style = MoriviaText.Small.copy(color = MoriviaColors.TextSecondary))
                     Spacer(Modifier.height(8.dp))
                     if (editingName) {
+                        // Typing goes on where the name ends (395).
+                        var typed by remember { mutableStateOf(TextFieldValue(name, TextRange(name.length))) }
+                        val rightToLeft = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
                         BasicTextField(
-                            value = name,
-                            onValueChange = { name = it.take(NAME_MAX_LENGTH) },
+                            value = typed,
+                            onValueChange = {
+                                typed = it.copy(text = com.morivia.tv.data.VisibleSigns.take(it.text, NAME_MAX_LENGTH))
+                                name = typed.text
+                            },
                             singleLine = true,
-                            textStyle = MoriviaText.Button.copy(color = Color.White),
+                            // The name reads its own way and stands at the page's own edge, as the row does (395).
+                            textStyle = MoriviaText.Button.copy(
+                                color = Color.White,
+                                textDirection = androidx.compose.ui.text.style.TextDirection.Content,
+                                textAlign = if (rightToLeft) androidx.compose.ui.text.style.TextAlign.Right else androidx.compose.ui.text.style.TextAlign.Left,
+                            ),
                             cursorBrush = SolidColor(Color.White),
                             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                             keyboardActions = KeyboardActions(onDone = {
@@ -418,6 +538,7 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .focusRequester(fieldRequester)
+                                .typedIn()
                                 .focusProperties { down = below(Section.NAME) }
                                 // With the keyboard closed by Back, Down would only move the cursor and leave
                                 // the viewer stuck in the field: it ends the typing and goes on to the initial.
@@ -447,7 +568,11 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                             },
                         )
                     } else {
-                        NameRow(name, Modifier.focusRequester(nameRowRequester).focusProperties { down = below(Section.NAME) }) { editingName = true }
+                        NameRow(
+                            name,
+                            Modifier.focusRequester(nameRowRequester).focusProperties { down = below(Section.NAME) }
+                                .onFocusChanged { nameFocused[0] = it.hasFocus },
+                        ) { editingName = true }
                     }
                     if (built >= 2) {
                     Spacer(Modifier.height(24.dp))
@@ -455,23 +580,24 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                         pictures = pictures,
                         shownLines = if (built >= 3) Int.MAX_VALUE else 1,
                         theme = shownTheme,
-                        initial = name.trim().firstOrNull()?.uppercase() ?: "?",
+                        initial = com.morivia.tv.data.Profile.initialOf(name),
                         selected = if (useLink) LINK_MARK else avatar,
                         own = avatarFocus,
                         initialNav = {
                             up = above(Section.INITIAL)
                             down = below(Section.INITIAL)
-                            // The initial is a section of its own: Left and Right stay in it (with Your picture, 382).
-                            left = FocusRequester.Cancel
-                            right = if (pictureLink != null) linkFocus else FocusRequester.Cancel
+                            // The initial is a section of its own: Left and Right stay in it (with Your picture, 382);
+                            // start and end, so they go the way the page looks when it is mirrored too (395).
+                            start = FocusRequester.Cancel
+                            end = if (pictureLink != null) linkFocus else FocusRequester.Cancel
                         },
                         link = pictureLink,
                         linkFocus = linkFocus,
                         linkNav = {
                             up = above(Section.INITIAL)
                             down = below(Section.INITIAL)
-                            left = avatarFocus[0]
-                            right = FocusRequester.Cancel
+                            start = avatarFocus[0]
+                            end = FocusRequester.Cancel
                         },
                         onLink = { useLink = true },
                         picturesNav = { picture ->
@@ -504,7 +630,7 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                         onFocused = { themeFocusAt[0] = it },
                         selected = theme,
                         onPreview = { previewTheme = it },
-                        onSelect = { theme = it; previewTheme = null },
+                        onSelect = { theme = it; ownTheme = it; previewTheme = null },
                     )
                     }
                     if (built >= 6) {
@@ -513,8 +639,8 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     Reveal(canCopy) {
                         SettingRow(
                             title = stringResource(R.string.editor_copy_settings),
-                            subtitle = others.firstOrNull { it.id == settingsFrom }?.name ?: stringResource(R.string.editor_copy_settings_sub),
-                            modifier = Modifier.focusRequester(copySettingsRequester).focusProperties {
+                            subtitle = others.firstOrNull { it.id == settingsFrom }?.name?.let(::ownDirection) ?: stringResource(R.string.editor_copy_settings_sub),
+                            modifier = Modifier.semantics { role = androidx.compose.ui.semantics.Role.Button }.focusRequester(copySettingsRequester).focusProperties {
                                 up = above(Section.COPY_SETTINGS)
                                 down = below(Section.COPY_SETTINGS)
                             },
@@ -524,8 +650,8 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                         Spacer(Modifier.height(10.dp))
                         SettingRow(
                             title = stringResource(R.string.editor_copy_keys),
-                            subtitle = others.firstOrNull { it.id == keysFrom }?.name ?: stringResource(R.string.editor_copy_keys_sub),
-                            modifier = Modifier.focusRequester(copyKeysRequester).focusProperties {
+                            subtitle = others.firstOrNull { it.id == keysFrom }?.name?.let(::ownDirection) ?: stringResource(R.string.editor_copy_keys_sub),
+                            modifier = Modifier.semantics { role = androidx.compose.ui.semantics.Role.Button }.focusRequester(copyKeysRequester).focusProperties {
                                 up = above(Section.COPY_KEYS)
                                 down = below(Section.COPY_KEYS)
                             },
@@ -604,8 +730,8 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     if (built >= EDITOR_SECTIONS) {
                     Spacer(Modifier.height(20.dp))
                     Row(
-                        // Moving down onto the buttons always lands on Save.
-                        Modifier.focusProperties { onEnter = { runCatching { saveRequester.requestFocus() } } }.focusGroup(),
+                        // Moving down onto the buttons always lands on Save, or on Cancel while Save is off.
+                        Modifier.focusProperties { onEnter = { runCatching { buttonsRequester.requestFocus() } } }.focusGroup(),
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         CapsuleButton(
@@ -613,8 +739,11 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                             onClick = ::save,
                             primary = true,
                             modifier = Modifier.focusRequester(saveRequester),
+                            enabled = name.isNotBlank(),
                         )
-                        CapsuleButton(stringResource(R.string.editor_cancel), onClick = { close() })
+                        CapsuleButton(stringResource(R.string.editor_cancel), onClick = { close() }, modifier = Modifier.focusRequester(cancelRequester)
+                            // Save is off with no name (394): Left stays here instead of jumping up into the colours.
+                            .focusProperties { if (name.isBlank()) start = FocusRequester.Cancel })
                         // The first profile holds everyone's settings, so it can never be removed.
                         if (existing != null) {
                             CapsuleButton(
@@ -660,8 +789,14 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     keys = false,
                     others = others,
                     selected = settingsFrom,
-                    onPick = { settingsFrom = it; choosingSettings = false },
+                    onPick = { from ->
+                        // The other profile's theme comes along with its settings, on the page at once (395).
+                        if (from != settingsFrom) theme = others.firstOrNull { it.id == from }?.theme ?: ownTheme
+                        settingsFrom = from
+                        choosingSettings = false
+                    },
                     onDismiss = { choosingSettings = false },
+                    gone = removedElsewhere,
                 )
             }
             if (choosingKeys) {
@@ -671,6 +806,7 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     selected = keysFrom,
                     onPick = { keysFrom = it; choosingKeys = false },
                     onDismiss = { choosingKeys = false },
+                    gone = removedElsewhere,
                 )
             }
             // One PIN pad for every step of a visit, so asking the PIN it has, choosing a new one and confirming it change
@@ -682,7 +818,7 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                 PinPad(
                     open = open,
                     title = when (step) {
-                        PAD_CHECK -> stringResource(R.string.pin_enter_for, existing?.name.orEmpty())
+                        PAD_CHECK -> stringResource(R.string.pin_enter_for, ownDirection(existing?.name.orEmpty()))
                         1 -> stringResource(R.string.pin_choose)
                         else -> stringResource(R.string.pin_confirm)
                     },
@@ -692,17 +828,32 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                     note = if (checking || padWithCheck[0]) stringResource(R.string.pin_forgot) else null,
                     // A guest has no account to reset the PIN on, so the line stays hidden in its kept room (388).
                     noteShown = checking && !graph.guest,
+                    checking = pinWaiting,
                     onComplete = { pin -> if (checking) checkPin(pin) else if (pinStep == 1) {
                             firstPin = pin
                             pinError = null
                             pinStep = 2
                             pinAttempt++
                         } else if (pin == firstPin) {
-                            newPin = pin
-                            pinRemoved = false
-                            // Focus goes back where the pad was opened from (390): on PIN lock after the lock was turned
-                            // on, on Change PIN after a change (that row asked for it when it was pressed).
-                            pinStep = 0
+                            if (pinCheck?.isActive == true) return@PinPad
+                            pinCheck = pinScope.launch {
+                                pinWaiting = true
+                                val elsewhere = try { graph.lockedElsewhere(lockAsked[0]) } finally { pinWaiting = false }
+                                // Closed with Back meanwhile: nothing is chosen.
+                                if (pinStep == 0) return@launch
+                                if (elsewhere) {
+                                    chosenPin[0] = pin
+                                    pinError = pinAlready
+                                    pinAttempt++
+                                    removingPin = true
+                                } else {
+                                    newPin = pin
+                                    pinRemoved = false
+                                }
+                                // Focus goes back where the pad was opened from (390): on PIN lock after the lock was turned
+                                // on, on Change PIN after a change (that row asked for it when it was pressed).
+                                pinStep = 0
+                            }
                         } else {
                             pinError = pinMismatch
                             pinStep = 1
@@ -710,7 +861,8 @@ fun ProfileEditorScreen(profileId: String?, fromSettings: Boolean = false) {
                         }
                     },
                     onCancel = {
-                        if (checking) { pinCheck?.cancel(); removingPin = false; changingPin = false; deleteAfterCheck = false; pinError = null }
+                        pinCheck?.cancel()
+                        if (checking) { removingPin = false; changingPin = false; deleteAfterCheck = false; chosenPin[0] = null; pinError = null }
                         else pinStep = 0
                     },
                 )
@@ -854,7 +1006,7 @@ private fun AvatarCircle(
             .padding(4.dp)
             .clip(CircleShape)
             .clickable(interactionSource = interaction, indication = null) { onSelect(key) }
-            .semantics { contentDescription = label ?: key.ifEmpty { initial } },
+            .semantics { contentDescription = label ?: key.ifEmpty { initial }; this.selected = key == selected },
     ) {
         // A new theme fades in over the old one in the light's glide (387).
         androidx.compose.animation.Crossfade(theme, animationSpec = com.morivia.tv.design.themeGlide(), label = "pictureTheme") { t ->
@@ -876,6 +1028,8 @@ private fun CircleName(name: String, light: Float) {
         maxLines = 1,
         softWrap = false,
         style = MoriviaText.Small.copy(fontSize = 10.sp, color = androidx.compose.ui.graphics.lerp(MoriviaColors.TextSecondary, Color.White, light)),
+        // In large text a long name gets smaller instead of losing its last letter (395).
+        autoSize = com.morivia.tv.design.fitText(7.sp, 10.sp),
     )
 }
 
@@ -899,12 +1053,12 @@ private fun NameRow(name: String, modifier: Modifier, onClick: () -> Unit) {
         if (name.isBlank()) {
             BasicText(stringResource(R.string.editor_name_hint), style = MoriviaText.Button.copy(color = MoriviaColors.TextTertiary), maxLines = 1)
         } else {
-            BasicText(name, style = MoriviaText.Button.copy(color = Color.White), maxLines = 1)
+            BasicText(ownDirection(name), style = MoriviaText.Button.copy(color = Color.White), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }
 
-/** The colours, ten to a row. */
+/** The colours, six to a row. */
 @Composable
 private fun ThemeGrid(
     /** How many rows of colours are built yet (see [rememberBuiltSections]). */
@@ -923,7 +1077,7 @@ private fun ThemeGrid(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         rows.take(shownRows).forEachIndexed { rowIndex, row ->
-            // Two rows of ten, spread from the left edge of the panel to the right one.
+            // Two rows of six, spread from the left edge of the panel to the right one.
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 row.forEachIndexed { column, t ->
                     val index = rowIndex * THEME_COLUMNS + column
@@ -949,7 +1103,8 @@ private fun ThemeGrid(
                             .clip(CircleShape)
                             .background(t.swatch)
                             // Only a press changes the page: resting on a colour shows nothing new.
-                            .clickable(interactionSource = interaction, indication = null) { onSelect(t) },
+                            .clickable(interactionSource = interaction, indication = null) { onSelect(t) }
+                            .semantics { contentDescription = t.label; this.selected = t == selected },
                     )
                     Spacer(Modifier.height(4.dp))
                     CircleName(t.label, light)
@@ -963,8 +1118,8 @@ private fun ThemeGrid(
 /** Since 378, an existing longer name stays as it is until it is edited. */
 const val NAME_MAX_LENGTH = 20
 private const val AVATAR_COLUMNS = 7
-// 20 themes in two even rows of ten, from edge to edge.
-private const val THEME_COLUMNS = 10
+// 12 themes in two even rows of six, from edge to edge.
+private const val THEME_COLUMNS = 6
 private val AVATAR_CELL = 60.dp
 private val THEME_CELL = 50.dp
 /** Room kept above and below what has focus when the panel scrolls, so the heading over a row shows with it. */
@@ -1004,11 +1159,12 @@ internal fun CopyFromDialog(
     ignoreHeldKey: Boolean = false,
     onOpening: (() -> Unit)? = null,
     onClosing: ((picked: String?) -> Unit)? = null,
+    gone: Boolean = false,
 ) {
     ChoiceDialog(
         title = stringResource(if (keys) R.string.editor_copy_keys else R.string.editor_copy_settings),
         choices = listOf(Choice(NO_COPY, stringResource(R.string.editor_copy_keys_none))) +
-            others.map { Choice(it.id, it.name) },
+            others.map { Choice(it.id, ownDirection(it.name)) },
         selected = selected ?: NO_COPY,
         dim = dim,
         drawnFirst = true,
@@ -1017,6 +1173,7 @@ internal fun CopyFromDialog(
         onClosing = onClosing,
         onPick = { onPick(it.takeIf { k -> k != NO_COPY }) },
         onDismiss = onDismiss,
+        gone = gone,
     )
 }
 

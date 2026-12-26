@@ -1,7 +1,36 @@
 import SwiftUI
 
-/// The main app: a fixed icon rail on the left that unfolds with names when it has focus. The port of `MainShell`.
+/// The main app: a profile's first-time pages, or a fixed icon rail on the left that unfolds with names when it has focus and
+/// the pages beside it.
 struct MainShell: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.moriviaSurfaces) private var surfaces
+
+    /// The profile in use has first-time pages to show (385): its numbers (with an account), then Essential or Advanced, then
+    /// the Home layout (395).
+    private var firstTime: Bool { (app.experience.mode == nil || app.experience.askOnce) && app.playing == nil }
+
+    var body: some View {
+        ZStack {
+            surfaces.background.ignoresSafeArea()
+            if firstTime {
+                SteadyCrossfade(app.showsNumbers) { numbers in
+                    if numbers { ProfileNumbers() } else { ExperienceSetup() }
+                }
+            } else {
+                MainPages()
+            }
+            ScreenLeaveOverlay()
+            // In the player the bottom holds the controls, so messages show at the top there.
+            Notice()
+                .padding(app.playing == nil ? .bottom : .top, dp(36))
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: app.playing == nil ? .bottom : .top)
+        }
+    }
+}
+
+/// The side menu, the pages beside it and what covers them.
+private struct MainPages: View {
     @Environment(AppModel.self) private var app
     @Environment(\.moriviaSurfaces) private var surfaces
     @FocusState private var railFocus: MainTab?
@@ -27,7 +56,6 @@ struct MainShell: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            surfaces.background.ignoresSafeArea()
             // The pages, each kept as it was while another one shows.
             ZStack {
                 ForEach(kept, id: \.self) { each in
@@ -113,18 +141,11 @@ struct MainShell: View {
             }
 
             PartyHost()
-            if let notice = app.notice {
-                NoticePill(text: L(notice))
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .padding(.bottom, dp(36))
-                    .transition(.opacity)
-            }
             if askExit {
                 ExitDialog(onExit: leaveApp, onDismiss: { askExit = false })
             }
         }
         .animation(.easeOut(duration: railMotion), value: railOpen)
-        .animation(.easeOut(duration: railMotion), value: app.notice)
         .onExitCommand(perform: askExit || covered || overPage || app.trailer != nil ? nil : back)
         .animation(.easeInOut(duration: 0.26), value: app.detail.visit)
         .animation(.easeInOut(duration: 0.26), value: app.trail.visit)
@@ -167,15 +188,23 @@ struct MainShell: View {
         }
     }
 
-    /// Closes Morivia: tvOS has no way for an app to quit itself, so it goes to the Apple TV Home screen as Menu would.
+    /// Closes Morivia: it goes to the Apple TV's home screen as Menu would. With "Close app fully" on it ends there a moment
+    /// later, once the last writes and the account sync on leaving have had their time, unless it was opened again meanwhile.
     private func leaveApp() {
         askExit = false
+        app.leftByExit = true
+        let hold: UIBackgroundTaskIdentifier? = AppPrefs.closeFully ? UIApplication.shared.beginBackgroundTask(expirationHandler: nil) : nil
         UIControl().sendAction(#selector(URLSessionTask.suspend), to: UIApplication.shared, for: nil)
+        guard let hold else { return }
+        Task { @MainActor in
+            try? await Task.sleep(for: Self.closeFullyAfter)
+            if UIApplication.shared.applicationState == .background { exit(0) }
+            UIApplication.shared.endBackgroundTask(hold)
+        }
     }
-}
 
-/// How the rail moves: unfolding, folding, its veil and its lights, all on one easing.
-let railMotion = 0.22
+    private static let closeFullyAfter: Duration = .seconds(3)
+}
 
 // MARK: - Rail
 
@@ -189,13 +218,17 @@ private struct Rail: View {
 
     var body: some View {
         let labelled = app.settings.railLabels
-        let width = open ? MainShell.railOpenWidth : (labelled ? MainShell.railLabelledWidth : MainShell.railWidth)
+        let width = open ? MainPages.railOpenWidth : (labelled ? MainPages.railLabelledWidth : MainPages.railWidth)
         VStack(alignment: .leading, spacing: 0) {
             if let profile = app.profiles.active {
                 // The picture can be chosen: OK opens "Who's watching" to change profile.
-                FocusButton(action: { app.screen = .whoIsWatching }) { focused in
+                FocusButton(action: {
+                    // Back on Who's watching comes back here, into the app, as from Settings > Switch profile (378).
+                    app.whoFromSettings = true
+                    app.screen = .whoIsWatching
+                }) { focused in
                     HStack(spacing: dp(12)) {
-                        ProfileAvatar(theme: profile.theme, initial: profile.initial, size: dp(40), avatar: profile.avatar)
+                        ProfileAvatar(profile, size: dp(40))
                             .frame(width: dp(44), height: dp(44))
                         if open {
                             Text(profile.name)
@@ -224,7 +257,7 @@ private struct Rail: View {
             }
             Spacer().frame(height: labelled ? dp(27) : dp(25))
             VStack(spacing: labelled ? dp(2) : dp(6)) {
-                ForEach(MainTab.allCases.filter { LockedScope.shows($0) && ($0 != .live || app.settings.liveTv) }, id: \.self) { t in
+                ForEach(MainTab.allCases.filter { ($0 != .live || app.settings.liveTv) }, id: \.self) { t in
                     RailItem(tab: t, selected: t == current, open: open, labelled: labelled) { onSelect(t) }
                         .focused(focus, equals: t)
                 }
@@ -273,7 +306,7 @@ private struct RailItem: View {
                             .foregroundStyle(text)
                     }
                     .padding(.horizontal, dp(4))
-                    .frame(width: MainShell.railLabelledWidth - dp(24))
+                    .frame(width: MainPages.railLabelledWidth - dp(24))
                     .transition(.opacity)
                 } else {
                     HStack(spacing: dp(14)) {
@@ -348,7 +381,7 @@ struct ExitDialog: View {
     @FocusState private var stay: Bool
 
     var body: some View {
-        MoriviaDialog(onDismiss: onDismiss) {
+        MoriviaDialog(spacing: dp(22), onDismiss: onDismiss) {
             Text(L("exit_title")).font(MoriviaText.title).foregroundStyle(.white)
             HStack(spacing: dp(12)) {
                 CapsuleButton(L("exit_confirm"), primary: true, action: onExit)

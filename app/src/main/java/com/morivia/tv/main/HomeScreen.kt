@@ -95,6 +95,7 @@ import com.morivia.tv.design.MoriviaColors
 import com.morivia.tv.design.MoriviaIcons
 import com.morivia.tv.design.MoriviaSpinner
 import com.morivia.tv.design.MoriviaText
+import com.morivia.tv.design.steadyTo
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 
@@ -118,6 +119,9 @@ private const val COVER_WORDS_OUT_MS = 90
 private const val COVER_WORDS_IN_MS = 220
 private const val COVER_WORDS_IN_DELAY_MS = 120
 private const val HERO_TRAILER_WAIT_MS = 3000L
+
+/** The wait for Home's rows shows its spinner after this long (395). */
+private const val SPINNER_AFTER_MS = 300L
 
 /** Hidden behind another page, Home is rebuilt once nothing has been drawn for this long (380)... */
 private const val HIDDEN_HOME_STILL_MS = 250L
@@ -166,16 +170,75 @@ fun HomeScreen() {
     }
     val shownLive = if (hiddenTab) quietHome else live
     val home = kept[0]?.takeIf { entering } ?: shownLive.also { kept[0] = it }
-    when (val state = home) {
-        HomeState.Loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { MoriviaSpinner() }
-        HomeState.Failed -> HomeMessage(stringResource(R.string.home_load_failed), stringResource(R.string.retry)) { graph.retryHome() }
-        HomeState.NoAddons -> HomeMessage(stringResource(R.string.home_no_addons), stringResource(R.string.home_open_addons)) {
-            graph.settingsSection = "CONTENT"
-            graph.settingsIntoPane = true
-            graph.mainTab = MainTab.SETTINGS.name
+    SoftStages(home, atOnce = hiddenTab) { state, waiting ->
+        when (state) {
+            HomeState.Loading -> HomeWait(waiting)
+            // While the message fades away its button does nothing more.
+            HomeState.Failed -> HomeMessage(stringResource(R.string.home_load_failed), stringResource(R.string.retry)) {
+                if (graph.home == HomeState.Failed) graph.retryHome()
+            }
+            HomeState.NoAddons -> HomeMessage(stringResource(R.string.home_no_addons), stringResource(R.string.home_open_addons)) {
+                graph.settingsSection = "CONTENT"
+                graph.settingsIntoPane = true
+                graph.mainTab = MainTab.SETTINGS.name
+            }
+            // New content (an add-on was added, removed or moved) starts again from the top.
+            is HomeState.Ready -> key(state.revision) { HomeContent(state) }
         }
-        // New content (an add-on was added, removed or moved) starts again from the top.
-        is HomeState.Ready -> key(state.revision) { HomeContent(state) }
+    }
+}
+
+/** What counts as the same stage of Home: rows that fill in stay on the page, anything else is a new page. */
+private fun stageOf(state: HomeState): Any = if (state is HomeState.Ready) state.revision else state
+
+/**
+ * The wait, a message and the rows give way to each other softly (395): a cover of the page colour comes in over the old
+ * one, the next is built under it, and the cover fades away, as the tabs do; Home itself never gets a layer of its own.
+ * Rows that are ready when the page opens have no cover at all, and with [atOnce] (Home behind another page) nothing fades.
+ */
+@Composable
+private fun SoftStages(state: HomeState, atOnce: Boolean, content: @Composable (HomeState, BooleanArray) -> Unit) {
+    var shown by remember { mutableStateOf(state) }
+    val latest by androidx.compose.runtime.rememberUpdatedState(state)
+    // Whether the wait's spinner has come yet: before that the page is empty and there is nothing to fade out.
+    val spinner = remember { booleanArrayOf(false) }
+    val cover = remember { androidx.compose.animation.core.Animatable(0f) }
+    val same = atOnce || stageOf(state) == stageOf(shown)
+    val coverMs = if (AppGraph.settings.reduceMotion) 0 else com.morivia.tv.design.RAIL_MS
+    LaunchedEffect(stageOf(state), atOnce) {
+        if (!same) {
+            if (shown == HomeState.Loading && !spinner[0]) cover.snapTo(1f) else cover.steadyTo(1f, coverMs)
+            spinner[0] = false
+            shown = latest
+            // The next one's first frames are its heaviest: the cover moves once they come on time again, and then only
+            // as fast as frames are drawn, so rows that came late never stand there from one frame to the next.
+            com.morivia.tv.design.settle()
+        } else {
+            shown = latest
+        }
+        if (cover.value > 0f) if (atOnce) cover.snapTo(0f) else cover.steadyTo(0f, coverMs)
+    }
+    val page = com.morivia.tv.design.LocalMoriviaSurfaces.current.background
+    Box(Modifier.fillMaxSize().drawWithContent { drawContent(); if (cover.value > 0f) drawRect(page, alpha = cover.value) }) {
+        content(if (same) state else shown, spinner)
+    }
+}
+
+/** The wait for Home's rows: a short one shows nothing, a longer one a spinner that comes in softly (395). */
+@Composable
+private fun HomeWait(shownYet: BooleanArray) {
+    var spinning by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(SPINNER_AFTER_MS)
+        spinning = true
+        shownYet[0] = true
+    }
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        androidx.compose.animation.AnimatedVisibility(
+            spinning,
+            enter = androidx.compose.animation.fadeIn(com.morivia.tv.design.railMotion()),
+            exit = androidx.compose.animation.fadeOut(com.morivia.tv.design.railMotion()),
+        ) { MoriviaSpinner() }
     }
 }
 

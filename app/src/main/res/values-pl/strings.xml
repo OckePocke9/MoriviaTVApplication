@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="who_title">Kto ogląda?</string>
-    <string name="who_subtitle">Wybierz profil, aby kontynuować</string>
+    <string name="who_subtitle">Aby kontynuować, wybierz profil</string>
+    <string name="who_subtitle_none">Utwórz profil, aby kontynuować</string>
     <string name="who_add">Dodaj profil</string>
     <string name="editor_new_title">Dodaj profil</string>
     <string name="editor_edit_title">Edytuj profil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Wybierz 4-cyfrowy PIN</string>
     <string name="pin_confirm">Wpisz PIN ponownie</string>
     <string name="pin_wrong">Błędny PIN. Spróbuj ponownie.</string>
+    <string name="pin_already">Ten profil ma już PIN. Najpierw go wpisz.</string>
+    <string name="pin_cant_check">Nie można teraz sprawdzić PIN-u. Spróbuj ponownie.</string>
+    <string name="pin_checking">Sprawdzanie…</string>
     <string name="pin_blocked">Zbyt wiele błędnych prób. Spróbuj ponownie za %1$s</string>
     <string name="pin_mismatch">Kody PIN nie były zgodne. Wybierz PIN ponownie.</string>
     <string name="pin_cancel">Anuluj</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">Prosty wybór. Tylko ustawienia, których potrzebuje większość: dodatki, wygląd, podstawowe odtwarzanie i śledzenie.</string>
     <string name="experience_advanced_card">Pełna kontrola. Wszystkie ustawienia Morivii, łącznie z drobnymi szczegółami odtwarzania i układu.</string>
     <string name="experience_pane_intro">Zmiana tylko pokazuje lub ukrywa strony. Ustawienia zostają.</string>
+    <string name="experience_change_to">Przełączyć na %1$s?</string>
     <string name="phone_page_plugins">Repozytoria wtyczek</string>
     <string name="more_audio_delay">Opóźnienie dźwięku  %1$s s</string>
     <string name="more_audio_later">Dźwięk później</string>
@@ -795,7 +800,7 @@
     <string name="tmdb_most_voted">Najwięcej głosów</string>
     <string name="notice_standard_player">MPV ma tutaj problem z tym filmem, więc odtwarza go standardowy odtwarzacz.</string>
     <string name="signin_sign_in">Zaloguj się</string>
-    <string name="signin_guest">Kontynuuj bez konta</string>
+    <string name="signin_guest">Bez konta</string>
     <string name="signin_sign_up">Zarejestruj się</string>
     <string name="settings_sign_out">Wyloguj się</string>
     <string name="settings_account">Konto</string>
@@ -820,19 +825,20 @@
     <string name="account_check_email">Sprawdź pocztę i potwierdź adres, a potem się zaloguj.</string>
     <string name="account_bad_email">Wpisz poprawny adres e-mail.</string>
     <string name="account_password_short">Hasło musi mieć co najmniej 8 znaków.</string>
+    <string name="signin_password_empty">Wpisz hasło.</string>
     <string name="account_wrong">Błędny e-mail lub hasło.</string>
     <string name="account_signup_refused">Serwer nie przyjął konta. Być może już istnieje.</string>
     <string name="account_failed">Nie można połączyć się z serwerem kont. Spróbuj ponownie.</string>
 
     <string name="account_connected_title">Konto połączone</string>
 
-    <string name="account_connected_new">Konto utworzone</string>
 
-    <string name="account_connected_body">Twoje konto jest połączone z tym telewizorem. Twoje dodatki, wtyczki, Biblioteka i Oglądaj dalej przychodzą z Twojego konta.</string>
+    <string name="welcome_back_name">Witaj ponownie, %1$s</string>
+    <string name="welcome_name">Witaj, %1$s</string>
+    <string name="welcome_body">Twoje dodatki, wtyczki, Biblioteka i Oglądaj dalej przychodzą z Twojego konta.</string>
 
     <string name="account_continue">Dalej</string>
 
-    <string name="account_connected_in_progress">W trakcie</string>
     <string name="account_total">Łącznie</string>
     <string name="account_too_many">Zbyt wiele prób. Poczekaj chwilę i spróbuj ponownie.</string>
     <string name="account_no_network">Brak połączenia z internetem. Sprawdź sieć i spróbuj ponownie.</string>
@@ -1118,23 +1124,15 @@
     <string name="theme_amber">Bursztyn</string>
     <string name="theme_aqua">Akwamaryna</string>
     <string name="theme_crimson">Karmazyn</string>
-    <string name="theme_emerald">Szmaragd</string>
-    <string name="theme_gold">Złoto</string>
     <string name="theme_indigo">Indygo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Ocean</string>
     <string name="theme_original">Oryginał</string>
     <string name="theme_purple">Fiolet</string>
-    <string name="theme_teal">Morski</string>
-    <string name="theme_white">Biel</string>
-    <string name="theme_cerulean">Lazur</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Brzoskwinia</string>
     <string name="theme_forest">Las</string>
-    <string name="theme_midnight">Północ</string>
     <string name="theme_olive">Oliwka</string>
     <string name="theme_plum">Śliwka</string>
-    <string name="theme_scarlet">Szkarłat</string>
-    <string name="theme_wine">Wino</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1209,8 +1207,10 @@
     <string name="profile_pin_saved">PIN zapisany</string>
     <string name="profile_pin_changed">PIN zmieniony</string>
     <string name="profile_pin_removed">Usunięto blokadę PIN</string>
+    <string name="profile_pin_not_saved">Zmiana PIN-u nie została zapisana. Sprawdź sieć i spróbuj ponownie.</string>
     <string name="profile_settings_copied">Skopiowano ustawienia</string>
     <string name="profile_keys_copied">Skopiowano klucze API</string>
+    <string name="profile_keys_none_missing">Brak brakujących kluczy API do skopiowania</string>
     <string name="editor_your_picture">Twoje zdjęcie</string>
     <string name="editor_picture_on_site">Dodaj własne zdjęcie na morivia.app</string>
     <string name="addons_web_where">Zeskanuj kod albo wejdź na %1$s w telefonie lub komputerze i wybierz %2$s.</string>
@@ -1221,7 +1221,13 @@
     <string name="addons_tv_page_added">Dodano: %1$s</string>
     <string name="home_layout_title">Jak ma wyglądać strona główna?</string>
     <string name="home_layout_sub">Układ, z jakim otwiera się strona główna tego profilu.</string>
-    <string name="home_layout_spotlight">W centrum uwagi</string>
-    <string name="home_layout_spotlight_sub">Duży polecany tytuł u góry, a pod nim rzędy filmów i seriali</string>
+    <string name="settings_home_layout">Układ strony głównej</string>
+    <string name="home_layout_classic">Klasyczny</string>
+    <string name="home_layout_grid">Siatka</string>
+    <string name="home_layout_modern">Nowoczesny</string>
+    <string name="home_layout_classic_sub">Polecany tytuł u góry, a pod nim rząd dla każdej kategorii.</string>
+    <string name="home_layout_grid_sub">Wszystko w jednej siatce, nazwa każdej kategorii pozostaje widoczna.</string>
+    <string name="home_layout_modern_sub">Jeden rząd naraz pod dużym obrazem wybranego tytułu.</string>
+    <string name="home_layout_later">Pojawi się w jednej z przyszłych wersji</string>
     <string name="numbers_hours_watched">Obejrzane godziny</string>
 </resources>

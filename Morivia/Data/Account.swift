@@ -23,19 +23,27 @@ struct TvLogin: Equatable {
     let webUrl: String
     /// The same page opened on "create account": a new viewer makes the account there and approves the TV.
     var signUpUrl: String { webUrl + "#/signup" }
-    let expiresAt: Date
-    let pollSeconds: Double
+    /// On the clock of [TvCode.now].
+    let expiresAtMs: Int64
+    /// How often the server may be asked about the code: never more often than every two seconds.
+    let pollMs: Int64
 
     /// The same code, put on screen at [now]: it counts down from a full five minutes, never past the server's own end.
-    func shownFrom(_ now: Date) -> TvLogin {
-        TvLogin(code: code, secret: secret, webUrl: webUrl, expiresAt: TvCodeAhead.shownUntil(expiresAt, now: now), pollSeconds: pollSeconds)
+    func shownFrom(_ now: Int64) -> TvLogin {
+        TvLogin(code: code, secret: secret, webUrl: webUrl, expiresAtMs: TvCodeAhead.shownUntil(expiresAtMs, now: now), pollMs: pollMs)
     }
 }
 
+/// [body] is the server's answer, kept to tell a session that ended from any other refusal; never logged. [retryAfter]:
+/// the answer said when to come back.
 struct AccountError: Error, LocalizedError {
     let message: String
     var code: Int = 0
+    var body = ""
+    var retryAfter = false
     var errorDescription: String? { message }
+    /// The server asked the TV to slow down (386): 429, or 503 that says when to come back.
+    var tooMany: Bool { AccountCooldown.limited(code, retryAfter) }
 }
 
 /// The Morivia account: signs in to the account server (a code approved on morivia.app, or email
@@ -54,9 +62,18 @@ final class AccountStore {
     /// Told when a session starts on this TV (a sign-in), not when one is renewed.
     @ObservationIgnored var onSignedIn: (() -> Void)?
 
+    /// This TV's name, sent with a code request (386); set by the app from its device registration.
+    @ObservationIgnored var deviceName: () -> String = { "Apple TV" }
+
     @ObservationIgnored private var accessToken: String?
+    /// How far this TV's clock was ahead of the server's when [accessToken] came; nil for one kept since before 395.
+    @ObservationIgnored private var clockAhead: Int64?
     @ObservationIgnored private var refreshToken: String?
     @ObservationIgnored private var refreshing: Task<String?, Never>?
+    /// When the last renewal failed without the session being refused; 0 when the last one worked or none failed.
+    @ObservationIgnored private var renewFailedAt: Int64 = 0
+    /// The access token the server last turned down as expired; [token] renews it even if the clock says it is good.
+    @ObservationIgnored private var refused: String?
     /// Counts sign-ins and sign-outs, so an answer that arrives late can tell it is out of date.
     @ObservationIgnored private var sessions = 0
     /// Read by views that depend on being signed in.
@@ -67,6 +84,7 @@ final class AccountStore {
     func load() {
         accessToken = Keychain.read("access") ?? prefs.string("access")
         refreshToken = Keychain.read("refresh") ?? prefs.string("refresh")
+        clockAhead = prefs.contains("clock_ahead") ? prefs.long("clock_ahead") : nil
         if let a = accessToken { readClaims(a) }
         revision += 1
     }
@@ -80,10 +98,19 @@ final class AccountStore {
         _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
         let secret = Data(bytes).base64EncodedString()
             .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_").replacingOccurrences(of: "=", with: "")
-        let text = try await post("/rest/v1/rpc/tv_start", ["p_nonce": secret])
-        guard let started = TvCode.parseStart(text, now: Date()) else { throw AccountError(message: "no_code") }
+        // The TV says what it is (386): its name and the type "tv". A server without that form of the function is asked
+        // once more in the old form, so a code can always be had.
+        let answer: MoriviaHttp.Answer
+        do {
+            answer = try await send("/rest/v1/rpc/tv_start", ["p_nonce": secret, "p_device_name": deviceName(), "p_device_type": "tv"])
+        } catch let e as AccountError where TvCode.noSuchFunction(e.code, e.body) {
+            answer = try await send("/rest/v1/rpc/tv_start", ["p_nonce": secret])
+        }
+        guard let started = TvCode.parseStart(answer.text, now: TvCode.now(), serverNow: webDateMs(answer.date)) else {
+            throw AccountError(message: "no_code")
+        }
         return TvLogin(code: started.code, secret: secret, webUrl: "\(Self.linkPage)?code=\(started.code)",
-                       expiresAt: started.expiresAt, pollSeconds: started.poll)
+                       expiresAtMs: started.expiresAtMs, pollMs: started.pollMs)
     }
 
     /// What the server says about the code now: still waiting, approved (with what it left for this TV) or run out.
@@ -124,14 +151,20 @@ final class AccountStore {
     }
 
     func signOut() {
-        let token = accessToken
+        let access = accessToken, refresh = refreshToken
+        // A token that has run out (the TV was asleep) ends nothing on the server: it is renewed once for this.
+        let good = access != refused && SessionCheck.stillGood(expires: access.flatMap { Self.time(in: $0, "exp") }, ahead: clockAhead, now: nowMs())
         clearSession()
-        guard let token, server.configured else { return }
+        guard server.configured, let access else { return }
         // Ends this TV's session on the server too; the TV is signed out either way.
-        let server = self.server
-        Task.detached {
-            _ = try? await MoriviaHttp.send("POST", server.url + "/auth/v1/logout?scope=local",
-                                            headers: ["apikey": server.key, "Authorization": "Bearer \(token)"], body: Data())
+        Task { @MainActor in
+            var token = access
+            if !good {
+                guard let refresh, let fresh = try? await post("/auth/v1/token?grant_type=refresh_token", ["refresh_token": refresh]),
+                      let (renewed, _) = findTokens(parseObject(fresh)) else { return }
+                token = renewed
+            }
+            _ = try? await MoriviaHttp.send("POST", server.url + "/auth/v1/logout?scope=local", headers: headers(token), body: Data())
         }
     }
 
@@ -139,9 +172,16 @@ final class AccountStore {
     func token() async -> String? {
         if let running = refreshing { return await running.value }
         guard let access = accessToken else { return nil }
-        if let expires = expiryOf(access), expires.timeIntervalSinceNow > 60 { return access }
+        // The TV's clock can be off by hours (after a restart without network time, say): how far it was when the token
+        // came is kept with it. A token the server has called expired is renewed whatever the clock says.
+        if access != refused && SessionCheck.stillGood(expires: Self.time(in: access, "exp"), ahead: clockAhead, now: nowMs()) { return access }
         guard let refresh = refreshToken else { return nil }
+        // A renewal that just failed (no answer, a server error, asked to slow down) is not tried again by every call
+        // waiting behind it: the token in hand is used until the pause is over (386).
+        if renewFailedAt != 0 && Uptime.ms - renewFailedAt < Self.renewPauseMs { return access }
         let before = sessions
+        // A task of its own: it runs to its end also when what asked for it is given up meanwhile (395). The server has
+        // replaced the sign-in by then, and an answer thrown away left this TV with the used one.
         let task = Task<String?, Never> { @MainActor in
             do {
                 let body = try await post("/auth/v1/token?grant_type=refresh_token", ["refresh_token": refresh])
@@ -150,14 +190,18 @@ final class AccountStore {
                     try keepSession(body)
                     sessions = before
                 }
-            } catch let e as AccountError {
-                // A refused refresh token means the session ended on the server; a network fault, a timeout or being
-                // asked to slow down (408, 429) keeps it.
-                if sessions == before, (400..<500).contains(e.code), e.code != 408, e.code != 429 {
-                    clearSession()
-                    onSessionEnded?()
+                renewFailedAt = 0
+            } catch {
+                if sessions == before {
+                    renewFailedAt = max(Uptime.ms, 1)
+                    // Only an answer that says the session or its refresh token is no longer valid ends it (383); any
+                    // other refusal, a proxy's 403, being asked to slow down, a server error or no answer keeps it.
+                    if let e = error as? AccountError, SessionCheck.refreshRefused(e.code, e.body) {
+                        clearSession()
+                        onSessionEnded?()
+                    }
                 }
-            } catch {}
+            }
             return accessToken
         }
         refreshing = task
@@ -168,77 +212,133 @@ final class AccountStore {
 
     // MARK: Requests
 
+    /**
+     * Runs [call] with a valid token. When the server says the token has run out although the TV's clock does not
+     * (a clock that is behind), the token is renewed and [call] runs once more. An answer that comes after the viewer signed
+     * out, or signed in to another account, belongs to nobody here any more: the work that asked for it is called off.
+     */
+    private func signedIn<T>(_ call: (String) async throws -> T) async throws -> T {
+        let mine = sessions
+        do {
+            let answer = try await withToken(call)
+            if sessions != mine { throw CancellationError() }
+            return answer
+        } catch {
+            if sessions != mine { throw CancellationError() }
+            if !calledOff(error) { AccountChanges.shared.callFailed() }
+            throw error
+        }
+    }
+
+    private func withToken<T>(_ call: (String) async throws -> T) async throws -> T {
+        guard let token = await token() else { throw AccountError(message: "signed_out", code: 401) }
+        do {
+            return try await call(token)
+        } catch let e as AccountError where SessionCheck.tokenRanOut(e.code, e.body) {
+            refused = token
+            guard let fresh = await self.token(), fresh != token else { throw e }
+            return try await call(fresh)
+        }
+    }
+
     /// Calls a server function that needs no sign-in, such as the codes that bring API keys from morivia.app.
     func publicRpc(_ name: String, _ args: JSONObject) async throws -> String {
         try await post("/rest/v1/rpc/\(name)", args)
     }
 
     /// Calls a server function as the signed-in viewer and returns its answer.
+    @discardableResult
     func userRpc(_ name: String, _ args: JSONObject = [:]) async throws -> String {
-        guard AccountScope.allows(function: name) else { throw AccountError(message: "not_from_this_app") }
-        guard let token = await token() else { throw AccountError(message: "signed_out", code: 401) }
-        return try await post("/rest/v1/rpc/\(name)", args, bearer: token)
+        try await signedIn { try await self.post("/rest/v1/rpc/\(name)", args, bearer: $0) }
     }
+
+    /// The same for a call that must reach the server at most once (395): the system's own network library never sends a
+    /// write a second time after a connection broke, so the caller learns that no answer came.
+    func userRpcOnce(_ name: String, _ args: JSONObject) async throws -> String { try await userRpc(name, args) }
 
     /// Whether the account still exists on the server. An access token keeps working for up to an hour after
     /// the account was deleted (on morivia.app, say), so the TV asks once at start instead of showing an
     /// empty account until then. False when the server no longer knows the session, nil when it could not tell.
     func sessionAlive() async -> Bool? {
-        guard let access = await token() else { return signedIn ? nil : false }
-        func ask(_ bearer: String) async -> (Int, String)? {
-            guard let a = try? await MoriviaHttp.send("GET", server.url + "/auth/v1/user",
-                                                      headers: ["apikey": server.key, "Authorization": "Bearer \(bearer)"], timeout: 10)
-            else { return nil }
-            return (a.code, a.text)
-        }
-        var answer = await ask(access)
-        // A token the server no longer takes is renewed once before the session counts as gone.
-        if answer?.0 == 401, let renewed = await token(), renewed != access { answer = await ask(renewed) }
-        // The answer must be this account, with an email.
-        switch SessionCheck.verdict(code: answer?.0, body: answer?.1, userId: userId) {
+        // A token turned down only as run out (a clock that is behind kept it) is renewed once and the question asked
+        // once more; the sign-in ends only when the server says the session, its renewal or the account is gone.
+        let verdict = await SessionCheck.check(
+            token: await token(), userId: { self.userId },
+            ask: { bearer in
+                let path = "/auth/v1/user"
+                let answer = try? await AccountCooldown.send("GET", path) {
+                    try await MoriviaHttp.exchange("GET", self.server.url + path, headers: self.headers(bearer), timeout: 12)
+                }
+                return answer.map { ($0.code, $0.text) }
+            },
+            renew: { old in
+                self.refused = old
+                return await self.token()
+            })
+        switch verdict {
         case .alive: return true
         case .gone: return false
         case .unknown: return nil
         }
     }
 
+    private func headers(_ bearer: String?) -> [String: String] {
+        var h = ["apikey": server.key, "Accept": "application/json"]
+        if let bearer { h["Authorization"] = "Bearer \(bearer)" }
+        return h
+    }
+
     /// Reads from the account server's tables as the signed-in viewer.
     func userGet(_ path: String) async throws -> String {
-        guard let token = await token() else { throw AccountError(message: "signed_out", code: 401) }
-        let (code, text) = try await MoriviaHttp.send("GET", server.url + path, headers: [
-            "apikey": server.key, "Authorization": "Bearer \(token)", "Accept": "application/json"])
-        guard (200..<300).contains(code) else { throw AccountError(message: "http", code: code) }
-        return text
+        try await signedIn { token in
+            let answer = try await AccountCooldown.send("GET", path) {
+                try await MoriviaHttp.exchange("GET", self.server.url + path, headers: self.headers(token))
+            }
+            guard (200..<300).contains(answer.code) else { throw AccountError(message: "http", code: answer.code) }
+            return answer.text
+        }
     }
 
     /// Writes to the account server's tables as the signed-in viewer: POST, PATCH or DELETE.
     @discardableResult
     func userSend(_ method: String, _ path: String, body: String? = nil, prefer: String? = nil) async throws -> String {
-        guard AccountScope.allowsTableWrites else { throw AccountError(message: "not_from_this_app") }
-        guard let token = await token() else { throw AccountError(message: "signed_out", code: 401) }
-        var headers = ["apikey": server.key, "Authorization": "Bearer \(token)", "Accept": "application/json"]
-        if let prefer { headers["Prefer"] = prefer }
-        let (code, text) = try await MoriviaHttp.send(method, server.url + path, headers: headers, body: body?.data(using: .utf8))
-        guard (200..<300).contains(code) else { throw AccountError(message: serverMessage(text) ?? "http", code: code) }
-        return text
+        try await signedIn { token in
+            var headers = self.headers(token)
+            if let prefer { headers["Prefer"] = prefer }
+            let answer = try await AccountCooldown.send(method, path) {
+                try await MoriviaHttp.exchange(method, self.server.url + path, headers: headers, body: body?.data(using: .utf8))
+            }
+            guard (200..<300).contains(answer.code) else {
+                throw AccountError(message: self.serverMessage(answer.text) ?? "http", code: answer.code)
+            }
+            return answer.text
+        }
+    }
+
+    private func post(_ path: String, _ json: JSONObject, bearer: String? = nil) async throws -> String {
+        try await send(path, json, bearer: bearer).text
     }
 
     /// Sign-in requests answer within seconds or not at all: no half-minute waits on a dead connection.
-    private func post(_ path: String, _ json: JSONObject, bearer: String? = nil) async throws -> String {
+    private func send(_ path: String, _ json: JSONObject, bearer: String? = nil) async throws -> MoriviaHttp.Answer {
         guard server.configured else { throw AccountError(message: "not_configured") }
-        var headers = ["apikey": server.key, "Accept": "application/json"]
-        if let bearer { headers["Authorization"] = "Bearer \(bearer)" }
         let body = jsonString(json).data(using: .utf8)
-        func call() async throws -> String {
-            let (code, text) = try await MoriviaHttp.send("POST", server.url + path, headers: headers, body: body, timeout: 12)
-            guard (200..<300).contains(code) else { throw AccountError(message: serverMessage(text) ?? "http", code: code) }
-            return text
+        func call() async throws -> MoriviaHttp.Answer {
+            let answer = try await AccountCooldown.send("POST", path) {
+                try await MoriviaHttp.exchange("POST", self.server.url + path, headers: self.headers(bearer), body: body, timeout: 12)
+            }
+            guard (200..<300).contains(answer.code) else {
+                throw AccountError(message: serverMessage(answer.text) ?? "http", code: answer.code, body: answer.text,
+                                   retryAfter: answer.retryAfter != nil)
+            }
+            return answer
         }
-        // A sign-in call meeting a server fault or no connection is asked once more at once.
-        let signInCall = path.hasPrefix("/auth/") || path.hasPrefix("/rest/v1/rpc/tv_")
+        // The sign-in calls are asked once more on server trouble (see [AuthRetry]), but not when the server asked the TV
+        // to slow down (386): the next request waits for the time it named instead.
+        let signInCall = AccountCooldown.signInPath(path)
         do {
             return try await call()
-        } catch let e as AccountError where signInCall && AuthRetry.status(e.code) {
+        } catch let e as AccountError where signInCall && !e.tooMany && AuthRetry.status(e.code) {
             return try await call()
         } catch let e where signInCall && AuthRetry.error(e) {
             return try await call()
@@ -259,6 +359,8 @@ final class AccountStore {
         sessions += 1
         accessToken = access
         refreshToken = refresh
+        clockAhead = SessionCheck.clockAhead(issued: Self.time(in: access, "iat"), now: nowMs())
+        prefs.put("clock_ahead", clockAhead)
         if Keychain.write("access", access) && Keychain.write("refresh", refresh) {
             prefs.edit { $0.remove("access").remove("refresh") }
         } else {
@@ -286,7 +388,8 @@ final class AccountStore {
         userId = nil
         Keychain.delete("access")
         Keychain.delete("refresh")
-        prefs.edit { $0.remove("access").remove("refresh") }
+        clockAhead = nil
+        prefs.edit { $0.remove("access").remove("refresh").remove("clock_ahead") }
         revision += 1
     }
 
@@ -296,9 +399,10 @@ final class AccountStore {
         userId = claims.text("sub")
     }
 
-    private func expiryOf(_ token: String) -> Date? {
-        guard let exp = Self.claims(token)?.double("exp"), exp > 0 else { return nil }
-        return Date(timeIntervalSince1970: exp)
+    /// A time the server wrote into the token: "exp", when it runs out, or "iat", when it was given.
+    private static func time(in token: String, _ claim: String) -> Int64? {
+        guard let at = claims(token)?.long(claim), at > 0 else { return nil }
+        return at * 1000
     }
 
     static func claims(_ token: String) -> JSONObject? {
@@ -310,6 +414,8 @@ final class AccountStore {
         return (try? JSONSerialization.jsonObject(with: data)) as? JSONObject
     }
 
+    /// How long a failed renewal is not tried again (386).
+    private static let renewPauseMs: Int64 = 30_000
     /// Where a code is approved: the site opens its "Link TV" page when the address carries a code.
     static let linkPage = "https://morivia.app/"
     /// Letters and digits that cannot be mistaken for each other on a TV screen.

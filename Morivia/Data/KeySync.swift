@@ -4,11 +4,12 @@ import CryptoKit
 
 /**
  * API keys typed on morivia.app come to the TV, and keys typed on the TV go to the account, so the site shows them.
- * Table `account_keys`: one row per profile number (1–6) and service, and number 0 for every profile without a row
- * of its own. With the same table, rows and saved state ("morivia_sync", "keys_…").
+ * Table `account_keys`: one row per profile number (from 1) and service. Each profile reads and writes only its own row
+ * (383); number 0, once the default for every profile without one, is no longer used.
  *
- * Every profile has logins of its own and goes with its own row; row 0 (once everyone's) is not used. While
- * [AccountScope.sendsSetup] is off, keys only come from the account: one typed or cleared here stays so on this TV.
+ * On the TV a profile has logins of its own ([SharedLogin]); only a debrid code sign-in may still be the first
+ * profile's, and then goes with the first profile's row. A row of its own on the account gives the profile a login of its
+ * own here too.
  *
  * Per login this TV remembers the value both sides last agreed on (as a hash, never the key) and the row's time then.
  * The newer side wins: a row newer than that is applied exactly as if the key had been typed (checked with the
@@ -20,6 +21,7 @@ final class KeySync {
     /// One service as the TV keeps it for the profile in use.
     struct Slot {
         let service: String
+        let login: SharedLogin
         /// The key in use; "" for none; nil when this service is not a key here (skip it).
         let read: @MainActor () -> String?
         /// Uses the key as if typed; false when the service refused it.
@@ -27,15 +29,16 @@ final class KeySync {
         let clear: @MainActor () -> Void
     }
 
-    /// Set by the app: the profile in use's services.
+    /// Set by the app: the profile in use's services, and how to give that profile a login of its own.
     var slots: @MainActor () -> [Slot] = { [] }
+    var takeOwnLogin: @MainActor (SharedLogin) -> Void = { _ in }
     /// A key from the account was refused by its service.
     var refused: @MainActor () -> Void = {}
 
     private let account: AccountStore
     private let profiles: ProfileStore
     private let state = Prefs.named("morivia_sync")
-    private let lock = SerialWork()
+    private let lock = SyncLock()
 
     /// What the keys read as when last looked at, and the push waiting to go after a change.
     private var lastSnapshot: String?
@@ -65,6 +68,20 @@ final class KeySync {
         }
     }
 
+    /// Whether a key of the profile in use is another here than what this TV and the account last agreed on (395).
+    func unsent() -> Bool {
+        guard let id = profiles.activeId else { return false }
+        return slots().contains { slot in
+            guard let here = slot.read() else { return false }
+            return Self.hash(here) != state.string("keys_\(holder(id, slot.login))_\(slot.service)_hash", "")
+        }
+    }
+
+    /// Whose login a profile uses, as this TV remembers it.
+    private func holder(_ id: String, _ login: SharedLogin) -> String {
+        id != profiles.primaryId && profiles.ownsLogin(id, login) ? "own_\(id)" : "first"
+    }
+
     /**
      * Calls [push] a moment after [snapshot] reads differently, so a key typed, changed or cleared on this TV goes to
      * the account. The first reading is only remembered. A newer change waits for its own moment.
@@ -91,47 +108,50 @@ final class KeySync {
     /// on this TV as they are.
     func sync(_ profileNumber: @escaping @MainActor (String?) -> Int?) async {
         guard account.signedIn, let user = account.userId, let id = profiles.activeId else { return }
-        await lock.run { [self] in
-            do {
-                try await self.syncAll(user, id, profileNumber)
-            } catch {
-                print("MoriviaSync: Key sync skipped")
-            }
+        do {
+            try await lock.withLock { try await syncAll(user, id, profileNumber) }
+        } catch {
+            print("MoriviaSync: Key sync skipped")
         }
     }
 
     private func syncAll(_ user: String, _ id: String, _ profileNumber: @MainActor (String?) -> Int?) async throws {
-        let path: String = "/rest/v1/account_keys?user_id=eq.\(user)&select=user_id,profile_index,service,value,updated_at"
-        let text: String = try await account.userGet(path)
+        let text = try await account.userGet("/rest/v1/account_keys?user_id=eq.\(user)&select=user_id,profile_index,service,value,updated_at")
         var rows: [Row] = []
-        for item in parseArray(text) {
-            guard let o = item as? JSONObject else { continue }
+        for case let o as JSONObject in parseArray(text) {
             // Never a key of another account, whatever the server answers.
             if o.str("user_id") != user { continue }
-            let index: Int = o.int("profile_index") ?? -1
-            let at: Int64 = o.long("updated_at") ?? 0
-            rows.append(Row(index: index, value: o.str("value").trimmed, at: at, service: o.str("service")))
+            rows.append(Row(index: o.int("profile_index") ?? -1, value: o.str("value").trimmed, at: o.long("updated_at") ?? 0,
+                            service: o.str("service")))
         }
-        func row(_ index: Int, _ service: String) -> Row? {
-            rows.first { $0.index == index && $0.service == service }
-        }
+        func row(_ index: Int?, _ service: String) -> Row? { rows.first { $0.index == index && $0.service == service } }
 
-        // Each profile reads its own row only. One not on the account has no number.
-        guard let target = profileNumber(id) else { return }
-        let holder: String = id == profiles.primaryId ? "first" : "own_\(id)"
+        let first = profiles.primaryId ?? id
+        let mine = profileNumber(id)
+        let firstNumber = profileNumber(first)
+        // Another profile or account in use meanwhile (397): the services now read and write that one's keys, so nothing more is
+        // compared here; the profile that came into use is brought in step by itself.
+        func still() throws {
+            if profiles.activeId != id || account.userId != user { throw CancellationError() }
+        }
         for slot in slots() {
-            let own: Row? = row(target, slot.service)
+            try still()
+            // A row of its own on the account: this profile gets a login of its own here.
+            if id != first && mine != nil && row(mine, slot.service) != nil && !profiles.ownsLogin(id, slot.login) { takeOwnLogin(slot.login) }
+            let owned = id != first && profiles.ownsLogin(id, slot.login)
+            // A profile that still uses the first profile's sign-in goes with that profile's row; one not on the account
+            // yet has no number and waits.
+            guard let target = owned ? mine : firstNumber else { continue }
             do {
-                try await one(slot, holder: holder, remote: own, fallback: false, target: target, targetExists: own != nil)
-            } catch let stop as CancellationError {
-                throw stop
+                try await one(slot, holder: holder(id, slot.login), remote: row(target, slot.service), target: target, still: still)
             } catch {
+                if calledOff(error) { throw error }
                 print("MoriviaSync: Key sync skipped for \(slot.service)")
             }
         }
     }
 
-    private func one(_ slot: Slot, holder: String, remote: Row?, fallback: Bool, target: Int, targetExists: Bool) async throws {
+    private func one(_ slot: Slot, holder: String, remote: Row?, target: Int, still: @MainActor () throws -> Void) async throws {
         guard let local = slot.read() else { return }
         let base: String = "keys_\(holder)_\(slot.service)"
         let agreed: String = state.string("\(base)_hash", "")
@@ -141,15 +161,10 @@ final class KeySync {
         func log(_ what: String) { print("MoriviaSync: Key \(slot.service) (\(holder)): \(what)") }
         let remoteKey: RemoteKey? = remote.map { RemoteKey(index: $0.index, at: $0.at) }
         let step: KeyStep = keyStep(localHash: Self.hash(local), agreed: agreed, agreedAt: agreedAt, agreedIndex: agreedIndex,
-                                    remote: remoteKey, fallback: fallback)
-        if !AccountScope.sendsSetup && step.changesAccount { return }
+                                    remote: remoteKey)
         switch step {
         case .nothing:
             return
-        case .sendOwn:
-            // A login of this profile's own, changed here, goes up before row 0 (everyone's default) is looked at.
-            try await upload(slot.service, base: base, local: local, target: target)
-            log("sent to row \(target)")
         case .followAccount:
             // Changed on the site (or another TV) since the two last agreed: the TV takes it.
             guard let remote else { return }
@@ -177,16 +192,16 @@ final class KeySync {
         case .removeOnAccount:
             // Cleared here, by the viewer, after this TV and the account agreed on it: the account follows.
             guard let user = account.userId else { return }
-            // Only a row of this login's own goes; row 0 serves the other profiles too.
-            if targetExists && (target != 0 || holder == "first") {
-                let path: String = "/rest/v1/account_keys?user_id=eq.\(user)&profile_index=eq.\(target)&service=eq.\(slot.service)"
-                try await account.userSend("DELETE", path)
+            if remote != nil {
+                let path = "/rest/v1/account_keys?user_id=eq.\(user)&profile_index=eq.\(target)&service=eq.\(slot.service)"
+                try await OwnWrites.around { try await account.userSend("DELETE", path) }
+                try still()
             }
             log("cleared here, row \(target) removed")
             remember(base, "", at: 0, index: -1)
         case .send:
             // Typed here: the account follows.
-            try await upload(slot.service, base: base, local: local, target: target)
+            try await upload(slot.service, base: base, local: local, target: target, after: max(remote?.at ?? 0, agreedAt), still: still)
             log("sent to row \(target)")
         }
     }
@@ -200,9 +215,12 @@ final class KeySync {
         }
     }
 
-    private func upload(_ service: String, base: String, local: String, target: Int) async throws {
+    /// Sends a key typed here, with a time later than [after], the newest the two know of: other TVs only take a row that is
+    /// newer than theirs, and this TV's clock may be behind.
+    private func upload(_ service: String, base: String, local: String, target: Int, after: Int64,
+                        still: @MainActor () throws -> Void) async throws {
         guard let user = account.userId else { return }
-        let now: Int64 = nowMs()
+        let now: Int64 = max(nowMs(), after + 1)
         let row: JSONObject = [
             "user_id": user,
             "profile_index": target,
@@ -210,9 +228,12 @@ final class KeySync {
             "value": local,
             "updated_at": now
         ]
-        let body: String = jsonString([row])
-        try await account.userSend("POST", "/rest/v1/account_keys?on_conflict=user_id,profile_index,service", body: body,
-                                   prefer: "resolution=merge-duplicates,return=minimal")
+        OwnWrites.sends(OwnWrites.rowOf("account_keys", row))
+        try await OwnWrites.around {
+            try await account.userSend("POST", "/rest/v1/account_keys?on_conflict=user_id,profile_index,service", body: jsonString([row]),
+                                       prefer: "resolution=merge-duplicates,return=minimal")
+        }
+        try still()
         remember(base, local, at: now, index: target)
     }
 
@@ -234,10 +255,7 @@ struct RemoteKey: Equatable {
 }
 
 enum KeyStep: Equatable {
-    case nothing, sendOwn, followAccount, clearHere, removeOnAccount, send
-
-    /// The step writes to the account's row, or takes it away.
-    var changesAccount: Bool { self == .sendOwn || self == .removeOnAccount || self == .send }
+    case nothing, followAccount, clearHere, removeOnAccount, send
 }
 
 /**
@@ -246,8 +264,7 @@ enum KeyStep: Equatable {
  * the account when this TV had agreed on one with it and the viewer cleared it here since: a key merely missing here,
  * as on a TV that has just signed in, never takes the account's key away.
  */
-func keyStep(localHash: String, agreed: String, agreedAt: Int64, agreedIndex: Int, remote: RemoteKey?, fallback: Bool) -> KeyStep {
-    if fallback && !localHash.isEmpty && localHash != agreed { return .sendOwn }
+func keyStep(localHash: String, agreed: String, agreedAt: Int64, agreedIndex: Int, remote: RemoteKey?) -> KeyStep {
     if let remote, remote.at > agreedAt || remote.index != agreedIndex { return .followAccount }
     if remote == nil && agreedAt > 0 && localHash == agreed { return .clearHere }
     if localHash == agreed { return .nothing }
@@ -266,11 +283,11 @@ extension AppModel {
         let settings: ProfileSettings = self.settings
         let debrid: DebridStore = self.debrid
         var list: [KeySync.Slot] = []
-        list.append(KeySync.Slot(service: "tmdb",
+        list.append(KeySync.Slot(service: "tmdb", login: .tmdb,
                                  read: { tmdb.apiKey ?? "" },
                                  apply: { key in try await tmdb.connect(key) },
                                  clear: { tmdb.disconnect() }))
-        list.append(KeySync.Slot(service: "mdblist",
+        list.append(KeySync.Slot(service: "mdblist", login: .mdblistKey,
                                  read: { mdblist.apiKey ?? "" },
                                  apply: { key in
                                      do {
@@ -281,14 +298,14 @@ extension AppModel {
                                      }
                                  },
                                  clear: { mdblist.removeKey() }))
-        list.append(KeySync.Slot(service: "introdb",
+        list.append(KeySync.Slot(service: "introdb", login: .skipTimes,
                                  read: { settings.introDbKey },
                                  apply: { key in
                                      settings.changeIntroDbKey(key)
                                      return true
                                  },
                                  clear: { settings.changeIntroDbKey("") }))
-        list.append(KeySync.Slot(service: "animeskip",
+        list.append(KeySync.Slot(service: "animeskip", login: .skipTimes,
                                  read: { settings.animeSkipId },
                                  apply: { key in
                                      settings.changeAnimeSkipId(key)
@@ -296,7 +313,7 @@ extension AppModel {
                                  },
                                  clear: { settings.changeAnimeSkipId("") }))
         for service in DebridService.allCases {
-            list.append(KeySync.Slot(service: service.key,
+            list.append(KeySync.Slot(service: service.key, login: .debrid,
                                      read: { debrid.pastedKey(service) },
                                      apply: { key in
                                          do {
@@ -336,6 +353,7 @@ extension AppModel {
     /// this TV.
     func startKeySync() {
         keySync.slots = { [weak self] in self?.keySlots() ?? [] }
+        keySync.takeOwnLogin = { [weak self] login in self?.changeOwnLogin(login, true) }
         keySync.refused = { [weak self] in self?.showNotice("account_key_refused") }
         keySync.watch({ [weak self] in self?.keySnapshot() ?? "" }, push: { [weak self] in await self?.syncKeys() })
     }

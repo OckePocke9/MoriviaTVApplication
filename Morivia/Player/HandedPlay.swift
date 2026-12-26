@@ -208,7 +208,7 @@ extension AppModel {
         guard length >= PlayerEngine.clipBelowMs else { return }
         let position: Int64 = Self.reached(told, lengthMs: length)
         history.record(meta, video, position, length)
-        historySync.flushNow()
+        sync.flushNow()
         // After tvOS closed Morivia the source is not known any more, only the title.
         let unknown = Stream(addon: "", name: "", description: "", url: nil, externalUrl: nil, ytId: nil, infoHash: nil,
                              headers: [:], bingeGroup: nil)

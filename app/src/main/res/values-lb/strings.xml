@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Wien kuckt?</string>
     <string name="who_subtitle">Wiel e Profil fir weiderzemaachen</string>
+    <string name="who_subtitle_none">Maach e Profil fir weiderzemaachen</string>
     <string name="who_add">Profil derbäisetzen</string>
     <string name="editor_new_title">Profil derbäisetzen</string>
     <string name="editor_edit_title">Profil änneren</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Wiel e 4-stellege PIN</string>
     <string name="pin_confirm">Gëff de PIN nach eng Kéier an</string>
     <string name="pin_wrong">Falsche PIN. Probéier nach eng Kéier.</string>
+    <string name="pin_already">Dëse Profil huet schonn eng PIN. Gëff déi fir d’éischt an.</string>
+    <string name="pin_cant_check">De PIN kann elo net gepréift ginn. Probéier nach eng Kéier.</string>
+    <string name="pin_checking">Gëtt gepréift…</string>
     <string name="pin_blocked">Ze vill falsch Versich. Probéiert et an %1$s nach eng Kéier</string>
     <string name="pin_mismatch">D’PINen hunn net iwwereneegestëmmt. Wiel nach eng Kéier e PIN.</string>
     <string name="pin_cancel">Ofbriechen</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">Déi einfach Wiel. Nëmmen d’Astellungen, déi déi meescht brauchen: Erweiderungen, Ausgesinn, einfacht Ofspillen an Tracking.</string>
     <string name="experience_advanced_card">Voll Kontroll. All Astellung a Morivia, och déi fein Detailer vum Ofspillen an vum Layout.</string>
     <string name="experience_pane_intro">Wiesselen verstoppt oder weist just Säiten. Deng Astellunge bleiwe wéi se sinn.</string>
+    <string name="experience_change_to">Op %1$s wiesselen?</string>
     <string name="phone_page_plugins">Plugin-Repositoryen</string>
     <string name="more_audio_delay">Tounverspéidung  %1$s s</string>
     <string name="more_audio_later">Toun méi spéit</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Meescht Stëmmen</string>
     <string name="notice_standard_player">MPV huet hei Problemer mat dësem Video, dofir spillt de Standard-Player en of.</string>
     <string name="signin_sign_in">Umellen</string>
-    <string name="signin_guest">Ouni Kont weidermaachen</string>
+    <string name="signin_guest">Ouni Kont</string>
     <string name="signin_sign_up">Registréieren</string>
     <string name="settings_sign_out">Ofmellen</string>
     <string name="settings_account">Kont</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Kuck an deng E-Mailen a bestäteg d’Adress, mell dech dann un.</string>
     <string name="account_bad_email">Gëff eng gëlteg E-Mail-Adress an.</string>
     <string name="account_password_short">D’Passwuert brauch op d’mannst 8 Zeechen.</string>
+    <string name="signin_password_empty">Gëff däi Passwuert an.</string>
     <string name="account_wrong">Falsch E-Mail oder falscht Passwuert.</string>
     <string name="account_signup_refused">De Server huet dee Kont net ugeholl. Vläicht gëtt et en schonn.</string>
     <string name="account_failed">De Kontserver war net z’areechen. Probéier nach eng Kéier.</string>
 
     <string name="account_connected_title">Kont verbonnen</string>
 
-    <string name="account_connected_new">Kont erstallt</string>
 
-    <string name="account_connected_body">Däi Kont ass op dësem Fernseh verbonnen. Deng Erweiderungen, Plugins, Bibliothéik a Weiderkucken kommen aus dengem Kont mat.</string>
+    <string name="welcome_back_name">Wëllkomm zeréck, %1$s</string>
+    <string name="welcome_name">Wëllkomm, %1$s</string>
+    <string name="welcome_body">Deng Erweiderungen, Plugins, Bibliothéik a Weiderkucken kommen aus dengem Kont mat.</string>
 
     <string name="account_continue">Weider</string>
 
-    <string name="account_connected_in_progress">Am Gaang</string>
     <string name="account_total">Total</string>
     <string name="account_too_many">Ze vill Versich. Waart e Moment a probéiert et nach eng Kéier.</string>
     <string name="account_no_network">Keng Internetverbindung. Kuckt d\'Netz no a probéiert et nach eng Kéier.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Bernstee</string>
     <string name="theme_aqua">Aqua</string>
     <string name="theme_crimson">Karmesin</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Gold</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Ozean</string>
     <string name="theme_original">Original</string>
     <string name="theme_purple">Mof</string>
-    <string name="theme_teal">Petrol</string>
-    <string name="theme_white">Wäiss</string>
-    <string name="theme_cerulean">Azur</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Piisch</string>
     <string name="theme_forest">Bësch</string>
-    <string name="theme_midnight">Hallefnuecht</string>
     <string name="theme_olive">Olive</string>
     <string name="theme_plum">Promm</string>
-    <string name="theme_scarlet">Scharlach</string>
-    <string name="theme_wine">Wäin</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d Kan.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN gespäichert</string>
     <string name="profile_pin_changed">PIN geännert</string>
     <string name="profile_pin_removed">PIN-Spär ewechgeholl</string>
+    <string name="profile_pin_not_saved">D’PIN-Ännerung gouf net gespäichert. Préif d’Netz a probéier nach eng Kéier.</string>
     <string name="profile_settings_copied">Astellunge kopéiert</string>
     <string name="profile_keys_copied">API-Schlëssele kopéiert</string>
+    <string name="profile_keys_none_missing">Keng feelend API-Schlësselen fir ze kopéieren</string>
     <string name="editor_your_picture">Däi Bild</string>
     <string name="editor_picture_on_site">Setz en eegent Bild op morivia.app derbäi</string>
     <string name="addons_web_where">Scann de Code, oder géi um Handy oder Computer op %1$s a wiel %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Derbäigesat: %1$s</string>
     <string name="home_layout_title">Wéi soll Doheem ausgesinn?</string>
     <string name="home_layout_sub">De Layout, mat deem Doheem vun dësem Profil opgeet.</string>
-    <string name="home_layout_spotlight">Spotlight</string>
-    <string name="home_layout_spotlight_sub">Uewen e groussen ausgewielten Titel, dann Reie mat Filmer a Serien</string>
+    <string name="settings_home_layout">Doheem-Layout</string>
+    <string name="home_layout_classic">Klassesch</string>
+    <string name="home_layout_grid">Raster</string>
+    <string name="home_layout_modern">Modern</string>
+    <string name="home_layout_classic_sub">Uewen en ausgewielten Titel, dann eng Rei fir all Kategorie.</string>
+    <string name="home_layout_grid_sub">Alles an engem Raster, den Numm vun all Kategorie bleift ze gesinn.</string>
+    <string name="home_layout_modern_sub">Eng Rei no där anerer ënner engem grousse Bild vum gewielten Titel.</string>
+    <string name="home_layout_later">Kënnt an enger zukünfteger Versioun</string>
     <string name="numbers_hours_watched">Gekuckte Stonnen</string>
 </resources>

@@ -294,7 +294,7 @@ private fun ServiceCard(
                                         syncing = true
                                         result = null
                                         scope.launch {
-                                            val ok = AppGraph.syncService(service.key)
+                                            val ok = AppGraph.syncService(service.key, atOnce = true)
                                             result = if (ok) R.string.tracking_synced else R.string.tracking_sync_failed
                                             syncing = false
                                             onSynced()

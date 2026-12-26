@@ -7,15 +7,31 @@ import Observation
 @MainActor @Observable
 final class ProfileSettings {
     @ObservationIgnored private var prefs: Prefs?
+    /// Where the Anime-Skip and IntroDB keys are kept: the profile's own set, or the first profile's while it uses its keys.
+    @ObservationIgnored private var keyPrefs: Prefs?
+    /// Where every profile's Live TV sources are kept: the first profile's set.
+    @ObservationIgnored private var livePrefs: Prefs?
     private(set) var revision = 0
 
-    func loadFor(_ profileId: String) {
-        prefs = Prefs.named("morivia_settings_\(profileId)")
+    func loadFor(_ profileId: String, keysFrom: String? = nil, liveFrom: String? = nil) {
+        prefs = Self.set(profileId)
+        keyPrefs = Self.set(keysFrom ?? profileId)
+        livePrefs = Self.set(liveFrom ?? profileId)
+        plain = false
         output = ""
         revision += 1
     }
 
-    func deleteFor(_ profileId: String) { Prefs.named("morivia_settings_\(profileId)").clear() }
+    private static func set(_ profileId: String) -> Prefs { Prefs.named(OwnSettings.prefix + profileId) }
+
+    func deleteFor(_ profileId: String) { Self.set(profileId).clear() }
+
+    /// Signed out, no profile's text settings apply: normal size, Morivia's font. Nothing saved changes.
+    func plainText() {
+        plain = true
+        revision += 1
+    }
+    @ObservationIgnored private var plain = false
 
     // MARK: Reading and writing
 
@@ -27,21 +43,17 @@ final class ProfileSettings {
     func set(_ key: String, _ value: Any?) {
         prefs?.put(key, value)
         revision += 1
-        onChanged?(key)
     }
-
-    /// Told after every change, so the account's shared settings can follow.
-    @ObservationIgnored var onChanged: ((String) -> Void)?
 
     // MARK: Appearance
 
     var blackBackground: Bool { bool("black_background", false) }
     var blackCards: Bool { bool("black_cards", false) }
     /// All text a size larger, for reading from further away.
-    var largeText: Bool { bool("large_text", false) }
+    var largeText: Bool { bool("large_text", false) && !plain }
     var iconFollowsTheme: Bool { bool("icon_follows_theme", true) }
     /// The app's typeface: Morivia's own pair, Plus Jakarta Sans everywhere, or the device's.
-    var appFont: String { string("app_font", Self.fontMorivia) }
+    var appFont: String { plain ? Self.fontMorivia : string("app_font", Self.fontMorivia) }
     var focusGlow: Bool { bool("focus_glow", false) }
     var sidebarNames: Bool { bool("sidebar_names", false) }
     /// The closed side menu names its icons under them.
@@ -146,14 +158,38 @@ final class ProfileSettings {
 
     // MARK: Keys of the profile's own (or the shared ones)
 
-    var animeSkipId: String { _ = revision; return prefs?.string("anime_skip_id") ?? "" }
-    var introDbKey: String { _ = revision; return prefs?.string("introdb_key") ?? "" }
+    var animeSkipId: String { _ = revision; return keyPrefs?.string("anime_skip_id") ?? "" }
+    var introDbKey: String { _ = revision; return keyPrefs?.string("introdb_key") ?? "" }
     /// An address for posters with {imdb} where the title's IMDb id goes, such as a rating-poster service.
-    var posterPattern: String { _ = revision; return prefs?.string("poster_pattern") ?? "" }
+    var posterPattern: String { _ = revision; return keyPrefs?.string("poster_pattern") ?? "" }
 
-    func changeAnimeSkipId(_ v: String) { prefs?.put("anime_skip_id", v.trimmed); revision += 1 }
-    func changeIntroDbKey(_ v: String) { prefs?.put("introdb_key", v.trimmed); revision += 1 }
-    func changePosterPattern(_ v: String) { prefs?.put("poster_pattern", v.trimmed); revision += 1 }
+    func changeAnimeSkipId(_ v: String) { keyPrefs?.put("anime_skip_id", v.trimmed); revision += 1 }
+    func changeIntroDbKey(_ v: String) { keyPrefs?.put("introdb_key", v.trimmed); revision += 1 }
+    func changePosterPattern(_ v: String) { keyPrefs?.put("poster_pattern", v.trimmed); revision += 1 }
+
+    /// Empties a profile's own Anime-Skip and IntroDB keys, before it starts using keys of its own.
+    func clearKeysOf(_ profileId: String) {
+        Self.set(profileId).edit { $0.remove("anime_skip_id").remove("introdb_key") }
+        revision += 1
+    }
+
+    // MARK: Live TV sources
+
+    private static func liveKey(_ profileId: String) -> String { "live_" + profileId }
+
+    /// A profile's live TV sources and favourite channels; kept under its own id, so profiles never share them.
+    func liveData(_ profileId: String) -> JSONObject { parseObject(livePrefs?.string(Self.liveKey(profileId)) ?? "{}") ?? [:] }
+    func saveLiveData(_ profileId: String, _ data: JSONObject) { livePrefs?.put(Self.liveKey(profileId), jsonString(data)) }
+
+    /// Copy settings: [to]'s Live TV sources and favourites become [from]'s, in the first profile's set read by its name, so
+    /// this also works before any profile has been opened since the app started (393).
+    func copyLiveData(from: String, to: String, first: String) {
+        let kept = Self.set(first).string(Self.liveKey(from)).flatMap(parseObject) ?? [:]
+        Self.set(first).put(Self.liveKey(to), jsonString(kept))
+    }
+
+    /// A deleted profile's Live TV sources go from the first profile's set too (392).
+    func forgetLiveData(_ profileId: String, first: String) { Self.set(first).remove(Self.liveKey(profileId)) }
 
     /// The poster from [posterPattern] for an IMDb title, or nil to use the usual one.
     func posterFor(_ id: String) -> String? {
@@ -182,10 +218,18 @@ final class ProfileSettings {
         return v.isEmpty ? nil : v
     }
 
-    /// Keeps the link that started a video and the release group of its series. Not shared with the account.
+    /// Keeps the link that started a video and the release group of its series. The links stay on this TV.
     func rememberStart(_ videoId: String, _ titleId: String, _ stream: Stream) {
         guard let prefs else { return }
-        if let group = stream.bingeGroup { prefs.put("binge_\(titleId)", stream.addon + "\n" + group) }
+        if let group = stream.bingeGroup {
+            // The newest series are kept, in order, so what goes to the account stays small.
+            let order = StoredForm.bingeOrder(StoredForm.lines(prefs.string(StoredForm.bingeOrder)), after: titleId)
+            prefs.edit { e in
+                e.put("binge_\(titleId)", stream.addon + "\n" + group)
+                e.put(StoredForm.bingeOrder, order.kept.joined(separator: "\n"))
+                order.dropped.forEach { e.remove("binge_\($0)") }
+            }
+        }
         if stream.url == nil && !stream.isTorrent { return }
         var links: JSONObject = parseObject(prefs.string("last_links", "{}")) ?? [:]
         let entry: JSONObject = [
@@ -311,8 +355,6 @@ final class ProfileSettings {
             e.put("autoplay_regex", regex)
         }
         revision += 1
-        onChanged?("autoplay_regex")
-        onChanged?("autoplay")
     }
 
     // Buffers and the network.
@@ -339,9 +381,6 @@ final class ProfileSettings {
             e.put("buffer_chunk", v.chunkMb)
         }
         revision += 1
-        for key in ["buffer_ahead", "buffer_start", "buffer_memory", "buffer_disk", "buffer_connections", "buffer_chunk"] {
-            onChanged?(key)
-        }
     }
 
     // Dolby Vision, HDR10+ and the display.

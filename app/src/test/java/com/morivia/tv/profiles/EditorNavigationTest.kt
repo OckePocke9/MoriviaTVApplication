@@ -6,11 +6,11 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class EditorNavigationTest {
-    // As in the editor: 13 pictures seven to a row, 20 colours ten to a row (Amber 0, Crimson 4, Plum 14).
+    // As in the editor: 13 pictures seven to a row, 12 colours six to a row (Amber 0, Crimson 2, Original 8).
     private val pictures = 13
     private val pictureColumns = 7
-    private val colours = 20
-    private val colourColumns = 10
+    private val colours = 12
+    private val colourColumns = 6
 
     @Test
     fun sectionsGoInOrderWithTheCopyRows() {
@@ -43,12 +43,12 @@ class EditorNavigationTest {
 
     @Test
     fun downStepsThroughEveryRowKeepingTheColumn() {
-        // From Crimson, Down goes to the colour under it, Plum; from Plum, Down leaves the grid.
-        assertEquals(14, EditorNavigation.down(4, colours, colourColumns))
-        assertNull(EditorNavigation.down(14, colours, colourColumns))
+        // From Crimson, Down goes to the colour under it, Original; from Original, Down leaves the grid.
+        assertEquals(8, EditorNavigation.down(2, colours, colourColumns))
+        assertNull(EditorNavigation.down(8, colours, colourColumns))
         // Up is the same in reverse.
-        assertEquals(4, EditorNavigation.up(14, colours, colourColumns))
-        assertNull(EditorNavigation.up(4, colours, colourColumns))
+        assertEquals(2, EditorNavigation.up(8, colours, colourColumns))
+        assertNull(EditorNavigation.up(2, colours, colourColumns))
     }
 
     @Test
@@ -61,24 +61,24 @@ class EditorNavigationTest {
     @Test
     fun aGridIsEnteredOnTheRowNextToWhereFocusCameFromInTheRememberedColumn() {
         // Focus moved from Amber to Crimson, then Up out of the colours: back Down, Crimson again.
-        assertEquals(4, EditorNavigation.enterFromAbove(lastFocused = 4, selected = 0, count = colours, columns = colourColumns))
-        // Up from below lands on the last row, under the remembered colour: Plum.
-        assertEquals(14, EditorNavigation.enterFromBelow(lastFocused = 4, selected = 0, count = colours, columns = colourColumns))
-        // Not yet visited, from above: the first item, whatever is chosen (Amber, not Cocoa over Original).
+        assertEquals(2, EditorNavigation.enterFromAbove(lastFocused = 2, selected = 0, count = colours, columns = colourColumns))
+        // Up from below lands on the last row, under the remembered colour: Original.
+        assertEquals(8, EditorNavigation.enterFromBelow(lastFocused = 2, selected = 0, count = colours, columns = colourColumns))
+        // Not yet visited, from above: the first item, whatever is chosen (Amber, not Original).
         assertEquals(0, EditorNavigation.enterFromAbove(lastFocused = -1, selected = 9, count = pictures, columns = pictureColumns))
-        assertEquals(0, EditorNavigation.enterFromAbove(lastFocused = -1, selected = 13, count = colours, columns = colourColumns))
-        // Last in focus on the second row (Plum): back Down from above, Plum itself.
-        assertEquals(14, EditorNavigation.enterFromAbove(lastFocused = 14, selected = 0, count = colours, columns = colourColumns))
+        assertEquals(0, EditorNavigation.enterFromAbove(lastFocused = -1, selected = 8, count = colours, columns = colourColumns))
+        // Last in focus on the second row (Original): back Down from above, Original itself.
+        assertEquals(8, EditorNavigation.enterFromAbove(lastFocused = 8, selected = 0, count = colours, columns = colourColumns))
         // From below, not yet visited: the last row, in the chosen one's column; nothing chosen: the first column.
         assertEquals(7, EditorNavigation.enterFromBelow(lastFocused = -1, selected = -1, count = pictures, columns = pictureColumns))
     }
 
     @Test
     fun leftAndRightStayOnTheRow() {
-        assertNull(EditorNavigation.after(9, colours, colourColumns))
-        assertNull(EditorNavigation.before(10, colourColumns))
-        assertEquals(11, EditorNavigation.after(10, colours, colourColumns))
-        assertEquals(8, EditorNavigation.before(9, colourColumns))
+        assertNull(EditorNavigation.after(5, colours, colourColumns))
+        assertNull(EditorNavigation.before(6, colourColumns))
+        assertEquals(7, EditorNavigation.after(6, colours, colourColumns))
+        assertEquals(4, EditorNavigation.before(5, colourColumns))
         assertNull(EditorNavigation.after(12, pictures, pictureColumns))
     }
 

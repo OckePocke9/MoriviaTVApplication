@@ -3,6 +3,7 @@
 
     <string name="who_title">Kuka katsoo?</string>
     <string name="who_subtitle">Jatka valitsemalla profiili</string>
+    <string name="who_subtitle_none">Jatka luomalla profiili</string>
     <string name="who_add">Lisää profiili</string>
 
     <string name="editor_new_title">Lisää profiili</string>
@@ -31,6 +32,9 @@
     <string name="pin_choose">Valitse 4-numeroinen PIN-koodi</string>
     <string name="pin_confirm">Anna PIN-koodi uudelleen</string>
     <string name="pin_wrong">Väärä PIN-koodi. Yritä uudelleen.</string>
+    <string name="pin_already">Tällä profiililla on jo PIN-koodi. Anna se ensin.</string>
+    <string name="pin_cant_check">PIN-koodia ei voi tarkistaa nyt. Yritä uudelleen.</string>
+    <string name="pin_checking">Tarkistetaan…</string>
     <string name="pin_blocked">Liian monta väärää yritystä. Yritä uudelleen %1$s kuluttua</string>
     <string name="pin_mismatch">PIN-koodit eivät täsmänneet. Valitse PIN-koodi uudelleen.</string>
     <string name="pin_cancel">Peruuta</string>
@@ -569,6 +573,7 @@
     <string name="experience_essential_card">Helppo valinta. Vain asetukset, joita useimmat tarvitsevat: lisäosat, ulkoasu, perustoisto ja katseluseuranta.</string>
     <string name="experience_advanced_card">Täysi hallinta. Kaikki Morivian asetukset, myös toiston ja asettelun hienommat yksityiskohdat.</string>
     <string name="experience_pane_intro">Vaihto vain piilottaa tai näyttää sivuja. Asetuksesi säilyvät.</string>
+    <string name="experience_change_to">Vaihdetaanko tilaan %1$s?</string>
     <string name="phone_page_plugins">Liitännäisten lähteet</string>
     <string name="more_audio_delay">Äänen viive  %1$s s</string>
     <string name="more_audio_later">Ääni myöhemmin</string>
@@ -795,7 +800,7 @@
     <string name="tmdb_most_voted">Eniten ääniä</string>
     <string name="notice_standard_player">MPV:llä on vaikeuksia tämän videon kanssa tässä laitteessa, joten vakiosoitin toistaa sen.</string>
     <string name="signin_sign_in">Kirjaudu sisään</string>
-    <string name="signin_guest">Jatka ilman tiliä</string>
+    <string name="signin_guest">Ilman tiliä</string>
     <string name="signin_sign_up">Rekisteröidy</string>
     <string name="settings_sign_out">Kirjaudu ulos</string>
     <string name="settings_account">Tili</string>
@@ -820,19 +825,20 @@
     <string name="account_check_email">Tarkista sähköpostisi ja vahvista osoite, kirjaudu sitten sisään.</string>
     <string name="account_bad_email">Anna kelvollinen sähköpostiosoite.</string>
     <string name="account_password_short">Salasanassa on oltava vähintään 8 merkkiä.</string>
+    <string name="signin_password_empty">Anna salasanasi.</string>
     <string name="account_wrong">Väärä sähköposti tai salasana.</string>
     <string name="account_signup_refused">Palvelin ei hyväksynyt tiliä. Ehkä se on jo olemassa.</string>
     <string name="account_failed">Tilipalvelimeen ei saatu yhteyttä. Yritä uudelleen.</string>
 
     <string name="account_connected_title">Tili yhdistetty</string>
 
-    <string name="account_connected_new">Tili luotu</string>
 
-    <string name="account_connected_body">Tilisi on yhdistetty tähän televisioon. Lisäosasi, pluginit, Kirjasto ja Jatka katselua tulevat tililtäsi.</string>
+    <string name="welcome_back_name">Tervetuloa takaisin, %1$s</string>
+    <string name="welcome_name">Tervetuloa, %1$s</string>
+    <string name="welcome_body">Lisäosasi, pluginit, Kirjasto ja Jatka katselua tulevat tililtäsi.</string>
 
     <string name="account_continue">Jatka</string>
 
-    <string name="account_connected_in_progress">Kesken</string>
     <string name="account_total">Yhteensä</string>
     <string name="account_too_many">Liian monta yritystä. Odota hetki ja yritä uudelleen.</string>
     <string name="account_no_network">Ei internetyhteyttä. Tarkista verkko ja yritä uudelleen.</string>
@@ -1118,23 +1124,15 @@
     <string name="theme_amber">Meripihka</string>
     <string name="theme_aqua">Akva</string>
     <string name="theme_crimson">Karmiini</string>
-    <string name="theme_emerald">Smaragdi</string>
-    <string name="theme_gold">Kulta</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Meri</string>
     <string name="theme_original">Alkuperäinen</string>
     <string name="theme_purple">Violetti</string>
-    <string name="theme_teal">Sinivihreä</string>
-    <string name="theme_white">Valkoinen</string>
-    <string name="theme_cerulean">Taivaansini</string>
-    <string name="theme_cocoa">Kaakao</string>
+    <string name="theme_peach">Persikka</string>
     <string name="theme_forest">Metsä</string>
-    <string name="theme_midnight">Keskiyö</string>
     <string name="theme_olive">Oliivi</string>
     <string name="theme_plum">Luumu</string>
-    <string name="theme_scarlet">Helakanpuna</string>
-    <string name="theme_wine">Viini</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1209,8 +1207,10 @@
     <string name="profile_pin_saved">PIN-koodi tallennettu</string>
     <string name="profile_pin_changed">PIN-koodi vaihdettu</string>
     <string name="profile_pin_removed">PIN-lukitus poistettu</string>
+    <string name="profile_pin_not_saved">PIN-koodin muutosta ei tallennettu. Tarkista verkko ja yritä uudelleen.</string>
     <string name="profile_settings_copied">Asetukset kopioitu</string>
     <string name="profile_keys_copied">API-avaimet kopioitu</string>
+    <string name="profile_keys_none_missing">Ei puuttuvia API-avaimia kopioitavaksi</string>
     <string name="editor_your_picture">Oma kuvasi</string>
     <string name="editor_picture_on_site">Lisää oma kuva osoitteessa morivia.app</string>
     <string name="addons_web_where">Skannaa koodi tai mene puhelimella tai tietokoneella osoitteeseen %1$s ja valitse %2$s.</string>
@@ -1221,7 +1221,13 @@
     <string name="addons_tv_page_added">Lisätty: %1$s</string>
     <string name="home_layout_title">Miltä Kodin pitäisi näyttää?</string>
     <string name="home_layout_sub">Asettelu, jolla tämän profiilin Koti avautuu.</string>
-    <string name="home_layout_spotlight">Valokeila</string>
-    <string name="home_layout_spotlight_sub">Iso esittelyssä oleva nimike ylhäällä, sitten elokuva- ja sarjarivejä</string>
+    <string name="settings_home_layout">Kodin asettelu</string>
+    <string name="home_layout_classic">Klassinen</string>
+    <string name="home_layout_grid">Ruudukko</string>
+    <string name="home_layout_modern">Moderni</string>
+    <string name="home_layout_classic_sub">Esittelyssä oleva nimike ylhäällä, sitten rivi kullekin luokalle.</string>
+    <string name="home_layout_grid_sub">Kaikki yhdessä ruudukossa, ja jokaisen luokan nimi pysyy näkyvissä.</string>
+    <string name="home_layout_modern_sub">Yksi rivi kerrallaan valitun nimikkeen ison kuvan alla.</string>
+    <string name="home_layout_later">Tulossa myöhemmässä versiossa</string>
     <string name="numbers_hours_watched">Katsotut tunnit</string>
 </resources>

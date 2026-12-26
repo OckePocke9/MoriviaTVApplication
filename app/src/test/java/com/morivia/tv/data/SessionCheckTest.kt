@@ -4,6 +4,9 @@ import com.morivia.tv.data.SessionCheck.Verdict
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
@@ -141,6 +144,22 @@ class SessionCheckTest {
             assertEquals(Verdict.UNKNOWN, run.check(me))
             assertEquals(0, run.renewals)
         }
+    }
+
+    /** The answer of a renewal is kept although what asked for it was given up while it was on its way (395). */
+    @Test fun aRenewalGivenUpHalfwayIsStillKept() = runBlocking {
+        var kept = ""
+        var went = false
+        val asked = launch(start = CoroutineStart.UNDISPATCHED) {
+            SessionCheck.toTheEnd { delay(30); kept = "new" }
+            delay(1)
+            went = true
+        }
+        asked.cancel()
+        asked.join()
+        assertEquals("new", kept)
+        // Only the renewal goes on: what asked for it stops there.
+        assertFalse(went)
     }
 
     @Test fun noTokenIsSignedOut() = assertEquals(Verdict.GONE, runBlocking {

@@ -3,6 +3,7 @@
 
     <string name="who_title">Gut gæhttjá?</string>
     <string name="who_subtitle">Vállji profijlav vaj joarkkåt</string>
+    <string name="who_subtitle_none">Dagá profijlav vaj joarkkåt</string>
     <string name="who_add">Lasse profijlav</string>
 
     <string name="editor_new_title">Lasse profijlav</string>
@@ -31,6 +32,9 @@
     <string name="pin_choose">Vállji 4-lågogis PIN-kåvdåv</string>
     <string name="pin_confirm">Tjálli PIN-kåvdåv ådåsit</string>
     <string name="pin_wrong">Boasstu PIN. Gæhttjala ådåsit.</string>
+    <string name="pin_already">Dán profijlan juo la PIN-kåvddå. Tjálli dav vuostak.</string>
+    <string name="pin_cant_check">PIN ij dál máhte dárkkistuvvat. Gæhttjala ådåsit.</string>
+    <string name="pin_checking">Dárkkistuvvá…</string>
     <string name="pin_blocked">Ilá ållo boasto gæhttjalimes. Gæhttjala ådåsis %1$s maŋŋel</string>
     <string name="pin_mismatch">PIN-kåvdå e sæmma. Vállji PIN-kåvdåv ådåsit.</string>
     <string name="pin_cancel">Gaskosta</string>
@@ -606,6 +610,7 @@
     <string name="experience_essential_card">Álkke vállje. Duj vuoseldagá ma ienemusá dárbbahi: lasádusá, hábme, vuodo tjuojahibme ja tjuovvom.</string>
     <string name="experience_advanced_card">Ålles stivrrim. Gájkka vuoseldagá Moriviajn, aj tjuojahime ja hábmema unna detáljja.</string>
     <string name="experience_pane_intro">Lonodibme dåssju tjiehká jali vuoset siejdojt. Du ásadusá báhtsi nåv gåk li.</string>
+    <string name="experience_change_to">Rievddat %1$s:ij?</string>
     <string name="phone_page_plugins">Plugin-vuorká</string>
     <string name="more_audio_delay">Jiena maŋedibme  %1$s s</string>
     <string name="more_audio_later">Jiedna maŋŋelit</string>
@@ -798,7 +803,7 @@
     <string name="tmdb_most_voted">Ienemus jienat</string>
     <string name="notice_standard_player">MPV:an li váttisvuoda dájna videojn dáppe, nåv vaj dábálasj tjuojahiddje tjuojaht dav.</string>
     <string name="signin_sign_in">Tjáleda sisi</string>
-    <string name="signin_guest">Joarkke kontoahtá</string>
+    <string name="signin_guest">Kontoahtá</string>
     <string name="signin_sign_up">Registrera</string>
     <string name="settings_sign_out">Tjáleda ålgus</string>
     <string name="settings_account">Konto</string>
@@ -823,19 +828,20 @@
     <string name="account_check_email">Dárkkesta e-påsstat ja duodasta adressav, dassta tjáleda sisi.</string>
     <string name="account_bad_email">Tjálli dåhkkidahtti e-påsstaadressav.</string>
     <string name="account_password_short">Bessambágon galggi liehket binnemusát 8 mærka.</string>
+    <string name="signin_password_empty">Tjáleda báhkogoadev.</string>
     <string name="account_wrong">Boasstu e-påssta jali bessambágo.</string>
     <string name="account_signup_refused">Serverga ij dåhkkidam dav kontov. Vuojttá juo gávnnu.</string>
     <string name="account_failed">Kontoservergaj ij máhttám jåksåt. Gæhttjala ådåsit.</string>
 
     <string name="account_connected_title">Kontoj aktij tjanádum</string>
 
-    <string name="account_connected_new">Kontoj ásaduvvam</string>
 
-    <string name="account_connected_body">Duv kontoj l aktij tjanádum dán TV:an. Duv lasádusá, plugina, Girjjevuorkká ja Joarkke gæhttjamav båhti duv kontos.</string>
+    <string name="welcome_back_name">Buoris boahtem ruoptus, %1$s</string>
+    <string name="welcome_name">Buoris boahtem, %1$s</string>
+    <string name="welcome_body">Duv lasádusá, plugina, Girjjevuorkká ja Joarkke gæhttjamav båhti duv kontos.</string>
 
     <string name="account_continue">Joarkke</string>
 
-    <string name="account_connected_in_progress">Jåhtusin</string>
     <string name="account_total">Oktan</string>
     <string name="account_too_many">Ilá ålov gæhttjalime. Vuorddi binnáv ja gæhttjala ådåsis.</string>
     <string name="account_no_network">Ij interneahttaoktavuohta. Gæhttja nehtav ja gæhttjala ådåsis.</string>
@@ -1121,23 +1127,15 @@
     <string name="theme_amber">Ámbra</string>
     <string name="theme_aqua">Akva</string>
     <string name="theme_crimson">Karmijnna</string>
-    <string name="theme_emerald">Smarágda</string>
-    <string name="theme_gold">Gålle</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Ábe</string>
     <string name="theme_original">Álgo</string>
     <string name="theme_purple">Lilla</string>
-    <string name="theme_teal">Alekruodná</string>
-    <string name="theme_white">Vielggis</string>
-    <string name="theme_cerulean">Almmealek</string>
-    <string name="theme_cocoa">Kakáo</string>
+    <string name="theme_peach">Persihkka</string>
     <string name="theme_forest">Vuovdde</string>
-    <string name="theme_midnight">Gasskaidja</string>
     <string name="theme_olive">Olijvva</string>
     <string name="theme_plum">Plumma</string>
-    <string name="theme_scarlet">Ruopses</string>
-    <string name="theme_wine">Vijnna</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1212,8 +1210,10 @@
     <string name="profile_pin_saved">PIN vuorkkidum</string>
     <string name="profile_pin_changed">PIN målsodum</string>
     <string name="profile_pin_removed">PIN-lássa válldum</string>
+    <string name="profile_pin_not_saved">PIN-rievddadus ij vurkkiduvvam. Dárkkista nehta ja gæhttjala ådåsit.</string>
     <string name="profile_settings_copied">Ásadusá kopieridum</string>
     <string name="profile_keys_copied">API-tjoavdaga kopieridum</string>
+    <string name="profile_keys_none_missing">Ij makkirak API-tjoavdda mij váillu ja máhttá kopierit</string>
     <string name="editor_your_picture">Duv gåvvå</string>
     <string name="editor_picture_on_site">Lasseda ietjat gåvåv morivia.app-bielen</string>
     <string name="addons_web_where">Skánne koda, jali mana %1$s:ij telefåvnån jali dátåvrån ja vállji %2$s.</string>
@@ -1224,7 +1224,13 @@
     <string name="addons_tv_page_added">Lasedum: %1$s</string>
     <string name="home_layout_title">Gåktu Ruoktta galggá oajnnut?</string>
     <string name="home_layout_sub">Hábme mij Ruoktta dán profijla rahpá.</string>
-    <string name="home_layout_spotlight">Tjuovgga</string>
-    <string name="home_layout_spotlight_sub">Stuorra válljidum namma bajemusán, de rájdo filmaj ja ráidoj</string>
+    <string name="settings_home_layout">Ruoktosijdo ásadibme</string>
+    <string name="home_layout_classic">Klassalasj</string>
+    <string name="home_layout_grid">Firmmá</string>
+    <string name="home_layout_modern">Ådåájggásasj</string>
+    <string name="home_layout_classic_sub">Válljidum namma bajemusán, de akta rájddo juohkka kategorijan.</string>
+    <string name="home_layout_grid_sub">Gájkka akta firmmán, juohkka kategorija namma oajnnusin.</string>
+    <string name="home_layout_modern_sub">Akta rájddo áj gáktsa stuorra gåvå vuolen nammas mij l fokusan.</string>
+    <string name="home_layout_later">Boahtá boahtte versjåvnån</string>
     <string name="numbers_hours_watched">Gæhtjadum tijma</string>
 </resources>

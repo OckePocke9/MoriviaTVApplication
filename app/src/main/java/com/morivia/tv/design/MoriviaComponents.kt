@@ -68,13 +68,11 @@ fun CapsuleButton(
     softText: Boolean = false,
     /** Words too long for the room left get smaller to fit instead of being cut; words that fit keep their size. */
     fit: Boolean = false,
+    /** False: grey and dimmed, it cannot take focus and a press does nothing (394); the change glides. */
+    enabled: Boolean = true,
 ) {
     val theme = LocalMoriviaTheme.current
-    val shrink = if (fit) androidx.compose.foundation.text.TextAutoSize.StepBased(
-        minFontSize = 12.sp,
-        maxFontSize = MoriviaText.Button.fontSize,
-        stepSize = 0.5.sp,
-    ) else null
+    val shrink = if (fit) fitText(9.sp, MoriviaText.Button.fontSize) else null
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
     val shape = RoundedCornerShape(50)
@@ -82,15 +80,19 @@ fun CapsuleButton(
     // The theme's colour glides with the light where the page asks for it (387).
     val accent = themeColor(theme.accent, "buttonAccent")
     val accentInk = themeColor(if (theme.isLight) MoriviaColors.InkDark else Color.White, "buttonInk")
-    val fill = androidx.compose.ui.graphics.lerp(if (primary) accent else MoriviaColors.GlassButton, Color.White, light)
+    val lit = androidx.compose.ui.graphics.lerp(if (primary) accent else MoriviaColors.GlassButton, Color.White, light)
+    val off by androidx.compose.animation.core.animateFloatAsState(if (enabled) 0f else 1f, railMotion(), label = "buttonOff")
+    val fill = androidx.compose.ui.graphics.lerp(lit, MoriviaColors.GlassButton, off)
     val ink = androidx.compose.ui.graphics.lerp(if (primary) accentInk else Color.White, MoriviaColors.InkDark, light)
+    val dim = if (off > 0f) Modifier.graphicsLayer { alpha = 1f - OFF_DIM * off } else Modifier
     if (softText) {
         Box(
             modifier = modifier
                 .height(height)
                 .clip(shape)
+                .then(dim)
                 .background(fill, shape)
-                .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+                .clickable(enabled = enabled, interactionSource = interaction, indication = null, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
                 .then(Modifier.animateContentSize(railMotion()))
                 .padding(horizontal = 28.dp),
             contentAlignment = Alignment.Center,
@@ -105,14 +107,18 @@ fun CapsuleButton(
         modifier = modifier
             .height(height)
             .clip(shape)
+            .then(dim)
             .background(fill, shape)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .clickable(enabled = enabled, interactionSource = interaction, indication = null, role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = 28.dp),
         contentAlignment = Alignment.Center,
     ) {
         BasicText(text, style = MoriviaText.Button.copy(color = ink, textAlign = TextAlign.Center), maxLines = 1, overflow = TextOverflow.Ellipsis, autoSize = shrink)
     }
 }
+
+/** How much a button that is off is dimmed (394). */
+private const val OFF_DIM = 0.5f
 
 /** A round glass button with one icon; white with a dark icon in focus. */
 @Composable

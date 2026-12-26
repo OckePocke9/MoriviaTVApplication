@@ -127,8 +127,19 @@ final class DebridStore {
             found[service] = p.string("\(service.key)_name", "")
         }
         accounts = found
-        prepareCount = p.int("prepare", 0)
-        resolveOn = p.bool("resolve", true)
+        readChoices()
+    }
+
+    /// The choices again, after the account's came to this TV (395).
+    func readChoices() {
+        prepareCount = store?.int("prepare", 0) ?? 0
+        resolveOn = store?.bool("resolve", true) ?? true
+    }
+
+    /// Whether [id] is signed in to a debrid service with a code: such a sign-in can't be copied.
+    func hasCodeSignIn(_ id: String) -> Bool {
+        let p = prefs(id)
+        return DebridService.allCases.contains { p.contains("\($0.key)_refresh") || p.contains("\($0.key)_client") }
     }
 
     func changeResolveOn(_ on: Bool) {
@@ -208,9 +219,14 @@ final class DebridStore {
     /// Checks a pasted API key against the service and connects it.
     func connectWithKey(_ service: DebridService, _ key: String) async throws {
         let clean: String = key.trimmed
+        let owner = profileId
         let name: String = try await accountName(service, clean)
+        try stillUsed(owner)
         remember(service, name) { $0.put("\(service.key)_token", clean) }
     }
+
+    /// Another profile came into use while the service was asked: what it answered is never kept in that one (397).
+    private func stillUsed(_ owner: String?) throws { if owner != profileId { throw CancellationError() } }
 
     private func remember(_ service: DebridService, _ name: String, _ write: (Prefs.Editor) -> Void) {
         guard let p = store else { return }
@@ -264,6 +280,7 @@ final class DebridStore {
 
     /// True once the code has been approved; the account is then connected.
     func checkCode(_ code: DebridCode) async throws -> Bool {
+        let owner = profileId
         switch code.service {
         case .realDebrid:
             let answer = try await send(get("\(Self.rdAuth)/device/credentials?client_id=\(Self.rdOpenClient)&code=\(code.secret)"))
@@ -274,6 +291,7 @@ final class DebridStore {
             let name: String = try await accountName(code.service, access)
             let refresh: String = token.str("refresh_token")
             let until: Int64 = nowMs() + Int64(token.int("expires_in") ?? 3600) * 1000
+            try stillUsed(owner)
             remember(code.service, name) { e in
                 e.put("realdebrid_token", access)
                 e.put("realdebrid_refresh", refresh)
@@ -288,6 +306,7 @@ final class DebridStore {
             let token: String = answer.code == 200 ? (parseObject(answer.text)?.obj("data")?.str("access_token") ?? "") : ""
             if token.isEmpty { return false }
             let name: String = (try? await accountName(code.service, token)) ?? ""
+            try stillUsed(owner)
             remember(code.service, name) { $0.put("torbox_token", token) }
             return true
         case .allDebrid:
@@ -297,6 +316,7 @@ final class DebridStore {
             let o: JSONObject? = try? await ad(request)
             guard let o, o.bool("activated"), let key = o.text("apikey") else { return false }
             let name: String = (try? await accountName(code.service, key)) ?? ""
+            try stillUsed(owner)
             remember(code.service, name) { $0.put("alldebrid_token", key) }
             return true
         case .premiumize:

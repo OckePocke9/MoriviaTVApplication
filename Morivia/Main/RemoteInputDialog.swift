@@ -182,7 +182,7 @@ struct RemoteInputDialog: View {
         let collections: CollectionStore = app.collections
         let plugins: PluginStore = app.plugins
         Task { @MainActor in
-            var problems: [String] = await addons.arrange(pending.addons)
+            var problems: [String] = await addons.arrange(pending.addons, byUser: true)
             collections.arrange(pending.collections)
             for repository in plan.goneRepositories { plugins.remove(repository) }
             for address in plan.newRepositories {

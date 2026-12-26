@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">¿Quién ta viendo?</string>
     <string name="who_subtitle">Escueyi un perfil pa siguir</string>
+    <string name="who_subtitle_none">Crea un perfil pa siguir</string>
     <string name="who_add">Amestar un perfil</string>
     <string name="editor_new_title">Amestar un perfil</string>
     <string name="editor_edit_title">Editar el perfil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Escueyi un PIN de 4 díxitos</string>
     <string name="pin_confirm">Introduz el PIN otra vegada</string>
     <string name="pin_wrong">PIN incorreutu. Volvi tentalo.</string>
+    <string name="pin_already">Esti perfil yá tien un PIN. Introduzlu primero.</string>
+    <string name="pin_cant_check">Agora nun se pue comprobar el PIN. Volvi tentalo.</string>
+    <string name="pin_checking">Comprobando…</string>
     <string name="pin_blocked">Demasiaos intentos fallíos. Vuelvi tentalo en %1$s</string>
     <string name="pin_mismatch">Los PIN nun concasen. Escueyi un PIN otra vegada.</string>
     <string name="pin_cancel">Encaboxar</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">La escoyeta cenciella. Namái los axustes que precisa la mayoría: add-ons, aspeutu, reproducción básica y siguimientu.</string>
     <string name="experience_advanced_card">Control total. Tolos axustes de Morivia, incluyíos los detalles más finos de la reproducción y la disposición.</string>
     <string name="experience_pane_intro">Camudar namás anubre o amuesa páxines. Los tos axustes queden como tán.</string>
+    <string name="experience_change_to">¿Camudar a %1$s?</string>
     <string name="phone_page_plugins">Repositorios de plugins</string>
     <string name="more_audio_delay">Retrasu del soníu  %1$s s</string>
     <string name="more_audio_later">Soníu más sero</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Más votaos</string>
     <string name="notice_standard_player">MPV tien problemes con esti videu equí, asina que lu reproduz el reproductor estándar.</string>
     <string name="signin_sign_in">Aniciar sesión</string>
-    <string name="signin_guest">Siguir ensin cuenta</string>
+    <string name="signin_guest">Ensin cuenta</string>
     <string name="signin_sign_up">Rexistrase</string>
     <string name="settings_sign_out">Zarrar sesión</string>
     <string name="settings_account">Cuenta</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Revisa’l corréu y confirma la direición, depués anicia sesión.</string>
     <string name="account_bad_email">Introduz una direición de corréu válida.</string>
     <string name="account_password_short">La contraseña precisa polo menos 8 caráuteres.</string>
+    <string name="signin_password_empty">Escribi la to contraseña.</string>
     <string name="account_wrong">Corréu o contraseña incorreutos.</string>
     <string name="account_signup_refused">El sirvidor nun aceptó esa cuenta. Quiciabes yá esista.</string>
     <string name="account_failed">Nun se pudo aportar al sirvidor de cuentes. Volvi tentalo.</string>
 
     <string name="account_connected_title">Cuenta coneutada</string>
 
-    <string name="account_connected_new">Cuenta creada</string>
 
-    <string name="account_connected_body">La to cuenta ta coneutada nesta tele. Los tos add-ons, plugins, la Biblioteca y Siguir viendo vienen cola to cuenta.</string>
+    <string name="welcome_back_name">Hola de nueves, %1$s</string>
+    <string name="welcome_name">Dámoste la bienvenida, %1$s</string>
+    <string name="welcome_body">Los tos add-ons, plugins, la Biblioteca y Siguir viendo vienen cola to cuenta.</string>
 
     <string name="account_continue">Siguir</string>
 
-    <string name="account_connected_in_progress">En cursu</string>
     <string name="account_total">Total</string>
     <string name="account_too_many">Demasiaos intentos. Espera un momentu y vuelvi tentalo.</string>
     <string name="account_no_network">Nun hai conexón a internet. Comprueba la rede y volvi tentalo.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Ámbar</string>
     <string name="theme_aqua">Agua</string>
     <string name="theme_crimson">Carmesí</string>
-    <string name="theme_emerald">Esmeralda</string>
-    <string name="theme_gold">Oru</string>
     <string name="theme_indigo">Índigu</string>
     <string name="theme_magenta">Maxenta</string>
     <string name="theme_ocean">Océanu</string>
     <string name="theme_original">Orixinal</string>
     <string name="theme_purple">Moráu</string>
-    <string name="theme_teal">Verde azulao</string>
-    <string name="theme_white">Blancu</string>
-    <string name="theme_cerulean">Cerúleu</string>
-    <string name="theme_cocoa">Cacáu</string>
+    <string name="theme_peach">Piescu</string>
     <string name="theme_forest">Monte</string>
-    <string name="theme_midnight">Medianoche</string>
     <string name="theme_olive">Oliva</string>
     <string name="theme_plum">Ciruela</string>
-    <string name="theme_scarlet">Escarlata</string>
-    <string name="theme_wine">Vinu</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Estéreo</string>
     <string name="player_channels_count">%1$d can.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN guardáu</string>
     <string name="profile_pin_changed">PIN camudáu</string>
     <string name="profile_pin_removed">Quitóse’l bloquéu con PIN</string>
+    <string name="profile_pin_not_saved">El cambéu de PIN nun se guardó. Comprueba la rede y volvi tentalo.</string>
     <string name="profile_settings_copied">Copiáronse los axustes</string>
     <string name="profile_keys_copied">Copiáronse les claves API</string>
+    <string name="profile_keys_none_missing">Nun hai claves API que falten por copiar</string>
     <string name="editor_your_picture">La to imaxe</string>
     <string name="editor_picture_on_site">Amiesta una imaxe propia en morivia.app</string>
     <string name="addons_web_where">Escania’l códigu, o vete a %1$s nel teléfonu o l’ordenador y escueyi %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Amestáu: %1$s</string>
     <string name="home_layout_title">¿Cómo tien de ser l’Aniciu?</string>
     <string name="home_layout_sub">La disposición cola que s’abre l’Aniciu d’esti perfil.</string>
-    <string name="home_layout_spotlight">Destacáu</string>
-    <string name="home_layout_spotlight_sub">Un títulu destacáu grande arriba y darréu fileres de películes y series</string>
+    <string name="settings_home_layout">Disposición d’aniciu</string>
+    <string name="home_layout_classic">Clásica</string>
+    <string name="home_layout_grid">Rexáu</string>
+    <string name="home_layout_modern">Moderna</string>
+    <string name="home_layout_classic_sub">Un títulu destacáu arriba y darréu una filera por categoría.</string>
+    <string name="home_layout_grid_sub">Too nun rexáu, col nome de cada categoría siempre a la vista.</string>
+    <string name="home_layout_modern_sub">Una filera de cada vez so una imaxe grande del títulu enfocáu.</string>
+    <string name="home_layout_later">Llegará nuna versión futura</string>
     <string name="numbers_hours_watched">Hores vistes</string>
 </resources>

@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Quem está a ver?</string>
     <string name="who_subtitle">Escolha um perfil para continuar</string>
+    <string name="who_subtitle_none">Crie um perfil para continuar</string>
     <string name="who_add">Adicionar perfil</string>
     <string name="editor_new_title">Adicionar perfil</string>
     <string name="editor_edit_title">Editar perfil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Escolha um PIN de 4 dígitos</string>
     <string name="pin_confirm">Introduza o PIN novamente</string>
     <string name="pin_wrong">PIN errado. Tente novamente.</string>
+    <string name="pin_already">Este perfil já tem um PIN. Introduza-o primeiro.</string>
+    <string name="pin_cant_check">Agora não é possível verificar o PIN. Tente novamente.</string>
+    <string name="pin_checking">A verificar…</string>
     <string name="pin_blocked">Demasiadas tentativas erradas. Tente novamente dentro de %1$s</string>
     <string name="pin_mismatch">Os PINs não conferiram. Escolha um PIN novamente.</string>
     <string name="pin_cancel">Cancelar</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">A escolha simples. Apenas as definições de que a maioria precisa: complementos, aparência, reprodução básica e acompanhamento.</string>
     <string name="experience_advanced_card">Controlo total. Todas as definições do Morivia, incluindo os detalhes mais finos da reprodução e da disposição.</string>
     <string name="experience_pane_intro">Mudar apenas mostra ou esconde páginas. As suas definições mantêm-se.</string>
+    <string name="experience_change_to">Mudar para %1$s?</string>
     <string name="phone_page_plugins">Repositórios de plugins</string>
     <string name="more_audio_delay">Atraso do som  %1$s s</string>
     <string name="more_audio_later">Som mais tarde</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Mais votados</string>
     <string name="notice_standard_player">O MPV tem dificuldade com este vídeo aqui, por isso é o leitor padrão que o reproduz.</string>
     <string name="signin_sign_in">Entrar</string>
-    <string name="signin_guest">Continuar sem conta</string>
+    <string name="signin_guest">Sem conta</string>
     <string name="signin_sign_up">Registar</string>
     <string name="settings_sign_out">Terminar sessão</string>
     <string name="settings_account">Conta</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Verifique o e-mail, confirme o endereço e depois inicie sessão.</string>
     <string name="account_bad_email">Digite um e-mail válido.</string>
     <string name="account_password_short">A palavra-passe precisa de pelo menos 8 caracteres.</string>
+    <string name="signin_password_empty">Introduza a sua palavra-passe.</string>
     <string name="account_wrong">E-mail ou palavra-passe errados.</string>
     <string name="account_signup_refused">O servidor não aceitou a conta. Talvez ela já exista.</string>
     <string name="account_failed">Não foi possível contactar o servidor de contas. Tente novamente.</string>
 
     <string name="account_connected_title">Conta ligada</string>
 
-    <string name="account_connected_new">Conta criada</string>
 
-    <string name="account_connected_body">A sua conta está ligada nesta TV. Os seus complementos, plugins, a Biblioteca e Continuar a ver vêm da sua conta.</string>
+    <string name="welcome_back_name">Olá de novo, %1$s</string>
+    <string name="welcome_name">Boas-vindas, %1$s</string>
+    <string name="welcome_body">Os seus complementos, plugins, a Biblioteca e Continuar a ver vêm da sua conta.</string>
 
     <string name="account_continue">Continuar</string>
 
-    <string name="account_connected_in_progress">Em curso</string>
     <string name="account_total">Total</string>
     <string name="account_too_many">Demasiadas tentativas. Aguarde um momento e tente novamente.</string>
     <string name="account_no_network">Sem ligação à Internet. Verifique a rede e tente novamente.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Âmbar</string>
     <string name="theme_aqua">Água-marinha</string>
     <string name="theme_crimson">Carmesim</string>
-    <string name="theme_emerald">Esmeralda</string>
-    <string name="theme_gold">Ouro</string>
     <string name="theme_indigo">Índigo</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Oceano</string>
     <string name="theme_original">Original</string>
     <string name="theme_purple">Roxo</string>
-    <string name="theme_teal">Verde-azulado</string>
-    <string name="theme_white">Branco</string>
-    <string name="theme_cerulean">Cerúleo</string>
-    <string name="theme_cocoa">Cacau</string>
+    <string name="theme_peach">Pêssego</string>
     <string name="theme_forest">Floresta</string>
-    <string name="theme_midnight">Meia-noite</string>
     <string name="theme_olive">Azeitona</string>
     <string name="theme_plum">Ameixa</string>
-    <string name="theme_scarlet">Escarlate</string>
-    <string name="theme_wine">Vinho</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Estéreo</string>
     <string name="player_channels_count">%1$d can.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN guardado</string>
     <string name="profile_pin_changed">PIN alterado</string>
     <string name="profile_pin_removed">Bloqueio por PIN removido</string>
+    <string name="profile_pin_not_saved">A alteração do PIN não foi guardada. Verifique a rede e tente novamente.</string>
     <string name="profile_settings_copied">Definições copiadas</string>
     <string name="profile_keys_copied">Chaves API copiadas</string>
+    <string name="profile_keys_none_missing">Não há chaves API em falta para copiar</string>
     <string name="editor_your_picture">A sua imagem</string>
     <string name="editor_picture_on_site">Adicione uma imagem sua em morivia.app</string>
     <string name="addons_web_where">Leia o código, ou vá a %1$s no telemóvel ou computador e escolha %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Adicionado: %1$s</string>
     <string name="home_layout_title">Como deve ser o Início?</string>
     <string name="home_layout_sub">O esquema com que abre o Início deste perfil.</string>
-    <string name="home_layout_spotlight">Em destaque</string>
-    <string name="home_layout_spotlight_sub">Um grande título em destaque no topo e depois filas de filmes e séries</string>
+    <string name="settings_home_layout">Disposição do Início</string>
+    <string name="home_layout_classic">Clássico</string>
+    <string name="home_layout_grid">Grelha</string>
+    <string name="home_layout_modern">Moderno</string>
+    <string name="home_layout_classic_sub">Um título em destaque no topo e depois uma fila por categoria.</string>
+    <string name="home_layout_grid_sub">Tudo numa grelha, com o nome de cada categoria sempre à vista.</string>
+    <string name="home_layout_modern_sub">Uma fila de cada vez sob uma grande imagem do título selecionado.</string>
+    <string name="home_layout_later">Chega numa versão futura</string>
     <string name="numbers_hours_watched">Horas vistas</string>
 </resources>

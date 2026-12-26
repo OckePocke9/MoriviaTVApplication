@@ -4,6 +4,9 @@ import CryptoKit
 
 let maxProfiles = 6
 
+/// The highest number a profile may have on the account. Numbers of deleted profiles are left behind, so they go past six.
+let maxProfileNumber = 99
+
 struct Profile: Identifiable, Equatable {
     let id: String
     var name: String
@@ -14,8 +17,17 @@ struct Profile: Identifiable, Equatable {
     var avatar: String = ""
     /// The lock is the account's: the PIN is checked there, and [pinHash] only keeps the last PIN that was right, for when the TV is offline.
     var accountPin: Bool = false
+    /// A picture of the profile's own, its https link, set on morivia.app (382); nil when it has none.
+    var pictureUrl: String? = nil
+    /// Whether [pictureUrl] is the picture shown instead of [avatar] (382).
+    var usesPictureLink: Bool = false
 
-    var initial: String { name.trimmed.first.map { String($0).uppercased() } ?? "?" }
+    /// The own picture shown for this profile, or nil: then the drawing or the initial (382).
+    var shownLink: String? {
+        guard usesPictureLink, let url = pictureUrl, PictureLink.acceptable(url) else { return nil }
+        return url
+    }
+    var initial: String { Profile.initial(of: name) }
     var locked: Bool { pinHash != nil || accountPin }
 
     func pinMatches(_ pin: String) -> Bool { pinHash != nil && pinHash == Profile.hashPin(id, pin) }
@@ -27,14 +39,46 @@ struct Profile: Identifiable, Equatable {
         return p
     }
 
+    /// The letter of a profile called [name]: the first whole sign of it (395), or a question mark.
+    static func initial(of name: String) -> String {
+        let sign = VisibleSigns.first(name).uppercased()
+        return sign.isEmpty ? "?" : sign
+    }
+
     static func hashPin(_ id: String, _ pin: String) -> String {
         SHA256.hash(data: Data("morivia-pin:\(id):\(pin)".utf8)).map { String(format: "%02x", $0) }.joined()
     }
 }
 
-/// The integrations each profile signs in to on its own.
-enum ProfileLogin: CaseIterable {
-    case debrid, tmdb, skipTimes, mdblistKey
+/// The integrations a profile may sign in to on its own; otherwise it uses the first profile's login.
+enum SharedLogin: String, CaseIterable {
+    case debrid, tmdb, skipTimes = "skip", mdblistKey = "mdblist_key"
+    var key: String { rawValue }
+}
+
+/// Text taken sign by sign as it is seen (395): an emoji made of several, a flag, a letter with its accent is one sign and
+/// never cut in two.
+enum VisibleSigns {
+    /// The first whole sign of [text], leaving out spaces and invisible marks before it; empty when there is none.
+    static func first(_ text: String) -> String {
+        let sign = text.first { c in
+            !c.isWhitespace && !c.unicodeScalars.allSatisfy { [.format, .control, .spaceSeparator].contains($0.properties.generalCategory) }
+        }
+        return sign.map(String.init) ?? ""
+    }
+
+    /// As many whole signs from the start of [text] as fit in [length] characters, as the account counts them (UTF-16).
+    static func take(_ text: String, _ length: Int) -> String {
+        if text.utf16.count <= length { return text }
+        var out = ""
+        var used = 0
+        for c in text {
+            used += String(c).utf16.count
+            if used > length { break }
+            out.append(c)
+        }
+        return out
+    }
 }
 
 /// The profiles on this device. There is one set for the TV used without an account and one for each
@@ -63,10 +107,17 @@ final class ProfileStore {
 
     func clearGuests() { Prefs.named(Self.guestSpace).clear() }
 
-    /// The primary profile, the first one made. Every profile has its own settings, add-ons and sign-ins.
+    /// The first profile. The logins a profile takes from another are this one's.
     var primaryId: String? {
         if let key = primaryKey, profiles.contains(where: { $0.id == key }) { return key }
         return profiles.first?.id
+    }
+
+    /// Makes [id] the first profile (379: the heir with the lowest number on the account, as on every TV).
+    func makePrimary(_ id: String) {
+        guard profiles.contains(where: { $0.id == id }), id != primaryKey else { return }
+        primaryKey = id
+        prefs.put(Self.keyPrimary, id)
     }
 
     private func keepPrimary() {
@@ -90,6 +141,62 @@ final class ProfileStore {
         return true
     }
 
+    /// Puts the profiles in the order of [ids]; profiles not in it keep their order after those that are (378).
+    func arrange(_ ids: [String]) {
+        let now = profiles.map(\.id)
+        let wanted = profileOrder(now, ids)
+        if wanted == now { return }
+        keepPrimary()
+        profiles = wanted.compactMap { id in profiles.first { $0.id == id } }
+        save()
+    }
+
+    // MARK: What a profile keeps for itself
+
+    // Read by the questions below, so the screens showing them follow a change.
+    private var choicesChanged = 0
+
+    private func has(_ key: String) -> Bool { choicesChanged >= 0 && prefs.bool(key) }
+
+    /// Keeps [on] under [key] for profile [id], unless it is the first one, whose things are the shared ones.
+    private func mark(_ id: String, _ key: String, _ on: Bool) {
+        if id == primaryId || prefs.bool(key) == on { return }
+        prefs.put(key, on)
+        choicesChanged += 1
+    }
+
+    /// True the first time it is asked for [key], and never again.
+    private func starts(_ key: String) -> Bool {
+        if prefs.bool(key) { return false }
+        prefs.put(key, true)
+        return true
+    }
+
+    /// Whether a profile uses its own login for an integration instead of the first profile's.
+    /// The first profile's logins are the shared ones, so for it this is always false.
+    func ownsLogin(_ id: String, _ login: SharedLogin) -> Bool { id != primaryId && has("own_\(login.key)_\(id)") }
+    /// Whether [id] had chosen a login of its own, read even after it became the first profile.
+    func ownedBefore(_ id: String, _ login: SharedLogin) -> Bool { prefs.bool("own_\(login.key)_\(id)") }
+    func setOwnLogin(_ id: String, _ login: SharedLogin, _ own: Bool) { mark(id, "own_\(login.key)_\(id)", own) }
+
+    /// Whether a profile uses add-ons of its own instead of the first profile's (379).
+    func ownsAddons(_ id: String) -> Bool { id != primaryId && has("own_addons_\(id)") }
+    func ownedAddonsBefore(_ id: String) -> Bool { prefs.bool("own_addons_\(id)") }
+    func setOwnAddons(_ id: String, _ own: Bool) { mark(id, "own_addons_\(id)", own) }
+
+    /// Whether a profile keeps its own plugins, Collections or media servers instead of the first profile's (382).
+    func ownsData(_ id: String, _ kind: OwnData) -> Bool { id != primaryId && has(kind.prefKey(id)) }
+    func ownedDataBefore(_ id: String, _ kind: OwnData) -> Bool { prefs.bool(kind.prefKey(id)) }
+    func setOwnData(_ id: String, _ kind: OwnData, _ own: Bool) { mark(id, kind.prefKey(id), own) }
+
+    /// True the first time a profile takes its own [kind], add-ons or a login of its own: it then starts empty, nothing copied.
+    func startsOwnData(_ id: String, _ kind: OwnData) -> Bool { starts("own_started_\(kind.key)_\(id)") }
+    func startsOwnAddons(_ id: String) -> Bool { starts("own_started_addons_\(id)") }
+    func startsOwnLogin(_ id: String, _ login: SharedLogin) -> Bool { starts("own_started_\(login.key)_\(id)") }
+
+    /// Whether the profile used last is no longer here: removed on this TV or another device (395).
+    var lastUsedGone: Bool { usedLastIsGone(prefs.string(Self.keyLastId), profiles.map(\.id)) }
+
     /// Theme of the profile used last: the loading screen shows it on every cold start.
     var lastTheme: MoriviaTheme { MoriviaTheme.fromKey(prefs.string(Self.keyLastTheme)) }
 
@@ -97,16 +204,21 @@ final class ProfileStore {
         profiles = parseArray(prefs.string(Self.keyList) ?? "[]").compactMap { item in
             guard let o = item as? JSONObject else { return nil }
             return Profile(id: o.str("id"), name: o.str("name"), theme: MoriviaTheme.fromKey(o.str("theme")),
-                           pinHash: o.text("pin"), avatar: o.str("avatar"), accountPin: o.bool("apin"))
+                           pinHash: o.text("pin"), avatar: o.str("avatar"), accountPin: o.bool("apin"),
+                           pictureUrl: o.text("purl"), usesPictureLink: o.bool("plink"))
         }
         let last = prefs.string(Self.keyLastId)
         activeId = profiles.contains { $0.id == last } ? last : nil
         primaryKey = prefs.string(Self.keyPrimary)
+        // The loading screen comes in Original too when the profile used last is gone (395): set here, before its first
+        // frame, so its colour never changes while it shows.
+        if lastUsedGone { rememberTheme(.original) }
     }
 
     @discardableResult
-    func create(_ name: String, _ theme: MoriviaTheme, pin: String? = nil, avatar: String = "") -> Profile {
-        let profile = Profile(id: UUID().uuidString.lowercased(), name: name.trimmed, theme: theme, avatar: avatar).withPin(pin)
+    func create(_ name: String, _ theme: MoriviaTheme, pin: String? = nil, avatar: String = "", accountPin: Bool = false) -> Profile {
+        var profile = Profile(id: UUID().uuidString.lowercased(), name: name.trimmed, theme: theme, avatar: avatar).withPin(pin)
+        profile.accountPin = accountPin
         profiles.append(profile)
         save()
         keepPrimary()
@@ -152,7 +264,8 @@ final class ProfileStore {
 
     private func save() {
         let array: [JSONObject] = profiles.map {
-            ["id": $0.id, "name": $0.name, "theme": $0.theme.key, "pin": $0.pinHash ?? "", "avatar": $0.avatar, "apin": $0.accountPin]
+            ["id": $0.id, "name": $0.name, "theme": $0.theme.key, "pin": $0.pinHash ?? "", "avatar": $0.avatar,
+             "apin": $0.accountPin, "purl": $0.pictureUrl ?? "", "plink": $0.usesPictureLink]
         }
         prefs.put(Self.keyList, jsonString(array))
     }
@@ -162,6 +275,28 @@ final class ProfileStore {
     private static let keyList = "profiles"
     private static let keyLastId = "last_profile_id"
     private static let keyLastTheme = "last_theme"
+}
+
+/// Whether the profile used last, [lastUsed], is missing among those [here]; never when none was used yet.
+func usedLastIsGone(_ lastUsed: String?, _ here: [String]) -> Bool { lastUsed.map { !here.contains($0) } ?? false }
+
+/**
+ * Whether Who's watching opens when the profile in use is removed elsewhere: from the app's pages ([inside]) and from that
+ * profile's own loading screen, which would wait for it for ever; never from the loading screen the app starts with
+ * ([starting]), which goes on by itself (395).
+ */
+func removedLeadsToPicker(loading: Bool, starting: Bool, inside: Bool) -> Bool { inside || (loading && !starting) }
+
+/// [current] in the order of [wanted]: those in [wanted] first, in its order, then the rest in their own order.
+func profileOrder(_ current: [String], _ wanted: [String]) -> [String] {
+    let first = wanted.filter(current.contains).distinct { $0 }
+    return first + current.filter { !first.contains($0) }
+}
+
+/// The account's profiles in the order they show (378): by their place (sort_order), those without one last, then by
+/// their number. Each pair is (profile number, place or nil).
+func accountOrder(_ rows: [(Int, Int?)]) -> [Int] {
+    rows.sorted { a, b in (a.1 == nil ? 1 : 0, a.1 ?? 0, a.0) < (b.1 == nil ? 1 : 0, b.1 ?? 0, b.0) }.map(\.0)
 }
 
 /// How this TV is used: not chosen yet, without an account, or signed in to a Morivia account.

@@ -59,6 +59,7 @@ struct TmdbPersonPage {
 @MainActor @Observable
 final class TmdbStore {
     @ObservationIgnored private var prefs: Prefs?
+    @ObservationIgnored private var profileId: String?
     private var key: String?
     /// "" follows the app's language.
     private(set) var language = ""
@@ -74,11 +75,17 @@ final class TmdbStore {
 
     func loadFor(_ profileId: String) {
         let p = Prefs.named("morivia_tmdb_\(profileId)")
+        self.profileId = profileId
         prefs = p
         key = p.string("key")
-        language = p.string("language", "")
-        off = p.stringSet("off")
-        enriching = p.bool("enriching", true)
+        readChoices()
+    }
+
+    /// The choices again, after the account's came to this TV (395).
+    func readChoices() {
+        language = prefs?.string("language") ?? ""
+        off = prefs?.stringSet("off") ?? []
+        enriching = prefs?.bool("enriching", true) ?? true
         revision += 1
     }
 
@@ -98,13 +105,16 @@ final class TmdbStore {
 
     func changeLanguage(_ value: String) { language = value; prefs?.put("language", value); revision += 1 }
 
-    /// Saves the key when TMDB accepts it. False means TMDB refused it; no connection throws.
+    /// Saves the key when TMDB accepts it. False means TMDB refused it; no connection throws, and so does another profile
+    /// coming into use while TMDB is asked: the key is never kept in that one (397).
     func connect(_ entered: String) async throws -> Bool {
         let wanted = entered.trimmed
+        let owner = profileId
         let (url, headers) = request(wanted, "authentication", [])
         let code = try await MoriviaHttp.send("GET", url, headers: headers).code
         if code == 401 { return false }
         guard (200..<300).contains(code) else { throw HttpError(code: code, message: "TMDB \(code)") }
+        if owner != profileId { throw CancellationError() }
         key = wanted
         prefs?.put("key", wanted)
         revision += 1

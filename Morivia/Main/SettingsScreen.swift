@@ -56,22 +56,33 @@ enum SettingsSection: String, CaseIterable {
     }
 }
 
-/**
- * Morivia's Settings: grouped sections on the left, the chosen section on the right. Moving down the list lights the
- * sections up; the section under the light fades in once the list rests. The port of `SettingsScreen`;
- * the sections still empty here arrive in the next build steps.
- */
+/// Morivia's Settings: grouped sections on the left, the chosen section on the right.
 struct SettingsScreen: View {
     @Environment(AppModel.self) private var app
     @Environment(\.moriviaSurfaces) private var surfaces
+    @Environment(\.layoutDirection) private var direction
+    /// "section." and a section of the list, or a section and the name one of its settings has in it (see [SettingsPlace]).
     @FocusState private var focus: String?
-    @State private var shown: SettingsSection = .account
-    @State private var paneShown = 1.0
-    @State private var settle: Task<Void, Never>?
+    /// The section whose settings are built; the one that opens with the page until the list has moved.
+    @State private var built: SettingsSection?
+    @State private var paneLight = 1.0
+    @State private var turning: Task<Void, Never>?
+    /// The first setting of the section shown, and the one last in focus there.
+    @State private var firstSetting: String?
+    @State private var lastSetting: String?
+    /// How far the list of sections is scrolled.
+    @State private var scrolled: CGFloat = 0
+
+    /// How far the list of sections fades out under the Settings title.
+    private static let listFade = dp(40)
+    /// Scrolled this far, that fade is all there.
+    private static let fadeWithin = dp(14)
+    private static let listWidth = dp(260)
+    private static let paneStart = dp(24), paneEnd = dp(48)
 
     private var sections: [SettingsSection] {
         let essential: Bool = app.experience.essential
-        return SettingsSection.allCases.filter { LockedScope.shows($0) && (!essential || $0.essential) }
+        return SettingsSection.allCases.filter { !essential || $0.essential }
     }
 
     private var current: SettingsSection {
@@ -79,115 +90,241 @@ struct SettingsScreen: View {
         return list.first { $0.rawValue == app.settingsSection } ?? list[0]
     }
 
+    private var shown: SettingsSection { built ?? current }
+
+    /// The page is the one in front: opened from the side menu, or come back to from a screen a setting opened.
+    private var inFront: Bool { app.mainTab == .settings && app.screen == .main }
+
+    private static func row(_ section: SettingsSection) -> String { "section." + section.rawValue }
+
     var body: some View {
         HStack(alignment: .top, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                // The title stays put; only the list of sections scrolls.
-                Text(L("tab_settings")).font(MoriviaText.display).foregroundStyle(.white)
-                Spacer().frame(height: dp(18))
-                ScrollView(.vertical) {
-                    VStack(alignment: .leading, spacing: 0) {
-                        ForEach(SettingsGroup.allCases, id: \.self) { group in
+            list
+            GeometryReader { place in
+                pane(width: max(place.size.width - Self.paneStart - Self.paneEnd, 0))
+            }
+        }
+        .task(id: inFront) { if inFront { await land() } }
+        .onAppear { if built == nil { built = current } }
+        .onChange(of: focus) { _, now in
+            guard let now else { return }
+            if let section = SettingsSection.allCases.first(where: { Self.row($0) == now }) {
+                app.settingsSection = section.rawValue
+            } else if now.hasPrefix(shown.rawValue + "/") {
+                lastSetting = now
+            }
+        }
+        .onChange(of: current) { _, now in turn(to: now) }
+    }
+
+    // MARK: The list of sections
+
+    private var list: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            // The title stays put; only the list of sections scrolls.
+            Text(L("tab_settings")).font(MoriviaText.display).foregroundStyle(.white)
+            Spacer().frame(height: dp(18))
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(SettingsGroup.allCases, id: \.self) { group in
+                        let items = sections.filter { $0.group == group }
+                        if !items.isEmpty {
                             Text(L(group.titleKey)).font(MoriviaText.small).tracking(dp(0.6))
                                 .foregroundStyle(MoriviaColors.textTertiary)
                                 .padding(.leading, dp(14)).padding(.top, dp(14)).padding(.bottom, dp(6))
-                            ForEach(sections.filter { $0.group == group }, id: \.self) { section in
-                                SectionItem(title: L(section.titleKey), selected: section == current) { pick(section) }
-                                    .focused($focus, equals: "section." + section.rawValue)
+                            ForEach(items, id: \.self) { section in
+                                SectionItem(title: L(section.titleKey), selected: section == current)
+                                    .focused($focus, equals: Self.row(section))
                             }
                         }
                     }
-                    .padding(.bottom, dp(36))
                 }
-                .scrollClipDisabled()
+                .padding(.bottom, dp(36))
+                .background(GeometryReader { place in
+                    let top = place.frame(in: .named(Self.listSpace)).minY
+                    Color.clear.onChange(of: top, initial: true) { _, now in scrolled = -now }
+                })
             }
-            .frame(width: dp(260))
-            .padding(.leading, dp(32))
-            .padding(.trailing, dp(12))
-            .padding(.top, dp(36))
-            .focusSection()
-            .onChange(of: focus) { _, now in
-                guard let now, now.hasPrefix("section."), let section = SettingsSection(rawValue: String(now.dropFirst(8))) else { return }
-                pick(section)
+            .coordinateSpace(name: Self.listSpace)
+            // Scrolled, the sections fade out under the title instead of being cut in half by it.
+            .overlay(alignment: .top) {
+                LinearGradient(colors: [surfaces.background, surfaces.background.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: Self.listFade)
+                    .opacity(min(max(scrolled / Self.fadeWithin, 0), 1))
+                    .allowsHitTesting(false)
             }
-
-            ScrollView(.vertical) {
-                pane(shown)
-                    .padding(.leading, dp(24))
-                    .padding(.trailing, dp(48))
-                    .padding(.top, dp(36))
-                    .padding(.bottom, dp(48))
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .id(shown)
-            .scrollClipDisabled()
-            .opacity(paneShown)
-            .focusSection()
         }
-        .onAppear {
-            shown = current
-            focus = "section." + current.rawValue
+        .padding(.leading, dp(32))
+        .padding(.trailing, dp(12))
+        .padding(.top, dp(36))
+        .frame(width: Self.listWidth)
+        .focusSection()
+        // Coming in from the side menu or from the settings always lands on the open section.
+        .defaultFocus($focus, Self.row(current), priority: .userInitiated)
+        // Towards the settings before the section under the light is built: it is built at once, and focus goes into it. The
+        // settings on their way out take no focus, so the press comes here.
+        .onMoveCommand { way in
+            if way == (direction == .rightToLeft ? .left : .right) && shown != current { show(current, enter: true) }
         }
-        .onDisappear { app.previewTheme = nil }
     }
 
-    /// The section under the light: the shown one fades out at once and the new one is built once the list rests.
-    private func pick(_ section: SettingsSection) {
-        app.settingsSection = section.rawValue
-        settle?.cancel()
-        if section == shown {
-            withAnimation(.easeOut(duration: railMotion)) { paneShown = 1 }
-            return
+    private static let listSpace = "settingsSections"
+
+    // MARK: The settings of a section
+
+    private func pane(width: CGFloat) -> some View {
+        ScrollView(.vertical) {
+            section(shown)
+                .frame(width: width, alignment: .topLeading)
+                .padding(.leading, Self.paneStart)
+                .padding(.trailing, Self.paneEnd)
+                .padding(.top, dp(36))
+                .padding(.bottom, dp(48))
         }
-        let reduce: Bool = app.settings.reduceMotion
-        if !reduce { withAnimation(.easeOut(duration: railMotion)) { paneShown = 0 } }
-        settle = Task {
-            try? await Task.sleep(for: .milliseconds(Int(railMotion * 1000)))
-            guard !Task.isCancelled else { return }
-            shown = section
-            if reduce { paneShown = 1 } else { withAnimation(.easeOut(duration: railMotion)) { paneShown = 1 } }
-        }
+        // Each section opens at its top.
+        .id(shown)
+        .scrollClipDisabled()
+        .environment(\.settingsPlace, SettingsPlace(section: shown.rawValue, focus: $focus, width: width))
+        .onPreferenceChange(FirstSetting.self) { firstSetting = $0 }
+        .opacity(paneLight)
+        .disabled(shown != current)
+        .focusSection()
+        // From the list focus goes back to the setting that was left, or to the section's first one, not to whatever happens
+        // to be level with it.
+        .defaultFocus($focus, entry, priority: .userInitiated)
+        // Back from a section's settings returns to the list of sections first.
+        .onExitCommand { focus = Self.row(current) }
+    }
+
+    /// The setting focus goes to in the section shown; nil until the section is there.
+    private var entry: String? {
+        [lastSetting, firstSetting].compactMap { $0 }.first { $0.hasPrefix(shown.rawValue + "/") }
     }
 
     @ViewBuilder
-    private func pane(_ section: SettingsSection) -> some View {
+    private func section(_ section: SettingsSection) -> some View {
         switch section {
         case .account: AccountPane()
+        case .watchParty: WatchPartyPane()
         case .profiles: ProfilesPane()
         case .appearance: AppearancePane()
         case .layout: LayoutPane()
         case .content: ContentPane()
         case .playback: PlaybackPane()
-        case .about: AboutPane()
-        case .experience: ExperiencePane()
-        case .advanced: AdvancedPane()
-        case .watchParty: WatchPartyPane()
-        case .tracking: TrackingPane()
         case .integrations: IntegrationsPane()
-        default: PaneTitle(text: L(section.titleKey))
+        case .tracking: TrackingPane()
+        case .advanced: AdvancedPane()
+        case .experience: ExperiencePane()
+        case .about: AboutPane()
         }
     }
+
+    /**
+     * The list moved to [section]. Moving down it only lights the sections up: the one that is going starts to fade out at
+     * once, so a move always shows something happening, and the next one is built when the list has rested as long as the
+     * light takes to move. Passing several in a row never waits for each to be laid out, and building one never lands in the
+     * middle of a movement.
+     */
+    private func turn(to section: SettingsSection) {
+        turning?.cancel()
+        let still = Soft.still()
+        if section == shown {
+            // Back on the section shown before it went: it comes back.
+            withAnimation(Soft.motion()) { paneLight = 1 }
+            return
+        }
+        if !still { withAnimation(Soft.motion()) { paneLight = 0 } }
+        turning = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(Int(railMotion * 1000)))
+            if !Task.isCancelled { show(section, enter: false) }
+        }
+    }
+
+    /// Builds [section] unseen and fades it in; with [enter] focus goes into it.
+    private func show(_ section: SettingsSection, enter: Bool) {
+        turning?.cancel()
+        lastSetting = nil
+        built = section
+        turning = Task { @MainActor in
+            await Frames.next(Frames.built)
+            // The list moved on while this one was built: the next section's turn has begun (388).
+            if Task.isCancelled || section != current { return }
+            if enter { Task { @MainActor in await enterPane() } }
+            withAnimation(Soft.still() ? nil : Soft.steady(railMotion)) { paneLight = 1 }
+        }
+    }
+
+    // MARK: Focus
+
+    /// Where focus goes as the page comes to the front.
+    private func land() async {
+        let back = app.settingsReturnTo
+        app.settingsReturnTo = nil
+        if let back {
+            // Back from a screen one of the settings opened (the code page, a profile, Who's watching): that setting has focus
+            // again, or the section's first one when it is gone.
+            if await !give(back) { await enterPane() }
+        } else if app.settingsIntoPane {
+            // Sent here to do something in the section ("Open add-ons"): straight to its first setting.
+            app.settingsIntoPane = false
+            _ = await give(Self.row(current))
+            await enterPane()
+        } else if !(await give(Self.row(current))) {
+            focus = Self.row(current)
+        }
+    }
+
+    /// Focus into the section shown, as soon as it has a setting to give it to.
+    private func enterPane() async {
+        for _ in 0..<Self.entryFrames {
+            if Task.isCancelled || !inFront { return }
+            if let entry {
+                _ = await give(entry)
+                return
+            }
+            await Frames.next()
+        }
+    }
+
+    /**
+     * Gives [name] focus, and asks again for a moment while the page is still coming in; true once it has kept it for a few
+     * frames. From then on focus is the viewer's: a move made then is never taken back behind them.
+     */
+    private func give(_ name: String) async -> Bool {
+        var kept = 0
+        for frame in 0..<Self.giveFrames {
+            if frame % Self.askEvery == 0 && focus != name { focus = name }
+            await Frames.next()
+            if Task.isCancelled { return true }
+            // One look right after an ask may still show the ask, not the focus.
+            kept = focus == name ? kept + 1 : 0
+            if kept >= Self.keptFrames { return true }
+        }
+        return false
+    }
+
+    private static let entryFrames = 60, giveFrames = 70, askEvery = 6, keptFrames = 4
 }
 
 /// One section in the list: white in focus, the open one on glass.
 private struct SectionItem: View {
     let title: String
     let selected: Bool
-    let onClick: () -> Void
     @Environment(\.moriviaTheme) private var theme
 
     var body: some View {
-        FocusButton(action: onClick) { focused in
-            let fill: Color = focused ? .white : (selected ? MoriviaColors.glassButton : .clear)
-            let rest: Color = selected ? (theme.isLight ? .white : theme.accent) : MoriviaColors.textSecondary
+        // Focus alone chooses the section; OK on it has nothing more to do.
+        FocusButton(action: {}) { focused in
+            let open = selected && !focused
             Text(title)
                 .font(MoriviaText.body)
-                .foregroundStyle(focused ? MoriviaColors.inkDark : rest)
+                // The section moved onto lights up from grey, not from the accent colour.
+                .foregroundStyle(focused ? MoriviaColors.inkDark : open ? theme.accent : MoriviaColors.textSecondary)
                 .lineLimit(1)
                 .padding(.horizontal, dp(14))
                 .frame(maxWidth: .infinity, minHeight: dp(42), maxHeight: dp(42), alignment: .leading)
-                .background(Capsule().fill(fill))
-                .animation(.easeOut(duration: focusDuration), value: focused)
+                .background(Capsule().fill(focused ? Color.white : open ? MoriviaColors.glassButton : .clear))
+                .animation(Soft.motion(), value: selected)
         }
     }
 }
@@ -209,158 +346,86 @@ struct PaneHeading: View {
     }
 }
 
-// MARK: - Settings helpers
-
-/**
- * Rows that come and go glide open from the top while they fade in, and close the same way: the port of Android's
- * `Reveal` (expand and fade in the rail's motion), so the rows under them glide instead of jumping.
- */
-struct Reveal<Content: View>: View {
-    let visible: Bool
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            if visible {
-                VStack(alignment: .leading, spacing: 0) { content() }
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .clipped()
-        .animation(.easeOut(duration: railMotion), value: visible)
-    }
-}
-
-/**
- * Coming back to Settings from a screen one of its rows opened (the code page, a profile, Who's watching), focus goes
- * back to that row, as Android's `SettingsFocus.returnTo` does. Settings first gives focus to its section list as it
- * appears, so the row asks again a few times while the screen fades in, until it has it. Once the row has kept focus a
- * few checks, focus is the viewer's: a move made then is never taken back behind them (Android 377).
- */
-@MainActor
-func takeSettingsFocusBack(_ app: AppModel, keys: Set<String>, current: () -> String?, set: (String) -> Void) async {
-    guard let key = app.settingsReturnTo, keys.contains(key) else { return }
-    app.settingsReturnTo = nil
-    let clock = ContinuousClock()
-    let start = clock.now
-    // Checks in a row the row has had focus; one check right after an ask may still show the ask, not the focus.
-    var kept = 0
-    // The asks come at the same moments as before: each wait after the one before it.
-    var due: Duration = .zero
-    for wait in [60, 200, 420, 700] {
-        due += .milliseconds(wait)
-        while clock.now - start < due {
-            try? await Task.sleep(for: settingsFocusCheck)
-            if Task.isCancelled { return }
-            if current() == key {
-                kept += 1
-                if kept >= settingsFocusKept { return }
-            } else {
-                kept = 0
-            }
-        }
-        if current() != key { set(key) }
-    }
-}
-
-/// How often a row taking focus back checks it has it, and in how many checks in a row it counts as kept.
-private let settingsFocusCheck: Duration = .milliseconds(16)
-private let settingsFocusKept = 3
-
 // MARK: - Account
 
 private struct AccountPane: View {
     @Environment(AppModel.self) private var app
+    @Environment(\.settingsPlace) private var place
     @State private var ask = false
-    @FocusState private var row: String?
+    /// What the account keeps for each profile; nil until it has answered.
+    @State private var overview: [String: AccountSync.ProfileCounts]?
     // Every press of Sync now answers: a sync started here ends on "Synced just now" for a moment, and a press within a
     // minute of the last good sync (which asks the server nothing) says the same, then the time comes back.
     @State private var justNow = 0
     @State private var showJustNow = false
     @State private var waiting = false
 
-    private static let signInRow = "account/sign_in"
+    /// How long Sync now says "Synced just now" after a press.
+    private static let justNowShown: Duration = .milliseconds(3000)
+    /// A press this soon after the last sync says "Synced just now" instead of asking the server again.
+    private static let justNowWithinMs: Int64 = 60_000
 
     var body: some View {
         let guest: Bool = app.session.mode != .account
-        let sync: AccountSync = app.sync
-        // Only the first profile signs the app out of the account (or, as a guest, into one).
-        let first: Bool = app.profiles.activeId != nil && app.profiles.activeId == app.profiles.primaryId
+        let active: String? = app.profiles.activeId
         VStack(alignment: .leading, spacing: 0) {
             PaneTitle(text: L("settings_account"))
             Text(accountLine(guest)).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary)
             if !guest {
-                // What the account keeps for this profile, counted on this TV; new numbers fade in, nothing moves.
                 Spacer().frame(height: dp(6))
-                ZStack(alignment: .leading) {
-                    Text(summaryLine).font(MoriviaText.body).foregroundStyle(MoriviaColors.textSecondary).lineLimit(1)
-                        .id(summaryLine)
-                        .transition(.opacity)
-                }
-                .animation(.easeOut(duration: railMotion), value: summaryLine)
+                AccountNumbers(profiles: app.profiles.profiles, overview: overview, width: place?.width ?? 0)
             }
             Spacer().frame(height: dp(20))
             Reveal(visible: !guest) {
-                SettingRow(title: L("sync_now"), subtitle: syncLine(sync)) { pressSync(sync) }
+                SettingRow(title: L("sync_now"), subtitle: syncLine(app.sync), softSubtitle: true) { pressSync(app.sync) }
                 Spacer().frame(height: dp(10))
             }
-            // Without an account there is nothing to sign out of; a guest may sign in instead, straight to the code
-            // page, with everything saved on this TV kept.
-            Reveal(visible: first && guest) {
-                SettingRow(title: L("account_sign_in")) {
+            // Without an account the first profile may sign in, straight to the code page; what is saved on this TV stays.
+            Reveal(visible: guest && active != nil && active == app.profiles.primaryId) {
+                SettingRow(title: L("account_sign_in"), subtitle: L("account_sign_in_hint")) {
                     // Back on the code page comes back to this row.
-                    app.settingsReturnTo = Self.signInRow
+                    app.settingsReturnTo = place?.key(L("account_sign_in"))
                     app.signInFromSettings()
                 }
-                .focused($row, equals: Self.signInRow)
                 Spacer().frame(height: dp(10))
             }
-            if first && !guest {
+            // Every profile of an account may sign this TV out of it (390).
+            if !guest && active != nil {
                 SettingRow(title: L("settings_sign_out")) { ask = true }
             }
         }
-        .onAppear { sync.showProfile() }
-        .task { await takeSettingsFocusBack(app, keys: [Self.signInRow], current: { row }, set: { row = $0 }) }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .task(id: active) { if !guest { app.sync.showProfile() } }
+        // What the account keeps is asked for when the section opens and, while it is open, whenever something changed here or
+        // on another device (395).
+        .task(id: guest) {
+            if !guest { await app.sync.followOverview { overview = $0 } }
+        }
         // A guest here may sign in: a code is made now, so the code page opens with it.
-        .task(id: guest && first) {
-            if guest && first { app.prefetchTvLogin(active: true) }
+        .task(id: guest && active == app.profiles.primaryId) {
+            if guest && active != nil && active == app.profiles.primaryId { app.prefetchTvLogin(active: true) }
         }
         .task(id: justNow) {
             guard justNow > 0 else { return }
             showJustNow = true
             try? await Task.sleep(for: Self.justNowShown)
-            if Task.isCancelled { return }
-            showJustNow = false
+            if !Task.isCancelled { showJustNow = false }
         }
-        .onChange(of: sync.syncing) { _, now in
+        .onChange(of: app.sync.syncing) { _, now in
             guard !now, waiting else { return }
             waiting = false
-            if !sync.failed { justNow += 1 }
+            if !app.sync.failed { justNow += 1 }
         }
-        .fullScreenCover(isPresented: $ask) {
-            // Signing out always asks first, so one press of OK never signs the TV out by itself. It leaves the account:
-            // what the account kept on this TV goes, and the next start opens on the start menu.
+        .overDialog(when: ask) {
+            // Signing out always asks first, so one press of OK never signs the TV out by itself.
             ChoiceDialog(title: L("account_sign_out_title"), choices: [
                 Choice(id: "cancel", label: L("editor_cancel")),
                 Choice(id: "out", label: L("settings_sign_out")),
-            ], selected: "cancel", mark: false, onDismiss: { ask = false }) { picked in
+            ], selected: "cancel", mark: false, message: L("account_sign_out_body"), onDismiss: { ask = false }) { picked in
                 ask = false
                 if picked == "out" { app.signOutHere() }
             }
-            .presentationBackground(.clear)
         }
-    }
-
-    /// "Synced: Add-ons 3 · Library 12 · …", as Android's Account pane counts it on this TV.
-    private var summaryLine: String {
-        let parts: [(String, Int)] = [
-            (L("addons_title"), app.addons.addons.count),
-            (L("tab_library"), app.history.library.count),
-            (L("tracking_progress_source"), app.history.progressCount),
-            (L("watched_badge"), app.history.watchedCount),
-        ]
-        return L("tracking_synced") + ":  " + parts.map { "\($0.0) \($0.1)" }.joined(separator: "  ·  ")
     }
 
     private func accountLine(_ guest: Bool) -> String {
@@ -371,110 +436,211 @@ private struct AccountPane: View {
 
     /// A press while it syncs changes nothing; one within a minute of a good sync says so instead of asking again.
     private func pressSync(_ sync: AccountSync) {
-        if sync.syncing { return }
         if sync.pull(force: true) {
             waiting = true
-        } else if !sync.failed && nowMs() - sync.lastSynced < Self.justNowWithinMs {
+        } else if !sync.syncing && !sync.failed && nowMs() - sync.lastSynced < Self.justNowWithinMs {
             justNow += 1
         }
     }
-
-    /// How long Sync now says "Synced just now" after a press.
-    private static let justNowShown: Duration = .milliseconds(3000)
-    /// A press this soon after the last sync says "Synced just now" instead of asking the server again.
-    private static let justNowWithinMs: Int64 = 60_000
 
     private func syncLine(_ sync: AccountSync) -> String {
         if sync.syncing { return L("sync_running") }
         if sync.failed { return L("sync_failed") }
         if showJustNow { return L("sync_just_now") }
-        if sync.lastSynced > 0 {
-            let date = Date(timeIntervalSince1970: Double(sync.lastSynced) / 1000)
-            let text: String = DateFormatter.localizedString(from: date, dateStyle: .short, timeStyle: .short)
-            return L("sync_last", text)
-        }
+        if sync.lastSynced > 0 { return L("sync_last", Self.when(sync.lastSynced)) }
         return L("sync_what")
+    }
+
+    private static func when(_ ms: Int64) -> String {
+        let format = DateFormatter()
+        format.locale = Strings.locale
+        format.dateStyle = .short
+        format.timeStyle = .short
+        return format.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
+    }
+}
+
+/**
+ * What the account keeps (383): first a Total line (385), then a line for each profile. Every line is there from the first
+ * frame with its name; the numbers fade in beside it, so nothing moves, and when the server cannot be asked the names stay
+ * without numbers. A profile that comes or goes on another device opens or closes its line (395).
+ */
+private struct AccountNumbers: View {
+    let profiles: [Profile]
+    let overview: [String: AccountSync.ProfileCounts]?
+    let width: CGFloat
+
+    private struct Line {
+        let id: String
+        let name: String
+        let counts: AccountSync.ProfileCounts?
+    }
+
+    /// How a line's numbers are drawn: their text, and on how many lines.
+    private struct Fit {
+        let text: String
+        let nameWidth: CGFloat
+        let rows: Int
+    }
+
+    /// The widest a profile's name may be before its numbers, and the gap between them.
+    private static let nameMost = dp(260), gap = dp(16)
+    /// The usual size of the numbers and the least one, in sp.
+    private static let usual: CGFloat = 14, least: CGFloat = 11
+    /// The words and the numbers are drawn apart, each rounded up to a whole point.
+    private static let rounding: CGFloat = 4
+
+    private var labels: [String] {
+        // Words that stay together where a line has to break.
+        ["addons_title", "plugins_title", "tab_library", "tracking_progress_source", "watched_badge"]
+            .map { L($0).replacingOccurrences(of: " ", with: "\u{00A0}") }
+    }
+
+    var body: some View {
+        let lines = [Line(id: "", name: L("account_total"), counts: overview.map { all in FirstEntry.total(profiles.compactMap { all[$0.id] }) })]
+            + profiles.map { Line(id: $0.id, name: ownDirection($0.name), counts: overview?[$0.id]) }
+        let (size, fits) = fit(lines)
+        let font = MoriviaText.inter(size)
+        SoftLines(items: lines, id: \.id) { line in
+            row(line, fits[line.id] ?? Fit(text: "", nameWidth: Self.nameMost, rows: 1), font)
+                .padding(.top, dp(4))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func row(_ line: Line, _ fit: Fit, _ font: Font) -> some View {
+        HStack(alignment: fit.rows == 1 ? .center : .top, spacing: Self.gap) {
+            SoftChange(value: line.name) { Text($0).font(MoriviaText.body).foregroundStyle(.white).lineLimit(1) }
+                .frame(width: fit.nameWidth, alignment: .leading)
+            // On one line each number changes by itself; a line that had to break fades over as a whole.
+            SoftChange(value: line.counts == nil ? "" : fit.rows == 1 ? "one line" : fit.text, alignment: .topLeading) { shown in
+                if shown.isEmpty {
+                    // The numbers' room, from the first frame.
+                    Text(fit.text).font(font).lineLimit(fit.rows).hidden()
+                } else if fit.rows == 1, let counts = line.counts {
+                    SoftNumbers(numbers: numbers(counts), between: "\u{00A0}\u{00A0}·\u{00A0}\u{00A0}", font: font)
+                } else {
+                    Text(shown).font(font).fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .foregroundStyle(MoriviaColors.textSecondary)
+        }
+    }
+
+    private func numbers(_ counts: AccountSync.ProfileCounts?) -> [(word: String, count: Int)] {
+        // Until the numbers come, noughts hold their room.
+        let c = counts ?? .zero
+        return zip(labels, [c.addons, c.plugins, c.library, c.progress, c.watched]).map { (word: $0, count: $1) }
+    }
+
+    /**
+     * One size for every line (395): the usual one, or in long words and large text a little smaller, so the last number shows
+     * too. A line that would need it smaller still (a long name) goes on under itself instead.
+     */
+    private func fit(_ lines: [Line]) -> (size: CGFloat, fits: [String: Fit]) {
+        let scale = TextLook.shared.scale
+        let body = MoriviaFonts.uiFont(MoriviaFonts.inter, size: dp(Self.usual), weight: 400)
+        let steps = stride(from: Self.usual * scale, through: Self.least, by: -0.5).map { $0 / scale }
+        let texts = lines.map { line in numbers(line.counts).map { "\($0.word)\u{00A0}\($0.count)" }.joined(separator: "\u{00A0}\u{00A0}·  ") }
+        let names = lines.map { min(textWidth($0.name, body) + 1, Self.nameMost) }
+        let sizes: [CGFloat?] = lines.indices.map { i in
+            steps.first { step in
+                let font = MoriviaFonts.uiFont(MoriviaFonts.inter, size: dp(step), weight: 400)
+                return textWidth(texts[i], font) + Self.rounding * CGFloat(labels.count) <= width - names[i] - Self.gap
+            }
+        }
+        let size = sizes.compactMap { $0 }.min() ?? Self.usual
+        let font = MoriviaFonts.uiFont(MoriviaFonts.inter, size: dp(size), weight: 400)
+        var fits: [String: Fit] = [:]
+        for i in lines.indices {
+            let rows = sizes[i] != nil ? 1 : textLines(texts[i], font, width: max(width - names[i] - Self.gap, 1))
+            fits[lines[i].id] = Fit(text: texts[i], nameWidth: names[i], rows: rows)
+        }
+        return (size, fits)
     }
 }
 
 // MARK: - Profiles
 
-private struct ProfilesPane: View {
+struct ProfilesPane: View {
     @Environment(AppModel.self) private var app
-    @FocusState private var row: String?
+    @Environment(\.settingsPlace) private var place
+    /// The profile whose row has focus, or had it last while the pane has.
+    @State private var focused: String?
+    /// Whether focus is on Add profile, or was last.
+    @State private var onAdd = false
 
-    private static let addRow = "profiles/add"
-    private static let switchRow = "profiles/switch"
-    private static func profileRow(_ id: String) -> String { "profiles/profile/" + id }
+    /// The name of a profile's row in Settings: its own, whatever the profile is called now or another one is too.
+    static func profileRow(_ id: String) -> String { SettingsSection.profiles.rawValue + "/" + rowName(id) }
+    private static func rowName(_ id: String) -> String { "profile:" + id }
 
     var body: some View {
         let store = app.profiles
-        VStack(alignment: .leading, spacing: dp(10)) {
+        VStack(alignment: .leading, spacing: 0) {
             PaneTitle(text: L("settings_profiles"))
-            ForEach(store.profiles) { profile in
-                let parts: [String] = profile.locked ? [L("settings_locked"), profile.theme.displayName] : [profile.theme.displayName]
-                let details: String = parts.joined(separator: " · ")
-                ProfileRow(profile: profile, details: details) {
+            Spacer().frame(height: dp(10))
+            // A profile removed or made on another device while the section is open (395): its row slides shut or open softly.
+            SoftLines(items: store.profiles, id: \.id) { profile in
+                ProfileRow(profile: profile) {
                     // Back from the editor comes back to this row.
                     app.settingsReturnTo = Self.profileRow(profile.id)
                     app.screen = .profileEditor(profileId: profile.id, fromSettings: true)
                 }
-                .focused($row, equals: Self.profileRow(profile.id))
+                .settingsFocus(Self.rowName(profile.id))
+                .padding(.bottom, dp(10))
             }
-            VStack(alignment: .leading, spacing: 0) {
-                // Add profile glides away when the sixth profile is made, and back when one goes; Switch profile
-                // glides with it instead of jumping.
-                Reveal(visible: store.profiles.count < maxProfiles) {
-                    SettingRow(title: L("settings_add_profile")) {
-                        app.settingsReturnTo = Self.addRow
-                        app.screen = .profileEditor(profileId: nil, fromSettings: true)
-                    }
-                    .focused($row, equals: Self.addRow)
-                    Spacer().frame(height: dp(10))
+            Reveal(visible: store.profiles.count < maxProfiles) {
+                SettingRow(title: L("settings_add_profile")) {
+                    app.settingsReturnTo = place?.key(L("settings_add_profile"))
+                    app.screen = .profileEditor(profileId: nil, fromSettings: true)
                 }
-                SettingRow(title: L("settings_switch_profile")) {
-                    app.settingsReturnTo = Self.switchRow
-                    app.whoFromSettings = true
-                    app.screen = .whoIsWatching
-                }
-                .focused($row, equals: Self.switchRow)
+                Spacer().frame(height: dp(10))
+            }
+            SettingRow(title: L("settings_switch_profile")) {
+                app.settingsReturnTo = place?.key(L("settings_switch_profile"))
+                app.whoFromSettings = true
+                app.screen = .whoIsWatching
             }
         }
-        .task {
-            // A profile deleted in the editor has no row to come back to: Add profile, else Switch profile, takes it.
-            var keys: Set<String> = [Self.addRow, Self.switchRow]
-            keys.formUnion(store.profiles.map { Self.profileRow($0.id) })
-            if let back = app.settingsReturnTo, back.hasPrefix("profiles/"), !keys.contains(back) {
-                app.settingsReturnTo = store.profiles.count < maxProfiles ? Self.addRow : Self.switchRow
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onChange(of: place?.focus.wrappedValue) { _, now in
+            // No focus anywhere is a row on its way out; anything else tells where it is.
+            if let now {
+                focused = store.profiles.first { Self.profileRow($0.id) == now }?.id
+                onAdd = now == place?.key(L("settings_add_profile"))
             }
-            await takeSettingsFocusBack(app, keys: keys, current: { row }, set: { row = $0 })
         }
+        .onChange(of: store.profiles.map(\.id)) { before, now in
+            nearest(before, now)
+            // The last place taken from another device: Add profile goes, and focus on it moves to the row below (397).
+            if onAdd && now.count >= maxProfiles { place?.focus.wrappedValue = place?.key(L("settings_switch_profile")) }
+        }
+    }
+
+    /// Focus on a row that goes moves to the nearest one.
+    private func nearest(_ before: [String], _ now: [String]) {
+        guard let focused, !now.contains(focused), let at = before.firstIndex(of: focused), let place else { return }
+        self.focused = nil
+        if let near = now.isEmpty ? nil : now[min(at, now.count - 1)] { place.focus.wrappedValue = Self.profileRow(near) }
     }
 }
 
-/// A profile in Settings: its name and colour, "Edit" and its picture on the right.
+/// A profile in Settings: its name and colour, "Edit" and its picture on the right. What another device changes fades over.
 private struct ProfileRow: View {
     let profile: Profile
-    let details: String
     let action: () -> Void
 
     var body: some View {
+        let details = (profile.locked ? [L("settings_locked")] : []) + [profile.theme.displayName]
         FocusButton(action: action) { focused in
-            HStack(spacing: dp(16)) {
-                VStack(alignment: .leading, spacing: dp(3)) {
-                    Text(profile.name).font(MoriviaText.rowTitle)
-                    Text(details).font(MoriviaText.small).opacity(focused ? 0.75 : 0.62).lineLimit(1)
+            RowFace(title: ownDirection(profile.name), softTitle: true, subtitle: details.joined(separator: " · "), softSubtitle: true,
+                    focused: focused) {
+                HStack(spacing: dp(14)) {
+                    Text(L("settings_edit")).font(MoriviaText.small)
+                        .foregroundStyle(focused ? MoriviaColors.inkDark : MoriviaColors.textSecondary)
+                    SoftChange(value: ProfileLook(profile), alignment: .center) { ProfileAvatar($0, size: dp(36)) }
                 }
-                Spacer(minLength: dp(12))
-                Text(L("settings_edit")).font(MoriviaText.small)
-                    .foregroundStyle(focused ? MoriviaColors.inkDark : MoriviaColors.textSecondary)
-                ProfileAvatar(theme: profile.theme, initial: profile.initial, size: dp(36), avatar: profile.avatar)
             }
-            .foregroundStyle(focused ? MoriviaColors.inkDark : .white)
-            .padding(.horizontal, dp(20))
-            .padding(.vertical, dp(12))
-            .frame(maxWidth: .infinity, minHeight: dp(56), alignment: .leading)
-            .background(RoundedRectangle(cornerRadius: dp(14)).fill(focused ? Color.white : MoriviaColors.glassRest))
         }
     }
 }
@@ -483,89 +649,107 @@ private struct ProfileRow: View {
 
 private struct AppearancePane: View {
     @Environment(AppModel.self) private var app
-    @State private var choosing = ""
+    @Environment(\.settingsPlace) private var place
+    @State private var choosing: Asked?
     @State private var rememberLast = AppPrefs.rememberLastProfile
+    @State private var closeFully = AppPrefs.closeFully
+
+    private enum Asked { case layout, font, language }
+
+    /// The 12 themes: two rows of six across the settings.
+    private static let themeRow = 6
+    private static let tileMost = dp(70), tileGap = dp(6)
 
     var body: some View {
-        if LockedScope.lockedOnly {
-            // The locked-only app shows only "Start with last profile" here; the other rows stay in the code below.
-            VStack(alignment: .leading, spacing: 0) {
-                PaneTitle(text: L("settings_appearance"))
-                rememberLastRow
-            }
-        } else {
-            fullPane
-        }
-    }
-
-    /// Start with last profile: each opening goes straight in as the profile used last, instead of Who's watching.
-    private var rememberLastRow: some View {
-        SettingToggle(title: L("app_remember_profile"), subtitle: L("app_remember_profile_sub"), checked: rememberLast) { on in
-            rememberLast = on
-            AppPrefs.changeRememberLastProfile(on)
-        }
-    }
-
-    private var fullPane: some View {
-        let settings = app.settings
-        let active: MoriviaTheme = app.profiles.active?.theme ?? .original
-        return VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 0) {
             PaneTitle(text: L("settings_appearance"))
             Text(L("appearance_theme")).font(MoriviaText.rowTitle).foregroundStyle(.white)
             Spacer().frame(height: dp(14))
-            // Two rows of ten across the pane.
-            let rows: [[MoriviaTheme]] = stride(from: 0, to: MoriviaTheme.allCases.count, by: themeRow).map { start in
-                Array(MoriviaTheme.allCases[start..<min(start + themeRow, MoriviaTheme.allCases.count)])
-            }
-            VStack(alignment: .leading, spacing: dp(12)) {
-                ForEach(rows.indices, id: \.self) { r in
-                    HStack(spacing: dp(6)) {
-                        ForEach(rows[r]) { t in
-                            ThemeTile(theme: t, selected: t == active) { setTheme(t) }
+            themes
+            Spacer().frame(height: dp(24))
+            VStack(spacing: dp(10)) { rows }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        // Leaving Appearance always ends a preview.
+        .onDisappear { app.previewTheme = nil }
+        .overDialog(choosing) { asked in chooser(asked) }
+    }
+
+    /// The colours spread over the whole width of the settings. Only a press changes the theme: resting on one shows nothing new.
+    private var themes: some View {
+        let width = place?.width ?? 0
+        let columns = CGFloat(Self.themeRow)
+        let tile = max(min((width - Self.tileGap * (columns - 1)) / columns, Self.tileMost), 0)
+        let active: MoriviaTheme = app.profiles.active?.theme ?? .original
+        let all = MoriviaTheme.allCases
+        return VStack(alignment: .leading, spacing: dp(12)) {
+            ForEach(Array(stride(from: 0, to: all.count, by: Self.themeRow)), id: \.self) { start in
+                HStack(spacing: 0) {
+                    // A shorter last row keeps the same spacing as the rows above it.
+                    ForEach(start..<start + Self.themeRow, id: \.self) { i in
+                        if i > start { Spacer(minLength: 0) }
+                        if i < all.count {
+                            ThemeTile(theme: all[i], width: tile, selected: all[i] == active) {
+                                app.setActiveTheme(all[i])
+                                app.previewTheme = nil
+                            }
+                            .settingsFocus("theme:" + all[i].key)
+                        } else {
+                            Color.clear.frame(width: tile, height: 1)
                         }
                     }
                 }
             }
-            .focusSection()
-            Spacer().frame(height: dp(24))
-            VStack(spacing: dp(10)) {
-                SettingToggle(title: L("appearance_black_background"), subtitle: L("appearance_black_background_sub"),
-                              checked: settings.blackBackground) { settings.set("black_background", $0) }
-                SettingToggle(title: L("appearance_black_cards"), subtitle: L("appearance_black_cards_sub"),
-                              checked: settings.blackCards) { settings.set("black_cards", $0) }
-                SettingToggle(title: L("appearance_large_text"), subtitle: L("appearance_large_text_sub"),
-                              checked: settings.largeText) { settings.set("large_text", $0) }
-                SettingRow(title: L("appearance_font"), subtitle: fontName(settings.appFont)) { choosing = "font" }
-                SettingToggle(title: L("appearance_splash"), subtitle: L("appearance_splash_sub"), checked: app.startupSplash) { on in
-                    app.startupSplash = on
-                    UserDefaults.standard.set(on, forKey: AppPrefs.startupSplashKey)
-                }
-                rememberLastRow
-                SettingRow(title: L("app_language"), subtitle: Strings.chosen.isEmpty ? L("app_language_device") : languageName(Strings.chosen)) {
-                    choosing = "language"
-                }
-            }
-        }
-        .fullScreenCover(isPresented: Binding(get: { !choosing.isEmpty }, set: { if !$0 { choosing = "" } })) {
-            chooser.presentationBackground(.clear)
         }
     }
 
     @ViewBuilder
-    private var chooser: some View {
-        if choosing == "font" {
-            let keys: [String] = [ProfileSettings.fontMorivia, ProfileSettings.fontJakarta, ProfileSettings.fontDevice]
-            ChoiceDialog(title: L("appearance_font"), choices: keys.map { Choice(id: $0, label: fontName($0)) },
-                         selected: app.settings.appFont, onDismiss: { choosing = "" }) { picked in
+    private var rows: some View {
+        let settings = app.settings
+        // In Appearance, so Essential has it too (395).
+        SettingRow(title: L("settings_home_layout"), subtitle: homeLayoutName(ExperienceStore.layoutClassic)) { choosing = .layout }
+        SettingToggle(title: L("appearance_black_background"), subtitle: L("appearance_black_background_sub"),
+                      checked: settings.blackBackground) { settings.set("black_background", $0) }
+        SettingToggle(title: L("appearance_black_cards"), subtitle: L("appearance_black_cards_sub"),
+                      checked: settings.blackCards) { settings.set("black_cards", $0) }
+        SettingToggle(title: L("appearance_large_text"), subtitle: L("appearance_large_text_sub"),
+                      checked: settings.largeText) { settings.set("large_text", $0) }
+        SettingRow(title: L("appearance_font"), subtitle: Self.fontName(settings.appFont)) { choosing = .font }
+        // Morivia's own mark in the app follows the theme. The icon on the Apple TV's home screen does not: the system would
+        // stop the viewer with a message of its own at every change of theme.
+        SettingToggle(title: L("appearance_icon_follows"), checked: settings.iconFollowsTheme) { settings.set("icon_follows_theme", $0) }
+        SettingToggle(title: L("appearance_splash"), subtitle: L("appearance_splash_sub_profile"), checked: app.startupSplash) {
+            app.startupSplash = $0
+        }
+        SettingToggle(title: L("app_remember_profile"), subtitle: L("app_remember_profile_sub"), checked: rememberLast) {
+            rememberLast = $0
+            AppPrefs.changeRememberLastProfile($0)
+        }
+        SettingToggle(title: L("app_close_fully"), subtitle: L("app_close_fully_sub"), checked: closeFully) {
+            closeFully = $0
+            AppPrefs.changeCloseFully($0)
+        }
+        SettingRow(title: L("app_language"), subtitle: Strings.chosen.isEmpty ? L("app_language_device") : Strings.name(Strings.chosen)) {
+            choosing = .language
+        }
+    }
+
+    @ViewBuilder
+    private func chooser(_ asked: Asked) -> some View {
+        switch asked {
+        case .layout:
+            HomeLayoutDialog { choosing = nil }
+        case .font:
+            let keys = [ProfileSettings.fontMorivia, ProfileSettings.fontJakarta, ProfileSettings.fontDevice]
+            ChoiceDialog(title: L("appearance_font"), choices: keys.map { Choice(id: $0, label: Self.fontName($0)) },
+                         selected: app.settings.appFont, onDismiss: { choosing = nil }) { picked in
                 app.settings.set("app_font", picked)
-                choosing = ""
+                choosing = nil
             }
-        } else {
-            let names: [Choice] = Strings.tags.map { Choice(id: $0, label: languageName($0)) }
-                .sorted { $0.label.compare($1.label, options: [], range: nil, locale: Self.rootLocale) == .orderedAscending }
-            ChoiceDialog(title: L("app_language"), choices: [Choice(id: "", label: L("app_language_device"))] + names,
-                         selected: Strings.chosen, onDismiss: { choosing = "" }) { picked in
-                choosing = ""
+        case .language:
+            ChoiceDialog(title: L("app_language"), choices: [Choice(id: "", label: L("app_language_device"))] + Self.languages,
+                         selected: Strings.chosen, onDismiss: { choosing = nil }) { picked in
+                choosing = nil
                 if picked != Strings.chosen {
                     Strings.choose(picked)
                     // Every text follows at once.
@@ -575,51 +759,40 @@ private struct AppearancePane: View {
         }
     }
 
-    private func setTheme(_ theme: MoriviaTheme) {
-        guard var profile = app.profiles.active else { return }
-        profile.theme = theme
-        app.profiles.update(profile)
-        app.previewTheme = nil
-        app.sync.profilesChanged()
-    }
+    /// Every language by its own name, such as "Svenska", sorted the same in every app language.
+    private static let languages: [Choice] = Strings.tags.map { Choice(id: $0, label: Strings.name($0)) }
+        .sorted { $0.label.compare($1.label, options: [], range: nil, locale: Locale(identifier: "")) == .orderedAscending }
 
-    private func fontName(_ key: String) -> String {
+    private static func fontName(_ key: String) -> String {
         switch key {
         case ProfileSettings.fontJakarta: return "Plus Jakarta Sans"
         case ProfileSettings.fontDevice: return L("appearance_font_device")
         default: return "Morivia"
         }
     }
-
-    /// A language's own name, such as "Svenska".
-    private func languageName(_ tag: String) -> String { Strings.name(tag) }
-
-    /// Language names are sorted the same in every app language, as a root collator does.
-    private static let rootLocale = Locale(identifier: "")
 }
-
-private let themeRow = 10
 
 /// A theme colour: its dot and name, white in focus, with a ring on the one in use.
 private struct ThemeTile: View {
     let theme: MoriviaTheme
+    let width: CGFloat
     let selected: Bool
     let action: () -> Void
     @Environment(\.moriviaSurfaces) private var surfaces
 
     var body: some View {
+        let shape = RoundedRectangle(cornerRadius: dp(16))
         FocusButton(action: action) { focused in
             VStack(spacing: dp(8)) {
                 Circle().fill(theme.swatch).frame(width: dp(36), height: dp(36))
-                    .overlay(Circle().strokeBorder(focused && theme.isLight ? MoriviaColors.inkDark.opacity(0.25) : .clear, lineWidth: dp(1)))
                 Text(theme.localName).font(MoriviaText.small).lineLimit(1)
                     .foregroundStyle(focused ? MoriviaColors.inkDark : MoriviaColors.textSecondary)
             }
             .padding(.vertical, dp(10))
-            .frame(width: dp(70))
-            .background(RoundedRectangle(cornerRadius: dp(16)).fill(focused ? Color.white : surfaces.cardRest))
-            .overlay(RoundedRectangle(cornerRadius: dp(16)).strokeBorder(selected && !focused ? Color.white.opacity(0.6) : .clear, lineWidth: dp(2)))
-            .animation(.easeOut(duration: focusDuration), value: focused)
+            .frame(width: width)
+            .background(shape.fill(focused ? Color.white : surfaces.cardRest))
+            .overlay(shape.strokeBorder(Color.white.opacity(selected && !focused ? 0.6 : 0), lineWidth: dp(2)))
+            .animation(Soft.motion(), value: selected)
         }
     }
 }

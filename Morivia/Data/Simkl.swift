@@ -14,6 +14,9 @@ struct SimklPin: Equatable {
 final class SimklStore: TrackSource {
     private static let keyToken = "simkl_token"
     private static let keyName = "simkl_name"
+    /// When Simkl was last asked and how long it is then left alone (396), see [SimklPace].
+    private static let keyLook = "simkl_look"
+    /// Kept before 396; only removed now.
     private static let keyActivity = "simkl_activity"
     /// A stop this close to the end is a natural end.
     private static let endSlackMs: Int64 = 3_000
@@ -38,10 +41,41 @@ final class SimklStore: TrackSource {
 
     private func prefs(_ id: String) -> Prefs { Prefs.named("morivia_tracking_\(id)") }
 
-    /// The watched marks kept on this TV, so an unchanged library is not fetched again.
-    private func keptFile(_ id: String) -> URL {
-        let base: URL = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("simkl_watched_\(id).txt")
+    /// The profiles' copies of their Simkl libraries (396), kept apart; only the open profile's stays in memory.
+    @ObservationIgnored private var looks: [String: (look: SimklLook, files: SimklFiles)] = [:]
+    @ObservationIgnored private var look: SimklLook?
+
+    /// When Simkl last answered for the open profile, since the app was started; 0 when it has not.
+    @ObservationIgnored private(set) var lookedAt: Int64 = 0
+
+    private static let folder = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+
+    private func lookFor(_ id: String, _ auth: String) -> SimklLook {
+        if let kept = looks[id] { return kept.look }
+        let calls = SimklCalls(text: { try await Self.ask($0, auth) }, rows: { try await Self.askRows($0, auth) })
+        let files = SimklFiles(folder: Self.folder, id: id)
+        let made = SimklLook(calls: calls, files: files, pace: prefs(id).string(Self.keyLook)) { text in
+            Task { @MainActor [weak self] in
+                if self?.looks[id]?.files === files { self?.prefs(id).put(Self.keyLook, text) }
+            }
+        }
+        looks[id] = (made, files)
+        return made
+    }
+
+    /// What is kept on this TV of [id]'s Simkl library goes, also what is still being read.
+    private func forgetCopy(_ id: String) {
+        (looks.removeValue(forKey: id)?.files ?? SimklFiles(folder: Self.folder, id: id)).close()
+        if id == profileId {
+            look = nil
+            lookedAt = 0
+        }
+        Self.removeMarks(id)
+    }
+
+    /// The marks kept before 396: the copy has them all.
+    private static func removeMarks(_ id: String) {
+        try? FileManager.default.removeItem(at: folder.appendingPathComponent("simkl_watched_\(id).txt"))
     }
 
     func loadFor(_ id: String) {
@@ -49,28 +83,35 @@ final class SimklStore: TrackSource {
         let p: Prefs = prefs(id)
         token = p.string(Self.keyToken)
         userName = p.string(Self.keyName, "")
+        look = token.map { lookFor(id, $0) }
+        lookedAt = 0
+        for (other, kept) in looks where other != id { Task { await kept.look.rest() } }
+        if p.contains(Self.keyActivity) {
+            p.remove(Self.keyActivity)
+            Self.removeMarks(id)
+        }
     }
 
     func deleteFor(_ id: String) {
+        forgetCopy(id)
         prefs(id).clear()
-        try? FileManager.default.removeItem(at: keptFile(id))
         if id == profileId {
             token = nil
             userName = ""
         }
     }
 
+    /// Told when the viewer disconnects the account: a new connection copies its history once more (390).
+    @ObservationIgnored var onDisconnect: () -> Void = {}
+
     func disconnect() {
         token = nil
         userName = ""
         if let profileId {
-            prefs(profileId).edit { e in
-                e.remove(Self.keyToken)
-                e.remove(Self.keyName)
-                e.remove(Self.keyActivity)
-            }
-            try? FileManager.default.removeItem(at: keptFile(profileId))
+            forgetCopy(profileId)
+            prefs(profileId).edit { $0.remove(Self.keyToken).remove(Self.keyName).remove(Self.keyLook) }
         }
+        onDisconnect()
     }
 
     /// Asks Simkl for the account's name once it is not known yet.
@@ -85,9 +126,10 @@ final class SimklStore: TrackSource {
         if let owner { prefs(owner).put(Self.keyName, name) }
     }
 
-    /// Paused films and episodes. Entries without a running time are left out: their place is unknown.
+    /// Paused films and episodes, asked for only when Simkl says they have changed (396). Entries without a running time are
+    /// left out: their place is unknown.
     func playback() async throws -> [WatchEntry] {
-        let text: String = try await call("sync/playback")
+        let text: String = try await library().playback()
         if !text.trimmed.hasPrefix("[") { return [] }
         return trackObjects(parseJSON(text)).compactMap { row -> WatchEntry? in
             let episode: JSONObject? = row.obj("episode")
@@ -138,10 +180,10 @@ final class SimklStore: TrackSource {
         if received.trimmed.isEmpty { return false }
         token = received
         if let profileId {
-            prefs(profileId).edit { e in
-                e.put(Self.keyToken, received)
-                e.remove(Self.keyActivity)
-            }
+            // Maybe another account than before: its library is read anew, at once.
+            forgetCopy(profileId)
+            prefs(profileId).edit { $0.put(Self.keyToken, received).remove(Self.keyLook) }
+            look = lookFor(profileId, received)
         }
         return true
     }
@@ -191,11 +233,13 @@ final class SimklStore: TrackSource {
             body["show"] = ids
             body["episode"] = ["season": season, "number": episode]
         }
-        let url: String = address("scrobble/\(sent)")
+        let url: String = Self.address("scrobble/\(sent)")
         let headers: [String: String] = ["Authorization": "Bearer \(auth)", "simkl-api-key": TrackingKeys.simklId]
         let data: Data = trackBody(body)
+        let told = look
         Task {
-            _ = try? await MoriviaHttp.send("POST", url, headers: headers, body: data)
+            guard (try? await MoriviaHttp.send("POST", url, headers: headers, body: data)) != nil, finished else { return }
+            await told?.soon()
         }
     }
 
@@ -209,112 +253,78 @@ final class SimklStore: TrackSource {
         ]
     }
 
-    /// Everything the account has marked watched. Simkl's activity time is asked first: when nothing changed since the
-    /// last read, the marks kept on the TV are used, so a large library is not fetched again every hour.
-    func history() async throws -> TrackHistory {
-        guard let owner = profileId else { throw HttpError(code: 0, message: "no profile") }
-        let kept: URL = keptFile(owner)
-        var activity = ""
-        if let text = try? await call("sync/activities") { activity = parseObject(text)?.str("all") ?? "" }
-        let p: Prefs = prefs(owner)
-        let keptExists: Bool = FileManager.default.fileExists(atPath: kept.path)
-        if !activity.trimmed.isEmpty && activity == p.string(Self.keyActivity) && keptExists {
-            let saved: String = (try? String(contentsOf: kept, encoding: .utf8)) ?? ""
-            let marks: [String] = saved.split(separator: "\n").map(String.init).filter { !$0.trimmed.isEmpty }
-            return TrackHistory(watched: Set(marks), progress: [])
-        }
-        var watched = Set<String>()
-        for kind in ["movies", "shows", "anime"] {
-            let data: Data = try await fetch("sync/all-items/\(kind)/?extended=full")
-            // Simkl sends "null" for an empty list: anything but an object is skipped.
-            guard let answer = (try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])) as? JSONObject else { continue }
-            readItems(answer, kind: kind, into: &watched)
-        }
-        if owner == profileId {
-            try? watched.joined(separator: "\n").write(to: kept, atomically: true, encoding: .utf8)
-            p.put(Self.keyActivity, activity)
-        }
-        return TrackHistory(watched: watched, progress: [])
+    private func library() throws -> SimklLook {
+        guard let look else { throw SimklUnread(why: "not connected") }
+        return look
     }
 
-    /// Reads one all-items answer: {"movies"|"shows"|"anime": [ {status, movie|show: {ids: {imdb}}, seasons: [...]} ]}.
-    private func readItems(_ answer: JSONObject, kind: String, into watched: inout Set<String>) {
-        let movie: Bool = kind == "movies"
-        for row in answer.objects(kind) {
-            let status: String = (row["status"] as? String) ?? ""
-            let item: JSONObject? = row.obj("movie") ?? row.obj("show")
-            let imdb: String = (item?.obj("ids")?["imdb"] as? String) ?? ""
-            if !imdb.hasPrefix("tt") { continue }
-            if movie {
-                if status == "completed" { watched.insert(imdb) }
-                continue
-            }
-            for season in row.objects("seasons") {
-                let number: Int = (season["number"] as? NSNumber)?.intValue ?? 1
-                for e in season.objects("episodes") {
-                    guard let episode = (e["number"] as? NSNumber)?.intValue else { continue }
-                    watched.insert("\(imdb):\(number):\(episode)")
-                }
-            }
-        }
+    /// The copy on this TV; [atOnce] asks Simkl first in any case.
+    private func copy(atOnce: Bool = false) async throws -> SimklCopy {
+        let from = try library()
+        let copy = try await from.copy(atOnce: atOnce)
+        let at = await from.lookedAt
+        if from === look { lookedAt = at }
+        return copy
     }
 
-    /// The id an anime goes by, in the order the viewer prefers; add-ons for anime may want MAL or Kitsu ids.
-    private func animeId(_ ids: JSONObject?) -> String {
-        let imdb: String = ids?.str("imdb") ?? ""
-        let prefix: String = settings?.animeId ?? ProfileSettings.animeImdb
-        if prefix != ProfileSettings.animeImdb {
-            let other: String = ids?.str(prefix) ?? ""
-            if !other.trimmed.isEmpty && other != "null" { return "\(prefix):\(other)" }
-        }
-        return imdb
+    /// Everything the account has marked watched, from the copy on this TV (396); [atOnce] asks Simkl first in any case and
+    /// fails when it does not answer.
+    func history(atOnce: Bool = false) async throws -> TrackHistory {
+        let copy = try await copy(atOnce: atOnce)
+        return TrackHistory(watched: await offMain { copy.watched() }, progress: [])
+    }
+
+    private var animePrefix: String { settings?.animeId ?? ProfileSettings.animeImdb }
+
+    /// Everything on the viewer's five Simkl lists, read only (389), as the Library page shows it (anime keep the id the
+    /// viewer chose), each with when it was put on the list or last watched. Fails when Simkl was never read whole.
+    func libraryTitles() async throws -> ServiceLibrary {
+        let from = try library()
+        let before = await from.asked
+        let copy = try await copy()
+        let requests = await from.asked - before
+        let anime = animePrefix
+        return await offMain { copy.library(anime, requests: requests) }
+    }
+
+    /// Every film and episode watched on Simkl (389), with the running time Simkl gives for the film or series where it
+    /// gives one.
+    func watchedMinutes() async throws -> [String: Int?] {
+        let copy = try await copy()
+        return await offMain { copy.minutes() }
     }
 
     func items(_ listId: String) async throws -> [MetaPreview] {
-        var all: [MetaPreview] = []
-        for kind in ["movies", "shows", "anime"] {
-            let text: String = try await call("sync/all-items/\(kind)/\(listId)")
-            let rows: [JSONObject] = text.trimmed.hasPrefix("{") ? (parseObject(text)?.objects(kind) ?? []) : []
-            for row in rows {
-                guard let item = row.obj("movie") ?? row.obj("show") else { continue }
-                let ids: JSONObject? = item.obj("ids")
-                let imdb: String = ids?.str("imdb") ?? ""
-                let id: String = kind == "anime" ? animeId(ids) : imdb
-                if id.trimmed.isEmpty || (id == imdb && !imdb.hasPrefix("tt")) { continue }
-                var title: MetaPreview = trackedTitle(id, movie: kind == "movies", name: item.str("title"), year: item.int("year") ?? 0)
-                if imdb.hasPrefix("tt") {
-                    title.poster = trackedPoster(imdb)
-                } else {
-                    title.poster = item.text("poster").map { "https://simkl.in/posters/\($0)_m.webp" }
-                }
-                all.append(title)
-            }
-        }
-        return all.distinct { $0.id }
+        let copy = try await copy()
+        let anime = animePrefix
+        return await offMain { copy.cards(listId, anime) }
     }
 
     func watchlist(_ title: MetaPreview, add: Bool) async throws {
-        var entry: JSONObject = ["ids": ["imdb": title.id]]
-        if add { entry["to"] = "plantowatch" }
-        let group: String = title.type == "movie" ? "movies" : "shows"
-        let body: JSONObject = [group: [entry]]
-        _ = try await call(add ? "sync/add-to-list" : "sync/history/remove", body: body)
+        if add { return try await moveTo(title, listId: SimklCopy.plan) }
+        let from = try library()
+        let answer = try await call("sync/history/remove", body: Self.write(title))
+        let lost = parseObject(answer).map { SimklPlaced.notFound($0, title) } ?? false
+        await from.changed { lost ? $0 : $0.without(title) }
+    }
+
+    /// One title in the form Simkl takes a change to it.
+    private static func write(_ title: MetaPreview, _ more: JSONObject = [:]) -> JSONObject {
+        let entry: JSONObject = more.merging(["ids": ["imdb": title.id]]) { $1 }
+        return [title.type == "movie" ? "movies" : "shows": [entry]]
     }
 
     func rate(_ title: MetaPreview, stars: Int?) async throws {
-        var entry: JSONObject = ["ids": ["imdb": title.id]]
-        if let stars { entry["rating"] = stars }
-        let group: String = title.type == "movie" ? "movies" : "shows"
-        let body: JSONObject = [group: [entry]]
-        _ = try await call(stars != nil ? "sync/ratings" : "sync/ratings/remove", body: body)
+        _ = try await call(stars != nil ? "sync/ratings" : "sync/ratings/remove", body: Self.write(title, stars.map { ["rating": $0] } ?? [:]))
     }
 
     /// Puts a title on one of Simkl's own lists, such as Watching or Dropped.
     func moveTo(_ title: MetaPreview, listId: String) async throws {
-        let entry: JSONObject = ["ids": ["imdb": title.id], "to": listId]
-        let group: String = title.type == "movie" ? "movies" : "shows"
-        let body: JSONObject = [group: [entry]]
-        _ = try await call("sync/add-to-list", body: body)
+        let from = try library()
+        let answer = try await call("sync/add-to-list", body: Self.write(title, ["to": listId]))
+        let placed = SimklPlaced.of(answer, title, listId)
+        let at = nowMs()
+        await from.changed { copy in placed.map { copy.placed(title, $0, at) } ?? copy }
     }
 
     private func kind(_ type: String) -> String { type == "movie" ? "movies" : "tv" }
@@ -323,7 +333,7 @@ final class SimklStore: TrackSource {
     func related(_ type: String, _ imdb: String) async -> [MetaPreview] {
         if !available || !imdb.hasPrefix("tt") { return [] }
         do {
-            let url: String = trackQuery(address("search/id"), [("imdb", imdb)])
+            let url: String = trackQuery(Self.address("search/id"), [("imdb", imdb)])
             let (status, found) = try await MoriviaHttp.send("GET", url)
             let text: String = (200..<300).contains(status) ? found : ""
             var id: Int64 = 0
@@ -352,32 +362,42 @@ final class SimklStore: TrackSource {
         return imdb.hasPrefix("tt") ? imdb : nil
     }
 
-    private func authHeaders() throws -> [String: String] {
-        guard let auth = token else { throw HttpError(code: 0, message: "not connected") }
-        return ["Authorization": "Bearer \(auth)", "simkl-api-key": TrackingKeys.simklId]
-    }
-
     private func call(_ path: String, body: JSONObject? = nil) async throws -> String {
-        let headers: [String: String] = try authHeaders()
-        let data: Data? = body.map { trackBody($0) }
-        let (status, text) = try await MoriviaHttp.send(data != nil ? "POST" : "GET", address(path), headers: headers, body: data)
-        if !(200..<300).contains(status) { throw HttpError(code: status, message: "HTTP \(status)") }
-        return text
+        guard let auth = token else { throw SimklUnread(why: "not connected") }
+        return try await Self.ask(path, auth, body.map { trackBody($0) })
     }
 
-    /// An answer as bytes, read straight into JSON without a copy as text first.
-    private func fetch(_ path: String) async throws -> Data {
-        let headers: [String: String] = try authHeaders()
-        guard let url = URL(string: address(path)) else { throw HttpError(code: 0, message: "bad address") }
-        var request = URLRequest(url: url, timeoutInterval: 60)
-        for (k, v) in headers { request.setValue(v, forHTTPHeaderField: k) }
+    nonisolated private static func ask(_ path: String, _ auth: String, _ body: Data? = nil) async throws -> String {
+        String(decoding: try await answer(path, auth, body), as: UTF8.self)
+    }
+
+    /// One of Simkl's answers with titles, worked through away from the screen's own thread.
+    nonisolated private static func askRows(_ path: String, _ auth: String) async throws -> [(kind: String, row: JSONObject)] {
+        try SimklAnswer.rows(try await answer(path, auth, nil, timeout: 60))
+    }
+
+    nonisolated private static func answer(_ path: String, _ auth: String, _ body: Data?, timeout: TimeInterval = 20) async throws -> Data {
+        guard let url = URL(string: address(path)) else { throw SimklUnread(why: "bad address") }
+        // Never an answer kept on this TV: Simkl's times must be the ones it has now.
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: timeout)
+        request.setValue("Bearer \(auth)", forHTTPHeaderField: "Authorization")
+        request.setValue(TrackingKeys.simklId, forHTTPHeaderField: "simkl-api-key")
+        if let body {
+            request.httpMethod = "POST"
+            request.httpBody = body
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        }
         let (data, response) = try await MoriviaHttp.session.data(for: request)
-        let status: Int = (response as? HTTPURLResponse)?.statusCode ?? 0
-        if !(200..<300).contains(status) { throw HttpError(code: status, message: "HTTP \(status)") }
+        let http = response as? HTTPURLResponse
+        let status = http?.statusCode ?? 0
+        if status == 400 && String(decoding: data, as: UTF8.self).contains("max_items") { throw SimklTooMuch() }
+        if !(200..<300).contains(status) {
+            throw ServiceRefused(status: status, retryAfterSeconds: retryAfterOf(http?.value(forHTTPHeaderField: "Retry-After")))
+        }
         return data
     }
 
-    private func address(_ path: String) -> String {
+    nonisolated private static func address(_ path: String) -> String {
         let version: String = (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "0"
         return trackQuery("https://api.simkl.com/\(path)", [
             ("client_id", TrackingKeys.simklId),
@@ -387,7 +407,7 @@ final class SimklStore: TrackSource {
     }
 
     private func get(_ path: String, full: Bool = false) async throws -> JSONObject {
-        let base: String = address(path)
+        let base: String = Self.address(path)
         let url: String = full ? trackQuery(base, [("extended", "full")]) : base
         let (status, text) = try await MoriviaHttp.send("GET", url)
         if !(200..<300).contains(status) { throw HttpError(code: status, message: "HTTP \(status)") }

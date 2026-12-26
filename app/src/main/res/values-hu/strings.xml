@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Ki nézi?</string>
     <string name="who_subtitle">Válassz profilt a folytatáshoz</string>
+    <string name="who_subtitle_none">Hozz létre profilt a folytatáshoz</string>
     <string name="who_add">Profil hozzáadása</string>
     <string name="editor_new_title">Profil hozzáadása</string>
     <string name="editor_edit_title">Profil szerkesztése</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Válassz 4 jegyű PIN-kódot</string>
     <string name="pin_confirm">Add meg újra a PIN-kódot</string>
     <string name="pin_wrong">Hibás PIN-kód. Próbáld újra.</string>
+    <string name="pin_already">Ennek a profilnak már van PIN-kódja. Először azt add meg.</string>
+    <string name="pin_cant_check">A PIN-kód most nem ellenőrizhető. Próbáld újra.</string>
+    <string name="pin_checking">Ellenőrzés…</string>
     <string name="pin_blocked">Túl sok hibás próbálkozás. Próbáld újra %1$s múlva</string>
     <string name="pin_mismatch">A PIN-kódok nem egyeztek. Válassz újra.</string>
     <string name="pin_cancel">Mégse</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">Az egyszerű választás. Csak a legtöbbeknek szükséges beállítások: bővítmények, megjelenés, alap lejátszás és követés.</string>
     <string name="experience_advanced_card">Teljes irányítás. A Morivia minden beállítása, a lejátszás és az elrendezés finom részleteivel együtt.</string>
     <string name="experience_pane_intro">A váltás csak oldalakat mutat vagy rejt. A beállításaid megmaradnak.</string>
+    <string name="experience_change_to">Váltás erre: %1$s?</string>
     <string name="phone_page_plugins">Beépülőtárak</string>
     <string name="more_audio_delay">Hang késleltetése  %1$s mp</string>
     <string name="more_audio_later">Hang később</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">Legtöbb szavazat</string>
     <string name="notice_standard_player">Az MPV itt nehezen boldogul ezzel a videóval, ezért a normál lejátszó játssza le.</string>
     <string name="signin_sign_in">Bejelentkezés</string>
-    <string name="signin_guest">Folytatás fiók nélkül</string>
+    <string name="signin_guest">Fiók nélkül</string>
     <string name="signin_sign_up">Regisztráció</string>
     <string name="settings_sign_out">Kijelentkezés</string>
     <string name="settings_account">Fiók</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">Ellenőrizd az e-mailt, erősítsd meg a címet, majd jelentkezz be.</string>
     <string name="account_bad_email">Adj meg érvényes e-mail címet.</string>
     <string name="account_password_short">A jelszó legalább 8 karakter legyen.</string>
+    <string name="signin_password_empty">Add meg a jelszavad.</string>
     <string name="account_wrong">Hibás e-mail vagy jelszó.</string>
     <string name="account_signup_refused">A szerver nem fogadta el a fiókot. Talán már létezik.</string>
     <string name="account_failed">Nem érhető el a fiókszerver. Próbáld újra.</string>
 
     <string name="account_connected_title">Fiók csatlakoztatva</string>
 
-    <string name="account_connected_new">Fiók létrehozva</string>
 
-    <string name="account_connected_body">A fiókod csatlakoztatva van ezen a tévén. A bővítményeid, beépülőid, a Könyvtár és a Folytatás a fiókodból érkeznek.</string>
+    <string name="welcome_back_name">Üdvözlünk újra, %1$s</string>
+    <string name="welcome_name">Üdvözlünk, %1$s</string>
+    <string name="welcome_body">A bővítményeid, beépülőid, a Könyvtár és a Folytatás a fiókodból érkeznek.</string>
 
     <string name="account_continue">Folytatás</string>
 
-    <string name="account_connected_in_progress">Folyamatban</string>
     <string name="account_total">Összesen</string>
     <string name="account_too_many">Túl sok próbálkozás. Várj egy kicsit, és próbáld újra.</string>
     <string name="account_no_network">Nincs internetkapcsolat. Ellenőrizd a hálózatot, és próbáld újra.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">Borostyán</string>
     <string name="theme_aqua">Akva</string>
     <string name="theme_crimson">Bíbor</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Arany</string>
     <string name="theme_indigo">Indigó</string>
     <string name="theme_magenta">Magenta</string>
     <string name="theme_ocean">Óceán</string>
     <string name="theme_original">Eredeti</string>
     <string name="theme_purple">Lila</string>
-    <string name="theme_teal">Kékeszöld</string>
-    <string name="theme_white">Fehér</string>
-    <string name="theme_cerulean">Azúr</string>
-    <string name="theme_cocoa">Kakaó</string>
+    <string name="theme_peach">Barack</string>
     <string name="theme_forest">Erdő</string>
-    <string name="theme_midnight">Éjfél</string>
     <string name="theme_olive">Olíva</string>
     <string name="theme_plum">Szilva</string>
-    <string name="theme_scarlet">Skarlát</string>
-    <string name="theme_wine">Bor</string>
     <string name="player_channels_mono">Monó</string>
     <string name="player_channels_stereo">Sztereó</string>
     <string name="player_channels_count">%1$d csat.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN-kód mentve</string>
     <string name="profile_pin_changed">PIN-kód módosítva</string>
     <string name="profile_pin_removed">PIN-zár eltávolítva</string>
+    <string name="profile_pin_not_saved">A PIN-kód módosítása nem lett mentve. Ellenőrizd a hálózatot, és próbáld újra.</string>
     <string name="profile_settings_copied">Beállítások átmásolva</string>
     <string name="profile_keys_copied">API-kulcsok átmásolva</string>
+    <string name="profile_keys_none_missing">Nincs hiányzó, másolható API-kulcs</string>
     <string name="editor_your_picture">A te képed</string>
     <string name="editor_picture_on_site">Saját kép hozzáadása a morivia.app oldalon</string>
     <string name="addons_web_where">Olvasd be a kódot, vagy nyisd meg a(z) %1$s címet telefonon vagy gépen, és válaszd: %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">Hozzáadva: %1$s</string>
     <string name="home_layout_title">Hogyan nézzen ki a Kezdőlap?</string>
     <string name="home_layout_sub">Az elrendezés, amellyel e profil Kezdőlapja megnyílik.</string>
-    <string name="home_layout_spotlight">Reflektorfény</string>
-    <string name="home_layout_spotlight_sub">Fent egy nagy kiemelt cím, alatta filmek és sorozatok sorai</string>
+    <string name="settings_home_layout">Kezdőlap elrendezése</string>
+    <string name="home_layout_classic">Klasszikus</string>
+    <string name="home_layout_grid">Rács</string>
+    <string name="home_layout_modern">Modern</string>
+    <string name="home_layout_classic_sub">Fent egy kiemelt cím, alatta kategóriánként egy sor.</string>
+    <string name="home_layout_grid_sub">Minden egy rácsban, minden kategória neve szem előtt marad.</string>
+    <string name="home_layout_modern_sub">Egyszerre egy sor a kijelölt cím nagy képe alatt.</string>
+    <string name="home_layout_later">Egy későbbi verzióban érkezik</string>
     <string name="numbers_hours_watched">Megnézett órák</string>
 </resources>

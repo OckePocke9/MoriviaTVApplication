@@ -77,6 +77,7 @@ fun MoriviaField(
             },
         ),
         modifier = modifier
+            .typedIn()
             .fillMaxWidth()
             .onPreviewKeyEvent { e ->
                 if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false

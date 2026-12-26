@@ -1,3 +1,4 @@
+import Network
 import SwiftUI
 
 /// The screens the app moves between.
@@ -43,8 +44,8 @@ enum MainTab: String, CaseIterable {
     }
 }
 
-/// What the whole app shares: the stores, the screen on show and the profile in use. The port of `AppGraph.kt`;
-/// Home, the players and the services join it in the later build steps.
+/// What the whole app shares: the stores, the screen on show and the profile in use. The port of `AppGraph.kt`, build 396.
+/// What it does with a profile's things is in AppProfiles.swift, the tracking services' part in AppTracking.swift.
 @MainActor @Observable
 final class AppModel {
     // MARK: Stores
@@ -65,6 +66,10 @@ final class AppModel {
     let history = HistoryStore()
     /// Essential or Advanced: how much of Settings shows.
     let experience = ExperienceStore()
+    /// Which profiles were on the account at sign-in, for their first page (395).
+    let welcome = WelcomeBack()
+    /// Wrong PIN tries kept on this TV (see [checkPin]).
+    let pinGuard = PinGuard()
     /// Looks for newer Apple TV builds on GitHub.
     let updates = UpdateStore()
     /// The profile's tracking accounts.
@@ -73,7 +78,14 @@ final class AppModel {
     let mdblist = MdblistStore()
     /// Settings → Tracking → Sources, for the open profile.
     let sources = TrackingSources()
+    /// The first profile's settings, plugins, Collections and media servers on the account.
     @ObservationIgnored private(set) lazy var sharedSync = SharedSync(account: account, profiles: profiles)
+    /// The settings of profiles 2–6 on the account, each its own (379).
+    @ObservationIgnored private(set) lazy var ownSettings = ProfileSettingsSync(account: account, profiles: profiles, clientId: { [weak self] in self?.sync.clientId ?? "" })
+    /// The plugins, Collections and media servers profiles 2–6 keep of their own, on the account (382).
+    @ObservationIgnored private(set) lazy var ownData = ProfileDataSync(account: account, profiles: profiles, clientId: { [weak self] in self?.sync.clientId ?? "" })
+    /// Every profile's choices about its services on the account (395).
+    @ObservationIgnored private(set) lazy var ownChoices = ProfileChoicesSync(account: account, profiles: profiles, clientId: { [weak self] in self?.sync.clientId ?? "" })
     /// The API keys that go both ways with the account (Data/KeySync.swift).
     @ObservationIgnored private(set) lazy var keySync = KeySync(account: account, profiles: profiles)
     /// The profile's live TV sources, channels and guide.
@@ -108,7 +120,11 @@ final class AppModel {
     var autoEpisodes = 0
     @ObservationIgnored let catalogs = CatalogSource()
     @ObservationIgnored private(set) var sync: AccountSync!
-    @ObservationIgnored private(set) var historySync: HistorySync!
+    /// Brings the services' titles into the Library and counts Hours watched (389); read only from the services.
+    @ObservationIgnored private(set) lazy var importer = ImportRunner(
+        history: history, account: account, sync: { [unowned self] in self.sync }, activeId: { [weak self] in self?.profiles.activeId },
+        meta: { [weak self] type, id in await self?.addons.meta(type, id) },
+        changed: { [weak self] id in if self?.profiles.activeId == id { self?.refreshNumbers() } })
     /// Every title of Continue Watching, as a grid, instead of Home.
     var continueAll = false
     /// The Continue Watching card whose menu is open.
@@ -119,25 +135,31 @@ final class AppModel {
     // MARK: State
 
     var screen: Screen = .loading
+    /// True until the loading screen the app starts with goes on to its first page (395); later ones are a profile's.
+    @ObservationIgnored var startLoading = true
     /// The theme shown while a profile's theme is being picked in the editor; nil otherwise.
     var previewTheme: MoriviaTheme?
-    var mainTab: MainTab = LockedScope.landing
+    var mainTab: MainTab = .home
     var settingsSection = ""
+    /// Set by "Open add-ons" and the like: Settings opens with focus on the section's first setting, not on the list.
+    @ObservationIgnored var settingsIntoPane = false
     /// Which button of the start menu has focus when it opens: 0 Sign In, 1 Continue without account.
     var signInFocus = 0
     /// Opened from Settings, Who's watching goes back there with Back.
     var whoFromSettings = false
+    /// The profile Who's watching puts focus on when it opens next: the one just edited or added (378).
+    @ObservationIgnored var whoFocusId: String?
     /// The Settings row that opened another screen (the code page, a profile, Who's watching): focus goes back to it
     /// when Settings shows again. Android's `SettingsFocus.returnTo`.
     @ObservationIgnored var settingsReturnTo: String?
     /// A short message at the bottom of the screen (a strings key), cleared after a moment.
-    var notice: String?
+    private(set) var notice: String?
     /// "You were signed out": the account ended without the viewer signing out. Shown once on the start menu.
     var signedOutNotice = false
     /// Tells the account which TVs use it.
     @ObservationIgnored private(set) lazy var devices = DeviceRegistration(account: account)
     /// The posters of the wall behind the sign-in pages.
-    var wallPosters: [String] = []
+    private(set) var wallPosters: [String] = []
     /// A whole catalog opened from "Show all" at the end of its row, or nil.
     var seeAll: HomeRow?
     /// Home's hero and rows.
@@ -147,14 +169,24 @@ final class AppModel {
     @ObservationIgnored var homeRevision = -1
     @ObservationIgnored var homeArrangement = ""
 
-    /// Whether the loading screen stays up for a moment when the app opens.
     /// The app language chosen in Appearance ("" for the device's own); a change redraws every page.
     var language: String = Strings.chosen
-    var startupSplash: Bool = UserDefaults.standard.object(forKey: AppPrefs.startupSplashKey) as? Bool ?? true
+    /// Whether the loading screen shows when the app opens and when a profile is chosen (383); this TV only.
+    var startupSplash: Bool = AppPrefs.startupSplash {
+        didSet { UserDefaults.standard.set(startupSplash, forKey: AppPrefs.startupSplashKey) }
+    }
     /// A morivia:// link from the Top Shelf waiting until a profile is open.
     var pendingLink: URL?
+    /// "Exit Morivia?" shows.
+    var askExit = false
+    /// The app was left with Exit: opened again, it starts where a cold start would (see [reopened]).
+    @ObservationIgnored var leftByExit = false
 
     @ObservationIgnored private var signingOut = false
+    /// The sign-out under way leaves an account (not a guest going back to the menu).
+    @ObservationIgnored private var leavingAccount = false
+    /// The last changes on their way to the account, while Sign out fades.
+    @ObservationIgnored private var lastSend: Task<Void, Never>?
     // The sign-in code kept ready while the start menu is up (it stays until the next one has come), the request
     // making one, a count that tells a late answer it is out of date, and codes made while nobody pressed anything.
     @ObservationIgnored private var tvLoginAhead: TvLogin?
@@ -162,104 +194,173 @@ final class AppModel {
     @ObservationIgnored private var tvLoginAheadRound = 0
     @ObservationIgnored private var tvLoginAheadMade = 0
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
+    /// The wall's list and pictures on their way.
+    @ObservationIgnored private var wallFetch: Task<Void, Never>?
+    /// Counts the sign-ins and sign-outs, so an answer to an earlier one changes nothing.
+    @ObservationIgnored private var signInRound = 0
+    /// The language the app turns to once the page being left is out of sight.
+    @ObservationIgnored private var languageNext: String?
+
+    /// The profile whose things (settings, add-ons, history...) are read into the app now.
+    @ObservationIgnored var loadedProfile: String?
+    /// The open profile's numbers as last counted on this TV, each nil before it was counted once.
+    var profileTotals = ProfileTotals()
+    @ObservationIgnored var totalsTask: Task<Void, Never>?
+    @ObservationIgnored var importTask: Task<Void, Never>?
+    @ObservationIgnored var importAgain = false
+    /// A theme picked in Settings on its way to the account.
+    @ObservationIgnored var themeSend: Task<Void, Never>?
+    /// Tells the account's queue when the TV has a network again.
+    @ObservationIgnored private var network: NetworkWatch?
+
+    // MARK: The first-time pages
+
+    /// True once the account's profiles are fetched after signing in.
+    private(set) var connectedReady = false
+    /// The profile whose first-time numbers page was passed (385): it shows once per first entry.
+    private(set) var numbersPassedFor: String?
+    /// True for the first numbers page after a sign-up: it says Account created (385).
+    private(set) var signedUpNumbers = false
+    /// The entered profile's numbers for its first-time page (385); nil until known, or when the account cannot be asked.
+    private(set) var entryCounts: AccountSync.ProfileCounts?
+    /// The entered profile's hours as the account counts them (390), read while its loading screen shows; nil until known.
+    private(set) var entryHours: Int?
+    /// The guest's titles on their way to the profile's Library when it was opened (395).
+    private(set) var entryGuestTitles = 0
+    @ObservationIgnored private var entryTasks: [Task<Void, Never>] = []
+    /// The profile made for a guest since the app was opened, as it was then (395); only in memory.
+    @ObservationIgnored private var guestMadeNow: Profile?
 
     /// "More like this" from Trakt or Simkl, by source, type and id, and the order they were last used in.
-    @ObservationIgnored private var relatedCache: [String: [MetaPreview]] = [:]
-    @ObservationIgnored private var relatedOrder: [String] = []
+    @ObservationIgnored var relatedCache: [String: [MetaPreview]] = [:]
+    @ObservationIgnored var relatedOrder: [String] = []
     /// Counts scores given here, so a read of Trakt that raced one does not overwrite it.
-    @ObservationIgnored private var ratingChanges = 0
+    @ObservationIgnored var ratingChanges = 0
     /// Scores on their way to Trakt: Trakt cannot be read as the whole truth until they arrive.
-    @ObservationIgnored private var ratingsSending = 0
-    @ObservationIgnored private var ratingsAt: Int64 = 0
+    @ObservationIgnored var ratingsSending = 0
+    @ObservationIgnored var ratingsAt: Int64 = 0
     /// The hourly read of the tracking services and the account for the open profile.
-    @ObservationIgnored private var hourlyTask: Task<Void, Never>?
+    @ObservationIgnored var hourlyTask: Task<Void, Never>?
 
     init() {
         Diagnostics.recordCrashes()
         session.load()
         account.load()
-        // The session ended on the server or was cleared: back to the sign-in menu.
-        if session.mode == .account && !account.signedIn { session.set(.signedOut) }
+        // The sign-in ended while the app was closed: the account is left below as by Sign out (397). Not chosen by the
+        // viewer, so the start menu says so.
+        let endedWhileClosed = session.mode == .account && !account.signedIn
+        if endedWhileClosed { signedOutNotice = true }
         // An account has its own profiles; without one the TV shows those made without an account.
-        profiles.use(session.mode == .account ? account.userId : nil)
+        profiles.use(endedWhileClosed ? AccountSync.lastUser : session.mode == .account ? account.userId : nil)
         addons.tmdb = tmdb
         addons.media = media
-        sync = AccountSync(account: account, profiles: profiles, addons: addons) { [weak self] in
-            // Add-ons or titles that arrive from the account change what Home shows.
-            guard let self, self.screen == .main else { return }
-            self.loadHome()
+        // Add-ons or titles that arrive from the account change what Home shows.
+        sync = AccountSync(account: account, profiles: profiles, addons: addons, history: history) { [weak self] in
+            if self?.screen == .main { self?.loadHome() }
         }
-        sync.removeProfile = { [weak self] id in
-            // Removed on the account while it was in use here: back to Who's watching.
-            guard let self else { return }
-            let inUse = self.profiles.activeId == id
-            self.deleteProfile(id, onAccount: false)
-            if inUse && self.screen == .main { self.screen = .whoIsWatching }
+        wireHistory()
+        wireAccount()
+        wireProfileSync()
+        if endedWhileClosed { leaveAccountHere() }
+        // The profiles here at the first start of 391 are left as they are; those arriving later get their own keys.
+        recordProfilesOnce()
+        // The profile pictures on offer: the kept catalog at once, the server's at most once a day (379), guests too.
+        AvatarCatalog.shared.load()
+        Task { await AvatarCatalog.shared.refresh(account.server) }
+        // Every profile on this TV keeps its own lists (385).
+        profiles.profiles.map(\.id).forEach { makeListsOwn($0) }
+        // The keys' services, and a key typed, changed or cleared on this TV going to the account a moment later.
+        startKeySync()
+        network = NetworkWatch { [weak self] in self?.networkIsBack() }
+        watchWelcome()
+        if let active = profiles.active { loadProfileData(active.id) }
+        wallPosters = catalogs.savedWallPosters()
+        updates.onFound = { [weak self] in self?.showNotice("update_ready_notice") }
+        updates.checkDaily()
+        if session.mode == .account {
+            Task { await devices.signedIn() }
+            // An account deleted elsewhere still has a working access token for a while: back to the sign-in menu at once.
+            Task { await checkAccountAtStart() }
         }
-        historySync = HistorySync(account: account, profiles: profiles, addons: addons, history: history,
-                                  number: { [weak self] in self?.sync.number() },
-                                  clientId: { [weak self] in self?.sync.clientId ?? "" })
-        history.sync = historySync
+        Soft.still = { [weak self] in self?.settings.reduceMotion ?? false }
+    }
+
+    /// What the history, the tracking services and the import tell each other.
+    private func wireHistory() {
+        history.sync = sync
         history.fromFurthest = { [weak self] in self?.settings.nextFromFurthest ?? false }
         history.showUnaired = { [weak self] in self?.settings.showUnaired ?? false }
-        history.progressSince = { [weak self] in self?.sources.progressSince() ?? 0 }
+        // The days count only while a service is really what Continue Watching follows here (395).
+        history.progressSince = { [weak self] in self.map { $0.progressFromMorivia ? 0 : $0.sources.progressSince() } ?? 0 }
+        // Played to the end here (never a mark set by hand): Hours watched grows (389).
+        history.onPlayedToEnd = { [weak self] key, minutes in Task { await self?.importer.played(key, minutes) } }
         simkl.settings = settings
         // A play stopped inside the known end credits reaches Simkl as watched to the end.
         simkl.creditsReached = { videoId, positionMs in EndCredits.reached(videoId, positionMs: positionMs) }
         mdblist.hiddenLists = { [weak self] in self?.sources.mdblistHidden ?? [] }
-        sharedSync.applied = { [weak self] kind in
-            guard let self, let id = self.profiles.activeId else { return }
-            switch kind {
-            case .settings:
-                self.settings.loadFor(id)
-                self.experience.loadFor(id)
-            case .plugins:
-                self.plugins.loadFor(id)
-                // Plugin scripts are fetched only where their pages show: not in the locked-only app.
-                if !LockedScope.lockedOnly { Task { await self.plugins.fetchMissing() } }
-            case .experience: self.experience.reload()
-            case .collections: self.collections.loadFor(id)
-            case .media: self.media.loadFor(id)
-            }
-            if self.screen == .main { self.loadHome() }
-        }
-        sharedSync.numberOf = { [weak self] id in self?.sync.numberOf(id) }
-        // A failure here (an older account database without this table) never marks the account sync as failed.
-        sync.alsoPull = { [weak self] in
-            try? await self?.sharedSync.sync()
-            await self?.syncKeys()
-        }
-        sync.pullHistory = { [weak self] n, profile in
+        // A disconnect lets a new connection copy that service's history once more (390).
+        trakt.onDisconnect = { [weak self] in Task { await self?.importer.disconnected(TrackingSources.trakt) } }
+        simkl.onDisconnect = { [weak self] in Task { await self?.importer.disconnected(TrackingSources.simkl) } }
+        mdblist.onDisconnect = { [weak self] in Task { await self?.importer.disconnected(TrackingSources.mdblist) } }
+    }
+
+    /// What the account's sync and session tell the app.
+    private func wireAccount() {
+        // Watched on another device: the next episode comes into Continue Watching here too, when Morivia is its source (395).
+        sync.nextFromMarks = { [weak self] in self?.progressFromMorivia ?? true }
+        sync.readRemovals = { [weak self] id in _ = await self?.importer.accountHours(id) }
+        sync.nextArrived = { [weak self] in self?.refreshNumbers() }
+        sync.listsArrived = { [weak self] in self?.refreshNumbers() }
+        sync.historyFetched = { [weak self] id in Task { await self?.importer.sendAgain(id) } }
+        sync.awaitStill = { await until { !RootFade.shared.fading } }
+        sync.isPlaying = { [weak self] in self?.playing != nil }
+        sync.lastInputAt = { ShowcaseClock.shared.pressedAt }
+        sync.removeProfile = { [weak self] id in
+            // Removed on the account while it was in use here: back to Who's watching. Also while its loading screen
+            // shows, which otherwise waited for a profile no longer there and never went (380).
             guard let self else { return }
-            try await self.historySync.pull(n, profile)
-            // The account's first profile has its library, progress and watched marks here now: what was used
-            // without an account and the account lacks is added and sent up.
-            if profile == self.profiles.primaryId { await self.carryGuest() }
+            let inUse = self.profiles.activeId == id
+            self.deleteProfile(id, onAccount: false)
+            // Not while signing out, whose start menu is on its way (395), nor behind the app's own loading screen, which
+            // goes on to the right page by itself (395).
+            if inUse && !self.signingOut
+                && removedLeadsToPicker(loading: self.screen == .loading, starting: self.startLoading, inside: self.screen == .main) {
+                self.screen = .whoIsWatching
+            }
         }
-        if let active = profiles.active { loadProfileData(active.id) }
-        // The keys' services, and a key typed, changed or cleared on this TV going to the account a moment later.
-        startKeySync()
-        wallPosters = catalogs.savedWallPosters()
-        updates.onFound = { [weak self] in self?.showNotice("update_ready_notice") }
-        // The daily look for a newer build belongs to the hidden About page: off in the locked-only app.
-        if !LockedScope.lockedOnly { updates.checkDaily() }
-        // A session the server ends while the app is open (its refresh refused) leaves the account the same soft way.
-        account.onSessionEnded = { [weak self] in
-            self?.devices.signedOut()
-            self?.leaveAccountUnexpected()
-        }
+        // A code request says what this TV is called (386).
+        account.deviceName = { DeviceRegistration.name }
         // Every sign-in tells the account about this TV.
         account.onSignedIn = { [weak self] in
             guard let self else { return }
             self.dropAheadTvLogin()
             Task { await self.devices.signedIn() }
         }
-        if session.mode == .account {
+        // The server ended the session while the app was open (the account deleted, or this TV removed from it on
+        // morivia.app): the account is left as by Sign out, and the start menu says so.
+        account.onSessionEnded = { [weak self] in
+            guard let self else { return }
+            self.devices.signedOut()
             Task {
-                await self.devices.signedIn()
-                await self.checkAccountAtStart()
+                try? await Task.sleep(for: Self.unexpectedSignOutSettle)
+                if self.account.userId == nil && self.session.mode == .account && !self.signingOut { await self.leaveAccountUnexpected() }
             }
         }
+    }
+
+    /// [WelcomeBack] watches the session and the profile list; signing in and out know nothing of it.
+    private func watchWelcome() {
+        let read: @MainActor () -> WelcomeBack.Seen = { [unowned self] in
+            WelcomeBack.Seen(account: session.mode == .account, ready: connectedReady, ids: profiles.profiles.map(\.id))
+        }
+        let see: @MainActor (WelcomeBack.Seen) -> Bool = { [weak self] now in
+            guard let self else { return false }
+            self.welcome.see(now, onAccount: { self.sync.numberOf($0) != nil }, answered: self.signedUpNumbers || !self.sync.failed)
+            return true
+        }
+        welcome.begin(read())
+        _ = see(read())
+        _ = follow(read, see)
     }
 
     // MARK: Theme
@@ -267,27 +368,42 @@ final class AppModel {
     /// The theme on show: the one being picked in the editor, the profile's, or the last one used.
     var theme: MoriviaTheme { previewTheme ?? (signOutLoading ? nil : profiles.active?.theme) ?? themeNoProfile }
 
+    /// The theme on show with no profile chosen.
+    var themeNoProfile: MoriviaTheme {
+        themeWithoutProfile(session.mode, signingOut: signOutLoading, firstProfile: profiles.profiles.first?.theme)
+    }
+
     /// True while the TV is used without an account.
     var guest: Bool { session.mode == .guest }
 
     // MARK: Start
 
     /**
-     * Runs while the loading screen shows and returns when the next screen is ready to be seen: the account's
-     * profiles are here, and Home has started when a profile opens by itself.
+     * Runs while the loading screen shows and returns when the next screen is ready to be seen: the account's profiles
+     * are here, Home has its rows, and the sign-in pages have their posters.
      */
     func warmUp() async {
         if session.mode == .signedOut {
-            // The list of films first: the wall is whole when the sign-in page shows.
-            _ = await withTimeout(Self.wallWait) { self.wallPosters = await self.catalogs.refreshWallPosters() }
+            // The list of films, then their pictures: the wall is whole when the sign-in page shows, unless it takes longer
+            // than the loading screen may stay (397). What comes later fades in on the wall.
+            let wall = Task { await self.fetchWall() }
+            _ = await withTimeout(.milliseconds(LoadingDeadline.waitLeftMs)) { await wall.value }
             return
         }
-        // Signed in, the wall is not shown now: its list is kept fresh for the next time.
-        Task { self.wallPosters = await self.catalogs.refreshWallPosters() }
-        if session.mode == .account {
-            _ = await withTimeout(Self.profilesWait) { await self.sync.fetchProfiles() }
+        // Signed in, the wall is not shown now: its list is kept fresh for the next time, and its pictures wait until the
+        // app has opened, so they never take from its first moments.
+        Task {
+            wallPosters = await catalogs.refreshWallPosters()
+            try? await Task.sleep(for: Self.wallLater)
+            await loadWallPictures()
         }
-        // The profile's things are read only when a profile opens by itself; otherwise the viewer picks one first.
+        // The account's profiles are waited for only until the loading screen's deadline (388): a slow answer carries on
+        // behind and the profiles update in place. Until then the TV's own list decides, PIN locks included.
+        if session.mode == .account {
+            let fetch = Task { _ = await withTimeout(Self.profilesWait) { await self.sync.fetchProfiles() } }
+            _ = await withTimeout(.milliseconds(LoadingDeadline.waitLeftMs)) { await fetch.value }
+        }
+        // Home is only built when a profile opens by itself; otherwise the viewer picks one first.
         if startPageNow() == .home {
             if profiles.activeId == nil, let first = profiles.profiles.first {
                 enterProfile(first, navigate: false)
@@ -299,6 +415,7 @@ final class AppModel {
     }
 
     func screenAfterLoading() -> Screen {
+        startLoading = false
         // Signed out after the menu was left once: the TV is used without an account, as a guest is.
         if session.mode == .signedOut && session.seenStart { useWithoutAccount() }
         switch startPageNow() {
@@ -316,12 +433,60 @@ final class AppModel {
                   rememberLast: AppPrefs.rememberLastProfile, lastLocked: profiles.active?.locked)
     }
 
-    /// The theme on show with no profile chosen.
-    var themeNoProfile: MoriviaTheme {
-        themeWithoutProfile(session.mode, signingOut: signOutLoading, firstProfile: profiles.profiles.first?.theme)
+    /**
+     * The app was left with Exit and opened again while it still ran in the background: it lands where a cold start would,
+     * Who's watching or Home as the profile used last, and not on the page it was left on.
+     */
+    func reopened() {
+        if playing != nil || (screen != .main && screen != .whoIsWatching) { return }
+        // A fresh opening starts on Home, not on the tab or page the app was left on.
+        if screen == .main {
+            mainTab = .home
+            settingsSection = ""
+            trail.clear()
+        }
+        switch startPageNow() {
+        case .whoIsWatching: if screen == .main { screen = .whoIsWatching }
+        case .home: if screen == .whoIsWatching, let active = profiles.active { enterProfile(active) }
+        case .menu: break
+        }
     }
 
-    // MARK: Signing in and out
+    /// Fetches the wall's pictures, a few at a time, so they are there when it is drawn.
+    private func loadWallPictures() async { await PictureCache.shared.ready(wallPosters, atOnce: Self.wallAtOnce) }
+
+    /// Reads the wall's list of films and then their pictures; asked for again meanwhile, it is the same one that goes on.
+    private func fetchWall() async {
+        if let under = wallFetch { return await under.value }
+        let work = Task {
+            wallPosters = await catalogs.refreshWallPosters()
+            await loadWallPictures()
+        }
+        wallFetch = work
+        await work.value
+        wallFetch = nil
+    }
+
+    /// While a sign-in page shows without a wall (the TV had no network when the app opened), its list is asked for again,
+    /// at longer and longer intervals (397); a network that comes back asks at once.
+    func keepWall() async {
+        var pause = Self.wallAgain
+        while wallPosters.isEmpty && !Task.isCancelled {
+            try? await Task.sleep(for: pause)
+            if Task.isCancelled || !wallPosters.isEmpty { return }
+            await fetchWall()
+            pause = min(pause * 2, Self.wallAgainMost)
+        }
+    }
+
+    /// The TV has a network again: what could not be had without one is asked for at once.
+    private func networkIsBack() {
+        sync.networkBack()
+        PictureCache.shared.networkBack()
+        guard session.mode == .signedOut || screen.signIn else { return }
+        if wallPosters.isEmpty { Task { await fetchWall() } }
+        if screen == .signInMenu { prefetchTvLogin() }
+    }
 
     // MARK: A sign-in code made ahead
 
@@ -335,11 +500,11 @@ final class AppModel {
         guard account.server.configured, !account.signedIn else { return }
         if active { tvLoginAheadMade = 0 }
         if tvLoginAheadTask != nil { return }
-        let now = Date()
-        let held: TvLogin? = tvLoginAhead
-        if !TvCodeAhead.wantsNew(held?.expiresAt, now: now, made: tvLoginAheadMade) {
+        let now = TvCode.now()
+        let held = tvLoginAhead
+        if !TvCodeAhead.wantsNew(held?.expiresAtMs, now: now, made: tvLoginAheadMade) {
             // The idle count is used up and the code held can no longer be shown: it goes; the page makes its own.
-            if let held, !TvCodeAhead.usable(held.expiresAt, now: now) {
+            if let held, !TvCodeAhead.usable(held.expiresAtMs, now: now) {
                 tvLoginAhead = nil
                 dropTvLogin(held)
             }
@@ -348,24 +513,27 @@ final class AppModel {
         tvLoginAheadMade += 1
         tvLoginAheadRound += 1
         let round = tvLoginAheadRound
-        let account = self.account
         tvLoginAheadTask = Task {
             let made: TvLogin? = try? await account.startTvLogin()
             // Signed in, or the request given up, while the answer was on its way: the code is not needed.
-            guard round == self.tvLoginAheadRound else {
-                if let made { self.dropTvLogin(made) }
+            guard round == tvLoginAheadRound else {
+                if let made { dropTvLogin(made) }
                 return
             }
-            self.tvLoginAheadTask = nil
-            guard let made else { return }
-            if self.account.signedIn {
-                self.dropTvLogin(made)
+            tvLoginAheadTask = nil
+            guard let made else {
+                // No code came: that is not one of the codes made while nobody pressed anything (397).
+                tvLoginAheadMade = max(tvLoginAheadMade - 1, 0)
+                return
+            }
+            if account.signedIn {
+                dropTvLogin(made)
                 return
             }
             // The code it replaces stays usable until this one is here; then it goes from the server.
-            let old: TvLogin? = self.tvLoginAhead
-            self.tvLoginAhead = made
-            if let old { self.dropTvLogin(old) }
+            let old = tvLoginAhead
+            tvLoginAhead = made
+            if let old { dropTvLogin(old) }
             // Its QR codes are drawn now too, so the page shows the code the moment it opens.
             await QrPictures.shared.prepare(made.webUrl)
             await QrPictures.shared.prepare(made.signUpUrl)
@@ -378,13 +546,23 @@ final class AppModel {
      * itself.
      */
     func takeTvLogin() -> TvLogin? {
-        let now = Date()
-        let held: TvLogin? = tvLoginAhead
+        let now = TvCode.now()
+        let held = tvLoginAhead
         tvLoginAhead = nil
-        let ready: TvLogin? = held.flatMap { TvCodeAhead.usable($0.expiresAt, now: now) ? $0 : nil }
+        let ready = held.flatMap { TvCodeAhead.usable($0.expiresAtMs, now: now) ? $0 : nil }
         if let held, ready == nil { dropTvLogin(held) }
         prefetchTvLogin(active: true)
         return ready?.shownFrom(now)
+    }
+
+    /// True while a code made ahead is on its way from the account server (395).
+    var tvLoginComing: Bool { tvLoginAheadTask != nil }
+
+    /// The code on its way when a code page opens before it has come (395); nil when there is none or it fails.
+    func comingTvLogin() async -> TvLogin? {
+        guard let coming = tvLoginAheadTask else { return nil }
+        _ = await withTimeout(TvCodeAhead.comingWait) { await coming.value }
+        return tvLoginAhead == nil || Task.isCancelled ? nil : takeTvLogin()
     }
 
     /// A code the TV no longer shows goes from the server, so it can no longer be approved. Never waited for.
@@ -402,6 +580,8 @@ final class AppModel {
         tvLoginAhead = nil
     }
 
+    // MARK: Signing in
+
     func continueAsGuest() {
         finishSignOut()
         signInFocus = 1
@@ -410,16 +590,41 @@ final class AppModel {
         // Never an account's profiles. Without one the TV gets one profile of its own and goes straight in;
         // with several, or a PIN, the picker asks first.
         profiles.use(nil)
+        // Profile 1 of a TV used without an account starts in English (383), unless a language was chosen here. The words
+        // change once this page is out of sight (397): under the menu they turned while it was still on the screen.
+        if profiles.profiles.isEmpty && Strings.neverChosen { languageNext = "en" }
+        // Essential or Advanced is asked when the profile is entered (383; each profile once, 385).
+        experience.askAfterEntry()
+        numbersPassedFor = nil
+        signedUpNumbers = false
+        signedOutNotice = false
         enterWithoutAccount()
+    }
+
+    /// The language chosen on the way in, from the moment the page left has gone from the screen.
+    private func takeNextLanguage() async {
+        guard languageNext != nil else { return }
+        // Without a cover (no motion) the page left fades out first.
+        if !RootFade.shared.coverUp { await until(Self.pageGoneWaitMs) { !RootFade.shared.fading && RootFade.shared.shown?.signIn == false } }
+        guard let next = languageNext else { return }
+        languageNext = nil
+        Strings.choose(next)
+        language = next
     }
 
     /// Gives the TV used without an account its one profile when it has none yet.
     private func ensureGuestProfile() {
         if !profiles.profiles.isEmpty { return }
-        profiles.create(guestProfileName, .original)
+        guestMadeNow = profiles.create(guestProfileName, .original)
     }
 
-    /// Into the app without an account: one open profile goes straight in through Loading, else Who's watching.
+    /// Whether the profile in use has anything saved; true as well while its things are not read yet.
+    private func somethingSaved(_ id: String) -> Bool {
+        history.loadedProfile != id || !history.library.isEmpty || !history.positions().isEmpty || history.watchedCount > 0
+            || !addons.addons.isEmpty || !plugins.repositories.isEmpty
+    }
+
+    /// Into the app without an account: one open profile goes straight to Home through Loading, else Who's watching.
     private func enterWithoutAccount() {
         ensureGuestProfile()
         if profiles.profiles.count == 1, let only = profiles.profiles.first, !only.locked {
@@ -429,88 +634,78 @@ final class AppModel {
         }
     }
 
-    /**
-     * At every start: an account deleted elsewhere still has a working access token for a while, so the
-     * server is asked whether it is still this account. Only a clear "gone" leaves it; no answer keeps the session.
-     */
-    private func checkAccountAtStart() async {
-        if await account.sessionAlive() != false { return }
-        leaveAccountUnexpected()
-    }
-
-    /// The account ended without the viewer signing out: it is left by Sign out's own soft way, once Loading is over
-    /// and never during playback, and the start menu says so.
-    private func leaveAccountUnexpected() {
-        Task {
-            while screen == .loading || playing != nil { try? await Task.sleep(for: .milliseconds(500)) }
-            guard session.mode == .account, !signingOut else { return }
-            signedOutNotice = true
-            signOutHere()
-        }
-    }
-
     /// Called once the account server has given this TV a session.
     func accountSignedIn() {
+        // Signed in on a page for a new account, or on one for an account there is already.
+        let signedUp = screen == .signUpQr || screen == .signInEmail(signUp: true)
+        connectedReady = false
+        signedOutNotice = false
+        languageNext = nil
         finishSignOut()
         // A new sign-in takes the account's keys first; a key missing on this TV never removes one there.
         keySync.newSession()
+        sharedSync.newSession()
         signInFocus = 0
         signInFromApp = false
         settingsReturnTo = nil
         session.markSeen()
         // What was used without an account goes along to the account's first profile once that is fetched.
-        guestCarry = (session.mode == .guest && profiles.activeId != nil)
+        sync.guestCarry = session.mode == .guest && profiles.activeId != nil
             ? GuestCarry.Snapshot(library: history.library, progress: history.positions(), watched: history.moriviaWatched())
             : nil
         session.set(.account)
         profiles.use(account.userId)
-        // Who's watching opens with the account's profiles already on it, in the theme of its first profile. The
-        // account's Essential / Advanced choice is asked for alongside, so the first-time choice shows after Loading
-        // only when the account has none; it is waited for at most a moment beyond the profiles.
+        // Every profile has its first-time pages (its numbers, Essential or Advanced) when it is opened next (385).
+        experience.askAfterEntry()
+        numbersPassedFor = nil
+        // The first numbers page after a sign-up says the account was created (385).
+        signedUpNumbers = signedUp
+        // Who's watching opens straight after the sign-in page, with the account's profiles already on it (385). The
+        // account's Essential / Advanced choice is asked for alongside.
+        signInRound += 1
+        let round = signInRound
+        // Signed out, or in anew, while the account answered: this sign-in chooses nothing any more (397).
+        func current() -> Bool { round == signInRound && session.mode == .account && account.signedIn }
+        // The page of the sign-in is left this long after the approval at the latest (397): a slow answer goes on behind, and
+        // the profiles come onto Who's watching as they arrive.
+        let latest = Uptime.ms + Self.profilesAtSignInMs
         Task {
-            let choice = Task { @MainActor in
-                try? await self.sharedSync.takeExperienceAtSignIn()
-                self.experience.reload()
+            let choice = Task {
+                try? await sharedSync.takeExperienceAtSignIn()
+                if current() { experience.reload() }
             }
-            await sync.fetchProfiles()
-            _ = await withTimeout(Self.experienceAtSignIn) { await choice.value }
-            profiles.rememberTheme(profiles.profiles.first?.theme ?? .original)
+            var asked = false
+            let fetch = Task {
+                await sync.fetchProfiles()
+                asked = true
+            }
+            _ = await withTimeout(.milliseconds(Self.profilesAtSignInMs)) { await fetch.value }
+            let left = min(max(latest - Uptime.ms, 0), Self.experienceAtSignInMs)
+            if left > 0 { _ = await withTimeout(.milliseconds(left)) { await choice.value } }
+            guard current() else { return }
+            // Signing in leads to the account's profiles, in the theme of its first profile; a new account without one
+            // shows Add profile there.
+            let inTime = asked
+            if inTime {
+                profiles.rememberTheme(profiles.profiles.first?.theme ?? .original)
+                connectedReady = true
+            }
             screen = .whoIsWatching
+            if inTime { return }
+            await fetch.value
+            guard current() else { return }
+            // Someone may have opened a profile by now: the theme is then theirs.
+            if profiles.activeId == nil { profiles.rememberTheme(profiles.profiles.first?.theme ?? .original) }
+            connectedReady = true
         }
     }
 
-    /// What was used here without an account, waiting for the account's first profile to be fetched ([GuestCarry]).
-    @ObservationIgnored private var guestCarry: GuestCarry.Snapshot?
-
-    /**
-     * Once the account's first profile has its library, progress and watched marks here, what was saved without an
-     * account and the account lacks is added here and sent up; the account wins every overlap ([GuestCarry]).
-     */
-    private func carryGuest() {
-        guard let guest = guestCarry else { return }
-        guestCarry = nil
-        guard GuestCarry.on, !guest.isEmpty else { return }
-        let plan = GuestCarry.plan(
-            guest,
-            accountLibrary: Set(history.library.map { "\($0.title.type):\($0.title.id)" }),
-            accountProgress: Dictionary(history.positions().map { ($0.videoId, $0.updatedAt) }, uniquingKeysWith: { max($0, $1) }),
-            accountWatched: history.moriviaWatched())
-        history.adoptGuest(plan)
-        if !plan.library.isEmpty { historySync.pushLibrary() }
-        plan.progress.forEach { historySync.progress($0) }
-        // Watched marks go up per title, with its kind and name where the guest had them.
-        var titles: [String: MetaPreview] = [:]
-        for title in guest.library.map(\.title) + guest.progress.map(\.title) where titles[title.id] == nil { titles[title.id] = title }
-        let byTitle = Dictionary(grouping: plan.watched.map(GuestCarry.parts), by: { $0.0 })
-        for (id, videos) in byTitle {
-            let title = titles[id]
-            let type = title?.type ?? (videos.contains { $0.1 != nil } ? "series" : "movie")
-            historySync.sendWatched(id, type, title?.name ?? "", videos.map { ($0.1, $0.2) })
-        }
-    }
+    /// True while the account has not said which profiles it has and none is here (397): Who's watching is then no page of an
+    /// account without profiles.
+    var accountUnread: Bool { session.mode == .account && profiles.profiles.isEmpty && !sync.listRead }
 
     /// True while the sign-in pages were opened from Settings without an account: Back goes back there.
-    var signInFromApp = false
+    @ObservationIgnored var signInFromApp = false
 
     /// Without an account, Settings > Account opens the code page; nothing saved on this TV is removed first.
     func signInFromSettings() {
@@ -531,33 +726,129 @@ final class AppModel {
         ensureGuestProfile()
     }
 
+    // MARK: The first-time pages of a profile
+
+    /// True while the profile in use shows its numbers page first (385): with an account, in its first-time pages.
+    var showsNumbers: Bool {
+        FirstEntry.showsNumbers(account: session.mode == .account, firstTime: experience.askOnce)
+            && profiles.activeId != nil && numbersPassedFor != profiles.activeId
+    }
+
+    /// Continue on the numbers page: Essential or Advanced comes next.
+    func numbersDone() {
+        numbersPassedFor = profiles.activeId
+        signedUpNumbers = false
+    }
+
+    /**
+     * Back on a profile's first-time pages goes one page back and never closes the app (395): from Essential or Advanced
+     * to the numbers page, from the first page to Who's watching. A guest whose one profile was made on the way here, with
+     * nothing changed or saved since, comes back to the start menu; that way out clears the guest's profiles, so any other
+     * guest goes to Who's watching, where nothing is cleared.
+     */
+    func firstPagesBack() {
+        let numbersBefore = !showsNumbers && profiles.activeId != nil
+            && FirstEntry.showsNumbers(account: session.mode == .account, firstTime: experience.askOnce)
+        if numbersBefore {
+            numbersPassedFor = nil
+        } else if guest && FirstEntry.untouchedGuest(profiles.profiles, madeNow: guestMadeNow, somethingSaved: somethingSaved) {
+            signOut()
+        } else {
+            whoFromSettings = false
+            screen = .whoIsWatching
+        }
+    }
+
+    /// Asks the account for [id]'s numbers while its loading screen shows, when its numbers page comes (385).
+    private func askEntryCounts(_ id: String) {
+        entryTasks.forEach { $0.cancel() }
+        entryTasks = []
+        entryCounts = nil
+        entryHours = nil
+        entryGuestTitles = sync.guestTitlesFor(id)
+        if !showsNumbers { return }
+        entryTasks = [
+            Task {
+                let hours = await importer.accountHours(id)
+                if !Task.isCancelled && profiles.activeId == id { entryHours = hours }
+            },
+            Task {
+                let counts = FirstEntry.countsFor(await sync.overview(), id)
+                if !Task.isCancelled && profiles.activeId == id { entryCounts = counts }
+            },
+        ]
+    }
+
+    // MARK: Signing out
+
     /**
      * Signs this TV out of the account. What the account kept on this TV goes from it: its profiles with their PINs,
-     * add-ons, library, progress, settings and sign-ins kept per profile. Nothing on the account itself is removed.
+     * add-ons, library, progress, settings and sign-ins kept per profile, and what was used here without an account.
+     * Nothing on the account itself is removed.
      */
     func signOutHere() {
         if signingOut || session.mode != .account { return }
         signingOut = true
         leavingAccount = true
+        signInRound += 1
         signInFocus = 0
         party.leave()
         homeTask?.cancel()
-        Task {
-            _ = await withTimeout(Self.signOutWall) { self.wallPosters = await self.catalogs.refreshWallPosters() }
-            screen = .signInMenu
-            // The page left keeps its theme while it fades away over the start menu (the root keeps it on that page);
-            // only under it, once the change has begun, does the app turn Original.
-            try? await Task.sleep(for: .milliseconds(Self.coverMs))
-            signOutLoading = true
-            profiles.rememberTheme(.original)
-            try? await Task.sleep(for: Self.signOutFade)
-            finishSignOut()
+        // What was changed in the last moments goes to the account first (395): it has the time the pages change in, and
+        // a little more behind the start menu, never longer.
+        let last = Task {
+            _ = await withTimeout(Self.lastSendWait) {
+                await withTaskGroup(of: Void.self) { group in
+                    for send in self.lastSends { group.addTask { @MainActor in try? await send() } }
+                }
+            }
         }
+        lastSend = last
+        Task {
+            _ = await withTimeout(Self.signOutWall) { await self.loadWallPictures() }
+            screen = .signInMenu
+            try? await Task.sleep(for: Self.signOutFade)
+            // Someone going on from the start menu ends the wait.
+            let goesOn = Task {
+                if await until(nil, { self.screen != .signInMenu }) { last.cancel() }
+            }
+            await last.value
+            goesOn.cancel()
+            finishSignOut()
+            // The start menu could make no code ahead while the account was still here: now it can (395).
+            if screen == .signInMenu { prefetchTvLogin() }
+        }
+    }
+
+    /// What still waits to go to the account, part by part.
+    private var lastSends: [@MainActor () async throws -> Void] {
+        [
+            { await self.sync.sendLast() }, { try await self.sharedSync.sendLast() }, { try await self.ownSettings.sendLast() },
+            { try await self.ownData.sendLast() }, { await self.ownChoices.sendLast() },
+            { if self.keySync.unsent() { await self.syncKeys() } },
+        ]
+    }
+
+    /**
+     * At every start with an account: the server is asked in the background whether the account still exists. Only a
+     * clear "gone" leaves it; no answer (no network, a timeout, a server error) keeps the account.
+     */
+    private func checkAccountAtStart() async {
+        if await account.sessionAlive() == false { await leaveAccountUnexpected() }
+    }
+
+    /// The account is gone without the viewer choosing it: after loading and never during a video, left as by Sign out.
+    private func leaveAccountUnexpected() async {
+        await until { self.screen != .loading && self.playing == nil }
+        if session.mode != .account || signingOut { return }
+        signedOutNotice = true
+        signOutHere()
     }
 
     /// What the account kept on this TV goes: its profiles, their PINs, data and sign-ins. Nothing on the account goes.
     private func leaveAccountHere() {
-        let ids: [String] = profiles.profiles.map(\.id) + profiles.guestIds()
+        loadedProfile = nil
+        let ids = profiles.profiles.map(\.id) + profiles.guestIds()
         account.signOut()
         sync.forgetAccount()
         profiles.clearAll()
@@ -566,13 +857,21 @@ final class AppModel {
         profiles.use(nil)
         session.set(.signedOut)
         session.forgetSeen()
+        settings.plainText()
         keySync.newSession()
-        mainTab = LockedScope.landing
+        sharedSync.newSession()
+        mainTab = .home
         settingsSection = ""
         home = .loading
         ids.forEach(forgetProfileData)
         profiles.rememberTheme(.original)
         signOutLoading = false
+        // The start choices go back to how Morivia starts (394): the language stays as it is.
+        startupSplash = true
+        AppPrefs.changeRememberLastProfile(false)
+        AppPrefs.changeCloseFully(false)
+        // The account's Continue Watching cards leave the Apple TV's own home screen too (394).
+        HomeScreenRow.publish("", [])
     }
 
     /// As a guest goes back to where one can sign in. Nothing kept on the TV is removed.
@@ -582,7 +881,7 @@ final class AppModel {
         // Focus lands on the way the viewer came in: Sign In for an account, Continue without account for a guest.
         signInFocus = (toSignIn || session.mode == .account) ? 0 : 1
         Task {
-            _ = await withTimeout(Self.signOutWall) { self.wallPosters = await self.catalogs.refreshWallPosters() }
+            _ = await withTimeout(Self.signOutWall) { await self.loadWallPictures() }
             screen = .signInMenu
             // What is cleared goes once the start menu has fully faded in and settled, never during the fade.
             try? await Task.sleep(for: Self.signOutFade)
@@ -592,20 +891,37 @@ final class AppModel {
 
     /// True from Sign out of an account until its things are gone from the TV: the app shows Original meanwhile.
     private(set) var signOutLoading = false
-    /// The sign-out under way leaves an account (not a guest going back to the menu).
-    @ObservationIgnored private var leavingAccount = false
+
+    /**
+     * The start menu has just taken the screen, still under the page left. Leaving an account, its text is normal size in
+     * Morivia's font from now: changed here, unseen, it never changes or moves once the menu shows. Under the same cover
+     * the app turns Original.
+     */
+    func startMenuShown() {
+        guard signingOut, leavingAccount else { return }
+        settings.plainText()
+        signOutLoading = true
+        profiles.rememberTheme(.original)
+    }
 
     /// Also called before anyone comes in again, should that happen while the page is still fading.
     private func finishSignOut() {
         guard signingOut else { return }
         signingOut = false
+        lastSend?.cancel()
+        lastSend = nil
         if leavingAccount {
             leavingAccount = false
             leaveAccountHere()
-            return
+        } else {
+            clearSignedIn()
         }
+    }
+
+    private func clearSignedIn() {
+        loadedProfile = nil
         party.leave()
-        mainTab = LockedScope.landing
+        mainTab = .home
         settingsSection = ""
         if session.mode == .account { account.signOut() }
         if guest {
@@ -617,182 +933,191 @@ final class AppModel {
         }
         session.set(.signedOut)
         keySync.newSession()
+        sharedSync.newSession()
         profiles.use(nil)
     }
 
-    // MARK: Profiles
+    // MARK: Entering a profile
 
     func enterProfile(_ profile: Profile, navigate: Bool = true) {
+        ownKeysOnArrival(profile.id)
         whoFromSettings = false
         let other = profiles.activeId != profile.id
         if other {
             party.leave()
-            // Another viewer starts on the landing page, not on the page the last one left open.
-            mainTab = LockedScope.landing
+            leavePages()
+        }
+        // Chosen on Who's watching, the same profile too lands on the top of Home through the loading screen (385),
+        // exactly as another profile does.
+        if other || navigate {
+            // Another viewer starts on Home, not on the page the last one left open: no See All or Continue Watching page
+            // over it, and no setting waiting to take focus back when Settings opens next (382).
+            mainTab = .home
             settingsSection = ""
-            search.reset()
             seeAll = nil
-            collections.page = nil
-            streams.close()
-            playing = nil
             continueAll = false
-            entryMenu = nil
-            titleMenu = nil
-            trailer = nil
+            collections.page = nil
+            settingsIntoPane = false
+            settingsReturnTo = nil
         }
         profiles.select(profile)
-        // The same profile again, its things already here: nothing is read again; the account is still asked for news.
-        let reload = other || loadedProfile != profile.id
+        // Its first-time pages (385) are known at once, and its numbers are asked for while the loading screen shows.
+        experience.expect(profile.id)
+        askEntryCounts(profile.id)
+        // Started without a press (navigate false), the same profile's things already here are not read again. Chosen on
+        // Who's watching they are, as for another profile, under the loading screen (385).
+        let reload = other || navigate || loadedProfile != profile.id
         func load() {
             if reload {
-                loadedProfile = profile.id
                 loadProfileData(profile.id)
             } else {
-                sync.pull()
+                Task { await afterEntry(); sync.pull() }
             }
             loadHome()
         }
         trail.clear()
-        // The same profile again opens at once.
-        if !navigate || (!other && !reload) {
+        // The same profile again, its things already read, opens at once where it was left, like Back (382).
+        if !navigate || ProfileSwitch.opensAtOnce(otherProfile: other, needsReading: reload) {
             load()
-            if navigate { screen = .main }
+            if !navigate { return }
+            // Its first pictures are read while Home is built unseen.
+            Task { await loadHomePictures(.all) }
+            screen = .main
             return
         }
-        // Another profile: the loading screen comes first and stays until the profile is ready to use, never shorter
-        // than a moment, and goes only once its line has finished its sweep.
+        // Another profile: the loading screen stays until its Home is ready to use. It comes first, and the profile's
+        // things are read once the screen left stands still: under its cover when leaving the sign-in pages (whose wall
+        // glides), else while the loading screen is still built unseen.
+        let fromSignIn = screen.signIn
+        // "Loading screen" off (383): straight to Home, which fills in as its rows come.
+        if !startupSplash {
+            screen = .main
+            Task {
+                await stillScreen(fromSignIn)
+                if profiles.activeId != profile.id { return }
+                load()
+                await loadHomePictures(.all)
+            }
+            return
+        }
+        if screen != .loading { LoadingEntry.fromProfile = true }
+        // The loading screen's deadline counts from the press (388).
+        LoadingDeadline.start()
+        startLoading = false
         screen = .loading
         Task {
-            let started = Date()
-            // A frame first, so reading the profile's things is never part of the change of screen.
-            try? await Task.sleep(for: .milliseconds(Self.frameMs))
-            guard profiles.activeId == profile.id else { return }
+            await stillScreen(fromSignIn)
+            if profiles.activeId != profile.id { return }
             load()
             await prepareProfile()
-            let left = Self.profileLoadingMinimumMs - Int(Date().timeIntervalSince(started) * 1000)
-            if left > 0 { try? await Task.sleep(for: .milliseconds(left)) }
-            if screen == .loading && profiles.activeId == profile.id { await LoadingSweep.shared.awaitEnd() }
+            // No fixed least time (380): only never out before the loading screen is fully in, the start menu's picture gone
+            // from over it (397), so it cannot flicker in and out. Home ready sooner leaves as soon as it is.
+            await until(Self.loadingInWaitMs) { RootFade.shared.shown == .loading && !RootFade.shared.fading && !RootFade.shared.coverUp }
+            // Home is ready: the line keeps sweeping while Home is built, and runs on to its end as the loading screen
+            // fades out (387), so it never stands still and grey.
             if screen == .loading && profiles.activeId == profile.id { screen = .main }
         }
     }
 
-    /// The profile whose things are read now, so entering it again reads nothing twice.
-    @ObservationIgnored private var loadedProfile: String?
+    /// Another viewer comes in: nothing the last one had open stays, no player, source list, menu or search.
+    private func leavePages() {
+        streams.close()
+        playing = nil
+        entryMenu = nil
+        titleMenu = nil
+        trailer = nil
+    }
+
+    /// Waits a frame, and when leaving the sign-in pages until their cover is on the screen (at most a moment).
+    private func stillScreen(_ fromSignIn: Bool) async {
+        try? await Task.sleep(for: .milliseconds(Self.frameMs))
+        if fromSignIn {
+            await until(Self.coverWaitMs) { RootFade.shared.coverUp }
+            await takeNextLanguage()
+        }
+    }
 
     /**
-     * Waits until the open profile is ready to use. Entering does not wait for the account when this TV
-     * already has the account's add-on list; only the first entry on this TV waits a moment for it.
+     * Waits until the open profile is ready to use: what the account has for it is fetched, Home is built and the pictures
+     * Home opens with are there. All of it until the loading screen's one deadline (388): Home then opens with what has
+     * come and the rest fills in, so the app opens without a network too.
      */
     func prepareProfile() async {
-        guard session.mode == .account else { return }
-        let wait: Int = AddonWait.forEntry(signedIn: true, listHere: sync.addonListHere)
-        let asked: Bool = sync.pull()
-        guard asked && wait > 0 else { return }
-        _ = await withTimeout(.milliseconds(wait)) {
-            try? await Task.sleep(for: .milliseconds(100))
-            while self.sync.syncing { try? await Task.sleep(for: .milliseconds(100)) }
+        _ = await withTimeout(.milliseconds(LoadingDeadline.waitLeftMs)) {
+            if self.session.mode == .account {
+                // The account is asked at once. Home does not wait for it when this TV already has the account's add-on
+                // list: Home is built from that, and rebuilt once only if the fetch changes the list. Only the first entry
+                // on this TV waits a moment for the list, so Home does not first open empty.
+                let wait = AddonWait.forEntry(signedIn: true, listHere: self.sync.addonListHere)
+                let round = self.sync.addonRounds
+                if (self.sync.pull() || self.sync.addonsPending) && wait > 0 {
+                    await until(Int64(wait)) { self.sync.addonRounds > round }
+                }
+            }
+            // Built anew when the add-ons changed meanwhile, never from the list as it was before they came.
+            var ready = false
+            if case .ready = self.home { ready = true }
+            self.loadHome(force: self.homeRevision != self.addons.revision && !ready)
+            await until {
+                if case .loading = self.home { return false }
+                return true
+            }
+            _ = await withTimeout(Self.picturesWait) { await self.loadHomePictures(.first) }
+        }
+        Task {
+            await homeShown()
+            // Once Home's own first motion is over too.
+            try? await Task.sleep(for: Self.laterPictures)
+            await loadHomePictures(.later)
+        }
+        // Discover's first page is read once the way into Home is over (380): Home does not show it, and the loading
+        // screen no longer waits for it.
+        Task {
+            await homeShown()
+            discover.ensure()
         }
     }
 
-    /// Points every store at the profile's own data. Nothing is shared between profiles: settings, add-ons, services,
-    /// sign-ins, library and history are each profile's own.
-    func loadProfileData(_ id: String) {
-        settings.loadFor(id)
-        live.loadFor(id)
-        tmdb.loadFor(id)
-        addons.loadFor(id)
-        media.loadFor(id)
-        collections.loadFor(id)
-        plugins.loadFor(id)
-        debrid.loadFor(id)
-        history.loadFor(id)
-        // One viewer's search is not left on the screen for the next.
-        search.reset()
-        calendar.clear()
-        experience.loadFor(id)
-        simkl.loadFor(id)
-        trakt.loadFor(id)
-        mdblist.loadFor(id)
-        sources.loadFor(id, oldSimilar: settings.similarSource, traktConnected: trakt.connected, simklConnected: simkl.connected)
-        sharedSync.watch()
-        sync.showProfile()
-        // The hidden pages' background work (plugins, tracking services, hourly refresh) stays off in the locked-only app.
-        guard !LockedScope.lockedOnly else { return }
-        Task { await self.plugins.refresh() }
-        // Every connected service brings its watched marks; only the Watch Progress source brings positions.
-        Task { _ = await self.syncTrakt() }
-        Task { _ = await self.syncSimkl() }
-        Task { _ = await self.syncMdblist() }
-        refreshHourly()
+    /// Home is fully in, and the remote has rested a moment after that.
+    private func homeShown() async {
+        await until(Self.homeWaitMs) { RootFade.shared.shown == .main && !RootFade.shared.fading }
+        await afterEntry()
     }
 
-    /// Removes what a profile kept on this TV.
-    func forgetProfileData(_ id: String) {
-        settings.deleteFor(id)
-        collections.deleteFor(id)
-        plugins.deleteFor(id)
-        media.deleteFor(id)
-        debrid.deleteFor(id)
-        history.deleteFor(id)
-        simkl.deleteFor(id)
-        trakt.deleteFor(id)
-        mdblist.deleteFor(id)
-        sources.deleteFor(id)
-        sharedSync.forget(id)
-        Prefs.named("morivia_search_\(id)").clear()
-        Prefs.named("morivia_tmdb_\(id)").clear()
-        Prefs.named("morivia_addons_\(id)", .file).clear()
-    }
+    private enum HomePictures { case first, later, all }
 
-    func deleteProfile(_ id: String, onAccount: Bool = true) {
-        if onAccount { sync.profileDeleted(id) }
-        profiles.delete(id)
-        forgetProfileData(id)
-    }
-
-    // MARK: Copying between profiles
-
-    /// Copies one Prefs set of profile [from] to profile [to]: all of it, or only the keys in [only].
-    private func copyPrefs(_ name: String, from: String, to: String, only: Set<String>? = nil) {
-        let values = Prefs.named(name + from).all.filter { only == nil || only!.contains($0.key) }
-        Prefs.named(name + to).edit { e in
-            if let only { only.forEach { e.remove($0) } } else { e.clear() }
-            values.forEach { e.put($0.key, $0.value) }
-        }
-    }
-
-    /// Gives profile [to] the settings of profile [from]. Its API keys and Live TV sources stay its own.
-    func copySettings(from: String, to: String) {
-        guard from != to else { return }
-        func own(_ key: String) -> Bool { Self.keySettings.contains(key) || key.hasPrefix("live_") }
-        let copied = Prefs.named("morivia_settings_" + from).all.filter { !own($0.key) }
-        let target = Prefs.named("morivia_settings_" + to)
-        let old: [String] = target.keys.filter { !own($0) }
-        target.edit { e in
-            old.forEach { e.remove($0) }
-            copied.forEach { e.put($0.key, $0.value) }
-        }
-        copyPrefs("morivia_sources_", from: from, to: to)
-        if profiles.activeId == to { loadProfileData(to) }
+    /**
+     * The pictures Home shows first: the featured title and the start of the first rows. Behind the loading screen only
+     * what Home's first frame shows is waited for (380): the featured picture, its logo and the first row. The rows below
+     * are read once Home is in, before they can be scrolled to.
+     */
+    private func loadHomePictures(_ which: HomePictures) async {
+        guard case .ready(let hero, let rows, _) = home else { return }
+        let near = rows.prefix(Self.homeRowsReady)
+        let wanted = which == .first ? near.prefix(Self.homeRowsFirst) : (which == .later ? near.dropFirst(Self.homeRowsFirst) : near)
+        var urls: [String] = which == .later ? [] : [hero.first?.background, hero.first?.logo].compactMap { $0 }
+        for row in wanted { urls += row.items.prefix(Self.homeCardsReady).compactMap(\.poster) }
+        await PictureCache.shared.ready(urls)
     }
 
     /**
-     * Gives profile [to] the same API keys as profile [from]: TMDB, MDBList, IntroDB and Anime-Skip, and the debrid
-     * services. Sign-ins to Trakt, Simkl and MDBList lists stay with each profile. Nothing leaves this TV for it.
+     * Returns at once, unless the app is on its way straight into Main: then once Main has fully faded in, or after a while
+     * at most. Then until the remote has rested a moment (at most a while): the services' news rebuilds rows, and arriving
+     * while the first swipes run right after the app starts, it made them catch.
      */
-    func copyKeys(from: String, to: String) {
-        guard from != to else { return }
-        for login in ProfileLogin.allCases {
-            switch login {
-            case .debrid: copyPrefs("morivia_debrid_", from: from, to: to)
-            case .tmdb: copyPrefs("morivia_tmdb_", from: from, to: to)
-            case .skipTimes: copyPrefs("morivia_settings_", from: from, to: to, only: Self.keySettings)
-            case .mdblistKey: copyPrefs("morivia_mdblist_", from: from, to: to, only: ["key", "user"])
-            }
+    func afterEntry() async {
+        // Lets the caller finish first: the screen it goes to is set after this is started.
+        await Task.yield()
+        await until(Self.entryWaitMs) { self.screen != .main || RootFade.shared.mainStill }
+        await quiet(Self.entryQuietMs, atMost: Self.entryQuietMaxMs)
+    }
+
+    /// Waits until the remote has not been touched for [rest], at most [longest].
+    func quiet(_ rest: Int64, atMost longest: Int64) async {
+        let end = Uptime.ms + longest
+        while !Task.isCancelled && Uptime.ms < end && Uptime.ms - ShowcaseClock.shared.pressedAt < rest {
+            try? await Task.sleep(for: Self.quietStep)
         }
-        // The profile in use takes up its new keys at once.
-        if profiles.activeId == to { loadProfileData(to) }
-        Task { await self.syncKeys() }
     }
 
     // MARK: Titles
@@ -872,402 +1197,164 @@ final class AppModel {
     // MARK: Home
 
     /// Builds Home for the profile in use.
-    func loadHome() {
-        // Home is hidden in the locked-only app: no catalogs are fetched for it.
-        guard !LockedScope.lockedOnly else { return }
-        buildHome()
-        buildCollectionRows()
-    }
-
-    // MARK: Tracking
-
-    /// The connected tracking services, for the Library and watchlists.
-    var trackSources: [TrackSource] {
-        let all: [TrackSource] = [trakt, simkl, mdblist]
-        return all.filter { $0.connected }
-    }
-
-    /// "More like this" from Trakt or Simkl, remembered so going back finds the same row. The last pages visited are
-    /// kept, not every one since the app opened.
-    func related(_ source: String, _ type: String, _ id: String) async -> [MetaPreview] {
-        let key = "\(source)/\(type)/\(id)"
-        if let kept = relatedCache[key] {
-            relatedOrder.removeAll { $0 == key }
-            relatedOrder.append(key)
-            return kept
-        }
-        let found: [MetaPreview]
-        if !id.hasPrefix("tt") {
-            found = []
-        } else if source == ProfileSettings.similarSimkl {
-            found = await simkl.related(type, id)
-        } else {
-            found = await traktRelated(type, id)
-        }
-        if !found.isEmpty {
-            relatedCache[key] = found
-            relatedOrder.removeAll { $0 == key }
-            relatedOrder.append(key)
-            if relatedOrder.count > Self.relatedKept { relatedCache[relatedOrder.removeFirst()] = nil }
-        }
-        return found
-    }
-
-    func knownRelated(_ source: String, _ type: String, _ id: String) -> [MetaPreview] {
-        relatedCache["\(source)/\(type)/\(id)"] ?? []
-    }
-
-    /// What Trakt tells anyone about related titles, without an account.
-    private func traktRelated(_ type: String, _ imdb: String) async -> [MetaPreview] {
-        if TrackingKeys.traktId.isEmpty || !imdb.hasPrefix("tt") { return [] }
-        let kind: String = type == "movie" ? "movies" : "shows"
-        let headers: [String: String] = ["trakt-api-version": "2", "trakt-api-key": TrackingKeys.traktId]
-        let url = "https://api.trakt.tv/\(kind)/\(imdb)/related?limit=20"
-        guard let answer = try? await MoriviaHttp.send("GET", url, headers: headers) else { return [] }
-        if !(200..<300).contains(answer.code) { return [] }
-        let movie: Bool = type == "movie"
-        return trackObjects(parseJSON(answer.text)).compactMap { o -> MetaPreview? in
-            let id: String = o.obj("ids")?.str("imdb") ?? ""
-            if !id.hasPrefix("tt") { return nil }
-            return trackedTitle(id, movie: movie, name: o.str("title"), year: o.int("year") ?? 0)
-        }
-    }
-
-    /// Keeps the viewer's score here and sends it to the connected services.
-    func rate(_ title: MetaPreview, stars: Int?) {
-        history.setRating(title.id, stars)
-        ratingChanges += 1
-        guard title.id.hasPrefix("tt") else { return }
-        ratingsSending += 1
-        Task {
-            // Trakt keeps every TV's scores the same; Settings → Tracking → Ratings adds Simkl or MDBList.
-            let to: String = sources.ratings
-            var failed = false
-            if trakt.connected {
-                do { try await trakt.rate(title, stars: stars) } catch { failed = true }
-            }
-            if to == TrackingSources.simkl && simkl.connected {
-                do { try await simkl.rate(title, stars: stars) } catch { failed = true }
-            }
-            if to == TrackingSources.mdblist && mdblist.connected {
-                do { try await mdblist.rate(title, stars: stars) } catch { failed = true }
-            }
-            ratingsSending -= 1
-            ratingChanges += 1
-            if failed { showNotice("tracking_sync_failed") }
-        }
-    }
-
-    /// Takes a title out of Continue Watching here and in Trakt's paused list.
-    func removeFromContinue(_ titleId: String) {
-        history.removeFromContinue(titleId)
-        guard trakt.connected && titleId.hasPrefix("tt") else { return }
-        Task {
-            do { try await trakt.removePlayback(titleId) } catch { showNotice("tracking_sync_failed") }
-        }
-    }
-
-    /// Copies Trakt's watched marks and positions onto this device.
-    @discardableResult
-    func syncTrakt() async -> Bool {
-        if !trakt.connected { return false }
-        let profile: String? = profiles.activeId
-        guard let found = try? await trakt.history() else { return false }
-        if profiles.activeId != profile { return false }
-        let days: Int = settings.continueDays
-        let since: Int64 = nowMs() - Int64(days) * 86_400_000
-        let progress: [WatchEntry] = days > 0 ? found.progress.filter { $0.updatedAt >= since } : found.progress
-        importTracked(TrackingSources.trakt, TrackHistory(watched: found.watched, progress: progress))
-        await noteWatchedSeries(profile)
-        try? await trakt.refreshName()
-        await pullRatings()
-        return true
-    }
-
-    /**
-     * Every series with a watched episode is held against its aired episodes, so one seen to the end gets its mark on
-     * the poster without its page being opened first. A few at a time; one that cannot be read is skipped.
-     */
-    private func noteWatchedSeries(_ profile: String?) async {
-        let ids: [String] = Array(history.seriesWithWatchedEpisodes())
-        if ids.isEmpty { return }
-        let store: AddonStore = addons
-        var start = 0
-        while start < ids.count {
-            let end: Int = min(start + Self.seriesCheckAtOnce, ids.count)
-            let batch: [String] = Array(ids[start..<end])
-            start = end
-            await withTaskGroup(of: MetaDetail?.self) { group in
-                for id in batch {
-                    group.addTask { @MainActor in await store.meta("series", id) }
-                }
-                for await meta in group {
-                    if let meta, profiles.activeId == profile { history.noteSeries(meta) }
-                }
-            }
-        }
-    }
-
-    /**
-     * Takes a service's watched marks onto this device, and its positions only when it is the profile's Watch Progress
-     * source: Continue Watching follows one service at a time.
-     */
-    private func importTracked(_ service: String, _ found: TrackHistory) {
-        let taken: TrackHistory = sources.progress == service ? found : TrackHistory(watched: found.watched, progress: [])
-        history.`import`(taken)
-        sources.markSynced(service)
-    }
-
-    /// Copies MDBList's watched marks and positions onto this device.
-    @discardableResult
-    func syncMdblist() async -> Bool {
-        if !mdblist.connected { return false }
-        let profile: String? = profiles.activeId
-        guard let found = try? await mdblist.history() else { return false }
-        if profiles.activeId != profile { return false }
-        importTracked(TrackingSources.mdblist, found)
-        return true
-    }
-
-    /// Copies Simkl's watched marks onto this device.
-    @discardableResult
-    func syncSimkl() async -> Bool {
-        if !simkl.connected { return false }
-        let profile: String? = profiles.activeId
-        guard let found = try? await simkl.history() else { return false }
-        if profiles.activeId != profile { return false }
-        var positions: [WatchEntry] = []
-        if sources.progress == TrackingSources.simkl {
-            positions = (try? await simkl.playback()) ?? []
-        }
-        importTracked(TrackingSources.simkl, TrackHistory(watched: found.watched, progress: positions))
-        try? await simkl.refreshName()
-        return true
-    }
-
-    /// Morivia's own history: fetched from the account again (a guest keeps it on this TV only).
-    @discardableResult
-    func syncMorivia() async -> Bool {
-        if account.signedIn {
-            sync.pull(force: true)
-            try? await Task.sleep(for: .milliseconds(150))
-            while sync.syncing { try? await Task.sleep(for: .milliseconds(200)) }
-        }
-        sources.markSynced(TrackingSources.morivia)
-        return !sync.failed
-    }
-
-    /// Syncs one service by its key in [TrackingSources].
-    @discardableResult
-    func syncService(_ service: String) async -> Bool {
-        switch service {
-        case TrackingSources.trakt: return await syncTrakt()
-        case TrackingSources.simkl: return await syncSimkl()
-        case TrackingSources.mdblist: return await syncMdblist()
-        case TrackingSources.morivia: return await syncMorivia()
-        default: return false
-        }
-    }
-
-    /**
-     * What Simkl and MDBList have marked watched that Trakt has not: films ("tt…") and episodes ("tt…:season:episode").
-     * Titles without an IMDb id are left out, Trakt could not place them.
-     */
-    func missingOnTrakt() async throws -> Set<String> {
-        let onTrakt: Set<String> = try await trakt.history().watched
-        var elsewhere = Set<String>()
-        if simkl.connected { elsewhere.formUnion(try await simkl.history().watched) }
-        if mdblist.connected { elsewhere.formUnion(try await mdblist.history().watched) }
-        elsewhere.formUnion(importedWatched().keys)
-        return elsewhere.filter { $0.hasPrefix("tt") && !onTrakt.contains($0) }
-    }
-
-    /// Counts repeated plays in Trakt's history; removes nothing.
-    func traktDuplicates() async throws -> TraktDuplicates { try await trakt.duplicates() }
-
-    /// Watched marks handed to the TV as a file, used once by Copy history to Trakt. Apple TV has no folder the
-    /// viewer can put such a file in, so there are none.
-    private func importedWatched() -> [String: String] { [:] }
-
-    /// Removes the given plays from Trakt's history and reads it back; returns how many went.
-    func removeTraktRepeats(_ ids: [Int64]) async throws -> Int {
-        let removed: Int = try await trakt.removePlays(ids)
-        await syncTrakt()
-        return removed
-    }
-
-    /// Adds [keys] to Trakt and reads Trakt's history back; returns the films and episodes Trakt took.
-    func copyToTrakt(_ keys: Set<String>) async throws -> (films: Int, episodes: Int) {
-        let added = try await trakt.addHistory(Array(keys), dates: importedWatched())
-        await syncTrakt()
-        return added
-    }
-
-    /// Picks where Continue Watching and resume positions come from, and fetches them at once.
-    func changeProgressSource(_ service: String) {
-        sources.changeProgress(service)
-        Task { await syncService(service) }
-    }
-
-    /**
-     * How much the profile has watched: on Morivia (this profile's marks) and on each connected service, read from the
-     * service itself. A service that is not connected or cannot be read is missing from the answer.
-     */
-    func watchCounts(_ services: [String]) async -> [String: WatchCounts] {
-        var counts: [String: WatchCounts] = [:]
-        counts[TrackingSources.morivia] = WatchCounts.of(history.moriviaWatched())
-        if services.contains(TrackingSources.trakt) && trakt.connected {
-            if let found = try? await trakt.history() { counts[TrackingSources.trakt] = WatchCounts.of(found.watched) }
-        }
-        // Leaving the page cancels the read: that is no failure and must not go on to the next service.
-        if Task.isCancelled { return counts }
-        if services.contains(TrackingSources.simkl) && simkl.connected {
-            if let found = try? await simkl.history() { counts[TrackingSources.simkl] = WatchCounts.of(found.watched) }
-        }
-        if Task.isCancelled { return counts }
-        if services.contains(TrackingSources.mdblist) && mdblist.connected {
-            if let found = try? await mdblist.history() { counts[TrackingSources.mdblist] = WatchCounts.of(found.watched) }
-        }
-        return counts
-    }
-
-    /// Where "More like this" is read from, as the title page and the end of a video ask for it.
-    var similarSource: String {
-        // TMDB needs its key and Simkl its sign-in; without them Trakt's public list stands in.
-        switch sources.similar {
-        case TrackingSources.tmdb: return tmdb.connected ? ProfileSettings.similarTmdb : ProfileSettings.similarTrakt
-        case TrackingSources.simkl: return simkl.connected ? ProfileSettings.similarSimkl : ProfileSettings.similarTrakt
-        default: return ProfileSettings.similarTrakt
-        }
-    }
-
-    /// A quick look for scores given on other devices, at most every two minutes.
-    func refreshRatings() {
-        // Scores show only on the hidden title pages: Trakt is not asked in the locked-only app.
-        if LockedScope.lockedOnly { return }
-        if !trakt.connected || nowMs() - ratingsAt < 2 * 60_000 { return }
-        ratingsAt = nowMs()
-        Task { await pullRatings() }
-    }
-
-    /**
-     * Scores live in Trakt, so every TV shows the same ones. Scores given on this TV that Trakt does not have yet are
-     * sent up once per profile first.
-     */
-    private func pullRatings() async {
-        if !trakt.connected { return }
-        guard let profile = profiles.activeId else { return }
-        if ratingsSending > 0 { return }
-        let before: Int = ratingChanges
-        guard var scores = try? await trakt.myRatings() else { return }
-        let prefs: Prefs = Prefs.named("morivia_sync")
-        let sentKey = "ratings_sent_\(profile)"
-        if !prefs.bool(sentKey) {
-            var missing: [String: Int] = [:]
-            for (id, stars) in history.allRatings() where id.hasPrefix("tt") && scores[id] == nil { missing[id] = stars }
-            if !missing.isEmpty {
-                do { try await trakt.rateAll(missing) } catch { return }
-            }
-            prefs.put(sentKey, true)
-            for (id, stars) in missing { scores[id] = stars }
-        }
-        ratingsAt = nowMs()
-        // A score given here while Trakt was being read wins; the next look picks it up.
-        if profiles.activeId != profile || ratingChanges != before || ratingsSending > 0 { return }
-        for (id, stars) in history.allRatings() where !id.hasPrefix("tt") { scores[id] = stars }
-        history.replaceRatings(profile, scores)
-    }
-
-    /// Tells the connected tracking accounts what is playing and how far it has come: action is "start", "pause" or
-    /// "stop". Live channels and short clips are not reported.
-    func reportPlayback(_ action: String, _ request: PlayRequest, positionMs: Int64, lengthMs: Int64, live: Bool = false) {
-        guard let meta = request.meta else { return }
-        if lengthMs < PlayerEngine.clipBelowMs || live { return }
-        // A file from one of the viewer's media servers tells that server too.
-        if let item = ServerFiles.shared.item(request.stream) {
-            media.report(item, action, positionMs: positionMs, durationMs: lengthMs)
-        }
-        let percent: Float = Float(positionMs) * 100 / Float(lengthMs)
-        simkl.scrobble(action, meta: meta, video: request.video, positionMs: positionMs, lengthMs: lengthMs)
-        trakt.scrobble(action, meta: meta, video: request.video, percent: percent)
-        if action == "stop" && percent >= 80 { mdblist.finished(meta, video: request.video) }
-    }
-
-    /**
-     * Next Up and Continue Watching stay current while the app stays open: every hour the tracking services and the
-     * account are read again, so newly aired episodes and plays on other devices show up. Skipped while something plays.
-     */
-    private func refreshHourly() {
-        hourlyTask?.cancel()
-        let profile: String? = profiles.activeId
-        hourlyTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(Self.hourlyMs))
-                guard let self, !Task.isCancelled else { return }
-                if self.profiles.activeId != profile { return }
-                if self.playing != nil { continue }
-                await self.syncTrakt()
-                await self.syncSimkl()
-                await self.syncMdblist()
-                self.sync.pull()
-            }
-        }
+    func loadHome(force: Bool = false) {
+        buildHome(force: force)
+        buildCollectionRows(force: force)
     }
 
     // MARK: Notices
 
-    func showNotice(_ key: String) {
-        notice = key
+    func showNotice(_ key: String) { showNotices([key]) }
+
+    /// The message showing goes at once, softly (382): a warning is not carried onto the next page.
+    func hideNotice() {
         noticeTask?.cancel()
+        notice = nil
+    }
+
+    /**
+     * Short messages shown one after the other (382). [after] lets a screen's motion end first, so a message never comes in
+     * while the page under it is still fading.
+     */
+    func showNotices(_ keys: [String], after: Duration = .zero) {
+        if keys.isEmpty { return }
+        noticeTask?.cancel()
+        // One that still shows fades out first, never the words changing in it (397).
+        let before = notice != nil && notice != keys.first
+        if before { notice = nil }
         noticeTask = Task {
-            try? await Task.sleep(for: Self.noticeShown)
-            if !Task.isCancelled { notice = nil }
+            let wait = max(after, before ? Self.noticeGap : .zero)
+            if wait > .zero { try? await Task.sleep(for: wait) }
+            await say(keys)
         }
     }
 
-    // MARK: Timings (the shared values)
+    /// Shows [keys] once the notices showing now have had their time, never cutting one off (391).
+    func showNoticesAfter(_ keys: [String]) {
+        if keys.isEmpty { return }
+        let before = notice == nil ? nil : noticeTask
+        noticeTask = Task {
+            if let before {
+                await before.value
+                try? await Task.sleep(for: Self.noticeGap)
+            }
+            await say(keys)
+        }
+    }
 
-    static let wallWait: Duration = .milliseconds(8000)
-    static let profilesWait: Duration = .milliseconds(6000)
-    /// Until the start menu has crossed in and settled. Clearing waits for that, so the screen left never changes
-    /// while it fades away over the start menu.
+    private func say(_ keys: [String]) async {
+        for (i, key) in keys.enumerated() {
+            if i > 0 {
+                notice = nil
+                try? await Task.sleep(for: Self.noticeGap)
+            }
+            if Task.isCancelled { return }
+            notice = key
+            try? await Task.sleep(for: Self.noticeShown)
+            if Task.isCancelled { return }
+        }
+        notice = nil
+    }
+
+    // MARK: Timings (Android's values)
+
+    /// The first and the longest pause before the wall's list is asked for again when it could not be had.
+    static let wallAgain: Duration = .seconds(10)
+    static let wallAgainMost: Duration = .seconds(60)
+    static let wallLater: Duration = .seconds(20)
+    static let wallAtOnce = 3
+    static let profilesWait: Duration = .seconds(6)
+    /// Until the start menu has faded in. Clearing waits for that, so the page left never changes while it fades away.
     static let signOutFade: Duration = .milliseconds(1200)
-    /// The longest a sign-out waits for the wall before the start menu fades in.
+    /// The longest a sign-out waits for the wall's pictures before the start menu fades in.
     static let signOutWall: Duration = .milliseconds(450)
+    /// The longest Sign out waits for the last changes to reach the account.
+    static let lastSendWait: Duration = .seconds(4)
+    static let unexpectedSignOutSettle: Duration = .milliseconds(500)
     /// How long Who's watching waits for the account's Essential / Advanced choice beyond its profiles at sign-in.
-    static let experienceAtSignIn: Duration = .milliseconds(2000)
-    static let profileLoadingMinimum: Duration = .milliseconds(700)
-    static let profileLoadingMinimumMs = 700
+    static let experienceAtSignInMs: Int64 = 2_000
+    /// How long the page of a sign-in waits for the account's profiles before Who's watching opens without them.
+    static let profilesAtSignInMs: Int64 = 6_000
+    /// The longest the words wait for a page that goes without a cover.
+    static let pageGoneWaitMs: Int64 = 1_500
+    static let homeWaitMs: Int64 = 15_000
+    static let entryWaitMs: Int64 = 4_000
+    static let picturesWait: Duration = .seconds(6)
+    static let laterPictures: Duration = .milliseconds(800)
+    static let homeRowsReady = 4
+    /// Of those, the rows Home's first frame shows, waited for behind the loading screen.
+    static let homeRowsFirst = 1
+    static let homeCardsReady = 9
+    /// The longest Home waits for the loading screen to be fully in before it may take over.
+    static let loadingInWaitMs: Int64 = 1_000
+    /// The longest a profile waits for the cover of the sign-in pages before its things are read anyway.
+    static let coverWaitMs: Int64 = 300
     static let frameMs = 17
-    /// A moment after the start menu was asked for: the page left is then covering it.
-    static let coverMs = 60
-    static let noticeShown: Duration = .milliseconds(3000)
-    static let hourlyMs: Int64 = 3_600_000
-    static let seriesCheckAtOnce = 4
-    static let relatedKept = 60
-    /// The keys among a profile's settings that belong to its integrations.
-    static let keySettings: Set<String> = ["anime_skip_id", "introdb_key", "poster_pattern"]
+    static let entryQuietMs: Int64 = 1_500
+    static let entryQuietMaxMs: Int64 = 20_000
+    static let quietStep: Duration = .milliseconds(250)
+    static let noticeShown: Duration = .milliseconds(3500)
+    static let noticeGap: Duration = .milliseconds(450)
 }
 
+/// Choices of this Apple TV's own, for no profile in particular.
 enum AppPrefs {
     static let lastThemeKey = "last_theme"
     static let startupSplashKey = "startup_splash"
-    /// Whether each opening of the app goes straight in as the profile used last, instead of Who's watching.
+    /// Whether each opening of the app goes straight to Home as the profile used last, instead of Who's watching.
     static let rememberLastProfileKey = "remember_last_profile"
+    static let closeFullyKey = "close_fully"
+
+    static var startupSplash: Bool { UserDefaults.standard.object(forKey: startupSplashKey) as? Bool ?? true }
 
     static var rememberLastProfile: Bool { UserDefaults.standard.bool(forKey: rememberLastProfileKey) }
 
     static func changeRememberLastProfile(_ on: Bool) { UserDefaults.standard.set(on, forKey: rememberLastProfileKey) }
+
+    /// Whether Exit also stops the app in the background.
+    static var closeFully: Bool { UserDefaults.standard.bool(forKey: closeFullyKey) }
+
+    static func changeCloseFully(_ on: Bool) { UserDefaults.standard.set(on, forKey: closeFullyKey) }
 }
 
-/// Runs [work] and gives up after [limit]; true when it finished in time.
+/// Runs [work] and gives up on it after [limit]; true when it finished in time. What [work] waits for may go on behind.
 @MainActor
 func withTimeout(_ limit: Duration, _ work: @escaping @MainActor () async -> Void) async -> Bool {
-    await withTaskGroup(of: Bool.self) { group in
-        group.addTask { @MainActor in await work(); return true }
-        group.addTask { try? await Task.sleep(for: limit); return false }
-        let first = await group.next() ?? false
-        group.cancelAll()
-        return first
+    let over = SyncSignal()
+    let job = Task { @MainActor in
+        await work()
+        over.send()
+    }
+    let parts = limit.components
+    let inTime = await over.wait(parts.seconds * 1000 + parts.attoseconds / 1_000_000_000_000_000)
+    if !inTime { job.cancel() }
+    return inTime
+}
+
+/// Tells when the TV has a network again (395); a network without a way out does not count.
+final class NetworkWatch {
+    private let monitor = NWPathMonitor()
+
+    init(_ back: @escaping @MainActor () -> Void) {
+        let seen = NetworkSeen()
+        monitor.pathUpdateHandler = { path in
+            let works = path.status == .satisfied
+            Task { @MainActor in if seen.cameBack(works) { back() } }
+        }
+        monitor.start(queue: DispatchQueue(label: "morivia.network"))
+    }
+
+    deinit { monitor.cancel() }
+}
+
+/// Whether the network works, and when it began to.
+@MainActor
+private final class NetworkSeen {
+    private var works = false
+    nonisolated init() {}
+
+    func cameBack(_ now: Bool) -> Bool {
+        defer { works = now }
+        return now && !works
     }
 }

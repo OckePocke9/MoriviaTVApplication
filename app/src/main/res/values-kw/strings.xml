@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Piw a vir?</string>
     <string name="who_subtitle">Dewis profil rag pesya</string>
+    <string name="who_subtitle_none">Gwrewgh profil rag pesya</string>
     <string name="who_add">Keworra profil</string>
     <string name="editor_new_title">Keworra profil</string>
     <string name="editor_edit_title">Golegi profil</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Dewis PIN a 4 niver</string>
     <string name="pin_confirm">Entra an PIN arta</string>
     <string name="pin_wrong">PIN kamm. Assay arta.</string>
+    <string name="pin_already">Yma PIN dhe’n profil ma seulabrys. Entra e kynsa.</string>
+    <string name="pin_cant_check">Ny yll an PIN bos checkys lemmyn. Assay arta.</string>
+    <string name="pin_checking">Ow checkya…</string>
     <string name="pin_blocked">Re a assayow kamm. Assay arta yn %1$s</string>
     <string name="pin_mismatch">Ny veu an PINs haval. Dewis PIN arta.</string>
     <string name="pin_cancel">Hedhi</string>
@@ -609,6 +613,7 @@
     <string name="experience_essential_card">An dewis sempel. Unnweyth an settyansow a’n jeves an brassa rann edhom anedha: add-ons, semlans, gwari selyek ha holya.</string>
     <string name="experience_advanced_card">Rewl leun. Pub settyans yn Morivia, ow komprehendya manylyon fin an gwari ha’n aray.</string>
     <string name="experience_pane_intro">Chanjya a gudh po a dhiskwedh folennow hepken. Dha settyansow a dryg dell yns.</string>
+    <string name="experience_change_to">Chanjya dhe %1$s?</string>
     <string name="phone_page_plugins">Gwithvaow plugin</string>
     <string name="more_audio_delay">Strech son  %1$s s</string>
     <string name="more_audio_later">Son diwettha</string>
@@ -801,7 +806,7 @@
     <string name="tmdb_most_voted">An moyha raglevys</string>
     <string name="notice_standard_player">MPV a’n jeves kudyn gans an video ma omma, ytho an gwaryell usys a’n gwari.</string>
     <string name="signin_sign_in">Omgelmi</string>
-    <string name="signin_guest">Pesya heb akont</string>
+    <string name="signin_guest">Heb akont</string>
     <string name="signin_sign_up">Omskrifa</string>
     <string name="settings_sign_out">Digelmi</string>
     <string name="settings_account">Akont</string>
@@ -826,19 +831,20 @@
     <string name="account_check_email">Mir orth dha ebost hag afydh an drigva, ena omgelm.</string>
     <string name="account_bad_email">Entra trigva ebost ewn.</string>
     <string name="account_password_short">An ger-tremena a’n jeves edhom a 8 arwodh dhe’n lyha.</string>
+    <string name="signin_password_empty">Entrewgh agas ger-tremena.</string>
     <string name="account_wrong">Ebost po ger-tremena kamm.</string>
     <string name="account_signup_refused">An servyour ny dhegemmeras an akont na. Martesen yma seulabrys.</string>
     <string name="account_failed">Ny veu an servyour akontow drehedhys. Assay arta.</string>
 
     <string name="account_connected_title">Akont kevrennys</string>
 
-    <string name="account_connected_new">Akont gwrys</string>
 
-    <string name="account_connected_body">Dha akont yw kevrennys war an pellwolok ma. Dha add-ons, plugins, Lyverva ha Pesya ow mires a dheu dhiworth dha akont.</string>
+    <string name="welcome_back_name">Dynnargh arta, %1$s</string>
+    <string name="welcome_name">Dynnargh, %1$s</string>
+    <string name="welcome_body">Dha add-ons, plugins, Lyverva ha Pesya ow mires a dheu dhiworth dha akont.</string>
 
     <string name="account_continue">Pesya</string>
 
-    <string name="account_connected_in_progress">Ow pesya</string>
     <string name="account_total">Oll warbarth</string>
     <string name="account_too_many">Re a assayow. Gortewgh pols ha assayewgh arta.</string>
     <string name="account_no_network">Nyns eus kesunyans kesroos. Checkyewgh an rosweyth hag assayewgh arta.</string>
@@ -1124,23 +1130,15 @@
     <string name="theme_amber">Ambr</string>
     <string name="theme_aqua">Dowr</string>
     <string name="theme_crimson">Rudhgogh</string>
-    <string name="theme_emerald">Smaragd</string>
-    <string name="theme_gold">Owr</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Majenta</string>
     <string name="theme_ocean">Keynvor</string>
     <string name="theme_original">Derowel</string>
     <string name="theme_purple">Purpur</string>
-    <string name="theme_teal">Glaswyrdh tewl</string>
-    <string name="theme_white">Gwynn</string>
-    <string name="theme_cerulean">Glas ebrenn</string>
-    <string name="theme_cocoa">Kokoa</string>
+    <string name="theme_peach">Aval gwlanek</string>
     <string name="theme_forest">Koes</string>
-    <string name="theme_midnight">Hanternos</string>
     <string name="theme_olive">Olew</string>
     <string name="theme_plum">Ploumenn</string>
-    <string name="theme_scarlet">Kogh</string>
-    <string name="theme_wine">Gwin</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1215,8 +1213,10 @@
     <string name="profile_pin_saved">PIN gwithys</string>
     <string name="profile_pin_changed">PIN chanjys</string>
     <string name="profile_pin_removed">Prenn PIN dileys</string>
+    <string name="profile_pin_not_saved">Ny veu gwithys chanj an PIN. Checkyewgh an rosweyth hag assayewgh arta.</string>
     <string name="profile_settings_copied">Settyansow kopiys</string>
     <string name="profile_keys_copied">Alhwedhow API kopiys</string>
+    <string name="profile_keys_none_missing">Nyns eus alhwedhow API ow fallya dhe dhasskrifa</string>
     <string name="editor_your_picture">Dha skeusen</string>
     <string name="editor_picture_on_site">Keworr skeusen dha honan war morivia.app</string>
     <string name="addons_web_where">Skan an kod, po ke dhe %1$s war dha bellgowser po amontyer ha dewis %2$s.</string>
@@ -1227,7 +1227,13 @@
     <string name="addons_tv_page_added">Keworrys: %1$s</string>
     <string name="home_layout_title">Fatell dhe Tre dos ha bos?</string>
     <string name="home_layout_sub">An aray may hyger Tre an profil ma ganso.</string>
-    <string name="home_layout_spotlight">Golowva</string>
-    <string name="home_layout_spotlight_sub">Titel arbennik bras a-wartha, ena rewyow a fylmow ha kevresow</string>
+    <string name="settings_home_layout">Restrans an tre</string>
+    <string name="home_layout_classic">Klassek</string>
+    <string name="home_layout_grid">Kloos</string>
+    <string name="home_layout_modern">Arnowydh</string>
+    <string name="home_layout_classic_sub">Titel arbennik a-wartha, ena rew rag pub klass.</string>
+    <string name="home_layout_grid_sub">Pub tra yn unn gloos, ha hanow pub klass y’n golok.</string>
+    <string name="home_layout_modern_sub">Unn rew pub tro yn-dann skeusen vras a’n titel dewisys.</string>
+    <string name="home_layout_later">Ow tos yn versyon a dheu</string>
     <string name="numbers_hours_watched">Euryow mirys</string>
 </resources>

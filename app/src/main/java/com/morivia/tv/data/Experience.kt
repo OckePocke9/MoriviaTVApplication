@@ -15,9 +15,9 @@ import androidx.core.content.edit
  * up to date with the last choice made on this TV, and gave every profile that existed before 383 its first choice.
  */
 class ExperienceStore(private val context: Context) {
-    private val prefs = context.getSharedPreferences("morivia_experience", Context.MODE_PRIVATE)
+    private val prefs = context.stored("morivia_experience")
     // Kept apart from the account-wide copy, which goes to the account whole.
-    private val asking = context.getSharedPreferences("morivia_experience_ask", Context.MODE_PRIVATE)
+    private val asking = context.stored("morivia_experience_ask")
     private var profilePrefs: SharedPreferences? = null
 
     /** The profile in use's choice; null until it has chosen. */
@@ -28,7 +28,7 @@ class ExperienceStore(private val context: Context) {
     private var profileId: String? = null
 
     /**
-     * The profiles on this TV that have had their first-time pages since the last sign-in, sign-up or Continue without
+     * The profiles on this TV that have had their first-time pages since the last sign-in, sign-up or Without an
      * account (385; before, one flag for the whole TV).
      */
     private var done: Set<String> = asking.getStringSet(KEY_DONE, emptySet()).orEmpty().toSet()
@@ -44,7 +44,7 @@ class ExperienceStore(private val context: Context) {
 
     /** Reads the choice of the profile [profileId] (null: no profile in use). */
     fun loadFor(profileId: String?) {
-        profilePrefs = profileId?.let { context.getSharedPreferences(SETTINGS_PREFIX + it, Context.MODE_PRIVATE) }
+        profilePrefs = profileId?.let { context.stored(SETTINGS_PREFIX + it) }
         expect(profileId)
         reload()
     }
@@ -75,8 +75,9 @@ class ExperienceStore(private val context: Context) {
     }
 
     /**
-     * How Home looks for the profile in use (388), kept in its own settings like the experience: one layout for now
-     * ([LAYOUT_SPOTLIGHT], today's Home). Home does not read it yet; it is there for the layouts to come.
+     * How Home looks for the profile in use (388), kept in its own settings like the experience. Only [LAYOUT_CLASSIC],
+     * today's Home, can be chosen so far, so Home does not read it: whatever is kept (the name used up to 394, nothing,
+     * a layout of a later build) is Classic here, and stays as it is until something is chosen.
      */
     fun chooseHomeLayout(value: String) {
         profilePrefs?.edit { putString(KEY_HOME_LAYOUT, value) }
@@ -97,7 +98,7 @@ class ExperienceStore(private val context: Context) {
     fun seedDone385(profileIds: Collection<String>) {
         if (asking.getBoolean(KEY_SEEDED_385, false)) return
         val withChoice = profileIds.filter { id ->
-            context.getSharedPreferences(SETTINGS_PREFIX + id, Context.MODE_PRIVATE).getString(KEY_MODE, null)
+            context.stored(SETTINGS_PREFIX + id).getString(KEY_MODE, null)
                 .let { it == ESSENTIAL || it == ADVANCED }
         }
         done = FirstEntry.seeded(asking.getBoolean(KEY_ASK, false), withChoice, done)
@@ -120,7 +121,7 @@ class ExperienceStore(private val context: Context) {
         if (asking.getBoolean(KEY_SEEDED, false)) return
         val before = prefs.getString("mode", null)?.takeIf { it == ESSENTIAL || it == ADVANCED }
         if (before != null) profileIds.forEach { id ->
-            val file = context.getSharedPreferences(SETTINGS_PREFIX + id, Context.MODE_PRIVATE)
+            val file = context.stored(SETTINGS_PREFIX + id)
             if (!file.contains(KEY_MODE)) file.edit { putString(KEY_MODE, before) }
         }
         asking.edit { putBoolean(KEY_SEEDED, true) }
@@ -134,7 +135,16 @@ class ExperienceStore(private val context: Context) {
         /** The key of the Home layout in a profile's settings file (388). */
         const val KEY_HOME_LAYOUT = "home_layout"
         /** Today's Home: a large featured title, then rows. */
-        const val LAYOUT_SPOTLIGHT = "spotlight"
+        const val LAYOUT_CLASSIC = "classic"
+        /** Shown among the choices, not there to choose yet (395). */
+        const val LAYOUT_GRID = "grid"
+        const val LAYOUT_MODERN = "modern"
+
+        /** The layouts in the order they are shown. */
+        val LAYOUTS = listOf(LAYOUT_CLASSIC, LAYOUT_GRID, LAYOUT_MODERN)
+
+        /** Whether a layout can be chosen in this build. */
+        fun canChoose(layout: String): Boolean = layout == LAYOUT_CLASSIC
         private const val KEY_ASK = "ask_once"
         private const val KEY_SEEDED = "seeded_383"
         private const val KEY_DONE = "done_385"

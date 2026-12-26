@@ -864,14 +864,3 @@ private func mediaLinesLabel(_ height: Int) -> String? {
     if height >= 650 { return "720p" }
     return "480p"
 }
-
-extension AppModel {
-    /// Copies the watched marks and positions from a media server onto this device.
-    func importMediaHistory(_ server: MediaServer) async -> Bool {
-        let profile: String? = profiles.activeId
-        guard let found = try? await media.history(server) else { return false }
-        if profiles.activeId != profile { return false }
-        history.`import`(found)
-        return true
-    }
-}

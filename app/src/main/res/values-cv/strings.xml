@@ -4,6 +4,7 @@
 
     <string name="who_title">Кам пӑхать?</string>
     <string name="who_subtitle">Малалла кайма профиль суйлӑр</string>
+    <string name="who_subtitle_none">Малалла кайма профиль тӑвӑр</string>
     <string name="who_add">Профиль хушасси</string>
 
     <string name="editor_new_title">Профиль хушасси</string>
@@ -32,6 +33,9 @@
     <string name="pin_choose">4 цифрӑллӑ PIN суйлӑр</string>
     <string name="pin_confirm">PIN-а тепӗр хут кӗртӗр</string>
     <string name="pin_wrong">PIN тӗрӗс мар. Тепре хӑтланса пӑхӑр.</string>
+    <string name="pin_already">Ку профилӗн PIN пур ӗнтӗ. Малтан ҫавна кӗртӗр.</string>
+    <string name="pin_cant_check">PIN-а халь тӗрӗслеме май ҫук. Тепре хӑтланса пӑхӑр.</string>
+    <string name="pin_checking">Тӗрӗсленет…</string>
     <string name="pin_blocked">Йӑнӑш хӑтлану ытла нумай. %1$s иртсен тепӗр хут хӑтланӑр</string>
     <string name="pin_mismatch">PIN-сем килӗшмерӗҫ. PIN-а ҫӗнӗрен суйлӑр.</string>
     <string name="pin_cancel">Пӑрахӑҫла</string>
@@ -605,6 +609,7 @@
     <string name="experience_essential_card">Ансат суйлав. Нумайӑшне кирлӗ ӗнерлевсем кӑна: хушмасем, тулаш курӑнӑш, тӗп выляту тата йӗрлев.</string>
     <string name="experience_advanced_card">Туллин тытӑм. Morivia-ри пур ӗнерлевсем те, выляту тата вырнаҫтару вӗтӗ пайӗсем те.</string>
     <string name="experience_pane_intro">Улӑштарни страницӑсене пытарать е кӑтартать ҫеҫ. Ӗнерлевӗрсем мӗнле пулнӑ, ҫапла юлаҫҫӗ.</string>
+    <string name="experience_change_to">%1$s режимне куҫмалла-и?</string>
     <string name="phone_page_plugins">Плагин репозиторийӗсем</string>
     <string name="more_audio_delay">Сасӑ тытӑнкӑлӑхӗ  %1$s ҫ</string>
     <string name="more_audio_later">Сасӑ кайрах</string>
@@ -797,7 +802,7 @@
     <string name="tmdb_most_voted">Чи нумай сасӑланӑ</string>
     <string name="notice_standard_player">MPV ку видеопа кунта йывӑрлӑх курать, ҫавӑнпа ӑна стандартлӑ плейер вылятать.</string>
     <string name="signin_sign_in">Кӗр</string>
-    <string name="signin_guest">Аккаунтсӑр малалла</string>
+    <string name="signin_guest">Аккаунтсӑр</string>
     <string name="signin_sign_up">Регистрациле</string>
     <string name="settings_sign_out">Тух</string>
     <string name="settings_account">Аккаунт</string>
@@ -822,19 +827,20 @@
     <string name="account_check_email">Электрон почтӑра тӗрӗслӗр те адреса ҫирӗплетӗр, унтан кӗрӗр.</string>
     <string name="account_bad_email">Тӗрӗс электрон почта адресне кӗртӗр.</string>
     <string name="account_password_short">Парольте 8 символтан кая мар пулмалла.</string>
+    <string name="signin_password_empty">Паролӗре кӗртӗр.</string>
     <string name="account_wrong">Электрон почта е пароль тӗрӗс мар.</string>
     <string name="account_signup_refused">Сервер ку аккаунта йышӑнмарӗ. Тен, вӑл пур ӗнтӗ.</string>
     <string name="account_failed">Аккаунт серверне ҫитме май килмерӗ. Тепре хӑтланса пӑхӑр.</string>
 
     <string name="account_connected_title">Аккаунт ҫыхӑннӑ</string>
 
-    <string name="account_connected_new">Аккаунт турӑнӑ</string>
 
-    <string name="account_connected_body">Сирӗн аккаунт ҫак телевизорта ҫыхӑннӑ. Хушмасем, плагинсем, Библиотека тата Пӑхма малалла аккаунтран килеҫҫӗ.</string>
+    <string name="welcome_back_name">Каллех саламлатпӑр, %1$s</string>
+    <string name="welcome_name">Саламлатпӑр, %1$s</string>
+    <string name="welcome_body">Хушмасем, плагинсем, Библиотека тата Пӑхма малалла аккаунтран килеҫҫӗ.</string>
 
     <string name="account_continue">Малалла</string>
 
-    <string name="account_connected_in_progress">Пӑхса пыратӑр</string>
     <string name="account_total">Пурӗ</string>
     <string name="account_too_many">Ытла нумай хутчен. Кӑшт кӗтӗр те тепӗр хут тӑрӑшса пӑхӑр.</string>
     <string name="account_no_network">Интернетпа ҫыхӑну ҫук. Сетьне тӗрӗслӗр те тепӗр хут тӑрӑшӑр.</string>
@@ -1120,23 +1126,15 @@
     <string name="theme_amber">Янтарь</string>
     <string name="theme_aqua">Аква</string>
     <string name="theme_crimson">Тӗттӗм хӗрлӗ</string>
-    <string name="theme_emerald">Изумруд</string>
-    <string name="theme_gold">Ылтӑн</string>
     <string name="theme_indigo">Индиго</string>
     <string name="theme_magenta">Маджента</string>
     <string name="theme_ocean">Океан</string>
     <string name="theme_original">Тӗп</string>
     <string name="theme_purple">Хӗрлӗ-кӑвак</string>
-    <string name="theme_teal">Тӗттӗм кӑвак-симӗс</string>
-    <string name="theme_white">Шурӑ</string>
-    <string name="theme_cerulean">Тӳпе кӑвак</string>
-    <string name="theme_cocoa">Какао</string>
+    <string name="theme_peach">Персик</string>
     <string name="theme_forest">Вӑрман</string>
-    <string name="theme_midnight">Ҫур ҫӗр</string>
     <string name="theme_olive">Олива</string>
     <string name="theme_plum">Слива</string>
-    <string name="theme_scarlet">Хӗрлӗ</string>
-    <string name="theme_wine">Эрех</string>
     <string name="player_channels_mono">Моно</string>
     <string name="player_channels_stereo">Стерео</string>
     <string name="player_channels_count">%1$d кан.</string>
@@ -1211,8 +1209,10 @@
     <string name="profile_pin_saved">PIN упранчӗ</string>
     <string name="profile_pin_changed">PIN улшӑнчӗ</string>
     <string name="profile_pin_removed">PIN ҫӑрачӗ кӑларӑнчӗ</string>
+    <string name="profile_pin_not_saved">PIN улшӑнӑвӗ упранман. Сетьне тӗрӗслӗр те тепре хӑтланса пӑхӑр.</string>
     <string name="profile_settings_copied">Ӗнерлевсем копиленчӗҫ</string>
     <string name="profile_keys_copied">API ҫӑраҫҫисем копиленчӗҫ</string>
+    <string name="profile_keys_none_missing">Копилемелли ҫитмен API ҫӑраҫҫисем ҫук</string>
     <string name="editor_your_picture">Сирӗн ӳкерчӗк</string>
     <string name="editor_picture_on_site">Хӑвӑрӑн ӳкерчӗке morivia.app сайтра хушӑр</string>
     <string name="addons_web_where">Кода сканерлӑр е телефонпа е компьютерпа %1$s адреса кӗрсе %2$s суйлӑр.</string>
@@ -1223,7 +1223,13 @@
     <string name="addons_tv_page_added">Хушрӑмӑр: %1$s</string>
     <string name="home_layout_title">Тӗп страница мӗнле курӑнмалла?</string>
     <string name="home_layout_sub">Ҫак профилӗн Тӗп страници уҫӑлакан макет.</string>
-    <string name="home_layout_spotlight">Куҫ умӗнче</string>
-    <string name="home_layout_spotlight_sub">Ҫӳлте пысӑк суйласа илнӗ ят, унтан фильмсемпе сериалсен ретӗсем</string>
+    <string name="settings_home_layout">Тӗп страница вырнаҫтарӑвӗ</string>
+    <string name="home_layout_classic">Классика</string>
+    <string name="home_layout_grid">Сетка</string>
+    <string name="home_layout_modern">Хальхи</string>
+    <string name="home_layout_classic_sub">Ҫӳлте суйласа илнӗ ят, унтан кашни категори валли пӗрер рет.</string>
+    <string name="home_layout_grid_sub">Пурте пӗр сеткӑра, кашни категорин ячӗ куҫ умӗнче юлать.</string>
+    <string name="home_layout_modern_sub">Фокусри ятӑн пысӑк ӳкерчӗкӗ айӗнче пӗрер рет.</string>
+    <string name="home_layout_later">Малашнехи версире пулӗ</string>
     <string name="numbers_hours_watched">Пӑхнӑ сехетсем</string>
 </resources>

@@ -75,7 +75,7 @@ class MediaStore(private val context: Context, private val scope: CoroutineScope
     }
 
     fun loadFor(profileId: String) {
-        val p = context.getSharedPreferences("morivia_media_$profileId", Context.MODE_PRIVATE)
+        val p = context.stored("morivia_media_$profileId")
         prefs = p
         addonMetadata = p.getBoolean("addon_metadata", true)
         servers = runCatching { JSONArray(p.getString("servers", "[]")).objectList().mapNotNull(::read) }.getOrDefault(emptyList())
@@ -83,7 +83,7 @@ class MediaStore(private val context: Context, private val scope: CoroutineScope
     }
 
     fun deleteFor(profileId: String) {
-        context.getSharedPreferences("morivia_media_$profileId", Context.MODE_PRIVATE).edit { clear() }
+        context.stored("morivia_media_$profileId").edit { clear() }
     }
 
     private fun read(o: JSONObject): MediaServer? {

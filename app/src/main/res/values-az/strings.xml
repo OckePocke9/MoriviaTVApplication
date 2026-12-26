@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="who_title">Kim izləyir?</string>
     <string name="who_subtitle">Davam etmək üçün profil seçin</string>
+    <string name="who_subtitle_none">Davam etmək üçün profil yaradın</string>
     <string name="who_add">Profil əlavə et</string>
 
     <string name="editor_new_title">Profil əlavə et</string>
@@ -30,6 +31,9 @@
     <string name="pin_choose">4 rəqəmli PIN seçin</string>
     <string name="pin_confirm">PIN-i yenidən daxil edin</string>
     <string name="pin_wrong">PIN yanlışdır. Yenidən cəhd edin.</string>
+    <string name="pin_already">Bu profilin artıq PIN-i var. Əvvəlcə onu daxil edin.</string>
+    <string name="pin_cant_check">PIN indi yoxlanıla bilmir. Yenidən cəhd edin.</string>
+    <string name="pin_checking">Yoxlanılır…</string>
     <string name="pin_blocked">Çox sayda səhv cəhd. %1$s sonra yenidən cəhd edin</string>
     <string name="pin_mismatch">PIN-lər uyğun gəlmədi. PIN-i yenidən seçin.</string>
     <string name="pin_cancel">Ləğv et</string>
@@ -602,6 +606,7 @@
     <string name="experience_essential_card">Sadə seçim. Yalnız çoxlarının ehtiyac duyduğu ayarlar: əlavələr, görünüş, əsas oynatma və izləmə.</string>
     <string name="experience_advanced_card">Tam nəzarət. Morivia-nın bütün ayarları, oynatmanın və düzülüşün incə detalları da daxil olmaqla.</string>
     <string name="experience_pane_intro">Dəyişmək yalnız səhifələri gizlədir və ya göstərir. Ayarlarınız olduğu kimi qalır.</string>
+    <string name="experience_change_to">%1$s rejiminə keçilsin?</string>
     <string name="phone_page_plugins">Plugin depoları</string>
     <string name="more_audio_delay">Səs gecikməsi  %1$s s</string>
     <string name="more_audio_later">Səs daha gec</string>
@@ -794,7 +799,7 @@
     <string name="tmdb_most_voted">Ən çox səs alan</string>
     <string name="notice_standard_player">MPV burada bu videoda çətinlik çəkir, ona görə standart pleyer onu oynadır.</string>
     <string name="signin_sign_in">Daxil ol</string>
-    <string name="signin_guest">Hesabsız davam et</string>
+    <string name="signin_guest">Hesabsız</string>
     <string name="signin_sign_up">Qeydiyyatdan keç</string>
     <string name="settings_sign_out">Çıxış et</string>
     <string name="settings_account">Hesab</string>
@@ -819,19 +824,20 @@
     <string name="account_check_email">E-poçtunuzu yoxlayın və ünvanı təsdiqləyin, sonra daxil olun.</string>
     <string name="account_bad_email">Düzgün e-poçt ünvanı daxil edin.</string>
     <string name="account_password_short">Parol ən azı 8 simvoldan ibarət olmalıdır.</string>
+    <string name="signin_password_empty">Parolunuzu daxil edin.</string>
     <string name="account_wrong">E-poçt və ya parol yanlışdır.</string>
     <string name="account_signup_refused">Server bu hesabı qəbul etmədi. Bəlkə artıq mövcuddur.</string>
     <string name="account_failed">Hesab serverinə çatmaq olmadı. Yenidən cəhd edin.</string>
 
     <string name="account_connected_title">Hesab qoşuldu</string>
 
-    <string name="account_connected_new">Hesab yaradıldı</string>
 
-    <string name="account_connected_body">Hesabınız bu televizorda qoşuldu. Əlavələriniz, pluginləriniz, Kitabxana və İzləməyə davam et hesabınızdan gəlir.</string>
+    <string name="welcome_back_name">Yenidən xoş gəlmisiniz, %1$s</string>
+    <string name="welcome_name">Xoş gəlmisiniz, %1$s</string>
+    <string name="welcome_body">Əlavələriniz, pluginləriniz, Kitabxana və İzləməyə davam et hesabınızdan gəlir.</string>
 
     <string name="account_continue">Davam et</string>
 
-    <string name="account_connected_in_progress">Davam edir</string>
     <string name="account_total">Cəmi</string>
     <string name="account_too_many">Həddindən çox cəhd. Bir az gözləyin və yenidən cəhd edin.</string>
     <string name="account_no_network">İnternet bağlantısı yoxdur. Şəbəkəni yoxlayıb yenidən cəhd edin.</string>
@@ -1117,23 +1123,15 @@
     <string name="theme_amber">Kəhrəba</string>
     <string name="theme_aqua">Akva</string>
     <string name="theme_crimson">Al qırmızı</string>
-    <string name="theme_emerald">Zümrüd</string>
-    <string name="theme_gold">Qızılı</string>
     <string name="theme_indigo">İndiqo</string>
     <string name="theme_magenta">Macenta</string>
     <string name="theme_ocean">Okean</string>
     <string name="theme_original">Orijinal</string>
     <string name="theme_purple">Bənövşəyi</string>
-    <string name="theme_teal">Firuzəyi</string>
-    <string name="theme_white">Ağ</string>
-    <string name="theme_cerulean">Səma mavisi</string>
-    <string name="theme_cocoa">Kakao</string>
+    <string name="theme_peach">Şaftalı</string>
     <string name="theme_forest">Meşə</string>
-    <string name="theme_midnight">Gecəyarısı</string>
     <string name="theme_olive">Zeytun</string>
     <string name="theme_plum">Gavalı</string>
-    <string name="theme_scarlet">Qırmızı</string>
-    <string name="theme_wine">Şərab</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kanal</string>
@@ -1208,8 +1206,10 @@
     <string name="profile_pin_saved">PIN saxlanıldı</string>
     <string name="profile_pin_changed">PIN dəyişdirildi</string>
     <string name="profile_pin_removed">PIN kilidi silindi</string>
+    <string name="profile_pin_not_saved">PIN dəyişikliyi saxlanmadı. Şəbəkəni yoxlayıb yenidən cəhd edin.</string>
     <string name="profile_settings_copied">Ayarlar köçürüldü</string>
     <string name="profile_keys_copied">API açarları köçürüldü</string>
+    <string name="profile_keys_none_missing">Kopyalanacaq çatışmayan API açarı yoxdur</string>
     <string name="editor_your_picture">Sizin şəkliniz</string>
     <string name="editor_picture_on_site">morivia.app saytında öz şəklinizi əlavə edin</string>
     <string name="addons_web_where">Kodu skan edin və ya telefonda ya kompüterdə %1$s ünvanına keçib %2$s seçin.</string>
@@ -1220,7 +1220,13 @@
     <string name="addons_tv_page_added">Əlavə edildi: %1$s</string>
     <string name="home_layout_title">Əsas səhifə necə görünsün?</string>
     <string name="home_layout_sub">Bu profilin Əsas səhifəsinin açıldığı düzən.</string>
-    <string name="home_layout_spotlight">Önə çıxan</string>
-    <string name="home_layout_spotlight_sub">Yuxarıda böyük seçilmiş başlıq, sonra film və serial sıraları</string>
+    <string name="settings_home_layout">Əsas səhifə düzəni</string>
+    <string name="home_layout_classic">Klassik</string>
+    <string name="home_layout_grid">Tor</string>
+    <string name="home_layout_modern">Müasir</string>
+    <string name="home_layout_classic_sub">Yuxarıda seçilmiş başlıq, sonra hər kateqoriya üçün bir sıra.</string>
+    <string name="home_layout_grid_sub">Hər şey bir torda, hər kateqoriyanın adı gözönündə qalır.</string>
+    <string name="home_layout_modern_sub">Fokusdakı başlığın böyük şəkli altında bir dəfəyə bir sıra.</string>
+    <string name="home_layout_later">Gələcək versiyada gələcək</string>
     <string name="numbers_hours_watched">İzlənən saatlar</string>
 </resources>

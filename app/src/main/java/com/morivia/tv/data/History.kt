@@ -496,18 +496,39 @@ class HistoryStore(private val context: Context) {
         own = own + videoId
         var next = progress - videoId
         if (video != null) {
-            val last = if (fromFurthest()) {
-                meta.videos.filter { (it.season ?: 0) > 0 && it.id in watched }.maxWithOrNull(compareBy({ it.season ?: 0 }, { it.episode ?: 0 })) ?: video
-            } else video
-            val upcoming = meta.videoAfter(last)
-            if (upcoming != null && upcoming.id !in watched && upcoming.id !in next) {
-                next = next + (upcoming.id to entryFor(meta, upcoming, 0, 0))
-            }
+            meta.nextEpisode(video, watched, next.keys, fromFurthest())?.let { next = next + (it.id to entryFor(meta, it, 0, 0)) }
         }
         progress = next
         saveProgress()
         saveWatched()
         noteSeries(meta)
+    }
+
+    /** When this TV last had [titleId] in Continue Watching, or it was taken out there; the beginning of time when never. */
+    fun shownAt(titleId: String): Long =
+        maxOf(progress.values.filter { it.title.id == titleId }.maxOfOrNull { it.updatedAt } ?: Long.MIN_VALUE, dismissed[titleId] ?: Long.MIN_VALUE)
+
+    /**
+     * Episodes watched on another device of the account (395): the next one of each series comes into Continue Watching
+     * as when it is watched here ([finish]), with the time of the mark. Nothing is sent. Returns how many came in.
+     */
+    fun addNextFromAccount(forProfile: String, found: List<Pair<MetaDetail, SeriesMark>>): Int {
+        if (forProfile != profileId) return 0
+        var next = progress
+        for ((meta, mark) in found) {
+            // Started, watched on or taken out here while it was looked up: that is newer.
+            if (mark.at <= shownAt(mark.titleId)) continue
+            val video = meta.videos.firstOrNull { it.season == mark.season && it.episode == mark.episode } ?: continue
+            if (video.id !in watched && "${mark.titleId}:${mark.season}:${mark.episode}" !in watched) continue
+            meta.nextEpisode(video, watched, next.keys, fromFurthest())?.let { next = next + (it.id to entryFor(meta, it, 0, 0).copy(updatedAt = mark.at)) }
+        }
+        val added = next.size - progress.size
+        if (added > 0) {
+            progress = next
+            saveProgress()
+        }
+        found.forEach { (meta, _) -> noteSeries(meta) }
+        return added
     }
 
     fun setWatched(meta: MetaDetail, videos: List<Video?>, value: Boolean) {

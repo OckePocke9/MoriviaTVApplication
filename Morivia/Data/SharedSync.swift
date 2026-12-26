@@ -1,280 +1,268 @@
 import Foundation
-import Observation
+
+/// Sends what was changed here a moment after the last change of several, and tells whether that moment is still to come.
+@MainActor
+final class LaterPush {
+    private var task: Task<Void, Never>?
+    private var number = 0
+
+    private static let afterMs: Int64 = 2_000
+
+    /// A change waits its moment, or is on its way right now.
+    private(set) var underWay = false
+
+    func soon(_ send: @escaping @MainActor () async -> Void) {
+        task?.cancel()
+        number += 1
+        let mine = number
+        underWay = true
+        task = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(Self.afterMs))
+            if !Task.isCancelled { await send() }
+            if mine == number { underWay = false }
+        }
+    }
+
+    func cancel() {
+        task?.cancel()
+        number += 1
+        underWay = false
+    }
+}
 
 /**
- * A profile's settings, plugin repositories, Collections and media servers (with their sign-ins) as the account has
- * them. Every profile has its own: the first profile's are in the account's `account_data`, the others' in rows with
- * their number. Same kinds and value format on every TV, so all apps share one account. This app takes them and, while
- * [AccountScope.sendsSetup] is off, sends none.
+ * What the first profile has goes to the account and comes back on every TV: its settings, plugin repositories,
+ * Collections and media servers (with their sign-ins), and the Essential/Advanced choice, one row each in `account_data`.
+ * The newest change wins, kind by kind. The other profiles have rows of their own: [ProfileSettingsSync] and
+ * [ProfileDataSync].
  *
- * Kept out: the keys of integrations (KeySync), Live TV sources, sound delays per output, caches of the last links and
- * release groups, and what belongs to the Apple TV alone, such as which player opens a source.
+ * The settings row also carries each profile's recent searches: the first profile's at the top, the others' in parts by
+ * the account's profile number, so they all come back after signing out. Which settings go, and which stay on this TV,
+ * says [StoredForm].
  */
 @MainActor
 final class SharedSync {
     enum Kind: String, CaseIterable {
-        case settings
-        case plugins
-        case collections
-        case experience
-        case media = "media_servers"
+        case settings, plugins, collections, experience, media = "media_servers"
     }
-
-    private let account: AccountStore
-    private let profiles: ProfileStore
-    private let state = Prefs.named("morivia_sync")
-    private let lock = SerialWork()
-    /// Sets just written from the account: their change is not sent back.
-    private var quiet: Set<String> = []
-    private var pushTask: Task<Void, Never>?
 
     /// Called after the account's copy of a kind was put on this TV.
     var applied: (Kind) -> Void = { _ in }
+    /// The account's number (from 1) for a profile on this TV, or nil when it has none yet.
+    var numberOf: (String) -> Int? = { _ in nil }
+    /// Whether the account holds this profile (395): until it holds the first one, its rows are neither read nor written for it.
+    var onAccount: (String) -> Bool = { _ in true }
+    /// Whether this first profile was just made here (395, [NewFirst]): its own copies take the place of the account's rows.
+    var replacesRows: (String) -> Bool = { _ in false }
+    /// Called once those copies are on the account.
+    var rowsReplaced: (String) -> Void = { _ in }
+    /// Run with [newSession]: the other profiles' own settings start again too (379).
+    var alsoNewSession: () -> Void = {}
 
-    private static let pushAfter: Duration = .seconds(2)
-    /// The account's number (1 to 6) for a profile on this TV; set by the app.
-    var numberOf: (String?) -> Int? = { _ in nil }
+    private let account: AccountStore
+    private let profiles: ProfileStore
+    private let marks = SyncMarks(Prefs.named("morivia_sync"), changed: "data_changed_", seen: "data_seen_")
+    private let lock = SyncLock()
+    private let push = LaterPush()
+    /// The account's copy is being written here: that is no change of the viewer's.
+    private var applying = false
+    /// The first profile when the sets were last followed.
+    private var followedFirst: String?
 
-    private static let privateKeys: Set<String> = [
-        "anime_skip_id", "introdb_key", "last_links", "poster_pattern", "recent_binge", "search_history",
-        // The Apple TV has players of its own, and its own picture and sound output.
-        "player", "anime_player", ProfileSettings.playerKey, ProfileSettings.animePlayerKey, "audio_decoders", "downmix",
-        "max_channels", "tunneling", "dolby_passthrough", "volume_boost", "night_level", "delay_per_output", "dv5_convert",
-        "dolby_vision", "no_dolby", "drop_hdr10_plus", "match_frame_rate", "match_resolution", "external_skip_times",
-        "long_buffer", "trailer_4k",
-    ]
-    private static let privatePrefixes = ["binge_", "audio_delay", "live_", "mpv_", "ass_", "mix_", "buffer_", "@"]
+    static let experienceSet = "morivia_experience"
+    static let searchSet = "morivia_search_"
 
     init(account: AccountStore, profiles: ProfileStore) {
         self.account = account
         self.profiles = profiles
-        Prefs.changed = { [weak self] name, keys in
-            Task { @MainActor in self?.changed(name, keys) }
-        }
+        Prefs.listen { [weak self] name, keys in self?.changed(name, keys) }
     }
 
-    private func fileOf(_ kind: Kind) -> String? {
-        profiles.primaryId.map { Self.file(kind, $0) }
-    }
-
-    /// Where profile [id] keeps a kind on this TV.
-    private static func file(_ kind: Kind, _ id: String) -> String {
+    private func setOf(_ kind: Kind) -> String? {
+        guard let first = profiles.primaryId else { return nil }
         switch kind {
-        case .settings: return "morivia_settings_\(id)"
-        case .plugins: return "morivia_plugins_\(id)"
-        case .collections: return "morivia_collections_\(id)"
-        case .experience: return "morivia_experience"
-        case .media: return "morivia_media_\(id)"
+        case .settings: return OwnSettings.prefix + first
+        case .plugins: return OwnData.plugins.file + first
+        case .collections: return OwnData.collections.file + first
+        case .media: return OwnData.media.file + first
+        case .experience: return Self.experienceSet
         }
     }
 
-    /// Follows the first profile's sets; called whenever profiles are loaded or changed.
-    func watch() {}
-
-    private func shared(_ kind: Kind, _ key: String) -> Bool {
-        kind != .settings || (!Self.privateKeys.contains(key) && !Self.privatePrefixes.contains { key.hasPrefix($0) })
-    }
-
-    private func changedKey(_ kind: Kind) -> String { "data_changed_\(kind.rawValue)" }
-    private func seenKey(_ kind: Kind) -> String { "data_seen_\(kind.rawValue)" }
+    private func shared(_ kind: Kind, _ name: String) -> Bool { kind != .settings || StoredForm.sharedSetting(name) }
 
     private func changed(_ name: String, _ keys: [String]?) {
-        guard AccountScope.sendsSetup else { return }
-        if quiet.remove(name) != nil { return }
-        guard let kind = Kind.allCases.first(where: { fileOf($0) == name }) else { return }
-        if let keys, !keys.contains(where: { shared(kind, $0) }) { return }
-        state.put(changedKey(kind), nowMs())
-        schedulePush()
+        if applying { return }
+        if name.hasPrefix(Self.searchSet) {
+            // A profile's recent searches travel in the settings row.
+            guard profiles.profiles.contains(where: { Self.searchSet + $0.id == name }), keys?.contains(StoredForm.recentSearches) ?? true else { return }
+            marks.changed(Kind.settings.rawValue)
+        } else {
+            guard let kind = Kind.allCases.first(where: { setOf($0) == name }) else { return }
+            if let keys {
+                guard keys.contains(where: { shared(kind, $0) && !(kind == .settings && StoredForm.ownHere($0)) }) else { return }
+            }
+            marks.changed(kind.rawValue)
+        }
+        sendSoon()
     }
 
-    private func schedulePush() {
+    private func sendSoon() {
         guard account.signedIn else { return }
-        pushTask?.cancel()
-        pushTask = Task { @MainActor in
-            try? await Task.sleep(for: Self.pushAfter)
-            if Task.isCancelled { return }
-            try? await sync()
-        }
+        push.soon { [weak self] in try? await self?.sync() }
     }
 
     /**
-     * The open profile's own copy of each kind from the account, whenever it has changed there since this TV last took
-     * it. A change made on this TV stays until then. Nothing is sent.
+     * Forgets what this TV and the account last agreed on, at every sign-in and sign-out. The first sync after a sign-in
+     * then always takes the account's copy: what this TV happens to hold never goes over the account's.
      */
-    private func takeOwn() async throws {
-        guard account.signedIn, let user = account.userId, let id = profiles.activeId else { return }
-        let first: Bool = id == profiles.primaryId
-        let number: Int? = numberOf(id)
-        // A profile made on this TV only has nothing on the account.
-        guard first || number != nil else { return }
-        var failure: Error?
-        await lock.run { [self] in
-            do {
-                var rows: [(Kind, JSONObject)] = []
-                if first {
-                    let text: String = try await account.userGet("/rest/v1/account_data?user_id=eq.\(user)&select=kind,data,updated_at")
-                    for row in Self.objects(text) {
-                        guard let kind = Kind(rawValue: row.str("kind")), kind != .experience else { continue }
-                        rows.append((kind, row))
-                    }
-                } else {
-                    let settings: String = try await account.userRpc("sync_pull_profile_settings")
-                    for row in Self.objects(settings) where row.int("profile_index") == number { rows.append((.settings, row)) }
-                    let data: String = try await account.userRpc("sync_pull_profile_data")
-                    for row in Self.objects(data) where row.int("profile_index") == number {
-                        guard let kind = Kind(rawValue: row.str("kind")), kind != .experience else { continue }
-                        rows.append((kind, row))
-                    }
-                }
-                guard profiles.activeId == id else { return }
-                for (kind, row) in rows {
-                    guard let data = row.obj("data") else { continue }
-                    // The row's own time, as it stands: another one means the account's copy has changed.
-                    let stamp: String = "\(row["updated_at"] ?? "")"
-                    let seen: String = Self.ownSeen + kind.rawValue + "_" + id
-                    if state.string(seen) == stamp { continue }
-                    decode(kind, Prefs.named(Self.file(kind, id)), data)
-                    state.put(seen, stamp)
-                    applied(kind)
-                }
-            } catch {
-                failure = error
-            }
-        }
-        if let failure { throw failure }
+    func newSession() {
+        push.cancel()
+        marks.forgetAll()
+        alsoNewSession()
     }
 
-    private static func objects(_ text: String) -> [JSONObject] { parseArray(text).compactMap { $0 as? JSONObject } }
+    /// Another device made the account's first profile (395): the account's copies are its, and come here first.
+    func firstElsewhere() {
+        push.cancel()
+        marks.forgetAll()
+        watch()
+    }
 
-    /// The time of the account's copy a profile last took, by kind and profile.
-    private static let ownSeen = "own_seen_"
-
-    /// Forgets what profile [id] took from the account, when it goes from this TV.
-    func forget(_ id: String) {
-        state.edit { e in
-            for kind in Kind.allCases { e.remove(Self.ownSeen + kind.rawValue + "_" + id) }
+    /**
+     * Called whenever profiles are loaded or changed. When the first profile was deleted and the next one is first now
+     * (379), its own settings become the account's settings row, so the account follows this TV instead of handing it the
+     * deleted profile's. The same for the plugins, Collections and media servers it kept for itself (395).
+     */
+    func watch() {
+        let first = profiles.primaryId
+        if let before = followedFirst, let first, first != before, !profiles.profiles.contains(where: { $0.id == before }) {
+            marks.changed(Kind.settings.rawValue)
+            for kind in OwnData.allCases where profiles.ownedDataBefore(first, kind) { marks.changed(kind.key) }
+            sendSoon()
         }
+        followedFirst = first
+    }
+
+    /// Whether a change here was not taken by the account although its moment has come (395).
+    func waits() -> Bool {
+        guard !push.underWay, let first = profiles.primaryId, onAccount(first) else { return false }
+        return replacesRows(first) || marks.unsent()
+    }
+
+    /// Before Sign out (395): a change still waiting its moment, or not taken by the account before, goes now.
+    func sendLast() async throws {
+        let replacing = profiles.primaryId.map(replacesRows) ?? false
+        if !push.underWay && !marks.unsent() && !replacing { return }
+        push.cancel()
+        try await sync()
     }
 
     /// Brings both sides up to date: the newer copy of each kind wins.
     func sync() async throws {
-        guard AccountScope.sendsSetup else {
-            try await takeOwn()
-            return
-        }
         guard account.signedIn, let user = account.userId else { return }
-        var failure: Error?
-        await lock.run { [self] in
-            do {
-                let rows: [JSONObject] = parseArray(try await account.userGet("/rest/v1/account_data?user_id=eq.\(user)&select=kind,data,updated_at"))
-                    .compactMap { $0 as? JSONObject }
-                var remote: [String: JSONObject] = [:]
-                for row in rows { remote[row.str("kind")] = row }
-                for kind in Kind.allCases {
-                    guard let file = fileOf(kind) else { continue }
-                    let prefs = Prefs.named(file)
-                    let theirs: JSONObject? = remote[kind.rawValue]
-                    let theirAt: Int64 = theirs?.long("updated_at") ?? 0
-                    let changedAt: Int64 = state.long(changedKey(kind))
-                    let seenAt: Int64 = state.long(seenKey(kind))
-                    let mine: JSONObject = encode(kind, prefs)
-                    if let theirs, theirAt > seenAt, theirAt >= changedAt {
-                        // Changed on another TV or the site since this TV last agreed with the account.
-                        let data: JSONObject = theirs.obj("data") ?? [:]
-                        if jsonString(data) != jsonString(mine) {
-                            quiet.insert(file)
-                            decode(kind, prefs, data)
-                            applied(kind)
-                        }
-                        state.edit { $0.put(seenKey(kind), theirAt).put(changedKey(kind), theirAt) }
-                    } else if changedAt > theirAt || (theirs == nil && !mine.isEmpty) {
-                        // Changed here since: the account follows. The account had nothing yet: this TV's copy goes up.
-                        let at: Int64 = changedAt > 0 ? changedAt : nowMs()
-                        let body: [JSONObject] = [["kind": kind.rawValue, "data": mine, "updated_at": at]]
-                        try await account.userSend("POST", "/rest/v1/account_data?on_conflict=user_id,kind", body: jsonString(body),
-                                                   prefer: "resolution=merge-duplicates,return=minimal")
-                        state.edit { $0.put(seenKey(kind), at).put(changedKey(kind), at) }
-                    }
-                }
-            } catch {
-                failure = error
+        try await lock.withLock {
+            guard let first = profiles.primaryId, onAccount(first) else { return }
+            let replacing = replacesRows(first)
+            var theirs: [String: JSONObject] = [:]
+            for case let row as JSONObject in parseArray(try await account.userGet("/rest/v1/account_data?user_id=eq.\(user)&select=kind,data,updated_at")) {
+                theirs[row.str("kind")] = row
             }
+            for kind in Kind.allCases {
+                guard let set = setOf(kind) else { continue }
+                try await sync(kind, Prefs.named(set), theirs[kind.rawValue], replacing: replacing && kind != .experience)
+            }
+            if replacing && profiles.primaryId == first { rowsReplaced(first) }
         }
-        if let failure { throw failure }
+    }
+
+    private func sync(_ kind: Kind, _ prefs: Prefs, _ row: JSONObject?, replacing: Bool) async throws {
+        let theirAt = row?.long("updated_at") ?? 0
+        let theirs = row?.obj("data")
+        marks.found(kind.rawValue, theirs, theirAt)
+        // Read before the values: a change that comes after them moves it.
+        let changedAt = marks.changedAt(kind.rawValue)
+        let mine = encode(kind, prefs)
+        let theirsHold = theirs.map { !StoredForm.decode($0) { shared(kind, $0) }.isEmpty } ?? false
+        // What lies there is a deleted profile's: a first profile just made sends its own over it, empty or not.
+        let step = replacing && row != nil ? SharedStep.send
+            : sharedStep(theirsExist: row != nil, theirAt: theirAt, seenAt: marks.seenAt(kind.rawValue), changedAt: changedAt,
+                         localEmpty: mine.isEmpty, theirsHold: theirsHold)
+        switch step {
+        case .nothing: return
+        case .take:
+            // Changed on another TV or the site since this TV last agreed with the account, or the first sync since signing
+            // in: the account's copy comes here. A row this app cannot read changes nothing.
+            if let theirs, sameForm(theirs) != sameForm(mine) {
+                put(kind, prefs, theirs)
+                applied(kind)
+            }
+            marks.taken(kind.rawValue, theirAt)
+        case .send:
+            // Changed here since: the account follows. The account had nothing yet: this TV's copy goes up.
+            let at = marks.sendTime(readAt: changedAt, theirAt: theirAt)
+            let body: JSONObject = ["kind": kind.rawValue, "data": mine, "updated_at": at]
+            OwnWrites.sends(OwnWrites.rowOf("account_data", body))
+            marks.sending(kind.rawValue, mine, readAt: changedAt)
+            try await OwnWrites.around {
+                try await account.userSend("POST", "/rest/v1/account_data?on_conflict=user_id,kind", body: jsonString([body]),
+                                           prefer: "resolution=merge-duplicates,return=minimal")
+            }
+            marks.sent(kind.rawValue, at)
+        }
     }
 
     /**
-     * At every sign-in, before Who's watching (Android build 376: Sign in and Sign up also ask Essential or Advanced):
-     * the account's own choice comes to this TV and counts as seen; an account without one leaves this TV with none,
-     * without anything going up, so the choice is asked after the profile is entered and then goes up to the account.
-     * No answer keeps this TV's choice as it is.
+     * At every sign-in, before Who's watching (Sign in and Sign up also ask Essential or Advanced, 376): the account's own
+     * choice comes to this TV; an account without one leaves this TV with none, so the choice is asked after the profile is
+     * entered and then goes up to the account. No answer keeps this TV's choice as it is.
      */
     func takeExperienceAtSignIn() async throws {
         guard let user = account.userId else { return }
-        var failure: Error?
-        await lock.run { [self] in
-            do {
-                let kind: Kind = .experience
-                let rows: [JSONObject] = parseArray(try await account.userGet(
-                    "/rest/v1/account_data?user_id=eq.\(user)&kind=eq.\(kind.rawValue)&select=data,updated_at"))
-                    .compactMap { $0 as? JSONObject }
-                let theirs: JSONObject? = rows.first
-                let file = "morivia_experience"
-                let prefs = Prefs.named(file)
-                // Written from the account: the change this makes is not sent back.
-                quiet.insert(file)
-                if let theirs {
-                    decode(kind, prefs, theirs.obj("data") ?? [:])
-                    let at: Int64 = theirs.long("updated_at") ?? 0
-                    state.edit { $0.put(seenKey(kind), at).put(changedKey(kind), at) }
-                } else {
-                    prefs.clear()
-                }
-            } catch {
-                failure = error
+        let kind = Kind.experience
+        try await lock.withLock {
+            let rows = parseArray(try await account.userGet(
+                "/rest/v1/account_data?user_id=eq.\(user)&kind=eq.\(kind.rawValue)&select=data,updated_at"))
+            let prefs = Prefs.named(Self.experienceSet)
+            if let theirs = rows.first as? JSONObject {
+                put(kind, prefs, theirs.obj("data") ?? [:])
+                marks.taken(kind.rawValue, theirs.long("updated_at") ?? 0)
+            } else {
+                applying = true
+                prefs.clear()
+                applying = false
             }
         }
-        if let failure { throw failure }
     }
 
-    // MARK: Sets to and from JSON (the shared typed format: b, i, l, f, s, ss)
+    // MARK: Sets to and from the account's form
+
+    /// 1 for the first profile, the account's number (2 to 6) for another, nil while it has none.
+    private func placeOf(_ id: String) -> Int? {
+        if id == profiles.primaryId { return 1 }
+        return numberOf(id).flatMap { (2...6).contains($0) ? $0 : nil }
+    }
 
     private func encode(_ kind: Kind, _ prefs: Prefs) -> JSONObject {
-        var out: JSONObject = [:]
-        for (key, value) in prefs.all where shared(kind, key) {
-            switch value {
-            case let n as NSNumber:
-                if CFGetTypeID(n) == CFBooleanGetTypeID() {
-                    out[key] = ["t": "b", "v": n.boolValue]
-                } else if CFNumberIsFloatType(n) {
-                    out[key] = ["t": "f", "v": n.doubleValue]
-                } else {
-                    out[key] = ["t": "i", "v": n.intValue]
-                }
-            case let s as String: out[key] = ["t": "s", "v": s]
-            case let list as [String]: out[key] = ["t": "ss", "v": list.sorted()]
-            default: continue
-            }
+        guard kind == .settings else { return StoredForm.encode(prefs.all) }
+        var searches: [Int: String] = [:]
+        for profile in profiles.profiles {
+            if let place = placeOf(profile.id) { searches[place] = Prefs.named(Self.searchSet + profile.id).string(StoredForm.recentSearches) ?? "" }
         }
-        return out
+        return StoredForm.settingsRow(prefs.all, searches: searches)
     }
 
-    private func decode(_ kind: Kind, _ prefs: Prefs, _ data: JSONObject) {
-        prefs.edit { e in
-            // What is not shared stays as it is on this TV.
-            for key in prefs.keys where shared(kind, key) { e.remove(key) }
-            for (key, raw) in data where shared(kind, key) {
-                guard let o = raw as? JSONObject else { continue }
-                switch o.str("t") {
-                case "b": e.put(key, o.bool("v"))
-                case "i": e.put(key, o.int("v") ?? 0)
-                case "l": e.put(key, o.long("v") ?? 0)
-                case "f": e.put(key, o.double("v") ?? 0)
-                case "s": e.put(key, o.str("v"))
-                case "ss": e.put(key, Set(o.strings("v")))
-                default: break
-                }
+    private func put(_ kind: Kind, _ prefs: Prefs, _ data: JSONObject) {
+        applying = true
+        defer { applying = false }
+        if kind == .settings, let searches = StoredForm.searchesIn(data) {
+            // The account's recent searches go to each profile here, by its place on the account.
+            for profile in profiles.profiles {
+                if let place = placeOf(profile.id) { Prefs.named(Self.searchSet + profile.id).put(StoredForm.recentSearches, searches[place]) }
             }
         }
+        // A row written before 369 never had the poster address, sound delays and release groups: those stay here.
+        let older = kind == .settings && data[StoredForm.format] == nil
+        StoredForm.put(data, in: prefs, settings: kind == .settings, keep: { shared(kind, $0) }, stays: { older && StoredForm.since369($0) })
     }
 }

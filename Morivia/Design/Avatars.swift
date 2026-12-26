@@ -5,26 +5,109 @@ let moriviaAvatars = ["cat", "dog", "fox", "bear", "panda", "rabbit", "owl", "pe
 
 private let flame = Color(hex: 0xFFA23A)
 
-/// A profile picture: a drawing or the initial, on the profile theme's gradient.
+/// What a profile's picture is drawn from: a change in it is a change of picture.
+struct ProfileLook: Hashable {
+    let theme: MoriviaTheme
+    let initial: String
+    let avatar: String
+    let link: String?
+    /// Whether the picture can be drawn: one only the server has comes with its catalog, and then fades in (397).
+    let drawn: Bool
+
+    @MainActor init(_ profile: Profile) {
+        theme = profile.theme
+        initial = profile.initial
+        avatar = profile.avatar
+        link = profile.shownLink
+        drawn = AvatarCatalog.shared.knows(profile.avatar)
+    }
+}
+
+/// A profile picture: a drawing or the initial, on the profile theme's gradient. With [link] (the profile's own picture, 382)
+/// that picture lies over it once it has loaded: until then, or when it cannot be read, the drawing stays.
 struct ProfileAvatar: View {
     let theme: MoriviaTheme
     let initial: String
     let size: CGFloat
     var avatar: String = ""
+    var link: String? = nil
+
+    init(theme: MoriviaTheme, initial: String, size: CGFloat, avatar: String = "", link: String? = nil) {
+        self.theme = theme
+        self.initial = initial
+        self.size = size
+        self.avatar = avatar
+        self.link = link
+    }
+
+    init(_ profile: Profile, size: CGFloat) { self.init(ProfileLook(profile), size: size) }
+
+    init(_ look: ProfileLook, size: CGFloat) {
+        self.init(theme: look.theme, initial: look.initial, size: size, avatar: look.avatar, link: look.link)
+    }
 
     var body: some View {
         ZStack {
             Circle().fill(theme.avatarStyle)
-            if moriviaAvatars.contains(avatar) {
+            if AvatarCatalog.shared.knows(avatar) {
                 AvatarPicture(name: avatar, ink: theme.ink)
             } else {
                 Text(initial)
                     .font(MoriviaFonts.font(MoriviaFonts.inter, size: size * 0.40, weight: 600))
                     .foregroundStyle(theme.ink)
             }
+            if let link {
+                LinkedPicture(link: link, backdrop: theme).id(link)
+            }
         }
         .frame(width: size, height: size)
+        // With its own picture the circle is put together first, so the drawing under it never shows through while a page fades.
+        .compositingGroup()
         .clipShape(Circle())
+    }
+}
+
+/**
+ * The profile's own picture (382), faded in only when it had to be fetched. It lies on a full circle of the theme's own
+ * picture background, so where the picture is see-through nothing of the drawing or the initial underneath shows; that
+ * circle comes and goes with the picture.
+ */
+private struct LinkedPicture: View {
+    let link: String
+    let backdrop: MoriviaTheme
+    @State private var image: UIImage?
+    @State private var light = 0.0
+    /// The picture could not be had; it is asked for again when the TV gets a network (397).
+    @State private var missed = false
+    @State private var again = 0
+
+    var body: some View {
+        // A picture already in memory shows in its first frame.
+        let ready = PictureCache.shared.cached(link)
+        ZStack {
+            if let picture = ready ?? image {
+                Circle().fill(backdrop.avatarStyle)
+                Image(uiImage: picture).resizable().scaledToFill()
+            }
+        }
+        .opacity(ready != nil && image == nil ? 1 : light)
+        .onChange(of: PictureCache.shared.networks.count) { _, _ in if missed { again += 1 } }
+        .task(id: again) {
+            if let ready {
+                light = 1
+                image = ready
+                return
+            }
+            missed = false
+            let loaded = await PictureCache.shared.load(link)
+            if Task.isCancelled { return }
+            guard let loaded else {
+                missed = true
+                return
+            }
+            image = loaded
+            withAnimation(Soft.still() ? nil : .easeInOut(duration: 0.24)) { light = 1 }
+        }
     }
 }
 
@@ -34,11 +117,72 @@ struct AvatarPicture: View {
     let ink: Color
 
     var body: some View {
-        let detail = ink == MoriviaColors.inkDark ? Color(hex: 0x191A21) : Color.white
-        // The near-black ink of the White theme gets white details' opposite.
-        let lightInk = UIColor(ink).luminance > 0.4
+        let detail = UIColor(ink).luminance > 0.4 ? Color(hex: 0x191A21) : Color.white
+        // A picture from the account server's catalog (379) is drawn from its steps; the built-in ones as always.
+        let steps = AvatarCatalog.shared.drawing(name)
         Canvas { ctx, size in
-            Pen(ctx: ctx, s: min(size.width, size.height), ink: ink, detail: lightInk ? Color(hex: 0x191A21) : detail).draw(name)
+            let side = min(size.width, size.height)
+            if let steps {
+                for step in steps { step.draw(ctx, side, ink: ink, detail: detail) }
+            } else {
+                Pen(ctx: ctx, s: side, ink: ink, detail: detail).draw(name)
+            }
+        }
+    }
+}
+
+private extension ArtStep {
+    /// Draws this step (already checked and kept inside the picture) on a picture whose side is [s].
+    func draw(_ canvas: GraphicsContext, _ s: CGFloat, ink: Color, detail: Color) {
+        var ctx = canvas
+        func at(_ p: CGPoint) -> CGPoint { CGPoint(x: p.x * s, y: p.y * s) }
+        func room(_ r: CGRect) -> CGRect { CGRect(x: r.minX * s, y: r.minY * s, width: r.width * s, height: r.height * s) }
+        let base = color == .ink ? ink : color == .detail ? detail : flame
+        let shade = GraphicsContext.Shading.color(base.opacity(alpha))
+        if turn != 0 {
+            let middle = at(pivot)
+            ctx.translateBy(x: middle.x, y: middle.y)
+            ctx.rotate(by: .degrees(turn))
+            ctx.translateBy(x: -middle.x, y: -middle.y)
+        }
+        switch form {
+        case .dot(let x, let y, let r):
+            ctx.fill(Path(ellipseIn: CGRect(x: (x - r) * s, y: (y - r) * s, width: 2 * r * s, height: 2 * r * s)), with: shade)
+        case .oval(let rect):
+            ctx.fill(Path(ellipseIn: room(rect)), with: shade)
+        case .box(let rect, let corner):
+            ctx.fill(Path(roundedRect: room(rect), cornerRadius: corner * s), with: shade)
+        case .line(let from, let to, let width):
+            var path = Path()
+            path.move(to: at(from))
+            path.addLine(to: at(to))
+            ctx.stroke(path, with: shade, style: StrokeStyle(lineWidth: width * s, lineCap: .round))
+        case .arc(let rect, let start, let sweep, let stroke):
+            let r = room(rect)
+            // Drawn on a circle and stretched to the oval.
+            let round = Path { p in
+                p.addArc(center: .zero, radius: 1, startAngle: .degrees(start), endAngle: .degrees(start + sweep), clockwise: sweep < 0)
+            }
+            let stretched = round.applying(CGAffineTransform(a: r.width / 2, b: 0, c: 0, d: r.height / 2, tx: r.midX, ty: r.midY))
+            ctx.stroke(stretched, with: shade, style: StrokeStyle(lineWidth: stroke * s, lineCap: .round))
+        case .shape(let points):
+            var path = Path()
+            for (i, point) in points.enumerated() { if i == 0 { path.move(to: at(point)) } else { path.addLine(to: at(point)) } }
+            path.closeSubpath()
+            ctx.fill(path, with: shade)
+        case .path(let steps):
+            var path = Path()
+            for (letter, v) in steps {
+                func point(_ i: Int) -> CGPoint { CGPoint(x: v[i] * s, y: v[i + 1] * s) }
+                switch letter {
+                case "M": path.move(to: point(0))
+                case "L": path.addLine(to: point(0))
+                case "C": path.addCurve(to: point(4), control1: point(0), control2: point(2))
+                case "Q": path.addQuadCurve(to: point(2), control: point(0))
+                default: path.closeSubpath()
+                }
+            }
+            ctx.fill(path, with: shade)
         }
     }
 }

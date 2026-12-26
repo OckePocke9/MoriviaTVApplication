@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">ווער קוקט?</string>
     <string name="who_subtitle">קלייַבט אויס אַ פּראָפֿיל כּדי ווייַטער צו גיין</string>
+    <string name="who_subtitle_none">שאַפֿט אַ פּראָפֿיל כּדי ווייַטער צו גיין</string>
     <string name="who_add">צולייגן אַ פּראָפֿיל</string>
     <string name="editor_new_title">צולייגן אַ פּראָפֿיל</string>
     <string name="editor_edit_title">רעדאַקטירן פּראָפֿיל</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">קלייַבט אַ 4-ציפֿערדיקן PIN</string>
     <string name="pin_confirm">שרייַבט אַרייַן דעם PIN נאָך אַ מאָל</string>
     <string name="pin_wrong">פֿאַלשער PIN. פּרוּווט נאָך אַ מאָל.</string>
+    <string name="pin_already">דער פּראָפֿיל האָט שוין אַ PIN. שרייַבט אים אַרייַן צוערשט.</string>
+    <string name="pin_cant_check">מע קען איצט נישט קאָנטראָלירן דעם PIN. פּרוּווט נאָך אַ מאָל.</string>
+    <string name="pin_checking">קאָנטראָלירט…</string>
     <string name="pin_blocked">צו פֿיל פֿאַלשע פּרוּוון. פּרוּווט נאָך אַ מאָל אין %1$s</string>
     <string name="pin_mismatch">די PIN-ען שטימען נישט. קלייַבט נאָך אַ מאָל אַ PIN.</string>
     <string name="pin_cancel">אָפּזאָגן</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">די פּשוטע ברירה. נאָר די באַשטימונגען וואָס רובֿ מענטשן דאַרפֿן: Add-ons, אויסזען, יסודותדיק אָפּשפּילן און נאָכפֿאָלגן.</string>
     <string name="experience_advanced_card">פֿולע קאָנטראָל. יעדע באַשטימונג אין Morivia, אַרײַנגערעכנט די פֿײַנע פּרטים פֿון אָפּשפּילן און אויסלייג.</string>
     <string name="experience_pane_intro">בייַטן באַהאַלט אָדער ווייַזט נאָר זייַטן. אייַערע באַשטימונגען בלייַבן ווי זיי זענען.</string>
+    <string name="experience_change_to">טוישן צו %1$s?</string>
     <string name="phone_page_plugins">פּלאַגין־רעפּאָזיטאָריעס</string>
     <string name="more_audio_delay">קלאַנג־פֿאַרהאַלטונג  %1$s s</string>
     <string name="more_audio_later">קלאַנג שפּעטער</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">מערסטע שטימען</string>
     <string name="notice_standard_player">MPV האָט דאָ צרות מיט דעם ווידעאָ, דערפֿאַר שפּילט אים דער נאָרמאַלער שפּילער.</string>
     <string name="signin_sign_in">אייַנלאָגירן</string>
-    <string name="signin_guest">ווייַטער אָן אַ קאָנטע</string>
+    <string name="signin_guest">אָן אַ קאָנטע</string>
     <string name="signin_sign_up">זיך פֿאַרשרייַבן</string>
     <string name="settings_sign_out">אויסלאָגירן</string>
     <string name="settings_account">קאָנטע</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">קוקט אין אייַער בליצפּאָסט און באַשטעטיקט דעם אַדרעס, דערנאָך לאָגירט אייַן.</string>
     <string name="account_bad_email">שרייַבט אַרייַן אַ גילטיקן בליצפּאָסט־אַדרעס.</string>
     <string name="account_password_short">די פּאַראָל דאַרף האָבן כאָטש 8 צייכנס.</string>
+    <string name="signin_password_empty">אַרייַנשרייַבן דײַן פּאַראָל.</string>
     <string name="account_wrong">פֿאַלשער בליצפּאָסט אָדער פּאַראָל.</string>
     <string name="account_signup_refused">דער סערווער האָט נישט אָנגענומען די קאָנטע. אפֿשר עקזיסטירט זי שוין.</string>
     <string name="account_failed">מען האָט נישט געקענט דערגרייכן דעם קאָנטע־סערווער. פּרוּווט נאָך אַ מאָל.</string>
 
     <string name="account_connected_title">קאָנטע פֿאַרבונדן</string>
 
-    <string name="account_connected_new">קאָנטע געשאַפֿן</string>
 
-    <string name="account_connected_body">אייער קאָנטע איז פֿאַרבונדן אויף דעם טעלעוויזאָר. אייערע add-ons, פּלאַגינס, ביבליאָטעק און ווייַטער קוקן קומען פֿון אייער קאָנטע.</string>
+    <string name="welcome_back_name">ברוכים־הבאים צוריק, %1$s</string>
+    <string name="welcome_name">ברוכים־הבאים, %1$s</string>
+    <string name="welcome_body">אייערע add-ons, פּלאַגינס, ביבליאָטעק און ווייַטער קוקן קומען פֿון אייער קאָנטע.</string>
 
     <string name="account_continue">ווייַטער</string>
 
-    <string name="account_connected_in_progress">אין גאַנג</string>
     <string name="account_total">סך הכּל</string>
     <string name="account_too_many">צו פֿיל פּרוּוון. וואַרט אַ רגע און פּרוּווט נאָכאַמאָל.</string>
     <string name="account_no_network">קיין אינטערנעץ־פֿאַרבינדונג. קאָנטראָלירט דאָס נעץ און פּרוּווט נאָכאַמאָל.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">בורשטין</string>
     <string name="theme_aqua">אַקוואַ</string>
     <string name="theme_crimson">קאַרמאַזין</string>
-    <string name="theme_emerald">שמאַראַגד</string>
-    <string name="theme_gold">גאָלד</string>
     <string name="theme_indigo">אינדיגאָ</string>
     <string name="theme_magenta">מאַגענטאַ</string>
     <string name="theme_ocean">אָקעאַן</string>
     <string name="theme_original">אָריגינעל</string>
     <string name="theme_purple">לילאַ</string>
-    <string name="theme_teal">טיל</string>
-    <string name="theme_white">ווייַס</string>
-    <string name="theme_cerulean">הימל־בלוי</string>
-    <string name="theme_cocoa">קאַקאַאָ</string>
+    <string name="theme_peach">פֿערשקע</string>
     <string name="theme_forest">וואַלד</string>
-    <string name="theme_midnight">האַלבע נאַכט</string>
     <string name="theme_olive">מאַסלינע</string>
     <string name="theme_plum">פֿלוים</string>
-    <string name="theme_scarlet">שאַרלעך</string>
-    <string name="theme_wine">ווייַן</string>
     <string name="player_channels_mono">מאָנאָ</string>
     <string name="player_channels_stereo">סטערעאָ</string>
     <string name="player_channels_count">%1$d קאַנ.</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN אָפּגעהיט</string>
     <string name="profile_pin_changed">PIN געביטן</string>
     <string name="profile_pin_removed">PIN-שלאָס אַוועקגענומען</string>
+    <string name="profile_pin_not_saved">די PIN־ענדערונג איז נישט געהיט געוואָרן. קאָנטראָלירט די נעץ און פּרוּווט נאָך אַ מאָל.</string>
     <string name="profile_settings_copied">באַשטימונגען קאָפּירט</string>
     <string name="profile_keys_copied">API-שליסלען קאָפּירט</string>
+    <string name="profile_keys_none_missing">קיין פֿעלנדיקע API־שליסלען צו קאָפּירן</string>
     <string name="editor_your_picture">אייַער בילד</string>
     <string name="editor_picture_on_site">לייגט צו אַן אייגן בילד אויף morivia.app</string>
     <string name="addons_web_where">סקאַנירט דעם קאָד, אָדער גייט צו %1$s אויפֿן טעלעפֿאָן אָדער קאָמפּיוטער און קלײַבט %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">צוגעלייגט: %1$s</string>
     <string name="home_layout_title">ווי זאָל היים אויסזען?</string>
     <string name="home_layout_sub">דער אויסלייג מיט וועלכן היים פֿון דעם פּראָפֿיל עפֿנט זיך.</string>
-    <string name="home_layout_spotlight">אין פֿאָקוס</string>
-    <string name="home_layout_spotlight_sub">אַ גרויסער אויסגעצייכנטער טיטל אויבן, דערנאָך ריִען פֿילמען און סעריעס</string>
+    <string name="settings_home_layout">היים־אויסשטעל</string>
+    <string name="home_layout_classic">קלאַסיש</string>
+    <string name="home_layout_grid">נעץ</string>
+    <string name="home_layout_modern">מאָדערן</string>
+    <string name="home_layout_classic_sub">אַן אויסגעצייכנטער טיטל אויבן, דערנאָך אַ ריי פֿאַר יעדער קאַטעגאָריע.</string>
+    <string name="home_layout_grid_sub">אַלץ אין איין נעץ, מיטן נאָמען פֿון יעדער קאַטעגאָריע אַלע מאָל צו זען.</string>
+    <string name="home_layout_modern_sub">איין ריי אויף אַ מאָל אונטער אַ גרויס בילד פֿונעם אויסגעקליבענעם טיטל.</string>
+    <string name="home_layout_later">קומט אין אַ קומעדיקער ווערסיע</string>
     <string name="numbers_hours_watched">שעות געקוקט</string>
 </resources>

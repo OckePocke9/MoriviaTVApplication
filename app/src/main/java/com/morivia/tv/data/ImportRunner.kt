@@ -39,6 +39,8 @@ class ImportRunner(
     private var tally = HoursTally()
     /** Whether the account was read for this profile since it was opened (once per opening). */
     private var serverRead = false
+    /** When it was last read, by the clock since the TV started. */
+    private var readAt = -SAME_OPENING_MS - 1
     /** Whether that read worked, so the marks of the one-time copies are known (390). */
     private var serverHad = false
     /** The account's functions answered for this profile; false after one is missing or refused. */
@@ -62,8 +64,28 @@ class ImportRunner(
         hoursFor(id)
     }
 
-    /** The profile was opened (or another one): its tally is read, and the account is asked once again. */
-    suspend fun open(id: String) = lock.withLock { load(id) }
+    /**
+     * The profile was opened, the same one as before too, or the hourly round begins (395): the account is asked once
+     * again, so hours watched on another device count here. Not when it was asked a moment ago for this very opening.
+     */
+    suspend fun open(id: String) = lock.withLock {
+        load(id)
+        if (android.os.SystemClock.elapsedRealtime() - readAt > SAME_OPENING_MS) {
+            serverRead = false
+            serverOk = true
+        }
+    }
+
+    /** Whether hours counted here are not on the account yet (395). */
+    fun hoursWait(id: String): Boolean =
+        profile == id && (tally.unsent.isNotEmpty() || tally.importedUnsent.isNotEmpty() || tally.markersUnsent.isNotEmpty())
+
+    /** At a fetch of the account: what could not be sent before is tried again; nothing is asked when nothing waits (395). */
+    suspend fun sendAgain(id: String) = lock.withLock {
+        if (profile != id || (tally.unsent.isEmpty() && tally.importedUnsent.isEmpty() && tally.markersUnsent.isEmpty())) return@withLock
+        serverOk = true
+        sendWaiting(id)
+    }
 
     private suspend fun load(id: String) {
         if (profile == id) return
@@ -149,6 +171,7 @@ class ImportRunner(
         if (serverRead) return
         val n = number(id) ?: return
         serverRead = true
+        readAt = android.os.SystemClock.elapsedRealtime()
         val hours = serverGet(n, KIND_HOURS)
         val imported = if (hours != null) serverGet(n, KIND_IMPORTED) else null
         if (hours == null || imported == null) { serverOk = false; return }
@@ -498,6 +521,8 @@ class ImportRunner(
         const val CHUNK = 2_000
         const val AT_ONCE = 4
         const val PAUSE_MS = 300L
+        /** A read this recent belongs to the opening under way (the first page's hours are read before the rest). */
+        const val SAME_OPENING_MS = 5_000L
         private const val JOIN_WAIT_MS = 60_000L
         private const val JOIN_STEP_MS = 500L
         private const val TAG = "MoriviaImport"

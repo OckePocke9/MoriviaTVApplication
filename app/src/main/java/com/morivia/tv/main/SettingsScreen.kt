@@ -210,8 +210,11 @@ fun SettingsScreen() {
         }
     }
     // Left for another screen (a profile, Who's watching) from a setting: back here, that setting has focus again,
-    // or the section's first one when it is gone (a deleted profile).
-    LaunchedEffect(Unit) {
+    // or the section's first one when it is gone (a deleted profile). Also when Back came so soon that this page had not
+    // gone yet (395).
+    val here = AppGraph.screen == com.morivia.tv.Screen.Main
+    LaunchedEffect(here) {
+        if (!here) return@LaunchedEffect
         val back = SettingsFocus.returnTo
         val inTime = SettingsFocus.returnBy == 0L || android.os.SystemClock.uptimeMillis() < SettingsFocus.returnBy
         SettingsFocus.returnTo = null
@@ -229,6 +232,8 @@ fun SettingsScreen() {
             }
         }
     }
+    // The settings stand to the right of the list, or to its left when the page is mirrored (395).
+    val towardsPane = if (androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl) Key.DirectionLeft else Key.DirectionRight
     Row(Modifier.fillMaxSize()) {
         Column(
             Modifier
@@ -238,7 +243,7 @@ fun SettingsScreen() {
                 .focusProperties { onEnter = { runCatching { requesters.getValue(current).requestFocus() } } }
                 .focusGroup()
                 .onPreviewKeyEvent {
-                    if (it.type == KeyEventType.KeyDown && it.key == Key.DirectionRight && shown != current) {
+                    if (it.type == KeyEventType.KeyDown && it.key == towardsPane && shown != current) {
                         shown = current
                         enterPane = true
                         true
@@ -282,7 +287,7 @@ fun SettingsScreen() {
                     items.forEach { section ->
                         SectionItem(
                             title = stringResource(section.titleRes),
-                            modifier = Modifier.focusRequester(requesters.getValue(section)).focusProperties { right = pane },
+                            modifier = Modifier.focusRequester(requesters.getValue(section)).focusProperties { end = pane },
                             selected = section == current,
                             onFocused = { graph.settingsSection = section.name },
                         )
@@ -348,7 +353,7 @@ private fun SectionItem(title: String, modifier: Modifier, selected: Boolean, on
             overflow = TextOverflow.Ellipsis,
             style = MoriviaText.Body.copy(
                 // The section moved onto lights up from grey, not from the accent colour (which flashed red moving down).
-                color = androidx.compose.ui.graphics.lerp(if (selected && !focused) (if (theme.isLight) Color.White else theme.accent) else MoriviaColors.TextSecondary, MoriviaColors.InkDark, light),
+                color = androidx.compose.ui.graphics.lerp(if (selected && !focused) theme.accent else MoriviaColors.TextSecondary, MoriviaColors.InkDark, light),
             ),
         )
     }
@@ -359,6 +364,14 @@ internal fun PaneTitle(text: String) {
     BasicText(text, style = MoriviaText.Title.copy(color = Color.White))
     Spacer(Modifier.height(18.dp))
 }
+
+/** One line of the account's numbers: a profile's, or the total's (no id). */
+private data class CountsLine(val id: String, val name: String, val counts: com.morivia.tv.data.AccountSync.ProfileCounts?)
+
+/** The widest a profile's name may be before its numbers, the gap between them, and the least size of the numbers. */
+private val COUNTS_NAME_WIDTH = 260.dp
+private val COUNTS_GAP = 16.dp
+private const val COUNTS_LEAST_SP = 11f
 
 @Composable
 private fun AccountPane() {
@@ -375,13 +388,13 @@ private fun AccountPane() {
             },
             style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary),
         )
-        // What the account keeps for each profile (383), asked when the pane opens and after Sync now. Each profile's
-        // line is there from the first frame with its name; the numbers fade in beside it, so nothing moves, and
-        // when the server cannot be asked the names stay without numbers.
-        var overviewRound by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+        // What the account keeps for each profile (383), asked when the pane opens and, while it is open, whenever
+        // something changed here or on another device (395). Each profile's line is there from the first frame with its
+        // name; the numbers fade in beside it, so nothing moves, and when the server cannot be asked the names stay
+        // without numbers.
         var overview by remember { mutableStateOf<Map<String, com.morivia.tv.data.AccountSync.ProfileCounts>?>(null) }
         if (!guest) {
-            androidx.compose.runtime.LaunchedEffect(overviewRound) { graph.sync.overview()?.let { overview = it } }
+            androidx.compose.runtime.LaunchedEffect(Unit) { graph.sync.overviews().collect { overview = it } }
             val labels = listOf(
                 stringResource(R.string.addons_title), stringResource(R.string.plugins_title), stringResource(R.string.tab_library),
                 stringResource(R.string.tracking_progress_source), stringResource(R.string.watched_badge),
@@ -389,24 +402,52 @@ private fun AccountPane() {
             Spacer(Modifier.height(6.dp))
             // First a Total line (385): the sums over every profile below, in the same form and fade.
             val total = stringResource(R.string.account_total)
-            val lines = listOf(total to overview?.let { o -> com.morivia.tv.data.FirstEntry.total(graph.profiles.profiles.mapNotNull { o[it.id] }) }) +
-                graph.profiles.profiles.map { it.name to overview?.get(it.id) }
-            lines.forEach { (name, counts) ->
-                val numbers = counts?.let { c ->
-                    listOf(c.addons, c.plugins, c.library, c.progress, c.watched).zip(labels) { n, label -> "$label $n" }.joinToString("  ·  ")
-                }.orEmpty()
-                androidx.compose.foundation.layout.Row(Modifier.padding(top = 4.dp)) {
-                    BasicText(
-                        name,
-                        style = MoriviaText.Body.copy(color = androidx.compose.ui.graphics.Color.White),
-                        maxLines = 1,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 260.dp),
-                    )
-                    Spacer(Modifier.width(16.dp))
-                    androidx.compose.animation.Crossfade(numbers, animationSpec = com.morivia.tv.design.railMotion(), label = "accountCounts") { shown ->
-                        BasicText(shown, style = MoriviaText.Body.copy(color = MoriviaColors.TextSecondary), maxLines = 1)
-                    }
+            val now = listOf(CountsLine("", total, overview?.let { o -> com.morivia.tv.data.FirstEntry.total(graph.profiles.profiles.mapNotNull { o[it.id] }) })) +
+                graph.profiles.profiles.map { CountsLine(it.id, com.morivia.tv.design.ownDirection(it.name), overview?.get(it.id)) }
+            // A profile that comes or goes on another device opens or closes its line, so the rows under them never jump (395).
+            val lines = com.morivia.tv.design.softLines(now) { it.id }
+            // Words that stay together where a line has to break; until the numbers come, noughts hold their room.
+            fun countsOf(c: com.morivia.tv.data.AccountSync.ProfileCounts?) =
+                labels.map { it.replace(' ', '\u00A0') }.zip(c?.let { listOf(it.addons, it.plugins, it.library, it.progress, it.watched) } ?: List(labels.size) { 0 })
+            fun numbersOf(c: com.morivia.tv.data.AccountSync.ProfileCounts?) =
+                countsOf(c).joinToString("\u00A0\u00A0·  ") { (label, n) -> "$label\u00A0$n" }
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+                val density = androidx.compose.ui.platform.LocalDensity.current
+                val body = MoriviaText.Body
+                fun wide(text: String, style: androidx.compose.ui.text.TextStyle) = measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
+                val rooms = lines.map { line ->
+                    constraints.maxWidth - with(density) { minOf(wide(line.item.name, body), COUNTS_NAME_WIDTH.roundToPx()) + COUNTS_GAP.roundToPx() }
+                }
+                // One size for every line (395): the usual one, or in long words and large text a little smaller, so the
+                // last number shows too. A line that would need it smaller still (a long name) goes on under itself instead.
+                val texts = lines.map { numbersOf(it.item.counts) }
+                val sizes = texts.indices.map { i ->
+                    generateSequence(body.fontSize.value) { it - 0.5f }.takeWhile { it >= COUNTS_LEAST_SP }
+                        // The words and numbers are drawn apart, each rounded up to a whole point.
+                        .firstOrNull { s -> wide(texts[i], body.copy(fontSize = s.sp)) + 4 * labels.size <= rooms[i] }
+                }
+                val style = body.copy(fontSize = (sizes.filterNotNull().minOrNull() ?: body.fontSize.value).sp, color = MoriviaColors.TextSecondary)
+                Column {
+                    lines.forEachIndexed { i, line -> androidx.compose.runtime.key(line.id) { com.morivia.tv.design.SoftLine(line) {
+                        val (_, name, counts) = line.item
+                        val rows = if (sizes[i] != null) 1 else measurer.measure(texts[i], style, constraints = androidx.compose.ui.unit.Constraints(maxWidth = rooms[i])).lineCount
+                        androidx.compose.foundation.layout.Row(Modifier.padding(top = 4.dp), verticalAlignment = if (rows == 1) Alignment.CenterVertically else Alignment.Top) {
+                            BasicText(
+                                name,
+                                style = body.copy(color = androidx.compose.ui.graphics.Color.White),
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.widthIn(max = COUNTS_NAME_WIDTH),
+                            )
+                            Spacer(Modifier.width(COUNTS_GAP))
+                            // On one line each number changes by itself; a line that had to break fades over as a whole.
+                            androidx.compose.animation.Crossfade(if (counts == null) "" else if (rows == 1) "one line" else texts[i], animationSpec = com.morivia.tv.design.railMotion(), label = "accountCounts") { shown ->
+                                if (shown.isNotEmpty() && rows == 1) com.morivia.tv.design.SoftNumbers(countsOf(counts), "\u00A0\u00A0·\u00A0\u00A0", style)
+                                else BasicText(shown, style = style, minLines = rows, maxLines = rows)
+                            }
+                        }
+                    } } }
                 }
             }
         }
@@ -429,7 +470,6 @@ private fun AccountPane() {
                 if (!sync.syncing && waiting) {
                     waiting = false
                     if (!sync.failed) justNow++
-                    overviewRound++
                 }
             }
             SettingRow(
@@ -444,6 +484,7 @@ private fun AccountPane() {
                     )
                     else -> stringResource(R.string.sync_what)
                 },
+                softSubtitle = true,
                 onClick = {
                     if (sync.pull(force = true)) waiting = true
                     else if (!sync.syncing && !sync.failed && System.currentTimeMillis() - sync.lastSynced < SYNC_JUST_NOW_WITHIN_MS) justNow++
@@ -481,6 +522,8 @@ private fun AccountPane() {
                 ),
                 selected = "cancel",
                 mark = false,
+                dim = com.morivia.tv.design.DialogDim.Soft,
+                drawnFirst = true,
                 onDismiss = { ask = false },
                 onPick = { picked ->
                     ask = false
@@ -495,33 +538,79 @@ private fun AccountPane() {
 private fun ProfilesPane() {
     val graph = AppGraph
     val store = graph.profiles
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val stored = store.profiles.toList()
+    // A profile removed or made on another device while the section is open (395): its row slides shut or open softly, and
+    // focus on a row that goes moves to the nearest one.
+    val going = remember { androidx.compose.runtime.mutableStateMapOf<String, Pair<Int, com.morivia.tv.data.Profile>>() }
+    val before = remember { arrayOf(stored) }
+    val atFirst = remember { stored.map { it.id }.toSet() }
+    val requesters = remember { HashMap<String, FocusRequester>() }
+    val focusedId = remember { arrayOfNulls<String>(1) }
+    before[0].forEachIndexed { i, p -> if (stored.none { it.id == p.id }) going[p.id] = i to p }
+    before[0] = stored
+    val shown = if (going.isEmpty()) stored else stored.toMutableList().apply {
+        going.values.sortedBy { it.first }.forEach { (at, p) -> if (none { it.id == p.id }) add(at.coerceAtMost(size), p) }
+    }
+    LaunchedEffect(going.size) {
+        if (going.isEmpty()) return@LaunchedEffect
+        focusedId[0]?.let { going[it] }?.let { (at, _) ->
+            stored.getOrNull(at.coerceIn(0, maxOf(0, stored.lastIndex)))?.let { near -> runCatching { requesters[near.id]?.requestFocus() } }
+        }
+        kotlinx.coroutines.delay(ROW_GONE_MS)
+        going.clear()
+    }
+    Column(Modifier.fillMaxWidth()) {
         PaneTitle(stringResource(R.string.settings_profiles))
-        store.profiles.forEach { profile ->
-            val details = buildList {
-                if (profile.locked) add(stringResource(R.string.settings_locked))
-                add(profile.theme.displayName)
-            }.joinToString(" · ")
-            SettingRow(
-                title = profile.name,
-                subtitle = details,
-                onClick = { SettingsFocus.returnTo = SettingsFocus.last; graph.screen = Screen.ProfileEditor(profile.id, fromSettings = true) },
-            ) { focused ->
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    BasicText(
-                        stringResource(R.string.settings_edit),
-                        style = MoriviaText.Small.copy(color = if (focused) MoriviaColors.InkDark else MoriviaColors.TextSecondary),
-                    )
-                    Spacer(Modifier.width(14.dp))
-                    ProfileAvatar(profile.theme, profile.initial, 36.dp, profile.avatar, profile.shownLink)
+        Spacer(Modifier.height(10.dp))
+        shown.forEach { profile ->
+            androidx.compose.runtime.key(profile.id) {
+                val leaving = profile.id in going
+                val requester = remember { requesters.getOrPut(profile.id) { FocusRequester() } }
+                val there = remember { androidx.compose.animation.core.MutableTransitionState(profile.id in atFirst) }
+                there.targetState = !leaving
+                androidx.compose.animation.AnimatedVisibility(
+                    there,
+                    enter = androidx.compose.animation.expandVertically(com.morivia.tv.design.railMotion(), expandFrom = Alignment.Top) + androidx.compose.animation.fadeIn(com.morivia.tv.design.railMotion()),
+                    exit = androidx.compose.animation.shrinkVertically(com.morivia.tv.design.railMotion(), shrinkTowards = Alignment.Top) + androidx.compose.animation.fadeOut(com.morivia.tv.design.railMotion()),
+                ) {
+                    Column {
+                        val details = buildList {
+                            if (profile.locked) add(stringResource(R.string.settings_locked))
+                            add(profile.theme.displayName)
+                        }.joinToString(" · ")
+                        SettingRow(
+                            title = com.morivia.tv.design.ownDirection(profile.name),
+                            subtitle = details,
+                            modifier = Modifier
+                                .focusRequester(requester)
+                                .onFocusChanged { if (it.isFocused) focusedId[0] = profile.id else if (focusedId[0] == profile.id) focusedId[0] = null },
+                            onClick = {
+                                if (!leaving) {
+                                    SettingsFocus.returnTo = SettingsFocus.last
+                                    graph.screen = Screen.ProfileEditor(profile.id, fromSettings = true)
+                                }
+                            },
+                        ) { focused ->
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                BasicText(
+                                    stringResource(R.string.settings_edit),
+                                    style = MoriviaText.Small.copy(color = if (focused) MoriviaColors.InkDark else MoriviaColors.TextSecondary),
+                                )
+                                Spacer(Modifier.width(14.dp))
+                                ProfileAvatar(profile.theme, profile.initial, 36.dp, profile.avatar, profile.shownLink)
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                    }
                 }
             }
         }
-        Reveal(store.profiles.size < MAX_PROFILES) {
+        Reveal(stored.size < MAX_PROFILES) {
             SettingRow(
                 title = stringResource(R.string.settings_add_profile),
                 onClick = { SettingsFocus.returnTo = SettingsFocus.last; graph.screen = Screen.ProfileEditor(null, fromSettings = true) },
             )
+            Spacer(Modifier.height(10.dp))
         }
         SettingRow(
             title = stringResource(R.string.settings_switch_profile),
@@ -529,6 +618,9 @@ private fun ProfilesPane() {
         )
     }
 }
+
+/** How long the row of a profile that is gone still slides shut. */
+private const val ROW_GONE_MS = 700L
 
 /** The language of the app itself; changing it redraws the screen. */
 @Composable
@@ -576,10 +668,9 @@ private fun AppearancePane() {
         PaneTitle(stringResource(R.string.settings_appearance))
         BasicText(stringResource(R.string.appearance_theme), style = MoriviaText.RowTitle.copy(color = Color.White))
         Spacer(Modifier.height(14.dp))
-        // The colours spread over the whole width of the pane: two rows of ten where the tiles fit with their names,
-        // else three even rows.
+        // The colours spread over the whole width of the pane: two rows of six.
         androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = if (maxWidth >= THEME_TILE_MIN * THEME_ROW_WIDE + THEME_GAP * (THEME_ROW_WIDE - 1)) THEME_ROW_WIDE else THEME_ROW_NARROW
+        val columns = THEME_ROW
         val tile = ((maxWidth - THEME_GAP * (columns - 1)) / columns).coerceAtMost(THEME_TILE_MAX)
         Column(
             Modifier.fillMaxWidth().onFocusChanged { if (!it.hasFocus) graph.previewTheme = null },
@@ -613,6 +704,7 @@ private fun AppearancePane() {
         }
         Spacer(Modifier.height(24.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            HomeLayoutRow()
             SettingToggle(
                 title = stringResource(R.string.appearance_black_background),
                 subtitle = stringResource(R.string.appearance_black_background_sub),
@@ -667,6 +759,18 @@ private fun AppearancePane() {
     }
 }
 
+/** Appearance → Home layout (395): the names of the first-time page; in Appearance, so Essential has it too. */
+@Composable
+private fun HomeLayoutRow() {
+    var open by remember { mutableStateOf(false) }
+    SettingRow(
+        stringResource(R.string.settings_home_layout),
+        subtitle = homeLayoutName(com.morivia.tv.data.ExperienceStore.LAYOUT_CLASSIC),
+        onClick = { open = true },
+    )
+    if (open) HomeLayoutDialog(onDismiss = { open = false })
+}
+
 /** Appearance → Font: Morivia's own pair, Plus Jakarta Sans everywhere, or the device's typeface. */
 @Composable
 private fun FontRow() {
@@ -715,11 +819,7 @@ private fun ThemeTile(theme: MoriviaTheme, width: androidx.compose.ui.unit.Dp, s
             .padding(vertical = 10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        // The ring keeps the white dot visible on the white focused tile.
-        Box(
-            Modifier.size(36.dp).clip(CircleShape).background(theme.swatch)
-                .border(1.dp, if (focused && theme.isLight) MoriviaColors.InkDark.copy(alpha = 0.25f) else Color.Transparent, CircleShape),
-        )
+        Box(Modifier.size(36.dp).clip(CircleShape).background(theme.swatch))
         Spacer(Modifier.height(8.dp))
         BasicText(
             theme.localName,
@@ -733,10 +833,8 @@ private fun ThemeTile(theme: MoriviaTheme, width: androidx.compose.ui.unit.Dp, s
     }
 }
 
-/** The 20 themes: two rows of ten across the pane, or three even rows where ten do not fit with their names. */
-private const val THEME_ROW_WIDE = 10
-private const val THEME_ROW_NARROW = 7
-private val THEME_TILE_MIN = 56.dp
+/** The 12 themes: two rows of six across the pane. */
+private const val THEME_ROW = 6
 private val THEME_TILE_MAX = 70.dp
 private val THEME_GAP = 6.dp
 

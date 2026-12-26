@@ -2,6 +2,7 @@
 <resources>
     <string name="who_title">Kas žiūri?</string>
     <string name="who_subtitle">Pasirinkite profilį, kad tęstumėte</string>
+    <string name="who_subtitle_none">Sukurkite profilį, kad tęstumėte</string>
     <string name="who_add">Pridėti profilį</string>
     <string name="editor_new_title">Pridėti profilį</string>
     <string name="editor_edit_title">Redaguoti profilį</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">Pasirinkite 4 skaitmenų PIN</string>
     <string name="pin_confirm">Įveskite PIN dar kartą</string>
     <string name="pin_wrong">Neteisingas PIN. Bandykite dar kartą.</string>
+    <string name="pin_already">Šis profilis jau turi PIN. Pirmiausia įveskite jį.</string>
+    <string name="pin_cant_check">Dabar PIN negalima patikrinti. Bandykite dar kartą.</string>
+    <string name="pin_checking">Tikrinama…</string>
     <string name="pin_blocked">Per daug neteisingų bandymų. Bandykite dar kartą po %1$s</string>
     <string name="pin_mismatch">PIN nesutapo. Pasirinkite PIN iš naujo.</string>
     <string name="pin_cancel">Atšaukti</string>
@@ -547,6 +551,7 @@
     <string name="experience_essential_card">Paprastas pasirinkimas. Tik nustatymai, kurių reikia daugumai: priedai, išvaizda, pagrindinis atkūrimas ir sekimas.</string>
     <string name="experience_advanced_card">Visiška kontrolė. Visi Morivia nustatymai, įskaitant smulkiausias atkūrimo ir išdėstymo detales.</string>
     <string name="experience_pane_intro">Perjungus tik parodomi ar paslepiami puslapiai. Nustatymai lieka.</string>
+    <string name="experience_change_to">Perjungti į %1$s?</string>
     <string name="phone_page_plugins">Įskiepių saugyklos</string>
     <string name="more_audio_delay">Garso vėlinimas  %1$s s</string>
     <string name="more_audio_later">Garsas vėliau</string>
@@ -795,7 +800,7 @@
     <string name="tmdb_most_voted">Daugiausia balsų</string>
     <string name="notice_standard_player">MPV čia sunkiai susidoroja su šiuo vaizdo įrašu, todėl jį leidžia įprastas leistuvas.</string>
     <string name="signin_sign_in">Prisijungti</string>
-    <string name="signin_guest">Tęsti be paskyros</string>
+    <string name="signin_guest">Be paskyros</string>
     <string name="signin_sign_up">Registruotis</string>
     <string name="settings_sign_out">Atsijungti</string>
     <string name="settings_account">Paskyra</string>
@@ -820,19 +825,20 @@
     <string name="account_check_email">Patikrinkite el. paštą, patvirtinkite adresą ir prisijunkite.</string>
     <string name="account_bad_email">Įveskite tinkamą el. pašto adresą.</string>
     <string name="account_password_short">Slaptažodį turi sudaryti bent 8 simboliai.</string>
+    <string name="signin_password_empty">Įveskite slaptažodį.</string>
     <string name="account_wrong">Neteisingas el. paštas arba slaptažodis.</string>
     <string name="account_signup_refused">Serveris nepriėmė paskyros. Galbūt ji jau yra.</string>
     <string name="account_failed">Nepavyko pasiekti paskyrų serverio. Bandykite dar kartą.</string>
 
     <string name="account_connected_title">Paskyra prijungta</string>
 
-    <string name="account_connected_new">Paskyra sukurta</string>
 
-    <string name="account_connected_body">Jūsų paskyra prijungta šiame televizoriuje. Jūsų priedai, įskiepiai, Biblioteka ir Tęsti žiūrėjimą ateina iš jūsų paskyros.</string>
+    <string name="welcome_back_name">Sveiki sugrįžę, %1$s</string>
+    <string name="welcome_name">Sveiki atvykę, %1$s</string>
+    <string name="welcome_body">Jūsų priedai, įskiepiai, Biblioteka ir Tęsti žiūrėjimą ateina iš jūsų paskyros.</string>
 
     <string name="account_continue">Tęsti</string>
 
-    <string name="account_connected_in_progress">Žiūrima</string>
     <string name="account_total">Iš viso</string>
     <string name="account_too_many">Per daug bandymų. Palaukite akimirką ir bandykite dar kartą.</string>
     <string name="account_no_network">Nėra interneto ryšio. Patikrinkite tinklą ir bandykite dar kartą.</string>
@@ -1118,23 +1124,15 @@
     <string name="theme_amber">Gintaras</string>
     <string name="theme_aqua">Akva</string>
     <string name="theme_crimson">Karminas</string>
-    <string name="theme_emerald">Smaragdas</string>
-    <string name="theme_gold">Auksas</string>
     <string name="theme_indigo">Indigo</string>
     <string name="theme_magenta">Purpurinė</string>
     <string name="theme_ocean">Vandenynas</string>
     <string name="theme_original">Originali</string>
     <string name="theme_purple">Violetinė</string>
-    <string name="theme_teal">Žalsvai mėlyna</string>
-    <string name="theme_white">Balta</string>
-    <string name="theme_cerulean">Žydra</string>
-    <string name="theme_cocoa">Kakava</string>
+    <string name="theme_peach">Persikas</string>
     <string name="theme_forest">Miškas</string>
-    <string name="theme_midnight">Vidurnaktis</string>
     <string name="theme_olive">Alyvuogė</string>
     <string name="theme_plum">Slyva</string>
-    <string name="theme_scarlet">Skaisčiai raudona</string>
-    <string name="theme_wine">Vynas</string>
     <string name="player_channels_mono">Mono</string>
     <string name="player_channels_stereo">Stereo</string>
     <string name="player_channels_count">%1$d kan.</string>
@@ -1209,8 +1207,10 @@
     <string name="profile_pin_saved">PIN išsaugotas</string>
     <string name="profile_pin_changed">PIN pakeistas</string>
     <string name="profile_pin_removed">PIN užraktas pašalintas</string>
+    <string name="profile_pin_not_saved">PIN pakeitimas neišsaugotas. Patikrinkite tinklą ir bandykite dar kartą.</string>
     <string name="profile_settings_copied">Nustatymai nukopijuoti</string>
     <string name="profile_keys_copied">API raktai nukopijuoti</string>
+    <string name="profile_keys_none_missing">Nėra trūkstamų API raktų kopijuoti</string>
     <string name="editor_your_picture">Jūsų paveikslėlis</string>
     <string name="editor_picture_on_site">Pridėkite savo paveikslėlį svetainėje morivia.app</string>
     <string name="addons_web_where">Nuskaitykite kodą arba telefone ar kompiuteryje atidarykite %1$s ir pasirinkite %2$s.</string>
@@ -1221,7 +1221,13 @@
     <string name="addons_tv_page_added">Pridėta: %1$s</string>
     <string name="home_layout_title">Kaip turi atrodyti Pradžia?</string>
     <string name="home_layout_sub">Išdėstymas, kuriuo atsidaro šio profilio Pradžia.</string>
-    <string name="home_layout_spotlight">Dėmesio centre</string>
-    <string name="home_layout_spotlight_sub">Didelis rekomenduojamas pavadinimas viršuje, tada filmų ir serialų eilės</string>
+    <string name="settings_home_layout">Pradžios išdėstymas</string>
+    <string name="home_layout_classic">Klasikinis</string>
+    <string name="home_layout_grid">Tinklelis</string>
+    <string name="home_layout_modern">Modernus</string>
+    <string name="home_layout_classic_sub">Viršuje rekomenduojamas pavadinimas, tada po eilę kiekvienai kategorijai.</string>
+    <string name="home_layout_grid_sub">Viskas viename tinklelyje, kiekvienos kategorijos pavadinimas matomas.</string>
+    <string name="home_layout_modern_sub">Po vieną eilę po dideliu pasirinkto pavadinimo paveikslu.</string>
+    <string name="home_layout_later">Pasirodys vienoje iš būsimų versijų</string>
     <string name="numbers_hours_watched">Žiūrėta valandų</string>
 </resources>

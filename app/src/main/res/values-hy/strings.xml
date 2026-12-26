@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="who_title">Ո՞վ է դիտում</string>
     <string name="who_subtitle">Ընտրեք պրոֆիլ՝ շարունակելու համար</string>
+    <string name="who_subtitle_none">Ստեղծեք պրոֆիլ՝ շարունակելու համար</string>
     <string name="who_add">Ավելացնել պրոֆիլ</string>
 
     <string name="editor_new_title">Ավելացնել պրոֆիլ</string>
@@ -30,6 +31,9 @@
     <string name="pin_choose">Ընտրեք 4-նիշանոց PIN</string>
     <string name="pin_confirm">Կրկին մուտքագրեք PIN-ը</string>
     <string name="pin_wrong">Սխալ PIN։ Փորձեք կրկին։</string>
+    <string name="pin_already">Այս պրոֆիլն արդեն PIN ունի։ Նախ մուտքագրեք այն։</string>
+    <string name="pin_cant_check">PIN-ը հիմա հնարավոր չէ ստուգել։ Փորձեք կրկին։</string>
+    <string name="pin_checking">Ստուգվում է…</string>
     <string name="pin_blocked">Չափազանց շատ սխալ փորձեր։ Կրկին փորձեք %1$s հետո</string>
     <string name="pin_mismatch">PIN-երը չհամընկան։ Կրկին ընտրեք PIN։</string>
     <string name="pin_cancel">Չեղարկել</string>
@@ -602,6 +606,7 @@
     <string name="experience_essential_card">Պարզ ընտրություն։ Միայն այն կարգավորումները, որոնք պետք են շատերին՝ հավելումներ, արտաքին տեսք, հիմնական նվագարկում և հետևում։</string>
     <string name="experience_advanced_card">Լիակատար վերահսկում։ Morivia-ի բոլոր կարգավորումները, ներառյալ նվագարկման և դասավորության նուրբ մանրամասները։</string>
     <string name="experience_pane_intro">Փոխելը միայն թաքցնում կամ ցույց է տալիս էջերը։ Ձեր կարգավորումները մնում են անփոփոխ։</string>
+    <string name="experience_change_to">Անցնե՞լ %1$s ռեժիմին</string>
     <string name="phone_page_plugins">Փլագինների պահոցներ</string>
     <string name="more_audio_delay">Ձայնի ուշացում  %1$s վ</string>
     <string name="more_audio_later">Ձայնը ավելի ուշ</string>
@@ -794,7 +799,7 @@
     <string name="tmdb_most_voted">Ամենաշատ քվեարկված</string>
     <string name="notice_standard_player">MPV-ն այստեղ խնդիրներ ունի այս տեսանյութի հետ, ուստի այն նվագարկում է ստանդարտ նվագարկիչը։</string>
     <string name="signin_sign_in">Մուտք գործել</string>
-    <string name="signin_guest">Շարունակել առանց հաշվի</string>
+    <string name="signin_guest">Առանց հաշվի</string>
     <string name="signin_sign_up">Գրանցվել</string>
     <string name="settings_sign_out">Դուրս գալ</string>
     <string name="settings_account">Հաշիվ</string>
@@ -819,19 +824,20 @@
     <string name="account_check_email">Ստուգեք ձեր էլ. փոստը և հաստատեք հասցեն, ապա մուտք գործեք։</string>
     <string name="account_bad_email">Մուտքագրեք վավեր էլ. փոստի հասցե։</string>
     <string name="account_password_short">Գաղտնաբառը պետք է ունենա առնվազն 8 նիշ։</string>
+    <string name="signin_password_empty">Մուտքագրեք ձեր գաղտնաբառը։</string>
     <string name="account_wrong">Սխալ էլ. փոստ կամ գաղտնաբառ։</string>
     <string name="account_signup_refused">Սերվերը չընդունեց այդ հաշիվը։ Գուցե այն արդեն գոյություն ունի։</string>
     <string name="account_failed">Չհաջողվեց կապվել հաշիվների սերվերի հետ։ Փորձեք կրկին։</string>
 
     <string name="account_connected_title">Հաշիվը միացված է</string>
 
-    <string name="account_connected_new">Հաշիվը ստեղծված է</string>
 
-    <string name="account_connected_body">Ձեր հաշիվը միացված է այս հեռուստացույցին։ Ձեր հավելումները, փլագինները, Գրադարանը և Շարունակել դիտումը գալիս են ձեր հաշվից։</string>
+    <string name="welcome_back_name">Բարի վերադարձ, %1$s</string>
+    <string name="welcome_name">Բարի գալուստ, %1$s</string>
+    <string name="welcome_body">Ձեր հավելումները, փլագինները, Գրադարանը և Շարունակել դիտումը գալիս են ձեր հաշվից։</string>
 
     <string name="account_continue">Շարունակել</string>
 
-    <string name="account_connected_in_progress">Ընթացքում</string>
     <string name="account_total">Ընդամենը</string>
     <string name="account_too_many">Չափազանց շատ փորձեր։ Մի փոքր սպասեք և նորից փորձեք։</string>
     <string name="account_no_network">Ինտերնետ կապ չկա։ Ստուգեք ցանցը և նորից փորձեք։</string>
@@ -1117,23 +1123,15 @@
     <string name="theme_amber">Սաթ</string>
     <string name="theme_aqua">Ակվա</string>
     <string name="theme_crimson">Մորեգույն</string>
-    <string name="theme_emerald">Զմրուխտ</string>
-    <string name="theme_gold">Ոսկի</string>
     <string name="theme_indigo">Ինդիգո</string>
     <string name="theme_magenta">Մագենտա</string>
     <string name="theme_ocean">Օվկիանոս</string>
     <string name="theme_original">Բնօրինակ</string>
     <string name="theme_purple">Մանուշակագույն</string>
-    <string name="theme_teal">Փիրուզ</string>
-    <string name="theme_white">Սպիտակ</string>
-    <string name="theme_cerulean">Լազուր</string>
-    <string name="theme_cocoa">Կակաո</string>
+    <string name="theme_peach">Դեղձ</string>
     <string name="theme_forest">Անտառ</string>
-    <string name="theme_midnight">Կեսգիշեր</string>
     <string name="theme_olive">Ձիթապտուղ</string>
     <string name="theme_plum">Սալոր</string>
-    <string name="theme_scarlet">Ալ կարմիր</string>
-    <string name="theme_wine">Գինի</string>
     <string name="player_channels_mono">Մոնո</string>
     <string name="player_channels_stereo">Ստերեո</string>
     <string name="player_channels_count">%1$d ալ.</string>
@@ -1208,8 +1206,10 @@
     <string name="profile_pin_saved">PIN-ը պահվեց</string>
     <string name="profile_pin_changed">PIN-ը փոխվեց</string>
     <string name="profile_pin_removed">PIN կողպեքը հեռացվեց</string>
+    <string name="profile_pin_not_saved">PIN-ի փոփոխությունը չպահպանվեց։ Ստուգեք ցանցը և փորձեք կրկին։</string>
     <string name="profile_settings_copied">Կարգավորումները պատճենվեցին</string>
     <string name="profile_keys_copied">API բանալիները պատճենվեցին</string>
+    <string name="profile_keys_none_missing">Պատճենելու համար պակասող API բանալիներ չկան</string>
     <string name="editor_your_picture">Ձեր նկարը</string>
     <string name="editor_picture_on_site">Ավելացրեք ձեր սեփական նկարը morivia.app-ում</string>
     <string name="addons_web_where">Սկանավորեք կոդը կամ հեռախոսով կամ համակարգչով բացեք %1$s և ընտրեք %2$s։</string>
@@ -1220,7 +1220,13 @@
     <string name="addons_tv_page_added">Ավելացվեց՝ %1$s</string>
     <string name="home_layout_title">Ինչպիսի՞ն լինի Գլխավորը</string>
     <string name="home_layout_sub">Դասավորությունը, որով բացվում է այս պրոֆիլի Գլխավորը։</string>
-    <string name="home_layout_spotlight">Ուշադրության կենտրոնում</string>
-    <string name="home_layout_spotlight_sub">Վերևում մեծ առանձնացված վերնագիր, ապա ֆիլմերի և սերիալների շարքեր</string>
+    <string name="settings_home_layout">Գլխավորի դասավորություն</string>
+    <string name="home_layout_classic">Դասական</string>
+    <string name="home_layout_grid">Ցանց</string>
+    <string name="home_layout_modern">Ժամանակակից</string>
+    <string name="home_layout_classic_sub">Վերևում ընտրված վերնագիր, ապա մեկ շարք ամեն կատեգորիայի համար։</string>
+    <string name="home_layout_grid_sub">Ամեն ինչ մեկ ցանցում, յուրաքանչյուր կատեգորիայի անունը տեսանելի է։</string>
+    <string name="home_layout_modern_sub">Մեկ շարք միաժամանակ՝ ընտրված վերնագրի մեծ նկարի տակ։</string>
+    <string name="home_layout_later">Կհայտնվի ապագա տարբերակում</string>
     <string name="numbers_hours_watched">Դիտված ժամեր</string>
 </resources>

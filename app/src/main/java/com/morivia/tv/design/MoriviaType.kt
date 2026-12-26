@@ -132,3 +132,9 @@ fun warmFonts(context: android.content.Context, words: List<String>) {
 }
 
 private const val WARM_TEXT_PX = 36f
+
+/**
+ * A name somebody chose, set apart from the words and the page around it (395): it reads in the direction of its own first
+ * letter, a Hebrew name in an English app as well as an English one in a Yiddish app. Where it stands does not change.
+ */
+fun ownDirection(name: String): String = if (name.isBlank()) name else "\u2068$name\u2069"

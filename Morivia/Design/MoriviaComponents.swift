@@ -9,7 +9,6 @@ struct MoriviaWordmark: View {
     var theme: MoriviaTheme = .original
     /// The mark takes the theme's colours (the "icon follows theme" setting).
     var markFollowsTheme = false
-    @Environment(AppModel.self) private var app: AppModel?
 
     var body: some View {
         HStack(spacing: markSize / 3) {
@@ -25,15 +24,13 @@ struct MoriviaWordmark: View {
     @ViewBuilder private var mark: some View {
         if markFollowsTheme {
             // A mark in the theme's colours glides to the next colour with the light behind it, never switching at once.
-            let reduce = app?.settings.reduceMotion ?? false
-            let motion: Animation? = reduce ? nil : Animation.timingCurve(0.4, 0, 0.2, 1, duration: 0.48)
             ZStack {
                 MoriviaMark(size: markSize, onThemeColour: onThemeColour, theme: theme, followsTheme: true)
                     .id(theme)
                     .transition(.opacity)
             }
             .frame(width: markSize, height: markSize)
-            .animation(motion, value: theme)
+            .animation(Soft.motion(glowGlide), value: theme)
         } else {
             MoriviaMark(size: markSize, onThemeColour: onThemeColour, theme: theme, followsTheme: false)
         }
@@ -41,7 +38,7 @@ struct MoriviaWordmark: View {
 }
 
 /// The M symbol: in Original's colours, or white with a see-through play mark on theme-coloured screens
-/// (near-black on the White theme).
+/// (near-black on the Peach theme).
 struct MoriviaMark: View {
     let size: CGFloat
     var onThemeColour = false
@@ -57,7 +54,6 @@ struct MoriviaMark: View {
                     .background(Image("MoriviaMarkCutout").resizable().interpolation(.high))
                     .compositingGroup()
                     .mask(Image("MoriviaMarkCutout").resizable().interpolation(.high))
-                    .animation(.easeInOut(duration: 0.32), value: theme)
             } else if onThemeColour {
                 Image("MoriviaMarkCutout")
                     .renderingMode(theme.isLight ? .template : .original)
@@ -70,5 +66,64 @@ struct MoriviaMark: View {
         }
         .frame(width: size, height: size)
         .accessibilityHidden(true)
+    }
+}
+
+/**
+ * Lines that open and close with the side menu's motion when one comes or goes while the list is seen; a line that goes
+ * stays where it was until it has closed.
+ */
+struct SoftLines<Item, Line: View>: View {
+    let items: [Item]
+    let id: (Item) -> String
+    @ViewBuilder let line: (Item) -> Line
+
+    private struct Row: Identifiable {
+        let id: String
+        let item: Item
+    }
+
+    var body: some View {
+        let rows = items.map { Row(id: id($0), item: $0) }
+        VStack(spacing: 0) {
+            ForEach(rows) { row in
+                line(row.item).transition(.opacity)
+            }
+        }
+        .animation(Soft.motion(), value: rows.map(\.id))
+    }
+}
+
+/**
+ * Words with their numbers on one line (395). A number that changes fades over to the new one where it stands, and what
+ * comes after it glides aside if the new one is wider; the words and the other numbers stand still. The line runs from the
+ * side its first word is read from, as one text would.
+ */
+struct SoftNumbers: View {
+    let numbers: [(word: String, count: Int)]
+    let between: String
+    let font: Font
+
+    var body: some View {
+        HStack(spacing: 0) {
+            ForEach(Array(numbers.enumerated()), id: \.offset) { at, one in
+                Text((at > 0 ? between : "") + one.word + "\u{00A0}")
+                ZStack(alignment: .leading) {
+                    Text(String(one.count)).id(one.count).transition(.opacity)
+                }
+                .animation(Soft.motion(), value: one.count)
+            }
+        }
+        .font(font)
+        .lineLimit(1)
+        .fixedSize()
+        .environment(\.layoutDirection, Self.fromRight(numbers.first?.word ?? "") ? .rightToLeft : .leftToRight)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// Whether [text] is read from the right: its first letter is Hebrew, Yiddish or Arabic.
+    static func fromRight(_ text: String) -> Bool {
+        guard let first = text.unicodeScalars.first(where: { $0.properties.isAlphabetic }) else { return false }
+        return (0x0590...0x08FF).contains(first.value) || (0xFB1D...0xFDFF).contains(first.value) || (0xFE70...0xFEFF).contains(first.value)
     }
 }

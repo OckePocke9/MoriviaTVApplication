@@ -74,16 +74,20 @@ func seriesComplete(_ videos: [Video], _ watched: Set<String>, _ today: String) 
 @MainActor @Observable
 final class HistoryStore {
     /// Hears what the viewer changes on this TV; imports from the account are not reported.
-    @ObservationIgnored weak var sync: HistorySync?
+    @ObservationIgnored weak var sync: AccountSync?
 
     /// The profile's rules for Next up.
     @ObservationIgnored var fromFurthest: () -> Bool = { false }
     @ObservationIgnored var showUnaired: () -> Bool = { false }
 
+    /// Told when a film or episode is played to its end here (key, minutes); a mark set by hand is not (389).
+    @ObservationIgnored var onPlayedToEnd: (String, Int?) -> Void = { _, _ in }
+
     /// Continue Watching leaves out what was last played before this moment; 0 keeps everything.
     @ObservationIgnored var progressSince: () -> Int64 = { 0 }
 
-    private(set) var library: [SavedTitle] = []
+    private(set) var library: [SavedTitle] = [] { didSet { libraryIds = Set(library.map(\.title.id)) } }
+    @ObservationIgnored private var libraryIds: Set<String> = []
     private var progress: [String: WatchEntry] = [:]
     private var watched: Set<String> = []
     /// Morivia's own watch history: what was watched or marked in Morivia, here or on the account's other devices.
@@ -101,7 +105,10 @@ final class HistoryStore {
     @ObservationIgnored private var pendingDeletes: [String: (String, String)] = [:]
     @ObservationIgnored private(set) var libraryCursor: Int64 = 0
     @ObservationIgnored private(set) var libraryJoined = false
+    /// Counts changes made here, so a send that raced a newer change does not clear it.
     @ObservationIgnored private var libraryRevision: Int64 = 0
+    /// Library keys ("type:id") brought in once, or known from the account: never brought in again by themselves (389).
+    @ObservationIgnored private var broughtIn: Set<String> = []
 
     var loadedProfile: String? { profileId }
 
@@ -110,6 +117,7 @@ final class HistoryStore {
     var watchedCount: Int { own.count }
 
     private func prefs(_ id: String) -> Prefs { Prefs.named("morivia_history_\(id)", .file) }
+    private func importPrefs(_ id: String) -> Prefs { Prefs.named("morivia_import_\(id)", .file) }
 
     func loadFor(_ id: String) {
         profileId = id
@@ -144,10 +152,12 @@ final class HistoryStore {
         libraryCursor = p.long(Keys.cursor)
         libraryJoined = p.bool(Keys.joined)
         libraryRevision = p.long(Keys.revision)
+        broughtIn = importPrefs(id).stringSet(Keys.broughtIn)
     }
 
     func deleteFor(_ id: String) {
         prefs(id).clear()
+        importPrefs(id).clear()
         guard id == profileId else { return }
         library = []
         progress = [:]
@@ -160,11 +170,15 @@ final class HistoryStore {
         pendingDeletes = [:]
         libraryCursor = 0
         libraryJoined = false
+        broughtIn = []
     }
 
     // MARK: Library
 
-    func inLibrary(_ id: String) -> Bool { library.contains { $0.title.id == id } }
+    func inLibrary(_ id: String) -> Bool {
+        // The list is read too, so a page showing the answer follows it.
+        !library.isEmpty && libraryIds.contains(id)
+    }
 
     func toggleLibrary(_ title: MetaPreview) {
         if !inLibrary(title.id) {
@@ -218,6 +232,48 @@ final class HistoryStore {
         }
     }
 
+    // MARK: Titles brought in from the services (389)
+
+    func broughtInKeys() -> Set<String> { broughtIn }
+
+    /// How many more titles the account takes for this profile: removals not sent yet still count there.
+    func libraryRoom() -> Int { LibraryImport.limit - library.count - pendingDeletes.count }
+
+    /// The keys in the Library now ("type:id").
+    func libraryKeys() -> Set<String> { Set(library.map { syncKey($0.title.type, $0.title.id) }) }
+
+    /// Keys to keep as brought in (from the account, or from another TV): they never come in by themselves.
+    func noteBroughtIn(_ forProfile: String?, _ keys: [String]) {
+        guard let forProfile, forProfile == profileId else { return }
+        let fresh: [String] = keys.filter { !$0.trimmed.isEmpty && !broughtIn.contains($0) }
+        if fresh.isEmpty { return }
+        broughtIn.formUnion(fresh)
+        importPrefs(forProfile).put(Keys.broughtIn, broughtIn)
+    }
+
+    /**
+     * Titles from the services (389), as one change: one list change, one save, one send to the account, as for what a
+     * guest brought along. What the Library has, or had brought in before, is left out; nothing is removed. Returns the
+     * keys that came in.
+     */
+    @discardableResult
+    func addImported(_ forProfile: String?, _ titles: [SavedTitle]) -> [String] {
+        guard let forProfile, forProfile == profileId, !titles.isEmpty else { return [] }
+        var have: Set<String> = libraryKeys().union(broughtIn)
+        let fresh: [SavedTitle] = titles.filter { have.insert(syncKey($0.title.type, $0.title.id)).inserted }
+        if fresh.isEmpty { return [] }
+        let keys: [String] = fresh.map { syncKey($0.title.type, $0.title.id) }
+        library = stable(library + fresh) { $0.addedAt > $1.addedAt }
+        pendingUpserts.formUnion(keys)
+        for key in keys { pendingDeletes[key] = nil }
+        libraryRevision += 1
+        noteBroughtIn(forProfile, keys)
+        saveLibrary()
+        saveLibrarySync()
+        sync?.pushLibrary()
+        return keys
+    }
+
     /// The account has what was sent; anything changed here meanwhile stays waiting.
     func librarySent(_ sent: PendingLibrary) {
         guard sent.profileId == profileId, sent.revision == libraryRevision else { return }
@@ -241,6 +297,8 @@ final class HistoryStore {
         }
         var merged: [String: SavedTitle] = [:]
         for r in remote { merged[syncKey(r.title.type, r.title.id)] = keepLogo(r, local) }
+        // What the account has is known here: a service never brings it in again by itself (389).
+        noteBroughtIn(forProfile, Array(merged.keys))
         for key in pendingDeletes.keys { merged[key] = nil }
         for key in pendingUpserts { if let s = local[key] { merged[key] = s } }
         library = merged.values.sorted { $0.addedAt > $1.addedAt }
@@ -275,6 +333,8 @@ final class HistoryStore {
             if let saved = change.saved { merged[key] = keepLogo(saved, local) } else { merged[key] = nil }
         }
         library = merged.values.sorted { $0.addedAt > $1.addedAt }
+        // Saved or removed on the account: known here, so a service never brings it back by itself (389).
+        noteBroughtIn(forProfile, changes.map { syncKey($0.type, $0.id) })
         let newest: Int64 = changes.map(\.eventId).max() ?? 0
         libraryCursor = max(libraryCursor, newest)
         saveLibrary()
@@ -361,7 +421,9 @@ final class HistoryStore {
     /// Where playback of a video should start again.
     func resumeMs(_ videoId: String) -> Int64 { progress[videoId]?.positionMs ?? 0 }
 
-    /// One entry per title for Continue Watching, the most recently watched first.
+    /// The length the resume point was measured against; Trakt gives a share of the listed runtime.
+    func resumeLengthMs(_ videoId: String) -> Int64 { progress[videoId]?.durationMs ?? 0 }
+
     /// The series and films being watched, unaired next episodes too: the new-episodes row looks for these.
     func watchingTitles() -> [MetaPreview] {
         let since: Int64 = progressSince()
@@ -370,6 +432,7 @@ final class HistoryStore {
         return kept.map(\.title)
     }
 
+    /// One entry per title for Continue Watching, the most recently watched first.
     func continueWatching() -> [WatchEntry] {
         let unaired: Bool = showUnaired()
         let sorted: [WatchEntry] = progress.values.sorted { $0.updatedAt > $1.updatedAt }
@@ -392,6 +455,11 @@ final class HistoryStore {
             if !isWatched(videoId) || progress[videoId] != nil {
                 finish(meta, video)
                 report(meta, [video], true)
+                // Played to the end in Morivia: the only way Hours watched grows after its start (389).
+                let whole: Bool = video?.season != nil && video?.episode != nil
+                let key: String = whole ? videoKey(meta.id, video?.season, video?.episode) : videoId
+                let minutes = Int(durationMs / 60_000)
+                onPlayedToEnd(key, minutes > 0 ? minutes : nil)
             }
             return
         }
@@ -407,20 +475,44 @@ final class HistoryStore {
         own.insert(videoId)
         var next: [String: WatchEntry] = progress
         next[videoId] = nil
-        if let video {
-            var last: Video = video
-            if fromFurthest() {
-                let seen: [Video] = meta.videos.filter { ($0.season ?? 0) > 0 && watched.contains($0.id) }
-                if let furthest = seen.max(by: Video.inOrder) { last = furthest }
-            }
-            if let upcoming = meta.episodeAfter(last), !watched.contains(upcoming.id), next[upcoming.id] == nil {
-                next[upcoming.id] = entryFor(meta, upcoming, 0, 0)
-            }
+        if let video, let upcoming = meta.nextEpisode(video, watched: watched, inProgress: { next[$0] != nil }, fromFurthest: fromFurthest()) {
+            next[upcoming.id] = entryFor(meta, upcoming, 0, 0)
         }
         progress = next
         saveProgress()
         saveWatched()
         noteSeries(meta)
+    }
+
+    /// When this TV last had [titleId] in Continue Watching, or it was taken out there; the beginning of time when never.
+    func shownAt(_ titleId: String) -> Int64 {
+        let newest: Int64 = progress.values.filter { $0.title.id == titleId }.map(\.updatedAt).max() ?? .min
+        return max(newest, dismissed[titleId] ?? .min)
+    }
+
+    /**
+     * Episodes watched on another device of the account (395): the next one of each series comes into Continue Watching
+     * as when it is watched here ([finish]), with the time of the mark. Nothing is sent. Returns how many came in.
+     */
+    func addNextFromAccount(_ forProfile: String, _ found: [(MetaDetail, SeriesMark)]) -> Int {
+        guard forProfile == profileId else { return 0 }
+        var next: [String: WatchEntry] = progress
+        for (meta, mark) in found {
+            // Started, watched on or taken out here while it was looked up: that is newer.
+            if mark.at <= shownAt(mark.titleId) { continue }
+            guard let video = meta.videos.first(where: { $0.season == mark.season && $0.episode == mark.episode }) else { continue }
+            guard watched.contains(video.id) || watched.contains(videoKey(mark.titleId, mark.season, mark.episode)) else { continue }
+            if let upcoming = meta.nextEpisode(video, watched: watched, inProgress: { next[$0] != nil }, fromFurthest: fromFurthest()) {
+                next[upcoming.id] = entryFor(meta, upcoming, 0, 0, at: mark.at)
+            }
+        }
+        let added: Int = next.count - progress.count
+        if added > 0 {
+            progress = next
+            saveProgress()
+        }
+        for (meta, _) in found { noteSeries(meta) }
+        return added
     }
 
     func setWatched(_ meta: MetaDetail, _ videos: [Video?], _ value: Bool) {
@@ -469,13 +561,22 @@ final class HistoryStore {
     }
 
     func forgetProgress(_ videoId: String) {
-        if let e = progress[videoId] { sync?.forget([HistorySync.progressKey(e.title.id, e.season, e.episode)]) }
+        if let e = progress[videoId] { sync?.forget([AccountSync.progressKey(e.title.id, e.season, e.episode)]) }
         progress[videoId] = nil
         saveProgress()
     }
 
     /// Every position kept here, for the account sync.
     func positions() -> [WatchEntry] { Array(progress.values) }
+
+    /// Takes away watched marks removed on the account elsewhere (383). Nothing is reported: the account already knows.
+    func forgetWatchedFromAccount(_ videoIds: Set<String>) {
+        let gone: Set<String> = videoIds.filter { watched.contains($0) || own.contains($0) }
+        if gone.isEmpty { return }
+        watched.subtract(gone)
+        own.subtract(gone)
+        saveWatched()
+    }
 
     /// Takes away positions the account no longer has. Nothing is reported: the account already knows.
     func dropProgress(_ videoIds: [String]) {
@@ -484,12 +585,12 @@ final class HistoryStore {
         saveProgress()
     }
 
-    /// Empties Continue Watching; watched marks stay.
+    /// Empties Continue Watching, on the account too; the library and watched marks stay.
     func clearContinue() {
         // Without telling the account, the next sync would bring every entry back.
         var keys: [String] = []
         for e in progress.values {
-            keys.append(HistorySync.progressKey(e.title.id, e.season, e.episode))
+            keys.append(AccountSync.progressKey(e.title.id, e.season, e.episode))
             keys.append(e.videoId)
         }
         sync?.forget(keys.distinct { $0 })
@@ -497,12 +598,29 @@ final class HistoryStore {
         saveProgress()
     }
 
+    /**
+     * Titles taken out of Continue Watching on another TV of the account (389), with when: a position from before
+     * that stays out here too, one from after it (watched again) comes back as usual.
+     */
+    func noteRemovedFromContinue(_ forProfile: String?, _ removed: [String: Int64]) {
+        guard let forProfile, forProfile == profileId, !removed.isEmpty else { return }
+        let newer: [String: Int64] = removed.filter { $0.value > (dismissed[$0.key] ?? .min) }
+        if newer.isEmpty { return }
+        dismissed.merge(newer) { _, new in new }
+        saveDismissed()
+        let next: [String: WatchEntry] = progress.filter { $0.value.updatedAt > (newer[$0.value.title.id] ?? .min) }
+        if next.count != progress.count {
+            progress = next
+            saveProgress()
+        }
+    }
+
     /// Takes a title out of Continue Watching; watched marks stay.
     func removeFromContinue(_ titleId: String) {
         let gone: [WatchEntry] = progress.values.filter { $0.title.id == titleId }
         var keys: [String] = []
         for e in gone {
-            keys.append(HistorySync.progressKey(titleId, e.season, e.episode))
+            keys.append(AccountSync.progressKey(titleId, e.season, e.episode))
             keys.append(e.videoId)
         }
         sync?.forget(keys.distinct { $0 })
@@ -516,25 +634,29 @@ final class HistoryStore {
         sync?.watched(meta.id, meta.type, meta.name, videos.map { ($0?.season, $0?.episode) }, value)
     }
 
-    private func entryFor(_ meta: MetaDetail, _ video: Video?, _ position: Int64, _ duration: Int64) -> WatchEntry {
+    private func entryFor(_ meta: MetaDetail, _ video: Video?, _ position: Int64, _ duration: Int64, at: Int64 = nowMs()) -> WatchEntry {
         WatchEntry(videoId: video?.id ?? meta.id, title: meta.preview, season: video?.season, episode: video?.episode,
                    videoTitle: video?.title, released: video?.released, positionMs: position, durationMs: duration,
-                   updatedAt: nowMs())
+                   updatedAt: at)
     }
 
     /// Copies what the account knows onto this TV; newer positions here are kept.
     func importAccount(_ watchedThere: Set<String>, _ positionsThere: [WatchEntry], rewatching: Set<String>) {
-        merge(watchedThere, positionsThere, rewatching: rewatching, morivia: true)
+        merge(watchedThere, positionsThere, rewatching: rewatching, morivia: true, toAccount: false)
     }
 
-    /// Copies what a tracking service knows onto this TV; newer positions here are kept. Its marks are not
-    /// Morivia's own history.
-    func `import`(_ found: TrackHistory) {
-        merge(found.watched, found.progress, rewatching: [], morivia: false)
+    /**
+     * Copies what a tracking service knows onto this TV; newer positions here are kept. Its marks are not Morivia's own
+     * history. [toAccount] (390): a position it brings that is newer than this TV's is also kept on the account, through
+     * the same push as one watched here, so every TV signed in shows it. Nothing is sent to the services.
+     */
+    func `import`(_ found: TrackHistory, toAccount: Bool = false) {
+        merge(found.watched, found.progress, rewatching: [], morivia: false, toAccount: toAccount)
     }
 
     /// [morivia] is true for what comes from the Morivia account, which is Morivia's own history.
-    private func merge(_ watchedThere: Set<String>, _ positionsThere: [WatchEntry], rewatching: Set<String>, morivia: Bool) {
+    private func merge(_ watchedThere: Set<String>, _ positionsThere: [WatchEntry], rewatching: Set<String>, morivia: Bool,
+                       toAccount: Bool) {
         // An hourly sync of a large library mostly brings what is known already: nothing is copied or written then.
         let newMarks: Bool = !watchedThere.isSubset(of: watched)
         let newOwn: Bool = morivia && !watchedThere.isSubset(of: own)
@@ -550,7 +672,11 @@ final class HistoryStore {
             let removed: Bool = e.updatedAt <= removedAt
             let allowed: Bool = !watched.contains(e.videoId) || rewatching.contains(e.videoId)
             let newer: Bool = here == nil || here!.updatedAt < e.updatedAt
-            if !removed && allowed && newer { next[e.videoId] = e }
+            if !removed && allowed && newer {
+                next[e.videoId] = e
+                // Finished titles and the ones taken off Continue Watching never get here; the account keeps the newest.
+                if toAccount { sync?.progress(e) }
+            }
         }
         if next != progress {
             progress = next
@@ -637,6 +763,8 @@ final class HistoryStore {
         static let own = "watched_own", ratings = "ratings", dismissed = "dismissed"
         static let pendingSaved = "library_pending_saved", pendingRemoved = "library_pending_removed"
         static let cursor = "library_cursor", joined = "library_joined", revision = "library_revision"
+        /// The brought-in library keys (389), in their own set per profile.
+        static let broughtIn = "brought_in"
     }
 
     static let minProgressMs: Int64 = 10_000

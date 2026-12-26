@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="who_title">ვინ უყურებს?</string>
     <string name="who_subtitle">გასაგრძელებლად აირჩიეთ პროფილი</string>
+    <string name="who_subtitle_none">გასაგრძელებლად შექმენით პროფილი</string>
     <string name="who_add">პროფილის დამატება</string>
     <string name="editor_new_title">პროფილის დამატება</string>
     <string name="editor_edit_title">პროფილის რედაქტირება</string>
@@ -27,6 +28,9 @@
     <string name="pin_choose">აირჩიეთ 4-ციფრიანი PIN</string>
     <string name="pin_confirm">შეიყვანეთ PIN ხელახლა</string>
     <string name="pin_wrong">არასწორი PIN. სცადეთ ხელახლა.</string>
+    <string name="pin_already">ამ პროფილს უკვე აქვს PIN. ჯერ ის შეიყვანეთ.</string>
+    <string name="pin_cant_check">PIN-ის შემოწმება ახლა ვერ ხერხდება. სცადეთ ხელახლა.</string>
+    <string name="pin_checking">მოწმდება…</string>
     <string name="pin_blocked">ძალიან ბევრი არასწორი მცდელობა. სცადეთ ხელახლა %1$s-ში</string>
     <string name="pin_mismatch">PIN-ები არ ემთხვევა. აირჩიეთ PIN ხელახლა.</string>
     <string name="pin_cancel">გაუქმება</string>
@@ -597,6 +601,7 @@
     <string name="experience_essential_card">მარტივი არჩევანი. მხოლოდ ის პარამეტრები, რაც უმეტესობას სჭირდება: დამატებები, გარეგნობა, ძირითადი დაკვრა და თვალყურის დევნება.</string>
     <string name="experience_advanced_card">სრული კონტროლი. Morivia-ს ყველა პარამეტრი, დაკვრისა და განლაგების დახვეწილი დეტალების ჩათვლით.</string>
     <string name="experience_pane_intro">გადართვა მხოლოდ მალავს ან აჩენს გვერდებს. თქვენი პარამეტრები უცვლელი რჩება.</string>
+    <string name="experience_change_to">გადავიდეთ %1$s რეჟიმზე?</string>
     <string name="phone_page_plugins">პლაგინების რეპოზიტორიები</string>
     <string name="more_audio_delay">ხმის დაყოვნება  %1$s წმ</string>
     <string name="more_audio_later">ხმა გვიან</string>
@@ -789,7 +794,7 @@
     <string name="tmdb_most_voted">ყველაზე მეტი ხმით</string>
     <string name="notice_standard_player">MPV-ს აქ ამ ვიდეოსთან პრობლემა აქვს, ამიტომ მას სტანდარტული პლეერი უკრავს.</string>
     <string name="signin_sign_in">შესვლა</string>
-    <string name="signin_guest">ანგარიშის გარეშე გაგრძელება</string>
+    <string name="signin_guest">ანგარიშის გარეშე</string>
     <string name="signin_sign_up">რეგისტრაცია</string>
     <string name="settings_sign_out">გასვლა</string>
     <string name="settings_account">ანგარიში</string>
@@ -814,19 +819,20 @@
     <string name="account_check_email">შეამოწმეთ ელფოსტა და დაადასტურეთ მისამართი, შემდეგ შედით.</string>
     <string name="account_bad_email">შეიყვანეთ სწორი ელფოსტის მისამართი.</string>
     <string name="account_password_short">პაროლს სჭირდება მინიმუმ 8 სიმბოლო.</string>
+    <string name="signin_password_empty">შეიყვანეთ თქვენი პაროლი.</string>
     <string name="account_wrong">არასწორი ელფოსტა ან პაროლი.</string>
     <string name="account_signup_refused">სერვერმა ეს ანგარიში არ მიიღო. შესაძლოა უკვე არსებობს.</string>
     <string name="account_failed">ანგარიშების სერვერთან დაკავშირება ვერ მოხერხდა. სცადეთ ხელახლა.</string>
 
     <string name="account_connected_title">ანგარიში დაკავშირებულია</string>
 
-    <string name="account_connected_new">ანგარიში შეიქმნა</string>
 
-    <string name="account_connected_body">თქვენი ანგარიში დაკავშირებულია ამ ტელევიზორზე. თქვენი დამატებები, პლაგინები, ბიბლიოთეკა და ყურების გაგრძელება მოდის თქვენი ანგარიშიდან.</string>
+    <string name="welcome_back_name">კვლავ მოგესალმებით, %1$s</string>
+    <string name="welcome_name">მოგესალმებით, %1$s</string>
+    <string name="welcome_body">თქვენი დამატებები, პლაგინები, ბიბლიოთეკა და ყურების გაგრძელება მოდის თქვენი ანგარიშიდან.</string>
 
     <string name="account_continue">გაგრძელება</string>
 
-    <string name="account_connected_in_progress">მიმდინარე</string>
     <string name="account_total">სულ</string>
     <string name="account_too_many">ძალიან ბევრი მცდელობა. ცოტა მოიცადეთ და ისევ სცადეთ.</string>
     <string name="account_no_network">ინტერნეტთან კავშირი არ არის. შეამოწმეთ ქსელი და ისევ სცადეთ.</string>
@@ -1112,23 +1118,15 @@
     <string name="theme_amber">ქარვა</string>
     <string name="theme_aqua">აკვა</string>
     <string name="theme_crimson">ჟოლოსფერი</string>
-    <string name="theme_emerald">ზურმუხტი</string>
-    <string name="theme_gold">ოქრო</string>
     <string name="theme_indigo">ინდიგო</string>
     <string name="theme_magenta">მაჯენტა</string>
     <string name="theme_ocean">ოკეანე</string>
     <string name="theme_original">ორიგინალი</string>
     <string name="theme_purple">იისფერი</string>
-    <string name="theme_teal">ზღვისფერი</string>
-    <string name="theme_white">თეთრი</string>
-    <string name="theme_cerulean">ცისფერი</string>
-    <string name="theme_cocoa">კაკაო</string>
+    <string name="theme_peach">ატამი</string>
     <string name="theme_forest">ტყე</string>
-    <string name="theme_midnight">შუაღამე</string>
     <string name="theme_olive">ზეთისხილი</string>
     <string name="theme_plum">ქლიავი</string>
-    <string name="theme_scarlet">ალისფერი</string>
-    <string name="theme_wine">ღვინო</string>
     <string name="player_channels_mono">მონო</string>
     <string name="player_channels_stereo">სტერეო</string>
     <string name="player_channels_count">%1$d არხი</string>
@@ -1203,8 +1201,10 @@
     <string name="profile_pin_saved">PIN შენახულია</string>
     <string name="profile_pin_changed">PIN შეიცვალა</string>
     <string name="profile_pin_removed">PIN დაბლოკვა მოიხსნა</string>
+    <string name="profile_pin_not_saved">PIN-ის ცვლილება არ შეინახა. შეამოწმეთ ქსელი და სცადეთ ხელახლა.</string>
     <string name="profile_settings_copied">პარამეტრები დაკოპირდა</string>
     <string name="profile_keys_copied">API გასაღებები დაკოპირდა</string>
+    <string name="profile_keys_none_missing">დასაკოპირებელი გამოტოვებული API გასაღებები არ არის</string>
     <string name="editor_your_picture">თქვენი სურათი</string>
     <string name="editor_picture_on_site">დაამატეთ საკუთარი სურათი morivia.app-ზე</string>
     <string name="addons_web_where">დაასკანერეთ კოდი ან ტელეფონში თუ კომპიუტერში გახსენით %1$s და აირჩიეთ %2$s.</string>
@@ -1215,7 +1215,13 @@
     <string name="addons_tv_page_added">დაემატა: %1$s</string>
     <string name="home_layout_title">როგორი იყოს მთავარი?</string>
     <string name="home_layout_sub">განლაგება, რომლითაც ამ პროფილის მთავარი იხსნება.</string>
-    <string name="home_layout_spotlight">ყურადღების ცენტრში</string>
-    <string name="home_layout_spotlight_sub">ზემოთ დიდი რჩეული სათაური, შემდეგ ფილმებისა და სერიალების რიგები</string>
+    <string name="settings_home_layout">მთავარის განლაგება</string>
+    <string name="home_layout_classic">კლასიკური</string>
+    <string name="home_layout_grid">ბადე</string>
+    <string name="home_layout_modern">თანამედროვე</string>
+    <string name="home_layout_classic_sub">ზემოთ რჩეული სათაური, შემდეგ თითო რიგი თითოეულ კატეგორიაზე.</string>
+    <string name="home_layout_grid_sub">ყველაფერი ერთ ბადეში, თითოეული კატეგორიის სახელი ჩანს.</string>
+    <string name="home_layout_modern_sub">თითო რიგი არჩეული სათაურის დიდი სურათის ქვეშ.</string>
+    <string name="home_layout_later">დაემატება მომავალ ვერსიაში</string>
     <string name="numbers_hours_watched">ნანახი საათები</string>
 </resources>

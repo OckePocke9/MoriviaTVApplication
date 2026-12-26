@@ -151,7 +151,7 @@ private fun glowPicture(theme: MoriviaTheme, base: Color, screen: androidx.compo
             (screen.height / GLOW_SCALE).coerceAtLeast(1f).toInt().toFloat(),
         )
         val original = theme == MoriviaTheme.ORIGINAL
-        val strength = if (theme.isLight) 0.18f else 0.40f
+        val strength = 0.40f
         val high = (if (original) MoriviaTheme.OriginalViolet else theme.accent).copy(alpha = strength)
         val low = (if (original) MoriviaTheme.OriginalCyan else theme.accent).copy(alpha = strength * 0.7f)
         val picture = androidx.compose.ui.graphics.ImageBitmap(small.width.toInt(), small.height.toInt())
