@@ -317211,6 +317211,928 @@
         }
       }
     },
+    "playback_ks_on_fail": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спрабаваць KSPlayer, калі крыніца не запускаецца"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пробвай KSPlayer, ако източник не стартира"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esaeañ KSPlayer ma ne loc’h ket ur vammenn"
+          }
+        },
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokušaj KSPlayer ako se izvor ne pokrene"
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova KSPlayer si una font no s’inicia"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zkusit KSPlayer, když se zdroj nespustí"
+          }
+        },
+        "cy": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rhoi cynnig ar KSPlayer os nad yw ffynhonnell yn dechrau"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prøv KSPlayer, hvis en kilde ikke starter"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KSPlayer versuchen, wenn eine Quelle nicht startet"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Δοκιμή KSPlayer αν μια πηγή δεν ξεκινά"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try KSPlayer if a source does not start"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probar KSPlayer si una fuente no se inicia"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proovi KSPlayerit, kui allikas ei käivitu"
+          }
+        },
+        "eu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probatu KSPlayer iturburu bat abiarazten ez bada"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kokeile KSPlayeria, jos lähde ei käynnisty"
+          }
+        },
+        "fo": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Royn KSPlayer, um ein kelda ikki byrjar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Essayer KSPlayer si une source ne démarre pas"
+          }
+        },
+        "fy": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KSPlayer besykje as in boarne net start"
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bain triail as KSPlayer mura dtosaíonn foinse"
+          }
+        },
+        "gd": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Feuch KSPlayer mura tòisich tùs"
+          }
+        },
+        "gl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probar KSPlayer se unha fonte non se inicia"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pokušaj KSPlayer ako se izvor ne pokrene"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KSPlayer kipróbálása, ha egy forrás nem indul"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prófa KSPlayer ef uppspretta fer ekki í gang"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova KSPlayer se una fonte non parte"
+          }
+        },
+        "lb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KSPlayer probéieren, wann eng Quell net start"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bandyti KSPlayer, jei šaltinis nepasileidžia"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Izmēģināt KSPlayer, ja avots nesāk darboties"
+          }
+        },
+        "mk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пробај KSPlayer ако изворот не се стартува"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ipprova KSPlayer jekk sors ma jibdiex"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prøv KSPlayer hvis en kilde ikke starter"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KSPlayer proberen als een bron niet start"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prøv KSPlayer om ei kjelde ikkje startar"
+          }
+        },
+        "no": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prøv KSPlayer hvis en kilde ikke starter"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spróbuj KSPlayer, jeśli źródło się nie uruchamia"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Experimentar o KSPlayer se uma fonte não iniciar"
+          }
+        },
+        "rm": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empruvar KSPlayer sch’ina funtauna na cumenza betg"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Încearcă KSPlayer dacă o sursă nu pornește"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пробовать KSPlayer, если источник не запускается"
+          }
+        },
+        "se": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geahččal KSPlayer jus gáldu ii álggahuvvo"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skúsiť KSPlayer, keď sa zdroj nespustí"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poskusi KSPlayer, če se vir ne zažene"
+          }
+        },
+        "sq": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provo KSPlayer nëse një burim nuk niset"
+          }
+        },
+        "sr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пробај KSPlayer ако се извор не покрене"
+          }
+        },
+        "sr-Latn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probaj KSPlayer ako se izvor ne pokrene"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prova KSPlayer om en källa inte startar"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пробувати KSPlayer, якщо джерело не запускається"
+          }
+        },
+        "an": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prebar KSPlayer si una fuent no empecipia"
+          }
+        },
+        "ast": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Probar KSPlayer si una fonte nun anicia"
+          }
+        },
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mənbə başlamasa KSPlayer-i sına"
+          }
+        },
+        "ba": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сығанаҡ башланмаһа, KSPlayer һынап ҡарау"
+          }
+        },
+        "co": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pruvà KSPlayer s’è una fonte ùn principia micca"
+          }
+        },
+        "csb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spróbùjë KSPlayer, czej zdrzódło nie rëszô"
+          }
+        },
+        "cv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ҫӑлкуҫ пуҫланмасан KSPlayer-па хӑтланса пӑх"
+          }
+        },
+        "dsb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KSPlayer wopytaś, gaž se žrědło njestartujo"
+          }
+        },
+        "fur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prove KSPlayer se une sorzint no partìs"
+          }
+        },
+        "gsw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KSPlayer probiere, wänn e Quelle nöd startet"
+          }
+        },
+        "gv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prow KSPlayer my nagh vel bun toshiaght"
+          }
+        },
+        "hsb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KSPlayer spytać, hdyž so žórło njestartuje"
+          }
+        },
+        "hy": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Փորձել KSPlayer, եթե աղբյուրը չի սկսվում"
+          }
+        },
+        "ka": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KSPlayer-ის ცდა, თუ წყარო არ ირთვება"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дереккөз іске қосылмаса, KSPlayer-ді байқап көру"
+          }
+        },
+        "kw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assaya KSPlayer mar ny dhalleth fenten"
+          }
+        },
+        "la": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conare KSPlayer si fons non incipit"
+          }
+        },
+        "li": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KSPlayer perbere es ’n bron neet start"
+          }
+        },
+        "nds": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "KSPlayer versöken, wenn en Born nich anfangt"
+          }
+        },
+        "oc": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ensajar KSPlayer se una font se lança pas"
+          }
+        },
+        "sc": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proa KSPlayer si una fonte no cumintzat"
+          }
+        },
+        "sma": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pryövh KSPlayer jis gaaltije ij aelkieh"
+          }
+        },
+        "smj": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gæhttjala KSPlayer jus gáldo ij álgge"
+          }
+        },
+        "smn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keččal KSPlayer, jis kaldâ ij álgá"
+          }
+        },
+        "sms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ǩeâčč KSPlayer jõs käʹlddi ij aʹlǧǧ"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir kaynak başlamazsa KSPlayer’ı dene"
+          }
+        },
+        "tt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чыганак башланмаса, KSPlayer белән тырышу"
+          }
+        },
+        "wa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sayî KSPlayer si on sourdant n’ enonde nén"
+          }
+        },
+        "yi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "פּרוּוון KSPlayer אויב אַ מקור הייבט זיך נישט אָן"
+          }
+        }
+      }
+    },
+    "playback_ks_on_fail_sub": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Адкрывае тую ж крыніцу ў KSPlayer, перш чым спрабаваць іншую"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отваря същия източник в KSPlayer, преди да се пробва друг"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digeriñ a ra an hevelep mammenn e KSPlayer a-raok esaeañ unan all"
+          }
+        },
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otvara isti izvor u KSPlayeru prije nego što se pokuša drugi"
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Obre la mateixa font a KSPlayer abans de provar-ne una altra"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otevře stejný zdroj v KSPlayer, než se zkusí jiný"
+          }
+        },
+        "cy": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yn agor yr un ffynhonnell yn KSPlayer cyn rhoi cynnig ar un arall"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åbner samme kilde i KSPlayer, før en anden prøves"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet dieselbe Quelle in KSPlayer, bevor eine andere versucht wird"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ανοίγει την ίδια πηγή στο KSPlayer πριν δοκιμαστεί άλλη"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the same source in KSPlayer before another one is tried"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la misma fuente en KSPlayer antes de probar otra"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avab sama allika KSPlayeris, enne kui proovitakse teist"
+          }
+        },
+        "eu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iturburu bera KSPlayerren irekitzen du beste bat probatu aurretik"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avaa saman lähteen KSPlayerissa ennen kuin toista kokeillaan"
+          }
+        },
+        "fo": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Letur somu keldu upp í KSPlayer, áðrenn ein onnur verður roynd"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvre la même source dans KSPlayer avant d’en essayer une autre"
+          }
+        },
+        "fy": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iepenet deselde boarne yn KSPlayer foardat in oare besocht wurdt"
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Osclaíonn sé an fhoinse chéanna i KSPlayer sula ndéantar triail as foinse eile"
+          }
+        },
+        "gd": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fosglaidh e an aon tùs ann am KSPlayer mus fheuchar tùs eile"
+          }
+        },
+        "gl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre a mesma fonte en KSPlayer antes de probar outra"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otvara isti izvor u KSPlayeru prije nego što se pokuša drugi"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ugyanazt a forrást KSPlayerben nyitja meg, mielőtt egy másikat kipróbálna"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnar sömu uppsprettu í KSPlayer áður en önnur er prófuð"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apre la stessa fonte in KSPlayer prima di provarne un’altra"
+          }
+        },
+        "lb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mécht déiselwecht Quell an KSPlayer op, ier eng aner probéiert gëtt"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atidaro tą patį šaltinį KSPlayer prieš bandant kitą"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atver to pašu avotu KSPlayer, pirms tiek izmēģināts cits"
+          }
+        },
+        "mk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Го отвора истиот извор во KSPlayer пред да се проба друг"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jiftaħ l-istess sors f’KSPlayer qabel ma jiġi ppruvat ieħor"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åpner samme kilde i KSPlayer før en annen prøves"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opent dezelfde bron in KSPlayer voordat een andere wordt geprobeerd"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnar same kjelde i KSPlayer før ei anna vert prøvd"
+          }
+        },
+        "no": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Åpner samme kilde i KSPlayer før en annen prøves"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otwiera to samo źródło w KSPlayer, zanim zostanie wypróbowane inne"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre a mesma fonte no KSPlayer antes de experimentar outra"
+          }
+        },
+        "rm": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avra la medema funtauna en KSPlayer avant ch’ina autra vegnia empruvada"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deschide aceeași sursă în KSPlayer înainte de a încerca alta"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открывает тот же источник в KSPlayer, прежде чем пробовать другой"
+          }
+        },
+        "se": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rahpá seamma gáldu KSPlayer:s ovdal go eará geahččaluvvo"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otvorí rovnaký zdroj v KSPlayer, kým sa skúsi iný"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odpre isti vir v KSPlayer, preden se poskusi drug"
+          }
+        },
+        "sq": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hap të njëjtin burim në KSPlayer para se të provohet një tjetër"
+          }
+        },
+        "sr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отвара исти извор у KSPlayerу пре него што се проба други"
+          }
+        },
+        "sr-Latn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Otvara isti izvor u KSPlayeru pre nego što se proba drugi"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öppnar samma källa i KSPlayer innan en annan provas"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкриває те саме джерело в KSPlayer, перш ніж пробувати інше"
+          }
+        },
+        "an": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ubre a mesma fuent en KSPlayer antes de prebar-ne atra"
+          }
+        },
+        "ast": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la mesma fonte en KSPlayer enantes de probar otra"
+          }
+        },
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başqası sınanmazdan əvvəl eyni mənbəni KSPlayer-də açır"
+          }
+        },
+        "ba": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Башҡаһын һынағансы шул уҡ сығанаҡты KSPlayer-ҙа аса"
+          }
+        },
+        "co": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apre a listessa fonte in KSPlayer nanzu di pruvà un’altra"
+          }
+        },
+        "csb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Òtmikô to samò zdrzódło w KSPlayer, nim bãdze sprôwdzóné jinszé"
+          }
+        },
+        "cv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Урӑххине хӑтланса пӑхиччен ҫав ҫӑлкуҫах KSPlayer-та уҫать"
+          }
+        },
+        "dsb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wócynijo samske žrědło w KSPlayer, nježli se druge wopytajo"
+          }
+        },
+        "fur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al vierç la stesse sorzint in KSPlayer prime di provâ une altre"
+          }
+        },
+        "gsw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnet di gliich Quelle in KSPlayer, bevor en anderi probiert wird"
+          }
+        },
+        "gv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fosley yn un vun ayns KSPlayer roish my vel fer elley prowit"
+          }
+        },
+        "hsb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wočini samsne žórło w KSPlayer, prjedy hač so druhe spyta"
+          }
+        },
+        "hy": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Բացում է նույն աղբյուրը KSPlayer-ում՝ մինչև այլ աղբյուր փորձելը"
+          }
+        },
+        "ka": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "იმავე წყაროს KSPlayer-ში ხსნის, სანამ სხვას სცდის"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Басқасы байқалмас бұрын сол дереккөзді KSPlayer-де ашады"
+          }
+        },
+        "kw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A iger an keth fenten yn KSPlayer kyns assaya onan aral"
+          }
+        },
+        "la": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eundem fontem in KSPlayer aperit antequam alius conatur"
+          }
+        },
+        "li": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Äöpent dezelfde bron in KSPlayer veurdet ’n angere geperbeerd weurt"
+          }
+        },
+        "nds": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maakt desülve Born in KSPlayer op, ehr en anner versöcht warrt"
+          }
+        },
+        "oc": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dobrís la meteissa font dins KSPlayer abans d’ensajar una autra"
+          }
+        },
+        "sc": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aberit sa matessi fonte in KSPlayer in antis de proare un’àtera"
+          }
+        },
+        "sma": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seamma gaaltijem KSPlayer:sne rïhpeste åvtelen mubpie pryövesåvva"
+          }
+        },
+        "smj": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rahpá sæmma gáldov KSPlayer:an åvddål gå ietjá gæhttjaluvvá"
+          }
+        },
+        "smn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rapâst siämmáá kaldâ KSPlayer:st ovdil go eres keččâloo"
+          }
+        },
+        "sms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ääʹvet seämma käʹlddi KSPlayer:st ouddâl ko nuubb ǩeâčcât"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir kaynak denenmeden önce aynı kaynağı KSPlayer’da açar"
+          }
+        },
+        "tt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Башка чыганакка күчкәнче, шул ук чыганакны KSPlayer-да ача"
+          }
+        },
+        "wa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drove li minme sourdant dins KSPlayer divant d’ sayî èn ôte"
+          }
+        },
+        "yi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "עפֿנט דעם זעלבן מקור אין KSPlayer איידער מע פּרוּווט אַן אַנדערן"
+          }
+        }
+      }
+    },
     "playback_language_auto": {
       "extractionState": "manual",
       "localizations": {
@@ -352704,6 +353626,467 @@
           "stringUnit": {
             "state": "translated",
             "value": "שפּילן איצט"
+          }
+        }
+      }
+    },
+    "player_play_with": {
+      "extractionState": "manual",
+      "localizations": {
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Прайграць праз %1$s"
+          }
+        },
+        "bg": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пускане с %1$s"
+          }
+        },
+        "br": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lenn gant %1$s"
+          }
+        },
+        "bs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduciraj s %1$som"
+          }
+        },
+        "ca": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reprodueix amb %1$s"
+          }
+        },
+        "cs": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Přehrát v %1$s"
+          }
+        },
+        "cy": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chwarae gydag %1$s"
+          }
+        },
+        "da": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afspil med %1$s"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit %1$s abspielen"
+          }
+        },
+        "el": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Αναπαραγωγή με %1$s"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Play with %1$s"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir con %1$s"
+          }
+        },
+        "et": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esita %1$siga"
+          }
+        },
+        "eu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erreproduzitu %1$srekin"
+          }
+        },
+        "fi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toista %1$silla"
+          }
+        },
+        "fo": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spæl við %1$s"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire avec %1$s"
+          }
+        },
+        "fy": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ofspylje mei %1$s"
+          }
+        },
+        "ga": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seinn le %1$s"
+          }
+        },
+        "gd": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cluich le %1$s"
+          }
+        },
+        "gl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir con %1$s"
+          }
+        },
+        "hr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduciraj s %1$som"
+          }
+        },
+        "hu": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lejátszás %1$srel"
+          }
+        },
+        "is": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spila með %1$s"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riproduci con %1$s"
+          }
+        },
+        "lb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mat %1$s ofspillen"
+          }
+        },
+        "lt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leisti su %1$s"
+          }
+        },
+        "lv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atskaņot ar %1$s"
+          }
+        },
+        "mk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пушти со %1$s"
+          }
+        },
+        "mt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ħaddem b’%1$s"
+          }
+        },
+        "nb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spill av med %1$s"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afspelen met %1$s"
+          }
+        },
+        "nn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spel med %1$s"
+          }
+        },
+        "no": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spill av med %1$s"
+          }
+        },
+        "pl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Odtwórz w %1$s"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduzir com %1$s"
+          }
+        },
+        "rm": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir cun %1$s"
+          }
+        },
+        "ro": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redă cu %1$s"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Смотреть в %1$s"
+          }
+        },
+        "se": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čuojat %1$s:in"
+          }
+        },
+        "sk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prehrať v %1$s"
+          }
+        },
+        "sl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Predvajaj v predvajalniku %1$s"
+          }
+        },
+        "sq": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luaj me %1$s"
+          }
+        },
+        "sr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пусти помоћу %1$sа"
+          }
+        },
+        "sr-Latn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pusti pomoću %1$sa"
+          }
+        },
+        "sv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spela med %1$s"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відтворити в %1$s"
+          }
+        },
+        "an": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir con %1$s"
+          }
+        },
+        "ast": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir con %1$s"
+          }
+        },
+        "az": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$s ilə oynat"
+          }
+        },
+        "ba": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$s менән уйнатыу"
+          }
+        },
+        "co": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leghje cù %1$s"
+          }
+        },
+        "csb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Òdtwòrzë w %1$s"
+          }
+        },
+        "cv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$s-па вылят"
+          }
+        },
+        "dsb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z %1$s wótgraś"
+          }
+        },
+        "fur": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprodûs cun %1$s"
+          }
+        },
+        "gsw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit %1$s abspiele"
+          }
+        },
+        "gv": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cloie lesh %1$s"
+          }
+        },
+        "hsb": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Z %1$s wothrać"
+          }
+        },
+        "hy": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Նվագարկել %1$s-ով"
+          }
+        },
+        "ka": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$s-ით დაკვრა"
+          }
+        },
+        "kk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$s арқылы ойнату"
+          }
+        },
+        "kw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gwari gans %1$s"
+          }
+        },
+        "la": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduc cum %1$s"
+          }
+        },
+        "li": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aafspele mit %1$s"
+          }
+        },
+        "nds": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit %1$s afspelen"
+          }
+        },
+        "oc": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legir amb %1$s"
+          }
+        },
+        "sc": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riprodue cun %1$s"
+          }
+        },
+        "sma": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speelh %1$s:ine"
+          }
+        },
+        "smj": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tjuojaha %1$s:ijn"
+          }
+        },
+        "smn": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Čuojât %1$s:áin"
+          }
+        },
+        "sms": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speʹll %1$s:in"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$s ile oynat"
+          }
+        },
+        "tt": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$s белән уйнату"
+          }
+        },
+        "wa": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Djouwer avou %1$s"
+          }
+        },
+        "yi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "שפּילן מיט %1$s"
           }
         }
       }

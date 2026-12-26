@@ -3,37 +3,6 @@ import UIKit
 import QuartzCore
 import Libmpv
 
-/// A sound, subtitle or video track as mpv lists it.
-struct MpvTrack: Equatable {
-    let id: Int
-    let type: String
-    let language: String?
-    let title: String?
-    let codec: String?
-    let channels: Int
-    let selected: Bool
-    /// Added from outside the video, such as an add-on's subtitle file.
-    let external: Bool
-    let forced: Bool
-    /// The video marks it as the one to show when nothing else is asked for.
-    let isDefault: Bool
-}
-
-/// Where playback is, read a couple of times a second.
-struct MpvState: Equatable {
-    var positionMs: Int64 = 0
-    var durationMs: Int64 = 0
-    var paused = false
-    var buffering = true
-    var ended = false
-    var frameRate: Double = 0
-    var height: Int = 0
-    var width: Int = 0
-    var hdr = false
-    /// mpv's transfer name for the picture: "pq", "hlg", "bt.1886" and so on.
-    var gamma = ""
-}
-
 /// What the viewer's profile asks of the engine.
 struct MpvOptions {
     var headers: [String: String] = [:]
@@ -41,8 +10,18 @@ struct MpvOptions {
     var audioLanguage: String?
     var subtitleLanguages: [String] = []
     var subtitlesOff = false
-    var downmix = false
+    /// The most sound channels; 0 for as many as there are.
+    var mostChannels = 0
+    /// How loud the middle speaker and the subwoofer are in stereo, in decibels; nil leaves the subwoofer out.
+    var centerLevel = -3
+    var bassLevel: Int?
+    /// Stereo made of surround sound keeps its loudness, though the loudest scenes can then distort.
+    var keepsVolume = false
+    /// The Apple TV's own decoder is left alone.
+    var decodesInSoftware = false
     var subtitleScale: Double = 1
+    var subtitleFont: String?
+    var subtitleFontFolder: String?
     var subtitleColor = "#FFFFFFFF"
     var subtitleBold = false
     var subtitleOutlineColor = "#FF000000"
@@ -51,15 +30,56 @@ struct MpvOptions {
     var subtitleShadow = false
     var subtitleBackground = false
     var subtitleRaise = 0
-    var slowSource = false
     var bufferSeconds = 60
+    /// How much is read before the picture starts; 0 leaves it to mpv.
+    var readyMs = 0
     var bufferMb = 150
     /// ASS/SSA keep their own look; otherwise the settings above are forced on them.
     var assStyles = true
+    /// They are drawn at the video's own size, as part of its picture.
+    var assIntoVideo = false
     /// Leave out what is written for those who cannot hear, such as [door slams].
     var hideSoundDescriptions = false
     /// Play only the HDR10 base layer of a Dolby Vision video: its Dolby Vision metadata is left out.
     var stripDolbyVision = false
+    /// Leaves out what HDR10+ says about each scene.
+    var stripHdr10Plus = false
+
+    /// The Apple TV's own font for the viewer's choice; nil keeps mpv's.
+    static func font(_ choice: String, own: String?) -> String? {
+        switch choice {
+        case SubtitleStyle.fontSerif: "Times New Roman"
+        case SubtitleStyle.fontMono: "Courier New"
+        case SubtitleStyle.fontOwn: own
+        default: nil
+        }
+    }
+
+    /// What mpv lets sound out in.
+    var channels: String {
+        switch mostChannels {
+        case 2: "stereo"
+        case 6, 7: "5.1,stereo"
+        case 8...: "7.1,5.1,stereo"
+        default: "auto-safe"
+        }
+    }
+
+    /// The strengths FFmpeg mixes surround sound into stereo with. It takes three decibels off the subwoofer by itself.
+    var mixing: String {
+        func strength(_ decibels: Int, _ more: Double = 1) -> String {
+            String(format: "%.3f", locale: Locale(identifier: "en_US_POSIX"), pow(10, Double(decibels) / 20) * more)
+        }
+        return "center_mix_level=" + strength(centerLevel) + ",lfe_mix_level=" + (bassLevel.map { strength($0, 2.0.squareRoot()) } ?? "0")
+    }
+
+    /// The filters that leave metadata out; empty when all of it may stay.
+    var picture: String {
+        [stripDolbyVision ? Self.withoutDolby : nil, stripHdr10Plus ? "@moriviaplus:format=hdr10plus=no" : nil]
+            .compactMap { $0 }.joined(separator: ",")
+    }
+
+    static let withoutDolby = "@moriviadv:format=dolbyvision=no"
 }
 
 /// The layer mpv draws into. MoltenVK can set the drawable to 1 × 1 to finish a frame; that size is never taken.
@@ -96,7 +116,7 @@ final class MpvEngine: @unchecked Sendable {
 
     private var mainLine = ""
     private var secondLine = ""
-    private var trackCache: [MpvTrack] = []
+    private var trackCache: [EngineTrack] = []
     private var trackCount = -1
     private var trackRereads = MpvEngine.trackRereadCount
 
@@ -118,7 +138,7 @@ final class MpvEngine: @unchecked Sendable {
         set("vo", "gpu-next")
         set("gpu-api", "vulkan")
         set("gpu-context", "moltenvk")
-        set("hwdec", "videotoolbox")
+        set("hwdec", options.decodesInSoftware ? "no" : "videotoolbox")
         set("profile", "fast")
         set("video-rotate", "no")
         set("force-window", "yes")
@@ -129,8 +149,9 @@ final class MpvEngine: @unchecked Sendable {
         set("cache-secs", String(options.bufferSeconds))
         set("demuxer-max-back-bytes", String(32 * 1024 * 1024))
         set("user-agent", MoriviaHttp.userAgent)
-        set("network-timeout", options.slowSource ? "90" : "30")
+        set("network-timeout", "30")
         set("tls-verify", "yes")
+        if let certificates = Certificates.file { set("tls-ca-file", certificates.path) }
         if let language = options.audioLanguage { set("alang", language) }
         if options.subtitlesOff {
             set("sid", "no")
@@ -139,7 +160,13 @@ final class MpvEngine: @unchecked Sendable {
             // Only the profile's languages turn on by themselves, never the video's own choice in another language.
             set("subs-fallback", "no")
         }
-        set("audio-channels", options.downmix ? "stereo" : "auto-safe")
+        set("audio-channels", options.channels)
+        if options.mostChannels == 2 {
+            set("audio-swresample-o", options.mixing)
+            set("audio-normalize-downmix", options.keepsVolume ? "no" : "yes")
+        }
+        if let font = options.subtitleFont { set("sub-font", font) }
+        if let folder = options.subtitleFontFolder { set("sub-fonts-dir", folder) }
         set("sub-scale", String(options.subtitleScale))
         set("sub-color", options.subtitleColor)
         set("sub-bold", options.subtitleBold ? "yes" : "no")
@@ -153,7 +180,12 @@ final class MpvEngine: @unchecked Sendable {
         set("sub-pos", String(subtitlePosition))
         set("sub-ass-override", options.assStyles ? "scale" : "force")
         set("sub-filter-sdh", options.hideSoundDescriptions ? "yes" : "no")
-        if options.stripDolbyVision { set("vf", Self.dolbyStripFilter) }
+        set("blend-subtitles", options.assIntoVideo ? "video" : "no")
+        if options.readyMs > 0 {
+            set("cache-pause-initial", "yes")
+            set("cache-pause-wait", String(Double(options.readyMs) / 1000))
+        }
+        if !options.picture.isEmpty { set("vf", options.picture) }
         if options.startMs > 0 { set("start", String(Double(options.startMs) / 1000)) }
         mpv_request_log_messages(mpv, "no")
         guard mpv_initialize(mpv) >= 0 else {
@@ -275,7 +307,7 @@ final class MpvEngine: @unchecked Sendable {
     // MARK: Reading
 
     /// What mpv is doing now, read on its queue; nil when it has stopped answering.
-    func snapshot() async -> (MpvState, [MpvTrack], [Chapter])? {
+    func snapshot() async -> (EngineState, [EngineTrack], [Chapter])? {
         await withCheckedContinuation { continuation in
             queue.async { [self] in
                 guard !released else {
@@ -287,15 +319,16 @@ final class MpvEngine: @unchecked Sendable {
         }
     }
 
-    private func state() -> MpvState {
+    private func state() -> EngineState {
         // Nothing else can be read before the first picture.
-        guard started else { return MpvState(paused: flag("pause") ?? false) }
+        guard started else { return EngineState(paused: flag("pause") ?? false) }
         let seconds: Double = double("time-pos") ?? 0
         let length: Double = double("duration") ?? 0
         let gamma: String = string("video-params/gamma") ?? ""
         let cached: Bool = flag("paused-for-cache") ?? false
         let seeking: Bool = flag("seeking") ?? false
-        return MpvState(
+        return EngineState(
+            started: true,
             positionMs: max(0, Int64(seconds * 1000)),
             durationMs: max(0, Int64(length * 1000)),
             paused: flag("pause") ?? false,
@@ -317,17 +350,17 @@ final class MpvEngine: @unchecked Sendable {
     }
 
     // The list is read again only when it changes: each reading is many calls.
-    private func tracks() -> [MpvTrack] {
+    private func tracks() -> [EngineTrack] {
         guard started else { return [] }
         let count: Int = int("track-list/count") ?? 0
         if count == trackCount && trackRereads == 0 { return trackCache }
         trackCount = count
         if trackRereads > 0 { trackRereads -= 1 }
-        var found: [MpvTrack] = []
+        var found: [EngineTrack] = []
         for i in 0..<count {
             let at = "track-list/\(i)"
             guard let id = int("\(at)/id"), let type = string("\(at)/type") else { continue }
-            found.append(MpvTrack(
+            found.append(EngineTrack(
                 id: id, type: type, language: string("\(at)/lang"), title: string("\(at)/title"), codec: string("\(at)/codec"),
                 channels: type == "audio" ? (int("\(at)/demux-channel-count") ?? 0) : 0,
                 selected: flag("\(at)/selected") ?? false, external: flag("\(at)/external") ?? false,
@@ -442,10 +475,8 @@ final class MpvEngine: @unchecked Sendable {
 
     /// Leaves the Dolby Vision metadata out from here on, so only the HDR10 base layer is shown.
     func stripDolbyVision() {
-        post { self.command(["vf", "add", Self.dolbyStripFilter]) }
+        post { self.command(["vf", "add", MpvOptions.withoutDolby]) }
     }
-
-    private static let dolbyStripFilter = "@moriviadv:format=dolbyvision=no"
 
     /// How the picture fills the screen.
     func setPicture(stretch: Bool, fill: Bool, zoom: Double) {
@@ -478,6 +509,10 @@ final class MpvEngine: @unchecked Sendable {
     private static let liftedPosition = 70
     /// About two seconds of readings, for mpv to settle on a new track.
     private static let trackRereadCount = 4
+}
+
+extension MpvEngine: OwnEngine {
+    var kind: EngineKind { .mpv }
 }
 
 /// The view mpv draws into: the engine's Metal layer, filling the view.

@@ -78,13 +78,13 @@ final class KSBox: MediaPlayerDelegate {
         }
         options.startPlayTime = max(0, settings.start)
         options.maxBufferDuration = max(Self.leastAhead, settings.ahead)
-        options.preferredForwardBufferDuration = Self.enough
+        options.preferredForwardBufferDuration = max(Self.leastReady, settings.enough)
         options.isAccurateSeek = true
         options.isSeekImageSubtitle = true
         options.autoSelectEmbedSubtitle = false
         options.registerRemoteControll = false
         options.canStartPictureInPictureAutomaticallyFromInline = false
-        if settings.stereo { options.audioFilters.append(Self.stereoFilter) }
+        if let mix = Self.mix(settings.stereo, most: settings.mostChannels) { options.audioFilters.append(mix) }
         player = KSMEPlayer(url: address, options: options)
         player.delegate = self
         player.contentMode = .scaleAspectFit
@@ -328,7 +328,7 @@ final class KSBox: MediaPlayerDelegate {
         let pixels = CGSize(width: image.size.width * image.scale, height: image.size.height * image.scale)
         let page = Self.page(codec: subtitle.flatMap { Self.codec($0) } ?? "", reaches: CGPoint(x: part.origin.x + pixels.width, y: part.origin.y + pixels.height))
         return KSPicture(image: image, place: CGRect(x: part.origin.x / page.width, y: part.origin.y / page.height,
-                                                     width: pixels.width / page.width, height: pixels.height / page.height))
+                                                     width: pixels.width / page.width, height: pixels.height / page.height), page: page)
     }
 
     /// The page picture subtitles are placed on: full HD on Blu-ray (also for films in 4K), the video's own size on DVD and TV.
@@ -343,16 +343,39 @@ final class KSBox: MediaPlayerDelegate {
 
     private func finite(_ value: Double) -> Double { value.isFinite ? value : 0 }
 
+    /**
+     * The FFmpeg filter that leaves at most [most] channels; nil when none is needed. For stereo every speaker is named with its
+     * strength, and those a sound does not have are passed over. "<" turns the sum down until it can't distort, "=" leaves it.
+     */
+    static func mix(_ stereo: KSStereo, most: Int) -> String? {
+        if most == 2 {
+            let sum = stereo.keepsVolume ? "=" : "<"
+            func side(_ own: String, _ beside: String, _ behind: String) -> String {
+                var parts = [own, strength(pow(10, Double(stereo.center) / 20)) + "FC"]
+                if let bass = stereo.bass { parts.append(strength(pow(10, Double(bass) / 20)) + "LFE") }
+                parts += [strength(besideStrength) + beside, strength(besideStrength) + behind, strength(besideStrength * besideStrength) + "BC"]
+                return own + sum + parts.joined(separator: "+")
+            }
+            return "pan=stereo|" + side("FL", "SL", "BL") + "|" + side("FR", "SR", "BR")
+        }
+        // 5.0 is not among them: FFmpeg would put 7.1 in it, without the subwoofer.
+        return most == 6 ? "aformat=channel_layouts=mono|stereo|2.1|3.0|quad|5.1|5.1(side)" : nil
+    }
+
+    private static func strength(_ value: Double) -> String { String(format: "%.3f*", locale: Locale(identifier: "en_US_POSIX"), value) }
+
+    /// How much of the speakers beside and behind goes to the one in front on the same side: three decibels less.
+    private static let besideStrength = 0.707
+
     /// A header may never carry a line break into the request.
     private static func oneLine(_ text: String) -> String {
         text.components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
     }
 
     private static let beatSeconds = 0.1
-    /// Seconds that are read before it plays, and after the buffer has run dry.
-    private static let enough = 3.0
+    /// Playing on less than this would soon stop again.
+    private static let leastReady = 1.0
     /// Never less is read ahead than this.
     private static let leastAhead = 8.0
-    private static let stereoFilter = "aformat=channel_layouts=stereo"
     private nonisolated static let captionsId = 100_000
 }

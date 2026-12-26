@@ -96,6 +96,13 @@ final class Tour: XCTestCase {
         pause(10)
     }
 
+    /// A page opened by itself can leave focus in the menu: Right goes into the page.
+    private func intoPage() {
+        look("focus-first", picture: false)
+        if focus.frame.maxX < 200 || focus.label == "(nothing)" { press(.right, wait: 1.2) }
+        look("focus-in-page", picture: false)
+    }
+
     // MARK: The walk
 
     func test1MenuSteps() {
@@ -182,6 +189,7 @@ final class Tour: XCTestCase {
     /// A series' page from top to bottom, an episode's menu, the ratings, a name searched for, and Back all the way.
     func test8SeriesTitle() {
         openApp("SERIES")
+        intoPage()
         press(.down, 2, wait: 1)
         look("title-from")
         XCUIRemote.shared.press(.select)
@@ -236,6 +244,7 @@ final class Tour: XCTestCase {
     /// A film's page: its description in full, marked as watched and back, a comment opened, a person's name searched for.
     func test9aFilmTitle() {
         openApp("MOVIES")
+        intoPage()
         press(.down, 2, wait: 1)
         press(.right, wait: 0.8)
         press(.select, wait: 5)
@@ -259,6 +268,82 @@ final class Tour: XCTestCase {
         look("film-name-searched")
         press(.down, 2, wait: 1)
         look("film-name-found")
+    }
+
+    // MARK: The players
+
+    /// The test files of trial/files: served on this Mac, and over https from the trial branch.
+    private static let here = "http://127.0.0.1:8765/"
+    private static let away = "https://raw.githubusercontent.com/OckePocke9/MoriviaTVApplication/claude/project-thread-gtuhn4/trial/files/"
+
+    /// Plays [url] in [engine] (nil: the one the profile chose) and takes a picture at each of [at] seconds.
+    /// [doing] is carried out by the app itself: "6 audio 1" = six seconds after the picture came, the second sound track.
+    private func play(_ name: String, _ url: String, in engine: String?, doing: String = "", set: String = "", at: [Double] = [9]) {
+        app.launchEnvironment = ["MORIVIA_TRIAL_ADDON": "https://v3-cinemeta.strem.io/manifest.json", "MORIVIA_TRIAL_PLAY": url]
+        app.launchEnvironment["MORIVIA_TRIAL_ENGINE"] = engine
+        app.launchEnvironment["MORIVIA_TRIAL_DO"] = doing
+        app.launchEnvironment["MORIVIA_TRIAL_SET"] = set
+        app.launch()
+        if app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'without'")).firstMatch.waitForExistence(timeout: 9) {
+            // Run alone: the first pages come before anything can play.
+            seek("Without", .down, most: 3)
+            press(.select, wait: 4)
+            press(.select, wait: 4)
+            press(.select, wait: 8)
+        }
+        var past: Double = 0
+        for moment in at {
+            pause(moment - past)
+            past = moment
+            look("\(name)-\(Int(moment))s")
+        }
+    }
+
+    func test9b1AVPlayer() {
+        play("av-h264-mp4", Self.here + "h264.mp4", in: "avplayer", doing: "4 speed 1.5;8 speed 1;10 seek 30", at: [7, 14])
+        press(.playPause, wait: 2)
+        look("av-paused")
+        press(.playPause, wait: 2)
+        press(.right, wait: 2)
+        look("av-right")
+        press(.down, 2, wait: 0.7)
+        look("av-controls")
+        play("av-hdr10-mp4", Self.here + "hdr10.mp4", in: "avplayer", at: [10])
+        play("av-https-mp4", Self.away + "h264.mp4", in: "avplayer", at: [10])
+        play("av-hls-dolby", "https://devstreaming-cdn.apple.com/videos/streaming/examples/adv_dv_atmos/main.m3u8", in: "avplayer", doing: "8 sub 0;12 audio 1", at: [10, 22])
+    }
+
+    func test9b2KSPlayer() {
+        play("ks-hdr10-mkv", Self.here + "hdr10.mkv", in: "ksplayer", doing: "6 sub 0;10 sub 1;13 audio 1;16 audio 2;19 seek 30;23 speed 1.5", at: [6, 13, 17, 26, 31])
+        play("ks-https-mkv", Self.away + "hdr10.mkv", in: "ksplayer", doing: "5 sub 1;6 subdelay 2000;10 toggle", at: [12, 18])
+        press(.playPause, wait: 2)
+        look("ks-again")
+        press(.down, 2, wait: 0.7)
+        look("ks-controls")
+        play("ks-av1", Self.here + "av1.mkv", in: "ksplayer", at: [10])
+        play("ks-stereo", Self.here + "hdr10.mkv", in: "ksplayer", doing: "6 aspect 1;10 aspect 4", set: "downmix=true;subtitle_size=150", at: [9, 14])
+        play("ks-h264", Self.here + "h264.mp4", in: "ksplayer", doing: "4 seek 36", at: [8, 18])
+    }
+
+    func test9b3MPV() {
+        play("mpv-hdr10-mkv", Self.here + "hdr10.mkv", in: "mpv", doing: "6 sub 0;10 sub 1;13 audio 1;16 audio 2;19 seek 30;23 speed 1.5", set: "downmix=false;subtitle_size=100", at: [6, 13, 17, 26, 31])
+        play("mpv-https-mkv", Self.away + "hdr10.mkv", in: "mpv", doing: "5 sub 1;6 subdelay 2000;8 night 2;10 toggle", at: [12, 18])
+        press(.playPause, wait: 2)
+        look("mpv-again")
+        press(.down, 2, wait: 0.7)
+        look("mpv-controls")
+        play("mpv-av1", Self.here + "av1.mkv", in: "mpv", at: [10])
+        play("mpv-h264", Self.here + "h264.mp4", in: "mpv", doing: "4 seek 36", at: [8, 18])
+    }
+
+    /// One takes over from another: a kind of file AVPlayer never opens, a broken one, one that is not there, and by hand.
+    func test9b4TakesOver() {
+        play("over-mkv", Self.here + "hdr10.mkv", in: "avplayer", at: [10])
+        play("over-by-hand", Self.here + "h264.mp4", in: "avplayer", doing: "4 engine 1;10 engine 2;16 engine 0", at: [9, 15, 22])
+        play("over-broken", Self.here + "broken.mkv", in: nil, at: [12, 30])
+        play("over-missing", Self.here + "nothing.mkv", in: nil, at: [15, 40])
+        press(.menu, wait: 3)
+        look("over-left")
     }
 
     /// The Apple TV's own Home screen with the app on it: its icon, and the picture above the apps when it stands in the top
@@ -287,6 +372,7 @@ final class Tour: XCTestCase {
 
     func test4Discover() {
         openApp("DISCOVER")
+        intoPage()
         pause(3)
         look("discover")
         steps("discover-right", .right, 3)
@@ -303,6 +389,7 @@ final class Tour: XCTestCase {
 
     func test5SeriesAndSeeAll() {
         openApp("SERIES")
+        intoPage()
         look("series")
         steps("series-down", .down, 2, wait: 1)
         look("series-row")

@@ -8,22 +8,63 @@ struct SubtitleLayer: View {
     let lift: CGFloat
     /// The picture behind them is HDR.
     var hdr = false
+    /// They stand at the top, clear of what is written in the picture below.
+    var atTop = false
     @Environment(AppModel.self) private var app
 
     var body: some View {
         let settings = app.settings
         let raise: CGFloat = CGFloat(settings.subtitleRaise) * dp(56)
         VStack {
-            Spacer()
+            if !atTop { Spacer() }
             if !text.isEmpty {
                 SubtitleWords(text: text, settings: settings, hdr: hdr)
                     .padding(.horizontal, dp(80))
-                    .padding(.bottom, lift + raise)
+                    .padding(.top, atTop ? dp(44) : 0)
+                    .padding(.bottom, atTop ? 0 : lift + raise)
             }
+            if atTop { Spacer() }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .allowsHitTesting(false)
         .animation(.easeOut(duration: railMotion), value: lift)
+    }
+}
+
+/// Subtitles that are pictures, as on discs, each at its own place over the video.
+struct SubtitlePictures: View {
+    let pictures: [SubtitlePicture]
+    let format: PictureFormat
+    /// The controls show: what stands at the bottom moves up, clear of them.
+    let lifted: Bool
+
+    var body: some View {
+        GeometryReader { room in
+            ForEach(Array(pictures.enumerated()), id: \.offset) { _, picture in
+                let page: CGRect = Self.page(picture.page, format, in: room.size)
+                let size = CGSize(width: picture.place.width * page.width, height: picture.place.height * page.height)
+                let low: Bool = picture.place.midY > 0.5
+                let top: CGFloat = page.minY + picture.place.minY * page.height
+                let clear: CGFloat = lifted && low ? max(0, top + size.height - (room.size.height - dp(190))) : 0
+                Image(uiImage: picture.image).resizable()
+                    .frame(width: size.width, height: size.height)
+                    .offset(x: page.minX + picture.place.minX * page.width, y: top - clear)
+            }
+        }
+        .ignoresSafeArea()
+        .environment(\.layoutDirection, .leftToRight)
+        .allowsHitTesting(false)
+        .animation(.easeOut(duration: railMotion), value: lifted)
+    }
+
+    /// Where the page the pictures were made for lies on the screen: all of it, except for a DVD in the old 4:3 shape.
+    static func page(_ page: CGSize, _ format: PictureFormat, in room: CGSize) -> CGRect {
+        let whole = CGRect(origin: .zero, size: room)
+        guard page.width <= 720, format.height > 0, room.height > 0 else { return whole }
+        let shape: CGFloat = CGFloat(format.width) / CGFloat(format.height)
+        guard shape < 1.4 else { return whole }
+        let width: CGFloat = room.height * 4 / 3
+        return CGRect(x: (room.width - width) / 2, y: 0, width: width, height: room.height)
     }
 }
 
@@ -203,16 +244,18 @@ struct SubtitlePanel: View {
         let unknown: String = L("player_unknown_language")
         let own: [AVMediaSelectionOption] = engine.legible?.options ?? []
         var sections: [PanelSection] = [PanelSection(id: "off", heading: nil, choices: [Choice(id: offKey, label: L("player_off"))])]
-        if !own.isEmpty {
-            let choices: [Choice] = own.enumerated().map { i, option in
+        let ownListed = own.enumerated().filter { $0.element == engine.selectedLegible || app.settings.listsSubtitle(PlayerEngine.language($0.element)) }
+        if !ownListed.isEmpty {
+            let choices: [Choice] = ownListed.map { i, option in
                 Choice(id: "t\(i)", label: trackName(option, unknown, i), detail: option.hasMediaCharacteristic(.containsOnlyForcedSubtitles) ? L("player_forced") : nil)
             }
             sections.append(PanelSection(id: "own", heading: L("player_built_in"), choices: choices))
         }
-        let mpvOwn: [MpvTrack] = engine.mpvSubtitles.filter { !$0.external }
-        if engine.usingMpv && !mpvOwn.isEmpty {
-            let choices: [Choice] = mpvOwn.enumerated().map { i, t in
-                Choice(id: "m\(t.id)", label: mpvTrackName(t, unknown, i), detail: t.forced ? L("player_forced") : nil)
+        let fileOwn: [EngineTrack] = engine.ownSubtitles.filter { !$0.external }
+        let fileListed = fileOwn.enumerated().filter { $0.element.selected || app.settings.listsSubtitle($0.element.language) }
+        if engine.kind != .avplayer && !fileListed.isEmpty {
+            let choices: [Choice] = fileListed.map { i, t in
+                Choice(id: "m\(t.id)", label: engineTrackName(t, unknown, i), detail: t.forced ? L("player_forced") : nil)
             }
             sections.append(PanelSection(id: "own", heading: L("player_built_in"), choices: choices))
         }
@@ -222,7 +265,7 @@ struct SubtitlePanel: View {
             selected = "a" + chosen.url
         } else if let option = engine.selectedLegible, let i = own.firstIndex(of: option) {
             selected = "t\(i)"
-        } else if let chosen = mpvOwn.first(where: { $0.selected }) {
+        } else if let chosen = fileOwn.first(where: { $0.selected }) {
             selected = "m\(chosen.id)"
         }
         return SidePanel(title: L("player_subtitles"), sections: sections, selected: selected,
@@ -237,7 +280,7 @@ struct SubtitlePanel: View {
             let url: String = String(key.dropFirst())
             if let sub = engine.addonSubtitles.first(where: { $0.url == url }) { Task { await engine.chooseAddon(sub) } }
         } else if key.hasPrefix("m"), let id = Int(key.dropFirst()) {
-            engine.selectMpvSubtitle(id)
+            engine.selectOwnSubtitle(id)
         } else if let i = Int(key.dropFirst()), i < own.count {
             engine.selectLegible(own[i])
         }
@@ -252,7 +295,8 @@ struct SubtitlePanel: View {
         preferred.append("en")
         let onlyWanted: Bool = settings.subtitlesPreferredOnly && !settings.wantedSubtitleLanguages.isEmpty
         let files: [AddonSubtitle] = engine.addonSubtitles.filter { sub in
-            sub == engine.chosenAddon || !onlyWanted || settings.wantedSubtitleLanguages.contains { Languages.matches(sub.lang, $0) }
+            sub == engine.chosenAddon || (!onlyWanted && settings.listsSubtitle(sub.lang))
+                || settings.wantedSubtitleLanguages.contains { Languages.matches(sub.lang, $0) }
         }
         var byName: [String: [AddonSubtitle]] = [:]
         var order: [String] = []
@@ -287,16 +331,16 @@ struct AudioPanel: View {
         let options: [AVMediaSelectionOption] = engine.audible?.options ?? []
         var choices: [Choice] = options.enumerated().map { i, option in Choice(id: "t\(i)", label: trackName(option, unknown, i)) }
         var selected: String? = engine.selectedAudible.flatMap { options.firstIndex(of: $0) }.map { "t\($0)" }
-        if engine.usingMpv {
-            choices = engine.mpvAudio.enumerated().map { i, t in
-                Choice(id: "m\(t.id)", label: mpvTrackName(t, unknown, i), detail: channelsLabel(t.channels))
+        if engine.kind != .avplayer {
+            choices = engine.ownSounds.enumerated().map { i, t in
+                Choice(id: "m\(t.id)", label: engineTrackName(t, unknown, i), detail: channelsLabel(t.channels))
             }
-            selected = engine.mpvAudio.first(where: { $0.selected }).map { "m\($0.id)" }
+            selected = engine.ownSounds.first(where: { $0.selected }).map { "m\($0.id)" }
         }
         return SidePanel(title: L("player_audio"), sections: [PanelSection(id: "audio", heading: nil, choices: choices)],
                          selected: selected, note: choices.count <= 1 ? L("player_no_tracks") : nil) { key in
             if key.hasPrefix("m"), let id = Int(key.dropFirst()) {
-                engine.selectMpvAudio(id)
+                engine.selectOwnSound(id)
             } else if let i = Int(key.dropFirst()), i < options.count {
                 engine.selectAudio(options[i])
             }
@@ -331,8 +375,8 @@ private func trackName(_ option: AVMediaSelectionOption, _ unknown: String, _ in
     return L("player_track", index + 1)
 }
 
-/// An MPV track's name: its language, else its own title, else "Track n".
-private func mpvTrackName(_ track: MpvTrack, _ unknown: String, _ index: Int) -> String {
+/// A track's name in KSPlayer and MPV: its language, else its own title, else "Track n".
+private func engineTrackName(_ track: EngineTrack, _ unknown: String, _ index: Int) -> String {
     if let lang = track.language, !lang.isEmpty {
         let name: String = Languages.name(lang, unknown: unknown)
         if let title = track.title, !title.isEmpty, title != name { return name + "  ·  " + title }

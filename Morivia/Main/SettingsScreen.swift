@@ -815,6 +815,11 @@ private struct ThemeTile: View {
 // MARK: - About
 
 private let licences: [(String, String)] = [
+    ("Material Icons (side menu icons)", "Apache License 2.0"),
+    ("mpv (libmpv) and FFmpeg", "GNU GPL 3.0  ·  github.com/mpvkit/MPVKit"),
+    ("libass", "ISC License"),
+    ("KSPlayer and FFmpegKit", "GNU GPL 3.0  ·  github.com/kingslay/KSPlayer"),
+    ("Mozilla CA certificates", "Mozilla Public License 2.0  ·  github.com/certifi/python-certifi"),
     ("Inter and Plus Jakarta Sans", "SIL Open Font License 1.1"),
     ("IntroDB, AniSkip and Anime-Skip", "introdb.app  ·  aniskip.com  ·  anime-skip.com"),
 ]

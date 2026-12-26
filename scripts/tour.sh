@@ -10,6 +10,10 @@ found = [d["udid"] for ds in json.load(sys.stdin)["devices"].values() for d in d
 print(found[-1] if found else "")')
 xcrun simctl boot "$udid" 2>/dev/null || true
 xcrun simctl bootstatus "$udid" -b
+# The test films, for the players.
+python3 "$(dirname "$0")/films.py" trial/files 8765 > build/films.log 2>&1 &
+films=$!
+trap 'kill $films 2>/dev/null' EXIT
 # A clean start: nothing of the pictures taken before.
 xcrun simctl uninstall "$udid" com.morivia.tv 2>/dev/null || true
 xcodebuild ${TOUR_ACTION:-test} -project MoriviaTV.xcodeproj -scheme MoriviaTour -configuration Debug \
@@ -23,6 +27,9 @@ grep -E "error:|Test Case|TEST (SUCCEEDED|FAILED)|crashed" build/tour.log | tail
 echo "TOUR-BEGIN"
 cat /tmp/morivia-tour/tour.txt 2>/dev/null
 echo "TOUR-END"
+echo "PLAY-BEGIN"
+cut -c1-1200 /tmp/morivia-tour/play.txt 2>/dev/null
+echo "PLAY-END"
 cp /tmp/morivia-tour/*.png "$OUT"/ 2>/dev/null
 # What the app itself says when it goes down.
 ls ~/Library/Logs/DiagnosticReports/MoriviaTV* 2>/dev/null | tail -3 | while read -r f; do echo "CRASH $f"; head -c 9000 "$f"; echo; done

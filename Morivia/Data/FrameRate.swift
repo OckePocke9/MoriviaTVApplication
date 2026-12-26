@@ -66,6 +66,25 @@ enum DisplayMatch {
         manager.preferredDisplayCriteria = criteria
     }
 
+    /// Changes the TV to what a video asks for, and waits until it shows a picture again.
+    static func change(to criteria: AVDisplayCriteria) async {
+        guard let manager = displayManager(), available else { return }
+        manager.preferredDisplayCriteria = criteria
+        // The change is told of a moment after it was asked for.
+        try? await Task.sleep(for: .milliseconds(100))
+        await settled()
+    }
+
+    /// Waits while the TV is changing mode, at most a few seconds.
+    static func settled() async {
+        for _ in 0..<longestSwitch where switching {
+            try? await Task.sleep(for: .milliseconds(100))
+        }
+    }
+
+    /// Tenths of a second a TV may need to change its mode.
+    private static let longestSwitch = 60
+
     /// Gives the display back to the TV's own mode, when the player closes.
     static func reset() {
         displayManager()?.preferredDisplayCriteria = nil

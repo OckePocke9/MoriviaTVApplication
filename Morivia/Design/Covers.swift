@@ -72,8 +72,8 @@ extension View {
     /// When the page comes back from under another one, [ask] puts focus back until it [has] it.
     func focusReturns(_ has: @escaping () -> Bool, _ ask: @escaping () -> Void) -> some View { modifier(FocusReturns(has: has, ask: ask)) }
 
-    /// While [closed] nothing in it takes focus; [returning], focus is on its way back to where it was.
-    func closedToFocus(_ closed: Bool, returning: Bool) -> some View { modifier(ClosedToFocus(closed: closed, returning: returning)) }
+    /// While [closed] nothing in it takes focus; each time [returns] grows, focus goes back to where it was.
+    func closedToFocus(_ closed: Bool, returns: Int) -> some View { modifier(ClosedToFocus(closed: closed, returns: returns)) }
 
     /// For what lies under other pages: passes on whether it is covered and how often it has come back.
     func beneath(_ covered: Bool) -> some View { modifier(Beneath(covered: covered)) }
@@ -82,15 +82,13 @@ extension View {
 /// Closed to focus for a while without being covered; open again on the way back into it, it is told to put focus back.
 private struct ClosedToFocus: ViewModifier {
     let closed: Bool
-    let returning: Bool
+    let returns: Int
     @Environment(\.pageReturns) private var outer
-    @State private var own = 0
 
     func body(content: Content) -> some View {
         content
-            .environment(\.pageReturns, outer + own)
+            .environment(\.pageReturns, outer + returns)
             .disabled(closed)
-            .onChange(of: returning) { _, now in if now { own += 1 } }
     }
 }
 

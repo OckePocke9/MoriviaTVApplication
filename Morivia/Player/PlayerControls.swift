@@ -266,7 +266,7 @@ struct StatsOverlay: View {
 struct ReportIssueDialog: View {
     let request: PlayRequest
     let positionMs: Int64
-    let mpv: Bool
+    let engine: EngineKind
     let error: String?
     let onDone: () -> Void
     @Environment(AppModel.self) private var app
@@ -290,7 +290,7 @@ struct ReportIssueDialog: View {
         let raw: [(String, String)] = [
             (L("report_reason"), reason),
             (L("info_source"), source),
-            (L("playback_player"), L(mpv ? "playback_player_mpv" : "playback_player_internal")),
+            (L("playback_player"), engine.name),
             (L("report_position"), playerClock(positionMs)),
             (L("report_error"), error ?? ""),
             (L("report_app"), "Morivia \(version)"),

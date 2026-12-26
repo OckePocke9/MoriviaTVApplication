@@ -326,7 +326,7 @@ private struct SourcesPage: View {
                 if let target = ExternalPlayers.app(forChoice: picked) {
                     openElsewhere(pending.stream, auto: pending.auto, target)
                 } else {
-                    play(pending.stream, auto: pending.auto, mpv: picked == ProfileSettings.playerMpv)
+                    play(pending.stream, auto: pending.auto, engine: EngineKind.chosen(picked))
                 }
             }
         }
@@ -474,10 +474,10 @@ private struct SourcesPage: View {
                   settings.playerChosen || ExternalPlayers.installed(target) {
             openElsewhere(stream, auto: auto, target)
         } else if auto {
-            play(stream, auto: true, mpv: nil)
+            play(stream, auto: true)
         } else {
             // Picked by hand, the list fades into the player's loading screen instead of being cut from it.
-            ScreenLeave.shared.run(.through) { play(stream, auto: false, mpv: nil) }
+            ScreenLeave.shared.run(.through) { play(stream, auto: false) }
         }
     }
 
@@ -485,7 +485,7 @@ private struct SourcesPage: View {
     /// that Morivia picked itself gives way to the next one; otherwise a notice says what is wrong.
     private func openElsewhere(_ stream: Stream, auto: Bool, _ target: ExternalPlayers.Target) {
         let model: AppModel = app
-        let handed: PlayRequest = playRequest(stream, auto: auto, mpv: nil)
+        let handed: PlayRequest = playRequest(stream, auto: auto)
         model.streams.played = stream
         model.settings.rememberStart(request.videoId, request.meta.id, stream)
         handing?.cancel()
@@ -507,16 +507,16 @@ private struct SourcesPage: View {
         }
     }
 
-    private func playRequest(_ stream: Stream, auto: Bool, mpv: Bool?) -> PlayRequest {
+    private func playRequest(_ stream: Stream, auto: Bool, engine: EngineKind? = nil) -> PlayRequest {
         PlayRequest(stream: stream, title: request.meta.name, subtitle: subtitle, meta: request.meta, video: request.video,
-                    startMs: app.history.resumeMs(request.videoId), mpv: mpv, auto: auto)
+                    startMs: app.history.resumeMs(request.videoId), engine: engine, auto: auto)
     }
 
-    private func play(_ stream: Stream, auto: Bool, mpv: Bool?) {
+    private func play(_ stream: Stream, auto: Bool, engine: EngineKind? = nil) {
         app.streams.played = stream
         if plays(stream, app.debrid) {
             app.settings.rememberStart(request.videoId, request.meta.id, stream)
-            app.playing = playRequest(stream, auto: auto, mpv: mpv)
+            app.playing = playRequest(stream, auto: auto, engine: engine)
         } else if let id = stream.ytId {
             app.playTrailers([id])
         } else if let link = stream.externalUrl.flatMap(URL.init(string:)) {

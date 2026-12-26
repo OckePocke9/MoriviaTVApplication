@@ -47,9 +47,6 @@ private let outlineWidths: [(Int, String)] = [(1, "subtitle_thin"), (2, "player_
 private let aheadLevels: [Int] = [BufferChoices.standardAhead, 120, 240, 600]
 private let startLevels: [Int] = [0, 1000, 2500, 5000, 10_000]
 private let memoryLevels: [Int] = [0, 64, 128, 256]
-private let diskLevels: [Int] = [0, 256, 512, 1024, 2048]
-private let connectionLevels: [Int] = [1, 2, 3, 4]
-private let chunkLevels: [Int] = [4, 8, 16, 32]
 private let centerLevels: [Int] = [-6, -3, 0, 3]
 private let lfeLevels: [Int] = [ProfileSettings.lfeOff, -10, -3, 0]
 private let mpvDecodings: [String] = [ProfileSettings.mpvAuto, ProfileSettings.mpvDirect, ProfileSettings.mpvOff]
@@ -74,8 +71,9 @@ func spokenLanguageChoices() -> [Choice] {
 }
 
 /// Settings → Playback: how a source is chosen, which player opens it, languages, the player's extras, buffers,
-/// picture, sound and how subtitles look. The same as `PlaybackPane`, `AutoplayRules`, `BufferRows`
-/// and `SubtitleStyleRows`, with the same rows, order and keys.
+/// picture, sound and how subtitles look, in the same order and under the same keys on every TV. What tvOS decides by itself has
+/// no row here: tunneled playback, audio decoders, sending Dolby on undecoded and how a file is fetched. Nor have the skip times
+/// for other players, which no app on the Apple TV takes.
 struct PlaybackPane: View {
     @Environment(AppModel.self) private var app
     @State private var dialog = ""
@@ -98,7 +96,7 @@ struct PlaybackPane: View {
                 autoplayRules
                 SettingRow(title: L("playback_player"), subtitle: playerLabel(s.playerChoice)) { dialog = "player" }
                 SettingRow(title: L("playback_anime_player"), subtitle: animeLabel(s.animePlayer)) { dialog = "anime" }
-                KeyToggle(title: L("playback_mpv_on_fail"), subtitle: L("playback_mpv_on_fail_sub"), key: "mpv_on_fail", checked: s.mpvOnFail)
+                KeyToggle(title: L("playback_ks_on_fail"), subtitle: L("playback_ks_on_fail_sub"), key: "mpv_on_fail", checked: s.engineOnFail)
             }
             KeyToggle(title: L("playback_next_episode"), subtitle: L("playback_next_episode_sub"), key: "autoplay_next", checked: s.autoplayNext)
             if s.autoplayNext {
@@ -193,8 +191,6 @@ struct PlaybackPane: View {
         KeyToggle(title: L("playback_skip_recap_auto"), key: "skip_auto_recap", checked: s.skipRecapAuto)
         KeyToggle(title: L("playback_skip_credits_auto"), subtitle: L("playback_skip_credits_auto_sub"),
                   key: "skip_auto_credits", checked: s.skipCreditsAuto)
-        KeyToggle(title: L("playback_external_skips"), subtitle: L("playback_external_skips_sub"),
-                  key: "external_skip_times", checked: s.externalSkipTimes)
         SettingRow(title: L("playback_boost"), subtitle: boostLabel(s.volumeBoost)) {
             let next: Int = s.volumeBoost >= 9 ? 0 : s.volumeBoost + 3
             s.set("volume_boost", next)
@@ -228,24 +224,6 @@ struct PlaybackPane: View {
             n.memoryMb = after(memoryLevels, b.memoryMb)
             s.changeBuffer(n)
         }
-        SettingRow(title: L("buffer_disk_ahead"), subtitle: b.diskMb == 0 ? L("player_off") : "\(b.diskMb) MB") {
-            var n: BufferChoices = b
-            n.diskMb = after(diskLevels, b.diskMb)
-            s.changeBuffer(n)
-        }
-        SettingRow(title: L("buffer_connections"), subtitle: String(b.connections)) {
-            var n: BufferChoices = b
-            n.connections = after(connectionLevels, b.connections)
-            s.changeBuffer(n)
-        }
-        if b.connections > 1 {
-            SettingRow(title: L("buffer_chunk"), subtitle: "\(b.chunkMb) MB") {
-                var n: BufferChoices = b
-                n.chunkMb = after(chunkLevels, b.chunkMb)
-                s.changeBuffer(n)
-            }
-        }
-        KeyToggle(title: L("playback_tunneling"), subtitle: L("playback_tunneling_sub"), key: "tunneling", checked: s.tunneling)
         SettingRow(title: L("buffer_reset")) { s.changeBuffer(BufferChoices()) }
     }
 
@@ -267,11 +245,7 @@ struct PlaybackPane: View {
         SettingToggle(title: L("playback_delay_per_output"), subtitle: L("playback_delay_per_output_sub"), checked: s.delayPerOutput) { on in
             s.changeDelayPerOutput(on)
         }
-        SettingRow(title: L("playback_decoders"), subtitle: decoderLabel(s.audioDecoders)) { dialog = "decoders" }
         SettingRow(title: L("playback_channels"), subtitle: channelLabel(s.maxAudioChannels)) { dialog = "channels" }
-        if !s.downmix {
-            KeyToggle(title: L("playback_passthrough"), subtitle: L("playback_passthrough_sub"), key: "dolby_passthrough", checked: s.passthrough)
-        }
         KeyToggle(title: L("playback_downmix"), subtitle: L("playback_downmix_sub"), key: "downmix", checked: s.downmix)
         if s.downmix {
             SettingRow(title: L("playback_center"), subtitle: decibels(s.centerLevel)) {
@@ -438,9 +412,10 @@ struct PlaybackPane: View {
             }
         case "player":
             ChoiceDialog(title: L("playback_player"), choices: [
-                Choice(id: ProfileSettings.playerInternal, label: L("playback_player_internal")),
-                Choice(id: ProfileSettings.playerMpv, label: L("playback_player_mpv")),
+                Choice(id: EngineKind.avplayer.choice, label: EngineKind.avplayer.name),
+                Choice(id: EngineKind.ksplayer.choice, label: EngineKind.ksplayer.name),
             ] + ExternalPlayers.lasting + [
+                Choice(id: EngineKind.mpv.choice, label: EngineKind.mpv.name),
                 Choice(id: ProfileSettings.playerAsk, label: L("playback_player_ask")),
             ], selected: s.playerChoice, onDismiss: close) { picked in
                 s.set(ProfileSettings.playerKey, picked)
@@ -449,9 +424,7 @@ struct PlaybackPane: View {
         case "anime":
             ChoiceDialog(title: L("playback_anime_player"), choices: [
                 Choice(id: ProfileSettings.animePlayerSame, label: L("playback_player_same")),
-                Choice(id: ProfileSettings.playerInternal, label: L("playback_player_internal")),
-                Choice(id: ProfileSettings.playerMpv, label: L("playback_player_mpv")),
-            ], selected: s.animePlayer, onDismiss: close) { picked in
+            ] + EngineKind.choices, selected: s.animePlayer, onDismiss: close) { picked in
                 s.set(ProfileSettings.animePlayerKey, picked)
                 close()
             }
@@ -484,11 +457,6 @@ struct PlaybackPane: View {
                 Choice(id: ProfileSettings.languageDevice, label: L("playback_language_device")),
             ] + spokenLanguageChoices(), selected: s.audioLanguage, onDismiss: close) { picked in
                 s.set("audio_language", picked)
-                close()
-            }
-        case "decoders":
-            ChoiceDialog(title: L("playback_decoders"), choices: decoderChoices(), selected: s.audioDecoders, onDismiss: close) { picked in
-                s.set("audio_decoders", picked)
                 close()
             }
         case "dolby":
@@ -561,19 +529,12 @@ struct PlaybackPane: View {
     }
 
     private func playerLabel(_ choice: String) -> String {
-        switch choice {
-        case ProfileSettings.playerMpv: return L("playback_player_mpv")
-        case ProfileSettings.playerAsk: return L("playback_player_ask")
-        default: return ExternalPlayers.chosen(choice)?.name ?? L("playback_player_internal")
-        }
+        if choice == ProfileSettings.playerAsk { return L("playback_player_ask") }
+        return ExternalPlayers.chosen(choice)?.name ?? (EngineKind.chosen(choice) ?? .avplayer).name
     }
 
     private func animeLabel(_ choice: String) -> String {
-        switch choice {
-        case ProfileSettings.playerMpv: return L("playback_player_mpv")
-        case ProfileSettings.playerInternal: return L("playback_player_internal")
-        default: return L("playback_player_same")
-        }
+        EngineKind.chosen(choice)?.name ?? L("playback_player_same")
     }
 
     private func ruleLabel(_ regex: String) -> String {
@@ -616,19 +577,6 @@ struct PlaybackPane: View {
         case ProfileSettings.mpvOff: return L("player_off")
         default: return L("playback_decoders_auto")
         }
-    }
-
-    private func decoderLabel(_ value: String) -> String {
-        switch value {
-        case ProfileSettings.decodersDevice: return L("playback_decoders_device")
-        case ProfileSettings.decodersApp: return L("playback_decoders_app")
-        default: return L("playback_decoders_auto")
-        }
-    }
-
-    private func decoderChoices() -> [Choice] {
-        let modes: [String] = [ProfileSettings.decodersAuto, ProfileSettings.decodersDevice, ProfileSettings.decodersApp]
-        return modes.map { Choice(id: $0, label: decoderLabel($0)) }
     }
 
     private func dolbyLabel(_ value: String) -> String {

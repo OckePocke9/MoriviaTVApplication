@@ -277,8 +277,9 @@ final class ProfileSettings {
         case .outro: return skipCreditsAuto
         }
     }
-    /// A source the standard player cannot start is opened in MPV before another source is tried.
-    var mpvOnFail: Bool { bool("mpv_on_fail", true) }
+    /// A source the player chosen cannot open goes on in another of Morivia's own before another source is tried: KSPlayer first,
+    /// then MPV.
+    var engineOnFail: Bool { bool("mpv_on_fail", true) }
     var animePlayer: String { string(Self.animePlayerKey, Self.animePlayerSame) }
 
     /// The engine anime opens in, or nil when anime follows the usual choice.
@@ -287,8 +288,8 @@ final class ProfileSettings {
         return animePlayer
     }
 
-    /// Whether the standard player or MPV opens this title when nothing else decides.
-    func usesMpv(_ meta: MetaDetail?) -> Bool { (animeEngine(meta) ?? playerChoice) == Self.playerMpv }
+    /// Which of Morivia's own engines opens this title when nothing else decides.
+    func engine(for meta: MetaDetail?) -> EngineKind { EngineKind.chosen(animeEngine(meta) ?? playerChoice) ?? .avplayer }
 
     /// Anime: an anime database id, an "Anime" genre, or Japanese animation.
     static func isAnime(_ meta: MetaDetail) -> Bool {
@@ -407,6 +408,12 @@ final class ProfileSettings {
     /// The player's list shows only the languages chosen here.
     var onlyPreferredSubtitles: Bool { bool("only_preferred_subtitles", false) }
 
+    /// Whether the player's list shows subtitles in [language].
+    func listsSubtitle(_ language: String?) -> Bool {
+        let wanted: [String] = wantedSubtitleLanguages
+        return !onlyPreferredSubtitles || wanted.isEmpty || wanted.contains { Languages.matches(language ?? "", $0) }
+    }
+
     func changeSubtitleStyle(_ v: SubtitleStyle) { set("subtitle_style", v.toJson()) }
 
     /// How subtitles look goes back to how Morivia comes.
@@ -428,7 +435,7 @@ final class ProfileSettings {
     static let subtitleWhite = "white", subtitleYellow = "yellow", subtitleCyan = "cyan", subtitleGreen = "green"
     static let cardSmall = "small", cardMedium = "medium", cardLarge = "large"
     static let autoplayManual = "manual", autoplayFirst = "first", autoplayMatch = "match"
-    static let playerInternal = "internal", playerMpv = "mpv", playerExternal = "external", playerAsk = "ask"
+    static let playerInternal = "internal", playerKs = "ksplayer", playerMpv = "mpv", playerExternal = "external", playerAsk = "ask"
     static let animePlayerSame = "same"
     /// The player choices have keys of their own here: the other TVs' choice is between other players.
     static let playerKey = "player_appletv", animePlayerKey = "anime_player_appletv"

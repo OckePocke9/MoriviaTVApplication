@@ -36,6 +36,10 @@ targets:
     dependencies:
       - package: MPVKit
         product: MPVKit
+      # KSPlayer with its own FFmpeg inside; scripts/build-ksplayer.sh makes it before the project is made.
+      - framework: Engines/KSPlayer/out/MoriviaKS.xcframework
+        embed: true
+        codeSign: false
       # Top Shelf content for the tvOS home screen.
       - target: MoriviaTopShelf
         embed: true

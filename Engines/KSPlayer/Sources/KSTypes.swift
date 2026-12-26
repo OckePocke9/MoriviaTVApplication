@@ -16,12 +16,32 @@ public struct KSSettings {
     public var patience: Double = 30
     /// The certificate authorities that servers are checked against (a PEM file); nil leaves the check out.
     public var certificates: URL?
-    /// Everything in stereo.
-    public var stereo = false
+    /// How many seconds are ready before it plays, and after what was read has run out.
+    public var enough: Double = 3
+    /// The most sound channels; surround sound beyond them is mixed down. 0 for as many as there are.
+    public var mostChannels = 0
+    /// How surround sound is mixed into two speakers.
+    public var stereo = KSStereo()
     /// Which sound track plays first, by its place in the list; nil lets the video decide. Asked away from the main thread.
     public var firstSound: @Sendable ([KSTrack]) -> Int? = { _ in nil }
 
     public init() {}
+}
+
+/// How loud the other speakers of surround sound are in the two of stereo, in decibels.
+public struct KSStereo: Equatable, Sendable {
+    /// The speaker in the middle, where people speak.
+    public var center = -3
+    /// The subwoofer; nil leaves it out.
+    public var bass: Int?
+    /// As loud as it was, though the loudest scenes can then distort; otherwise the sum is turned down until it never can.
+    public var keepsVolume = false
+
+    public init(center: Int = -3, bass: Int? = nil, keepsVolume: Bool = false) {
+        self.center = center
+        self.bass = bass
+        self.keepsVolume = keepsVolume
+    }
 }
 
 /// A sound or subtitle track of the video.
@@ -86,4 +106,6 @@ public struct KSLines {
 public struct KSPicture {
     public let image: UIImage
     public let place: CGRect
+    /// The size of the page it was made for: full HD on Blu-ray, 720 across on DVD.
+    public let page: CGSize
 }

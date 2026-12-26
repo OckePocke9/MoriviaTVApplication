@@ -26,7 +26,7 @@ struct PlayRequest: Equatable {
     var video: Video? = nil
     var startMs: Int64 = 0
     /// Which engine plays it: nil follows the profile's player choice.
-    var mpv: Bool? = nil
+    var engine: EngineKind? = nil
     /// Started by Morivia rather than picked by the viewer, so another source may be tried if it fails.
     var auto: Bool = false
 

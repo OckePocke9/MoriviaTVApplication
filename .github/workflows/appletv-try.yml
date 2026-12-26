@@ -26,10 +26,26 @@ jobs:
       MORIVIA_MDBLIST_ID: ${{ secrets.MORIVIA_MDBLIST_ID }}
     steps:
       - uses: actions/checkout@v4
+      - name: Which Xcode
+        id: xcode
+        run: |
+          xcodebuild -version
+          echo "version=$(xcodebuild -version | tr '\n ' '--' | sed 's/-*$//')" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v6
+        id: cache
+        with:
+          path: Engines/KSPlayer/out
+          key: ksplayer-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-${{ hashFiles('Engines/KSPlayer/**', '!Engines/KSPlayer/out/**', '!Engines/KSPlayer/work/**', 'scripts/build-ksplayer.sh') }}
+      - name: KSPlayer as one framework
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
+          unzip -qo /tmp/xcodegen.zip -d /tmp
+          PATH="/tmp/xcodegen/bin:$PATH" bash scripts/build-ksplayer.sh
       - name: Make the Xcode project
         run: |
           curl -fsSL -o /tmp/xcodegen.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip
-          unzip -q /tmp/xcodegen.zip -d /tmp
+          unzip -qo /tmp/xcodegen.zip -d /tmp
           /tmp/xcodegen/bin/xcodegen generate
           mkdir -p build out/screenshots
       - name: Build for the Apple TV simulator

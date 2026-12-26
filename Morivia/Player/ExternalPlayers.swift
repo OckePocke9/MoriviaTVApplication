@@ -148,23 +148,23 @@ enum ExternalPlayers {
 }
 
 /**
- * Which player opens a source: Morivia's own, MPV, or one of the other apps. Shown for the "Ask every time" player
+ * Which player opens a source: one of Morivia's own or one of the other apps, each by its name. Shown for the "Ask every time" player
  * choice, and by the player to hand on what is playing.
  */
 struct PlayerChooser: View {
-    /// Lists Morivia's player and MPV before the other apps.
+    /// Lists Morivia's own players too.
     let internalToo: Bool
     let onDismiss: () -> Void
-    /// Hears ProfileSettings.playerInternal, ProfileSettings.playerMpv or an app's choice id.
+    /// Hears the choice id of the engine or the app.
     let onPick: (String) -> Void
 
     var body: some View {
         var choices: [Choice] = []
         if internalToo {
-            choices.append(Choice(id: ProfileSettings.playerInternal, label: L("playback_player_internal")))
-            choices.append(Choice(id: ProfileSettings.playerMpv, label: L("playback_player_mpv")))
+            choices = [EngineKind.avplayer, .ksplayer].map { Choice(id: $0.choice, label: $0.name) }
         }
         choices.append(contentsOf: ExternalPlayers.choices)
+        if internalToo { choices.append(Choice(id: EngineKind.mpv.choice, label: EngineKind.mpv.name)) }
         let first: String? = choices.first?.id
         return ChoiceDialog(title: L("streams_open_with"), choices: choices, selected: first, mark: false,
                             onDismiss: onDismiss, onPick: onPick)

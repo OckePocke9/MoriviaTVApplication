@@ -72,6 +72,12 @@ private struct MainPages: View {
     @State private var railShut = false
     /// A page picked in the menu can be seen and takes focus from it.
     @State private var picked = false
+    /// The viewer went into the menu, with the remote or with Back. Focus that fell there by itself, as while the page has
+    /// nothing to give it, leaves the menu folded and the page open to take it.
+    @State private var entered = false
+    /// How many times the page has been told to take focus back from beside it, and when it last was for focus that fell.
+    @State private var returns = 0
+    @State private var fell: Int64 = 0
 
     init(opens tab: MainTab) { _change = State(initialValue: PageChange(.of(tab))) }
 
@@ -82,8 +88,12 @@ private struct MainPages: View {
     /// The closed rail is a little wider when it names its icons, so the names fit under them.
     static let railLabelledWidth = dp(92)
     private static let railShutFor: Duration = .milliseconds(400)
+    /// How long the page has for taking back focus that fell to the menu, and the least time between two such tries.
+    private static let backFor: Duration = .milliseconds(1100)
+    private static let backEvery: Int64 = 3000
 
-    private var railOpen: Bool { railFocus != nil && railFocus != .beside }
+    private var inMenu: Bool { railFocus != nil && railFocus != .beside }
+    private var railOpen: Bool { inMenu && entered }
     /// Past the open menu: where Right from it leads.
     private static let besideMenu = railOpenWidth + railShift
     private var pageStart: CGFloat { app.settings.sidebarNames ? Self.railOpenWidth : Self.closedWidth(app.settings) }
@@ -160,7 +170,7 @@ private struct MainPages: View {
                 }
             }
             // With the menu open nothing on the pages takes focus, so Up and Down never find a card that lies under the menu.
-            .closedToFocus(railOpen && !picked, returning: railFocus == .beside)
+            .closedToFocus(railOpen && !picked, returns: returns)
             .focusSection()
             .padding(.leading, pageStart)
 
@@ -203,8 +213,22 @@ private struct MainPages: View {
             if railOpen { picked = true } else { Task { await shutRail() } }
         }
         .onChange(of: railFocus) { _, now in
-            if now == nil { picked = false }
-            if now == .beside { Task { await shutRail() } }
+            switch now {
+            case nil, .beside:
+                picked = false
+                // "Exit Morivia?" gives focus back to the menu it was opened from.
+                if !askExit { entered = false }
+                if now == .beside {
+                    returns += 1
+                    Task { await shutRail() }
+                }
+            case let spot?: Task { await came(to: spot) }
+            }
+        }
+        .onChange(of: FocusMoves.shared.stuckLeft) { _, _ in if inMenu { entered = true } }
+        .task(id: askExit) {
+            guard !askExit, (try? await Task.sleep(for: Self.backFor)) != nil else { return }
+            if railFocus == nil { entered = false }
         }
         .onChange(of: covered) { was, now in if was && !now { Task { await shutRail() } } }
         .task(id: railOpen) {
@@ -225,6 +249,26 @@ private struct MainPages: View {
     /// Live TV is never kept: its pictures play, so it is built only while it is shown.
     private func keep(_ page: BesidePage) {
         if let tab = page.tab, tab != .live, !kept.contains(tab) { kept.append(tab) }
+    }
+
+    /// Focus came to [spot] in the menu: by hand it opens the menu, and a page still on its way no longer takes it from there.
+    /// Fallen there by itself it goes back to the page; what the page can't take rests on the open tab.
+    private func came(to spot: RailSpot) async {
+        await Frames.next(2)
+        guard railFocus == spot else { return }
+        if FocusMoves.shared.byHand {
+            if entered { picked = false }
+            entered = true
+            return
+        }
+        guard !entered else { return }
+        if Uptime.ms - fell > Self.backEvery {
+            fell = Uptime.ms
+            returns += 1
+            try? await Task.sleep(for: Self.backFor)
+        }
+        guard inMenu, !entered, railFocus != .tab(tab) else { return }
+        await takeFocus({ entered || railFocus != spot }, { railFocus = .tab(tab) })
     }
 
     private func shutRail() async {
@@ -248,6 +292,7 @@ private struct MainPages: View {
         } else if tab == .home {
             askExit = true
         } else if !railOpen {
+            entered = true
             railFocus = .tab(tab)
         } else {
             app.mainTab = .home
@@ -319,7 +364,7 @@ private enum RailSpot: Hashable {
 
 private struct Rail: View {
     let current: MainTab
-    /// Focus is in the menu.
+    /// The viewer is in the menu.
     let open: Bool
     /// The menu is drawn unfolded.
     let unfolded: Bool
@@ -337,7 +382,7 @@ private struct Rail: View {
     private var named: Bool { unfolded || pinned }
     private var closedWidth: CGFloat { MainPages.closedWidth(app.settings) }
     private var tabs: [MainTab] { MainTab.allCases.filter { $0 != .live || app.settings.liveTv } }
-    private var lit: MainTab? { focus.wrappedValue == .below ? tabs.last : focus.wrappedValue?.tab }
+    private var lit: MainTab? { open ? (focus.wrappedValue == .below ? tabs.last : focus.wrappedValue?.tab) : nil }
 
     var body: some View {
         let width = named ? MainPages.railOpenWidth : closedWidth
@@ -402,7 +447,7 @@ private struct Rail: View {
             app.whoFromSettings = true
             app.screen = .whoIsWatching
         }) { has in
-            let focused = has || focus.wrappedValue == .above
+            let focused = open && (has || focus.wrappedValue == .above)
             HStack(spacing: 0) {
                 ProfileAvatar(profile, size: dp(40)).frame(width: dp(44), height: dp(44))
                 if beside {

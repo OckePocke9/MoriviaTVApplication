@@ -130,8 +130,7 @@ struct SearchScreen: View {
             Text(L("tab_search")).font(MoriviaText.display).foregroundStyle(.white)
             HStack(spacing: dp(14)) {
                 SearchField(text: Binding(get: { model.query }, set: { if $0 != model.query { model.type($0) } }), typing: $typing,
-                            loading: model.loading) { model.submit() }
-                    .card(SearchSpot.field, $focus)
+                            loading: model.loading, focus: $focus) { model.submit() }
                 // Its place is always kept, so the field never changes width; it fades in with text.
                 IconCapsule(glyph: MoriviaIcons.close, label: L("search_recent_clear"), size: dp(56)) {
                     move(to: SearchSpot.field) { model.type("") }
@@ -226,6 +225,7 @@ private struct SearchField: View {
     @Binding var text: String
     @Binding var typing: Bool
     let loading: Bool
+    let focus: FocusState<CardKey?>.Binding
     let onSearch: () -> Void
 
     /// How long the spinner and the clear button take to come and go.
@@ -256,6 +256,8 @@ private struct SearchField: View {
         }
         .accessibilityLabel(L("tab_search"))
         .accessibilityValue(text)
+        // Before the keyboard's unseen field, which takes no focus: with both in it, focus sent here would go nowhere.
+        .card(SearchSpot.field, focus)
         .background {
             SystemKeyboard(text: $text, typing: $typing, hint: L("search_hint"), capitals: .none, doneKey: .search, onDone: onSearch)
                 .frame(width: 1, height: 1)

@@ -35,7 +35,7 @@ private struct PauseWatch: Equatable {
 }
 
 /**
- * The player: AVPlayer (or MPV) with Morivia's own controls. With the controls hidden, OK or Play/Pause pauses and
+ * The player: AVPlayer, KSPlayer or MPV with Morivia's own controls. With the controls hidden, OK or Play/Pause pauses and
  * plays, Left and Right jump 10 seconds and Up or Down bring the controls. With them shown, the timeline has the focus:
  * Left and Right jump 10 seconds, holding them 30 seconds a step, and Down reaches the buttons (Play, Next episode,
  * Subtitles, Audio, Speed, Aspect, Sources, Chapters, Episodes, Watch party, More). Back closes a panel, then the pause
@@ -161,9 +161,9 @@ struct PlayerScreen: View {
     /// add-on subtitle by itself.
     private func sourceWatchers<V: View>(_ content: V) -> some View {
         content
-        .task(id: engine.usingMpv) {
-            // A source Morivia picked itself gets a set time to start before the next one is tried; MPV taking over
-            // starts the time again.
+        .task(id: engine.kind) {
+            // A source Morivia picked itself gets a set time to start before the next one is tried; another engine
+            // taking over starts the time again.
             guard request.auto else { return }
             let seconds: Int = app.settings.rules.startSeconds
             try? await Task.sleep(for: .seconds(seconds))
@@ -191,7 +191,8 @@ struct PlayerScreen: View {
         ZStack {
             Color.black.ignoresSafeArea()
             videoView
-            SubtitleLayer(text: engine.subtitleText, lift: shown ? dp(190) : dp(44), hdr: engine.hdr)
+            SubtitlePictures(pictures: engine.subtitlePictures, format: engine.picture, lifted: shown)
+            SubtitleLayer(text: engine.subtitleText, lift: shown ? dp(190) : dp(44), hdr: engine.hdr, atTop: engine.subtitleAtTop)
             overlays
             if engine.buffering && engine.error == nil {
                 MoriviaSpinner()
@@ -237,10 +238,12 @@ struct PlayerScreen: View {
             databaseSegments = await SkipDatabase.segments(meta, video, durationMs: durationMs, animeSkipId: app.settings.animeSkipId)
         }
         .onChange(of: engine.picture) { _, format in
-            guard format.height > 0 else { return }
+            // AVPlayer's file tells the TV itself what it needs, before it starts.
+            guard format.height > 0, engine.kind != .avplayer else { return }
             DisplayMatch.apply(frameRate: format.frameRate, height: format.height, width: format.width,
                                range: VideoRange.of(gamma: format.gamma, dolbyVision: false),
                                matchFrameRate: app.settings.matchFrameRate, matchResolution: app.settings.matchResolution)
+            engine.waitForTv()
         }
         .onDisappear { DisplayMatch.reset() }
         .onChange(of: SegmentInputs(database: databaseSegments, chapters: engine.chapters, durationMs: durationMs), initial: true) { _, inputs in
@@ -326,6 +329,8 @@ struct PlayerScreen: View {
             report("stop")
             engine.stop()
         }
+        // TRIAL ONLY, never on main.
+        .task { await TrialPlay.watch(engine) }
         .onPlayPauseCommand { togglePlay() }
         .onExitCommand { back() }
         .overlay(alignment: .topLeading) {
@@ -349,8 +354,12 @@ struct PlayerScreen: View {
 
     @ViewBuilder
     private var videoView: some View {
-        if engine.usingMpv, let mpv = engine.mpv {
-            MpvLayer(engine: mpv).ignoresSafeArea()
+        if let mpv = engine.own as? MpvEngine {
+            MpvLayer(engine: mpv).id(ObjectIdentifier(mpv)).ignoresSafeArea()
+        } else if let ks = engine.own as? KsEngine {
+            KsLayer(engine: ks).id(ObjectIdentifier(ks))
+                .scaleEffect(CGFloat(engine.aspect.zoom))
+                .ignoresSafeArea()
         } else {
             VideoLayer(player: engine.player, gravity: engine.gravity)
                 .scaleEffect(CGFloat(engine.aspect.zoom))
@@ -374,7 +383,7 @@ struct PlayerScreen: View {
             .padding(.leading, dp(56))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .opacity(pauseScreen ? 0 : 1)
-        if statsShown && engine.hasStarted && !pauseScreen && !engine.usingMpv {
+        if statsShown && engine.hasStarted && !pauseScreen && engine.tellsStats {
             StatsOverlay(engine: engine)
                 .padding(.top, dp(88))
                 .padding(.leading, dp(40))
@@ -429,7 +438,6 @@ struct PlayerScreen: View {
     /// Try again, another source, the other engine, Report issue and Back.
     private var errorBlock: some View {
         let others: Bool = playableCount(atLeast: 2) > 1
-        let partyOn: Bool = app.party.code != nil
         return VStack(spacing: dp(24)) {
             Text(L("player_error")).font(MoriviaText.heading).foregroundStyle(.white)
             if let problem = engine.problem {
@@ -442,10 +450,9 @@ struct PlayerScreen: View {
                 if others {
                     CapsuleButton(L("player_other_source")) { open(.sources) }
                 }
-                if engine.usingMpv {
-                    CapsuleButton(L("player_switch_standard")) { engine.switchToStandard() }
-                } else if !partyOn {
-                    CapsuleButton(L("player_switch_mpv")) { engine.switchToMpv() }
+                // One button is enough here: MPV only where neither of the others is left.
+                if let other = engine.others.first {
+                    CapsuleButton(other.playWith) { engine.switchTo(other) }
                 }
                 CapsuleButton(L("report_issue")) { dialog = .report }
                 CapsuleButton(L("player_back")) { app.playing = nil }
@@ -502,10 +509,10 @@ struct PlayerScreen: View {
         .environment(\.layoutDirection, .leftToRight)
     }
 
-    /// Pictures for the place jumped to; while MPV plays, only from a file AVFoundation reads too.
+    /// Pictures for the place jumped to; in KSPlayer and MPV only from a file AVFoundation reads too.
     private var previewReader: FrameReader? {
         guard let reader = engine.frames else { return nil }
-        if engine.usingMpv && !reader.plainFile { return nil }
+        if engine.kind != .avplayer && !reader.plainFile { return nil }
         return reader
     }
 
@@ -608,7 +615,7 @@ struct PlayerScreen: View {
                 rewatchAsked = true
             }
         } else if dialog == .report {
-            ReportIssueDialog(request: request, positionMs: positionMs, mpv: engine.usingMpv, error: engine.error) {
+            ReportIssueDialog(request: request, positionMs: positionMs, engine: engine.kind, error: engine.error) {
                 dialog = nil
             }
         } else if dialog == .line, let heard = lineHeardAt {
@@ -688,18 +695,16 @@ struct PlayerScreen: View {
     }
 
     private var morePanel: some View {
-        let mpv: Bool = engine.usingMpv
-        let engineLabel: String? = mpv ? L("player_switch_standard") : (app.party.code == nil ? L("player_switch_mpv") : nil)
         let syncRows: [Choice] = syncChoices()
         let withoutDolby: Bool = app.settings.withoutDolby(request.stream.identity)
-        let dolbyOn: Bool? = withoutDolby || !engine.dolbyDecision.isEmpty ? !withoutDolby : nil
+        let dolbyOn: Bool? = engine.dolbyChoosable && (withoutDolby || !engine.dolbyDecision.isEmpty) ? !withoutDolby : nil
         return MorePanel(
             subtitleDelayMs: engine.subtitleDelayMs,
             infoShown: infoShown,
-            statsShown: mpv ? nil : statsShown,
-            nightLevel: mpv ? app.settings.nightLevel : nil,
-            audioDelayMs: mpv ? app.settings.audioDelayMs : nil,
-            engineLabel: engineLabel,
+            statsShown: engine.tellsStats ? statsShown : nil,
+            nightLevel: engine.evensSound ? app.settings.nightLevel : nil,
+            audioDelayMs: engine.movesSound ? app.settings.audioDelayMs : nil,
+            engines: engine.others,
             dolbyOn: dolbyOn,
             syncRows: syncRows,
             markRows: markRows(),
@@ -739,10 +744,10 @@ struct PlayerScreen: View {
         case "night":
             let level: Int = (app.settings.nightLevel + 1) % MorePanel.nightLevels
             app.settings.set("night_level", level)
-            engine.mpv?.setNightLevel(level)
-        case "engine":
+            engine.setNightLevel(level)
+        case EngineKind.avplayer.rawValue, EngineKind.ksplayer.rawValue, EngineKind.mpv.rawValue:
             close()
-            if engine.usingMpv { engine.switchToStandard() } else { engine.switchToMpv() }
+            if let other = EngineKind(rawValue: key) { engine.switchTo(other) }
         case "dolby":
             // Played again from here, so the new choice takes effect at once.
             close()
@@ -798,7 +803,7 @@ struct PlayerScreen: View {
 
     private func changeAudioDelay(_ ms: Int) {
         app.settings.changeAudioDelay(ms)
-        engine.mpv?.setAudioDelay(ms: Int64(app.settings.audioDelayMs))
+        engine.setAudioDelay(ms: Int64(app.settings.audioDelayMs))
     }
 
     /// Marks where an intro starts and ends, or where the credits start, and sends it to IntroDB.
@@ -982,7 +987,7 @@ struct PlayerScreen: View {
         let at: Int64 = engine.hasStarted ? positionMs : request.startMs
         app.streams.played = stream
         app.playing = PlayRequest(stream: stream, title: request.title, subtitle: request.subtitle, meta: request.meta,
-                                  video: request.video, startMs: at, mpv: request.mpv)
+                                  video: request.video, startMs: at, engine: request.engine)
     }
 
     // MARK: Actions
@@ -1185,947 +1190,6 @@ func speedLabel(_ speed: Float) -> String {
     return number + "×"
 }
 
-
-/// AVPlayer and what the controls show of it, with Morivia's own subtitles and the video's tracks.
-@MainActor @Observable
-final class PlayerEngine {
-    let player = AVPlayer()
-    private(set) var position: Double = 0
-    private(set) var duration: Double = 0
-    private(set) var playing = false
-    /// The viewer wants it playing: true while it buffers after a jump.
-    private(set) var meantToPlay = true
-    private(set) var buffering = true
-    private(set) var error: String?
-    private(set) var speed: Float = 1
-    /// The video played to its end.
-    private(set) var ended = false
-    /// It has really started playing (the first moving picture).
-    var hasStarted: Bool { started }
-
-    /// Subtitle files the add-ons offer for this video.
-    private(set) var addonSubtitles: [AddonSubtitle] = []
-    private(set) var subtitlesLoading = false
-    /// The add-on subtitle that is showing, drawn by Morivia.
-    private(set) var chosenAddon: AddonSubtitle?
-    private(set) var subtitleText = ""
-    /// Seconds the subtitle words are moved: more shows them later.
-    private(set) var subtitleDelay: Double = 0
-    /// The video's own subtitle and audio tracks.
-    private(set) var legible: AVMediaSelectionGroup?
-    private(set) var audible: AVMediaSelectionGroup?
-    private(set) var selectedLegible: AVMediaSelectionOption?
-    private(set) var selectedAudible: AVMediaSelectionOption?
-    private(set) var hideSoundDescriptions = false
-    /// MPV plays this video instead of AVPlayer.
-    private(set) var usingMpv = false
-    /// MPV's sound and subtitle tracks, and the chosen ones by id.
-    private(set) var mpvAudio: [MpvTrack] = []
-    private(set) var mpvSubtitles: [MpvTrack] = []
-    /// What the picture is, for matching the TV to it.
-    private(set) var picture = PictureFormat()
-    /// The video's chapters, when it has more than one.
-    private(set) var chapters: [Chapter] = []
-    /// Why the source cannot start, in words, such as a torrent with P2P turned off.
-    private(set) var problem: String?
-    /// What is happening before the video can start, such as reading a disc image's file list.
-    private(set) var startNote: String?
-    /// What was done with the video's Dolby Vision, for the playback report and the More panel; empty for other video.
-    private(set) var dolbyDecision = ""
-    /// Serves the film inside a disc image to the player.
-    @ObservationIgnored private var disc: DiscProxy?
-    @ObservationIgnored private var stopped = false
-    /// MPV leaves the Dolby Vision metadata out, so only the HDR10 base layer shows.
-    @ObservationIgnored private var stripDolby = false
-    /// AVPlayer handed the video to MPV because of its Dolby Vision.
-    @ObservationIgnored private var dolbyHandover = false
-    @ObservationIgnored private var dolbyChecked = false
-    @ObservationIgnored private(set) var mpv: MpvEngine?
-    @ObservationIgnored private var mpvPoll: Task<Void, Never>?
-    @ObservationIgnored private var request: PlayRequest?
-    @ObservationIgnored private weak var app: AppModel?
-    @ObservationIgnored private var link = ""
-    /// Pictures for the place jumped to, for films that are one file on the web.
-    private(set) var frames: FrameReader?
-    /// Notes when the video's own subtitle shows words, while a subtitle match runs.
-    @ObservationIgnored private var legibleWatcher: LegibleWatcher?
-
-    @ObservationIgnored private var track: SubtitleTrack?
-    @ObservationIgnored private var item: AVPlayerItem?
-    @ObservationIgnored private var timeObserver: Any?
-    @ObservationIgnored private var statusObservation: NSKeyValueObservation?
-    @ObservationIgnored private var waitObservation: NSKeyValueObservation?
-    @ObservationIgnored private var endObserver: NSObjectProtocol?
-    /// Keeps how far the video has come in the profile's history; set when playback starts.
-    @ObservationIgnored private var remember: (Int64, Int64) -> Void = { _, _ in }
-    @ObservationIgnored private var savedAt: Double = 0
-    private var started = false
-    /// How the picture fills the screen.
-    private(set) var aspect: AspectMode = .normal
-    /// The picture is enlarged to fill the screen, cropping what sticks out.
-    private(set) var fillsScreen = false
-    /// What is measured while the video plays, for the statistics overlay and the last playback report.
-    let stats = PlaybackStats()
-    /// The standard player's picture and sound in words, with their bit rates, for the info overlay.
-    @ObservationIgnored private var videoInfo = ""
-    @ObservationIgnored private var audioInfo = ""
-
-    /// Plays the source: a web link at once, a torrent or Usenet release once the debrid service gave its link.
-    func start(_ request: PlayRequest, app: AppModel) async {
-        hideSoundDescriptions = app.settings.hideSoundDescriptions
-        if let meta = request.meta {
-            let video: Video? = request.video
-            let history: HistoryStore = app.history
-            remember = { position, length in
-                // Clips are not kept; a film or an episode is.
-                guard length >= Self.clipBelowMs else { return }
-                history.record(meta, video, position, length)
-            }
-        }
-        problem = nil
-        // With a debrid account a torrent is only ever played through it; peer-to-peer needs the setting, and a
-        // torrent engine the Apple TV app does not have yet.
-        if request.stream.url == nil && request.stream.isTorrent && !app.debrid.resolving {
-            buffering = false
-            if app.settings.p2pAllowed && tryAnotherSource(request, app: app) { return }
-            let reason: String = L(app.settings.p2pAllowed ? "torrent_failed" : "torrent_off")
-            problem = reason
-            self.error = reason
-            return
-        }
-        let link: String
-        if let url = request.stream.url {
-            link = url
-        } else {
-            do {
-                link = try await app.debrid.resolve(request.stream, request.video)
-            } catch {
-                buffering = false
-                self.error = (error as? DebridError)?.reason == .notCached ? L("streams_none") : L("player_retry")
-                return
-            }
-        }
-        var playLink: String = link
-        var useMpv: Bool = request.mpv ?? app.settings.usesMpv(request.meta)
-        // A disc image: its film is played from inside it, through MPV, which reads Blu-ray stream files.
-        if UdfReader.isDiscImage(link) {
-            startNote = L("disc_reading")
-            let proxy: DiscProxy? = await Self.openDisc(link, headers: request.stream.headers)
-            startNote = nil
-            if stopped {
-                proxy?.close()
-                return
-            }
-            guard let proxy else {
-                buffering = false
-                if tryAnotherSource(request, app: app) { return }
-                let reason: String = L("disc_failed")
-                problem = reason
-                self.error = reason
-                return
-            }
-            disc = proxy
-            playLink = proxy.address
-            useMpv = request.mpv ?? true
-        }
-        app.lastStream = (link, request.stream.headers)
-        self.request = request
-        self.app = app
-        self.link = playLink
-        if request.meta != nil && frames == nil && disc == nil { frames = FrameReader.forUrl(link, headers: request.stream.headers) }
-        if useMpv {
-            startMpv(request, app: app, startMs: request.startMs)
-            await loadAddonSubtitles(request, app: app)
-            return
-        }
-        load(request, link: playLink, startMs: request.startMs)
-        await chooseTracks(request, app: app)
-    }
-
-    /// Reads a disc image's file list and starts serving its film; nil when that cannot be done.
-    private static func openDisc(_ link: String, headers: [String: String]) async -> DiscProxy? {
-        do {
-            return try await DiscProxy.open(link, headers: headers)
-        } catch {
-            return nil
-        }
-    }
-
-    // MARK: Dolby Vision
-
-    /// The profile's Dolby Vision decision for a track of [profile], with what this Apple TV can do.
-    private func dolbyPlan(_ profile: Int) -> VideoPlan? {
-        guard let request, let app else { return nil }
-        let settings = app.settings
-        let support: DolbySupport = DolbySupport.current()
-        let choice: String = settings.dolbyChoice(request.stream.identity)
-        return DolbyVision.plan(profile: profile, choice: choice, convert5: settings.convertProfile5,
-                                dropHdr10Plus: settings.dropHdr10Plus, tvShows: support.screen,
-                                decodes7: support.profile7, decodes8: support.profile8, canConvert: support.canConvert)
-    }
-
-    /// Reads the standard player's Dolby Vision profile and carries out the profile's choice for it. AVPlayer shows
-    /// Dolby Vision as it is and cannot remove it, so for the HDR10 base layer MPV plays the video without the Dolby
-    /// Vision metadata.
-    private func checkDolby() async {
-        guard !usingMpv, !dolbyChecked, let current = item, let request, let app else { return }
-        dolbyChecked = true
-        var found: (profile: Int, codecs: String)?
-        let tracks: [AVAssetTrack] = (try? await current.asset.loadTracks(withMediaType: .video)) ?? []
-        for track in tracks where found == nil {
-            let formats: [CMFormatDescription] = (try? await track.load(.formatDescriptions)) ?? []
-            for format in formats where found == nil {
-                found = DolbyVision.read(format)
-            }
-        }
-        guard let found, current === item, !usingMpv, let plan = dolbyPlan(found.profile) else { return }
-        dolbyDecision = DolbyVision.decision(codecs: found.codecs, profile: found.profile, plan: plan)
-        // MPV cannot keep in step with a watch party, so the video stays here then.
-        guard app.party.code == nil else { return }
-        if plan.asBaseLayer {
-            stripDolby = true
-            dolbyHandover = true
-            switchToMpv()
-            return
-        }
-        // Profile 5 has no normal picture inside: a device that cannot decode Dolby Vision shows it in the wrong
-        // colours, so MPV rebuilds them, unless the viewer chose otherwise.
-        let choice: String = app.settings.dolbyChoice(request.stream.identity)
-        let support: DolbySupport = DolbySupport.current()
-        if found.profile == 5 && !support.decodesDolby && choice != DolbyVision.pass && choice != DolbyVision.strip {
-            dolbyHandover = true
-            switchToMpv()
-        }
-    }
-
-    /// The same for MPV, once it names the video's Dolby Vision profile.
-    private func checkMpvDolby(_ engine: MpvEngine) async {
-        guard let profile = await engine.dolbyProfile(), engine === mpv, let plan = dolbyPlan(profile) else { return }
-        dolbyDecision = DolbyVision.decision(codecs: nil, profile: profile, plan: plan)
-        if plan.asBaseLayer && !stripDolby {
-            stripDolby = true
-            engine.stripDolbyVision()
-        }
-    }
-
-    /// The viewer turned Dolby Vision off or on for this file: it plays again from here with the new choice.
-    func dolbyChoiceChanged() {
-        guard let request, let app else { return }
-        let off: Bool = app.settings.withoutDolby(request.stream.identity)
-        if usingMpv && dolbyHandover && !off {
-            stripDolby = false
-            dolbyHandover = false
-            switchToStandard()
-            return
-        }
-        stripDolby = false
-        retry(request, app: app)
-    }
-
-    // MARK: MPV
-
-    /// Hands the video to MPV: chosen in Settings, or after AVPlayer could not open it.
-    private func startMpv(_ request: PlayRequest, app: AppModel, startMs: Int64) {
-        let settings = app.settings
-        var options = MpvOptions()
-        options.headers = request.stream.headers
-        options.startMs = startMs
-        options.audioLanguage = settings.wantedLanguage(settings.audioLanguage)
-        options.subtitleLanguages = settings.wantedSubtitleLanguages
-        options.subtitlesOff = settings.subtitleLanguage == ProfileSettings.languageOff
-        options.subtitleScale = Double(settings.subtitleSize) / 100
-        options.subtitleColor = mpvHex(subtitleColor(settings.subtitleColor))
-        options.subtitleBold = settings.subtitleBold
-        options.subtitleOutlineSize = settings.subtitleOutline ? 3 : 0
-        options.subtitleBackground = settings.subtitleBackground
-        options.subtitleRaise = settings.subtitleRaise
-        options.hideSoundDescriptions = settings.hideSoundDescriptions
-        options.downmix = settings.downmix
-        options.assStyles = settings.assStyles
-        let buffer: BufferChoices = settings.buffer
-        options.bufferSeconds = buffer.aheadSeconds
-        options.bufferMb = buffer.memoryMb > 0 ? buffer.memoryMb : 64
-        options.stripDolbyVision = stripDolby
-        dolbyChecked = false
-        let engine = MpvEngine(url: link, options: options)
-        mpv = engine
-        usingMpv = true
-        error = nil
-        buffering = true
-        engine.setNightLevel(settings.nightLevel)
-        engine.setBoost(settings.volumeBoost)
-        if settings.audioDelayMs != 0 { engine.setAudioDelay(ms: Int64(settings.audioDelayMs)) }
-        if speed != 1 { engine.setSpeed(speed) }
-        if aspect != .normal { setAspect(aspect) }
-        mpvPoll?.cancel()
-        mpvPoll = Task { [weak self] in
-            var waited: Double = 0
-            while !Task.isCancelled {
-                try? await Task.sleep(for: .milliseconds(500))
-                guard let self, let reading = await engine.snapshot() else { return }
-                self.follow(reading, engine: engine)
-                if !engine.started { waited += 0.5 }
-                if !engine.started && (engine.failed || waited >= Self.mpvStartLimit) {
-                    self.buffering = false
-                    self.error = L("player_retry")
-                    return
-                }
-            }
-        }
-    }
-
-    private func follow(_ reading: (MpvState, [MpvTrack], [Chapter]), engine: MpvEngine) {
-        let (state, tracks, found) = reading
-        if found != chapters { chapters = found }
-        let format = PictureFormat(frameRate: (state.frameRate * 1000).rounded() / 1000, width: state.width, height: state.height, gamma: state.gamma)
-        if engine.started && format != picture { picture = format }
-        if engine.started && !dolbyChecked {
-            dolbyChecked = true
-            Task { await checkMpvDolby(engine) }
-        }
-        if engine.started {
-            let seconds: Double = Double(state.positionMs) / 1000
-            if abs(seconds - position) >= 0.4 || seconds < position { position = seconds }
-            if state.durationMs > 0 { duration = Double(state.durationMs) / 1000 }
-            if !started { started = true }
-            if abs(seconds - savedAt) >= Self.saveEvery {
-                savedAt = seconds
-                save(seconds)
-            }
-        }
-        playing = engine.started && !state.paused && !state.buffering && !state.ended
-        buffering = !engine.started || state.buffering
-        if state.ended && !ended {
-            ended = true
-            let length: Int64 = Int64(duration * 1000)
-            remember(length, length)
-        }
-        let audio: [MpvTrack] = tracks.filter { $0.type == "audio" }
-        let subs: [MpvTrack] = tracks.filter { $0.type == "sub" }
-        if audio != mpvAudio { mpvAudio = audio }
-        if subs != mpvSubtitles { mpvSubtitles = subs }
-    }
-
-    func selectMpvAudio(_ id: Int) { mpv?.selectAudio(id) }
-
-    func selectMpvSubtitle(_ id: Int) {
-        chosenAddon = nil
-        mpv?.selectSubtitle(id)
-    }
-
-    /// Lifts MPV's subtitles above the controls while they show.
-    func liftSubtitles(_ lifted: Bool) { mpv?.setSubtitleLifted(lifted) }
-
-    /// Plays the same source in MPV from where it is now: the viewer's choice, or after AVPlayer failed.
-    func switchToMpv() {
-        guard !usingMpv, let request, let app else { return }
-        let at: Int64 = started ? Int64(position * 1000) : request.startMs
-        let addon: AddonSubtitle? = chosenAddon
-        tearDownStandard()
-        legible = nil
-        audible = nil
-        selectedLegible = nil
-        selectedAudible = nil
-        track = nil
-        subtitleText = ""
-        startMpv(request, app: app, startMs: at)
-        if let addon { Task { await chooseAddon(addon) } }
-    }
-
-    /// Plays the same source in AVPlayer again from where it is now: the viewer's choice in MPV.
-    func switchToStandard() {
-        guard usingMpv, let request, let app else { return }
-        let at: Int64 = started ? Int64(position * 1000) : request.startMs
-        let addon: AddonSubtitle? = chosenAddon
-        mpvPoll?.cancel()
-        mpvPoll = nil
-        mpv?.release()
-        mpv = nil
-        usingMpv = false
-        mpvAudio = []
-        mpvSubtitles = []
-        chosenAddon = nil
-        error = nil
-        buffering = true
-        load(request, link: link, startMs: at)
-        Task {
-            await chooseTracks(request, app: app)
-            if let addon { await chooseAddon(addon) }
-        }
-    }
-
-    /// Try again: the same source in the same engine from where it was, with a fresh start of the engine.
-    func retry(_ request: PlayRequest, app: AppModel) {
-        error = nil
-        buffering = true
-        // The debrid service gave no link before, so everything starts over.
-        guard self.request != nil, !link.isEmpty else {
-            Task { await start(request, app: app) }
-            return
-        }
-        let at: Int64 = started ? Int64(position * 1000) : request.startMs
-        let addon: AddonSubtitle? = chosenAddon
-        if usingMpv {
-            mpvPoll?.cancel()
-            mpv?.release()
-            mpv = nil
-            startMpv(request, app: app, startMs: at)
-            if let addon { Task { await chooseAddon(addon) } }
-            return
-        }
-        tearDownStandard()
-        load(request, link: link, startMs: at)
-        Task {
-            await chooseTracks(request, app: app)
-            if let addon { await chooseAddon(addon) }
-        }
-    }
-
-    // MARK: Picture
-
-    /// Whether the picture is HDR, as far as the engine has said.
-    var hdr: Bool { picture.gamma == "pq" || picture.gamma == "hlg" }
-
-    /// How AVPlayer lays the picture out for the chosen aspect.
-    var gravity: AVLayerVideoGravity {
-        if aspect == .stretch { return .resize }
-        return fillsScreen ? .resizeAspectFill : .resizeAspect
-    }
-
-    /// Changes how the picture fills the screen. Filling crops what sticks out, so "fit width" fills only when the
-    /// video is narrower than the screen, and "fit height" only when it is wider.
-    func setAspect(_ mode: AspectMode) {
-        aspect = mode
-        let ratio: Double = pictureRatio()
-        let screen: Double = 16.0 / 9.0
-        let wide: Bool = ratio > screen + 0.01
-        let narrow: Bool = ratio > 0 && ratio < screen - 0.01
-        let fill: Bool = mode == .crop || (mode == .fitWidth && narrow) || (mode == .fitHeight && wide)
-        fillsScreen = fill
-        mpv?.setPicture(stretch: mode == .stretch, fill: fill, zoom: log2(mode.zoom))
-    }
-
-    private func pictureRatio() -> Double {
-        if usingMpv {
-            return picture.height > 0 ? Double(picture.width) / Double(picture.height) : 0
-        }
-        let size: CGSize = item?.presentationSize ?? .zero
-        return size.height > 0 ? Double(size.width / size.height) : 0
-    }
-
-    // MARK: Info and statistics
-
-    /// The lines of the info overlay: the source, the file, the picture and the sound.
-    func infoLines() async -> [InfoLine] {
-        guard let request else { return [] }
-        let flatName: String = request.stream.name.replacingOccurrences(of: "\n", with: " ")
-        let source: String = [request.stream.addon, flatName].filter { !$0.trimmed.isEmpty }.distinct { $0 }.joined(separator: " · ")
-        if let mpv {
-            var lines: [InfoLine] = [InfoLine(label: nil, value: "mpv"), InfoLine(label: nil, value: source)]
-            if let video = await mpv.videoDescription() { lines.append(InfoLine(label: nil, value: video)) }
-            if let audio = mpvAudio.first(where: { $0.selected }) {
-                let details: String = mpvAudioDetails(audio)
-                if !details.isEmpty { lines.append(InfoLine(label: nil, value: details)) }
-            }
-            return lines
-        }
-        await describeTracks()
-        var lines: [InfoLine] = [InfoLine(label: L("info_source"), value: source)]
-        if let file = request.stream.description.components(separatedBy: "\n").first?.trimmed.nilIfEmpty {
-            lines.append(InfoLine(label: L("info_file"), value: file))
-        }
-        if !videoInfo.isEmpty { lines.append(InfoLine(label: L("info_video"), value: videoInfo)) }
-        if !audioInfo.isEmpty { lines.append(InfoLine(label: L("info_audio"), value: audioInfo)) }
-        return lines
-    }
-
-    /// "Dolby Digital Plus · 5.1": a sound track's format and channels, leaving out what its title already says.
-    private func mpvAudioDetails(_ track: MpvTrack) -> String {
-        var parts: [String] = []
-        if let codec = mpvCodecName(track.codec) { parts.append(codec) }
-        switch track.channels {
-        case 0: break
-        case 1: parts.append(L("player_channels_mono"))
-        case 2: parts.append(L("player_channels_stereo"))
-        case 6: parts.append("5.1")
-        case 8: parts.append("7.1")
-        default: parts.append(L("player_channels_count", track.channels))
-        }
-        let title: String = (track.title ?? "").lowercased()
-        return parts.filter { !title.contains($0.lowercased()) }.joined(separator: " · ")
-    }
-
-    /// mpv's codec names, as people know them.
-    private func mpvCodecName(_ codec: String?) -> String? {
-        let name: String = (codec ?? "").trimmed.lowercased()
-        switch name {
-        case "": return nil
-        case "eac3": return "Dolby Digital Plus"
-        case "ac3": return "Dolby Digital"
-        case "truehd": return "Dolby TrueHD"
-        case "dts": return "DTS"
-        case "aac": return "AAC"
-        case "opus": return "Opus"
-        case "flac": return "FLAC"
-        case "vorbis": return "Vorbis"
-        case "mp3": return "MP3"
-        default: return name.uppercased()
-        }
-    }
-
-    /// Reads the standard player's picture and sound formats from the file's tracks.
-    private func describeTracks() async {
-        guard let item else { return }
-        var video = ""
-        var audio = ""
-        var videoLine = ""
-        var audioLine = ""
-        let unknown: String = L("player_unknown_language")
-        let language: String? = selectedAudible.flatMap { $0.extendedLanguageTag ?? $0.locale?.identifier }
-        for playing in item.tracks where playing.isEnabled {
-            guard let asset = playing.assetTrack else { continue }
-            let kind: AVMediaType = asset.mediaType
-            let formats: [CMFormatDescription] = (try? await asset.load(.formatDescriptions)) ?? []
-            let codec: String? = formats.first.map { Self.fourCC(CMFormatDescriptionGetMediaSubType($0)) }
-            let dataRate: Float = (try? await asset.load(.estimatedDataRate)) ?? 0
-            let bitrate: String? = dataRate > 0 ? String(format: "%.1f Mbit/s", locale: Locale(identifier: "en_US_POSIX"), Double(dataRate) / 1_000_000) : nil
-            if kind == .video && video.isEmpty {
-                let size: CGSize = (try? await asset.load(.naturalSize)) ?? .zero
-                let fps: Float = (try? await asset.load(.nominalFrameRate)) ?? 0
-                video = PlaybackStats.describeVideo(width: Int(size.width), height: Int(size.height), codec: codec, frameRate: Double(fps))
-                videoLine = [video.nilIfEmpty, bitrate].compactMap { $0 }.joined(separator: " · ")
-            } else if kind == .audio && audio.isEmpty {
-                var channels = 0
-                var sampleRate = 0
-                if let first = formats.first, let basic = CMAudioFormatDescriptionGetStreamBasicDescription(first)?.pointee {
-                    channels = Int(basic.mChannelsPerFrame)
-                    sampleRate = Int(basic.mSampleRate)
-                }
-                audio = PlaybackStats.describeAudio(codec: codec, channels: channels, sampleRate: sampleRate)
-                let name: String? = language.map { Languages.name($0, unknown: unknown) }
-                audioLine = [name, audio.nilIfEmpty, bitrate].compactMap { $0 }.joined(separator: " · ")
-            }
-        }
-        if !video.isEmpty { stats.videoChanged(video) }
-        if !audio.isEmpty { stats.audioChanged(audio) }
-        videoInfo = videoLine
-        audioInfo = audioLine
-    }
-
-    private static func fourCC(_ code: FourCharCode) -> String {
-        let bytes: [UInt8] = [UInt8((code >> 24) & 0xFF), UInt8((code >> 16) & 0xFF), UInt8((code >> 8) & 0xFF), UInt8(code & 0xFF)]
-        return String(decoding: bytes, as: UTF8.self).trimmingCharacters(in: .whitespaces)
-    }
-
-    /// Reads the network speed and dropped pictures from AVPlayer's log, for the statistics overlay.
-    func refreshStats() async {
-        guard !usingMpv, let item else { return }
-        if let events = item.accessLog()?.events, let last = events.last {
-            let dropped: Int = events.reduce(0) { total, event in total + max(0, event.numberOfDroppedVideoFrames) }
-            stats.droppedFramesCounted(dropped)
-            let observed: Double = last.observedBitrate
-            if observed.isFinite && observed > 0 { stats.bandwidthMeasured(Int64(observed)) }
-        }
-        if stats.video.isEmpty || stats.audio.isEmpty { await describeTracks() }
-    }
-
-    /// How much is ready ahead of the picture, in milliseconds.
-    func bufferedAheadMs() -> Int64 {
-        guard let item else { return 0 }
-        let now: Double = player.currentTime().seconds
-        for value in item.loadedTimeRanges {
-            let range: CMTimeRange = value.timeRangeValue
-            let start: Double = range.start.seconds
-            let end: Double = range.end.seconds
-            if now >= start - 0.5 && now <= end { return Int64(max(0, end - now) * 1000) }
-        }
-        return 0
-    }
-
-    /// The standard player showed its first picture: the formats and the file's chapters are read now.
-    private func standardStarted() {
-        stats.firstFrameShown()
-        Task { await describeTracks() }
-        guard chapters.isEmpty, let request else { return }
-        let address: String = link
-        let headers: [String: String] = request.stream.headers
-        Task { [weak self] in
-            let found: [Chapter] = await Chapters.read(address, headers: headers)
-            guard let self, !self.usingMpv, self.chapters.isEmpty, found.count > 1 else { return }
-            self.chapters = found
-        }
-    }
-
-    /// What Settings → Advanced shows about the video just played.
-    private func savePlaybackReport() {
-        guard started, !usingMpv, let request, let app else { return }
-        let buffer: BufferChoices = app.settings.buffer
-        let memory: String = buffer.memoryMb > 0 ? "\(buffer.memoryMb) MB" : L("playback_language_auto")
-        let firstFrame: String = stats.firstFrameMs >= 0 ? PlaybackStats.seconds(stats.firstFrameMs) : ""
-        let lines: [(String, String)] = [
-            (L("info_source"), request.stream.addon),
-            (L("advanced_model"), Diagnostics.device()),
-            (L("advanced_screen"), Diagnostics.screen()),
-            (L("advanced_hdr"), Diagnostics.hdr().joined(separator: ", ")),
-            (L("stats_video"), stats.video),
-            (L("stats_video_decoder"), stats.videoDecoder),
-            (L("playback_dolby"), dolbyDecision),
-            (L("stats_audio"), stats.audio),
-            (L("stats_audio_decoder"), stats.audioDecoder),
-            (L("buffer_title"), "\(buffer.aheadSeconds) s · \(memory) · \(buffer.connections)×"),
-            (L("stats_first_frame"), firstFrame),
-            (L("stats_stalls"), "\(stats.rebuffers) · " + PlaybackStats.seconds(stats.rebufferMs)),
-            (L("stats_dropped"), String(stats.droppedFrames)),
-        ]
-        Diagnostics.savePlayback(lines.filter { !$0.1.trimmed.isEmpty })
-    }
-
-    private func mpvHex(_ color: Color) -> String {
-        let resolved = UIColor(color)
-        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        resolved.getRed(&r, green: &g, blue: &b, alpha: &a)
-        return String(format: "#FF%02X%02X%02X", Int(r * 255), Int(g * 255), Int(b * 255))
-    }
-
-    /// Subtitle files from every add-on that has them for this title or episode.
-    private func loadAddonSubtitles(_ request: PlayRequest, app: AppModel) async {
-        guard let meta = request.meta else { return }
-        let type: String = meta.type
-        let videoId: String = request.video?.id ?? meta.id
-        let sources: [Addon] = app.addons.addons.filter { $0.serves("subtitles", type, videoId) }
-        subtitlesLoading = !sources.isEmpty
-        var found: [AddonSubtitle] = []
-        await withTaskGroup(of: [AddonSubtitle].self) { group in
-            for addon in sources {
-                group.addTask { (try? await AddonStore.subtitles(addon, type, videoId)) ?? [] }
-            }
-            for await list in group { found.append(contentsOf: list) }
-        }
-        addonSubtitles = found.distinct { $0.url }
-        subtitlesLoading = false
-        // With the profile's language not in the video, the first add-on file in it.
-        let settings = app.settings
-        guard usingMpv, let first = settings.wantedSubtitleLanguages.first else { return }
-        try? await Task.sleep(for: .seconds(2))
-        let inVideo: Bool = mpvSubtitles.contains { Languages.matches($0.language, first) }
-        if inVideo && !settings.addonSubtitlesFirst { return }
-        if let sub = addonSubtitles.first(where: { Languages.matches($0.lang, first) }) { await chooseAddon(sub) }
-    }
-
-    private func load(_ request: PlayRequest, link: String, startMs: Int64) {
-        guard let address = URL(string: link) else {
-            error = link
-            return
-        }
-        // The add-on's request headers go with every request for the video.
-        var options: [String: Any] = [:]
-        if !request.stream.headers.isEmpty { options["AVURLAssetHTTPHeaderFieldsKey"] = request.stream.headers }
-        let newItem = AVPlayerItem(asset: AVURLAsset(url: address, options: options))
-        item = newItem
-        dolbyChecked = false
-        statusObservation = newItem.observe(\.status) { [weak self] observed, _ in
-            let status: AVPlayerItem.Status = observed.status
-            let message: String = observed.error?.localizedDescription ?? ""
-            let seconds: Double = observed.duration.seconds
-            Task { @MainActor in
-                guard let self else { return }
-                if status == .failed { self.standardFailed(message) }
-                if status == .readyToPlay {
-                    self.duration = seconds.isFinite ? seconds : 0
-                    Task { await self.checkDolby() }
-                }
-            }
-        }
-        waitObservation = player.observe(\.timeControlStatus) { [weak self] observed, _ in
-            let status: AVPlayer.TimeControlStatus = observed.timeControlStatus
-            Task { @MainActor in
-                guard let self else { return }
-                self.playing = status == .playing
-                self.buffering = status == .waitingToPlayAtSpecifiedRate
-                self.stats.bufferingChanged(status == .waitingToPlayAtSpecifiedRate)
-            }
-        }
-        // A tenth of a second, so subtitle words come and go with the speech.
-        let interval = CMTime(seconds: 0.1, preferredTimescale: 600)
-        timeObserver = player.addPeriodicTimeObserver(forInterval: interval, queue: .main) { [weak self] time in
-            let seconds: Double = time.seconds
-            Task { @MainActor in self?.tick(seconds) }
-        }
-        endObserver = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: newItem, queue: .main) { [weak self] _ in
-            Task { @MainActor in
-                guard let self else { return }
-                self.ended = true
-                let length: Int64 = Int64(self.duration * 1000)
-                self.remember(length, length)
-            }
-        }
-        player.replaceCurrentItem(with: newItem)
-        if startMs > 0 {
-            player.seek(to: CMTime(value: startMs, timescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero)
-        }
-        player.play()
-    }
-
-    /// AVPlayer could not open the source: MPV gets one go first when the profile allows it.
-    private func standardFailed(_ message: String) {
-        if !started, let request, let app, app.settings.mpvOnFail, request.mpv != false {
-            switchToMpv()
-            return
-        }
-        error = message
-    }
-
-    private func tick(_ seconds: Double) {
-        if abs(seconds - position) >= 0.5 || seconds < position { position = seconds }
-        if seconds > 0 && playing && !started {
-            started = true
-            standardStarted()
-        }
-        // Saved every few seconds, so a switched-off TV loses almost nothing.
-        if started && abs(seconds - savedAt) >= Self.saveEvery {
-            savedAt = seconds
-            save(seconds)
-        }
-        guard let track else {
-            if !subtitleText.isEmpty { subtitleText = "" }
-            return
-        }
-        var words: String = track.text(at: seconds - subtitleDelay)
-        if hideSoundDescriptions { words = withoutSoundDescriptions(words) }
-        if words != subtitleText { subtitleText = words }
-    }
-
-    /// Finds the video's own tracks and the add-ons' subtitles, then picks them as the profile asks.
-    private func chooseTracks(_ request: PlayRequest, app: AppModel) async {
-        if let asset = item?.asset {
-            legible = try? await asset.loadMediaSelectionGroup(for: .legible)
-            audible = try? await asset.loadMediaSelectionGroup(for: .audible)
-        }
-        let settings = app.settings
-        // Audio in the profile's language when the video has it.
-        if let wanted = settings.wantedLanguage(settings.audioLanguage), let group = audible {
-            if let option = group.options.first(where: { Languages.matches($0.extendedLanguageTag ?? $0.locale?.identifier, wanted) }) {
-                selectAudio(option)
-            }
-        }
-        if let group = audible { selectedAudible = item?.currentMediaSelection.selectedMediaOption(in: group) }
-        // The video's own subtitles stay off until chosen, unless one is in the wanted language.
-        if let group = legible { item?.select(nil, in: group) }
-        selectedLegible = nil
-
-        guard let meta = request.meta else { return }
-        let type: String = meta.type
-        let videoId: String = request.video?.id ?? meta.id
-        let sources: [Addon] = app.addons.addons.filter { $0.serves("subtitles", type, videoId) }
-        subtitlesLoading = !sources.isEmpty
-        var found: [AddonSubtitle] = []
-        await withTaskGroup(of: [AddonSubtitle].self) { group in
-            for addon in sources {
-                group.addTask { (try? await AddonStore.subtitles(addon, type, videoId)) ?? [] }
-            }
-            for await list in group { found.append(contentsOf: list) }
-        }
-        addonSubtitles = found.distinct { $0.url }
-        subtitlesLoading = false
-
-        let wanted: [String] = settings.wantedSubtitleLanguages
-        guard let first = wanted.first else { return }
-        let ownMatch: AVMediaSelectionOption? = legible?.options.first { option in
-            Languages.matches(option.extendedLanguageTag ?? option.locale?.identifier, first)
-        }
-        let addonMatch: AddonSubtitle? = addonSubtitles.first { Languages.matches($0.lang, first) }
-        if let ownMatch, !settings.addonSubtitlesFirst || addonMatch == nil {
-            selectLegible(ownMatch)
-        } else if let addonMatch {
-            await chooseAddon(addonMatch)
-        } else if wanted.count > 1 {
-            let second: String = wanted[1]
-            if let sub = addonSubtitles.first(where: { Languages.matches($0.lang, second) }) { await chooseAddon(sub) }
-        }
-    }
-
-    func chooseAddon(_ sub: AddonSubtitle) async {
-        if let mpv {
-            chosenAddon = sub
-            mpv.addSubtitle(sub.url, title: sub.addon, language: sub.lang)
-            return
-        }
-        if let group = legible { item?.select(nil, in: group) }
-        selectedLegible = nil
-        chosenAddon = sub
-        track = nil
-        subtitleText = ""
-        let loaded: SubtitleTrack? = try? await SubtitleFiles.load(sub)
-        // Another choice may have been made while this one loaded.
-        if chosenAddon == sub { track = loaded }
-    }
-
-    func selectLegible(_ option: AVMediaSelectionOption) {
-        chosenAddon = nil
-        track = nil
-        subtitleText = ""
-        guard let group = legible else { return }
-        item?.select(option, in: group)
-        selectedLegible = option
-    }
-
-    /// The video's own subtitle a match is made against: not a forced one when there is a choice. Nil in MPV.
-    var builtInSubtitle: AVMediaSelectionOption? {
-        guard !usingMpv, let group = legible else { return nil }
-        let options: [AVMediaSelectionOption] = group.options
-        let full: AVMediaSelectionOption? = options.first { !$0.hasMediaCharacteristic(.containsOnlyForcedSubtitles) }
-        return full ?? options.first
-    }
-
-    /// Shows the video's own subtitle and reports when it has words; nil when no video is loaded.
-    func watchBuiltIn(_ option: AVMediaSelectionOption) -> LegibleWatcher? {
-        guard let item, !usingMpv else { return nil }
-        stopWatchingBuiltIn()
-        let watcher = LegibleWatcher()
-        item.add(watcher.output)
-        legibleWatcher = watcher
-        selectLegible(option)
-        return watcher
-    }
-
-    func stopWatchingBuiltIn() {
-        guard let watcher = legibleWatcher else { return }
-        item?.remove(watcher.output)
-        legibleWatcher = nil
-    }
-
-    /// The web link being played, as the debrid service gave it when it did; nil before there is one.
-    var playingLink: String? { link.isEmpty ? request?.stream.url : link }
-
-    func subtitlesOff() {
-        chosenAddon = nil
-        mpv?.selectSubtitle(nil)
-        track = nil
-        subtitleText = ""
-        if let group = legible { item?.select(nil, in: group) }
-        selectedLegible = nil
-    }
-
-    func selectAudio(_ option: AVMediaSelectionOption) {
-        guard let group = audible else { return }
-        item?.select(option, in: group)
-        selectedAudible = option
-    }
-
-    /// The subtitle delay in milliseconds: more shows the words later.
-    var subtitleDelayMs: Int64 { Int64((subtitleDelay * 1000).rounded()) }
-
-    func setSubtitleDelay(ms: Int64) {
-        subtitleDelay = Double(ms) / 1000
-        mpv?.setSubtitleDelay(ms: ms)
-        if mpv == nil { tick(player.currentTime().seconds) }
-    }
-
-    func setSpeed(_ value: Float) {
-        speed = value
-        if let mpv {
-            mpv.setSpeed(value)
-            return
-        }
-        player.defaultRate = value
-        if player.timeControlStatus != .paused { player.rate = value }
-    }
-
-    func toggle() {
-        meantToPlay.toggle()
-        if let mpv {
-            mpv.setPaused(!meantToPlay)
-            playing = meantToPlay
-            return
-        }
-        // AVPlayer says itself whether it is paused, which a jump or a stall can change.
-        meantToPlay = player.timeControlStatus == .paused
-        if meantToPlay { player.playImmediately(atRate: speed) } else { player.pause() }
-    }
-
-    func seek(toMs ms: Int64) {
-        let target: Double = Double(ms) / 1000
-        stats.jumpedTo()
-        position = target
-        ended = false
-        if let mpv {
-            mpv.seek(toMs: ms)
-            return
-        }
-        player.seek(to: CMTime(value: ms, timescale: 1000), toleranceBefore: .zero, toleranceAfter: .zero)
-    }
-
-    /// Counts the video as played to its end.
-    func finish() {
-        guard duration > 0 else { return }
-        let length: Int64 = Int64(duration * 1000)
-        remember(length, length)
-        started = false
-    }
-
-    func seek(by seconds: Double) {
-        let upper: Double = duration > 0 ? duration - 1 : .infinity
-        let target: Double = max(0, min(upper, position + seconds))
-        stats.jumpedTo()
-        position = target
-        if let mpv {
-            mpv.seek(toMs: Int64(target * 1000))
-            return
-        }
-        player.seek(to: CMTime(seconds: target, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
-    }
-
-    private func save(_ seconds: Double) {
-        guard started, duration > 0, seconds.isFinite else { return }
-        remember(Int64(seconds * 1000), Int64(duration * 1000))
-    }
-
-    func stop() {
-        frames?.close()
-        stopped = true
-        disc?.close()
-        disc = nil
-        if let mpv {
-            save(position)
-            mpvPoll?.cancel()
-            mpv.release()
-            self.mpv = nil
-            return
-        }
-        save(player.currentTime().seconds)
-        savePlaybackReport()
-        tearDownStandard()
-    }
-
-    private func tearDownStandard() {
-        stopWatchingBuiltIn()
-        player.pause()
-        if let endObserver { NotificationCenter.default.removeObserver(endObserver) }
-        endObserver = nil
-        if let timeObserver { player.removeTimeObserver(timeObserver) }
-        timeObserver = nil
-        statusObservation = nil
-        waitObservation = nil
-        player.replaceCurrentItem(with: nil)
-    }
-}
-
-extension PlayerEngine {
-    /// Shorter than this is a clip, not kept in the history.
-    static let clipBelowMs: Int64 = 3 * 60_000
-    static let saveEvery: Double = 5
-    /// How long MPV may take to start a source.
-    static let mpvStartLimit: Double = 60
-}
-
-/// The picture's frame rate, size and transfer, as mpv reports them.
-struct PictureFormat: Equatable {
-    var frameRate: Double = 0
-    var width: Int = 0
-    var height: Int = 0
-    var gamma = ""
-}
-
 /// What the skip buttons are worked out from.
 private struct SegmentInputs: Equatable {
     let database: [SkipSegment]
@@ -2140,6 +1204,24 @@ private struct MpvLayer: UIViewRepresentable {
     func makeUIView(context: Context) -> MpvVideoView { MpvVideoView(engine: engine) }
 
     func updateUIView(_ view: MpvVideoView, context: Context) {}
+}
+
+/// The video drawn by KSPlayer, in a view of its own.
+private struct KsLayer: UIViewRepresentable {
+    let engine: KsEngine
+
+    func makeUIView(context: Context) -> UIView {
+        let holder = UIView()
+        holder.backgroundColor = .black
+        if let picture = engine.view {
+            picture.frame = holder.bounds
+            picture.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            holder.addSubview(picture)
+        }
+        return holder
+    }
+
+    func updateUIView(_ view: UIView, context: Context) {}
 }
 
 /// The video itself, drawn by an AVPlayerLayer.

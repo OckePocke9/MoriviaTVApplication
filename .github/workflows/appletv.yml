@@ -49,12 +49,28 @@ jobs:
           ref: ${{ inputs.ref }}
 
       - name: Show Xcode
-        run: xcodebuild -version
+        id: xcode
+        run: |
+          xcodebuild -version
+          echo "version=$(xcodebuild -version | tr '\n ' '--' | sed 's/-*$//')" >> "$GITHUB_OUTPUT"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      # KSPlayer takes some minutes to build, so the finished framework is kept until its sources or Xcode change.
+      - name: Fetch the KSPlayer framework built earlier
+        id: ksplayer
+        uses: actions/cache@v6
+        with:
+          path: Engines/KSPlayer/out
+          key: ksplayer-${{ runner.os }}-${{ runner.arch }}-${{ steps.xcode.outputs.version }}-${{ hashFiles('Engines/KSPlayer/**', '!Engines/KSPlayer/out/**', '!Engines/KSPlayer/work/**', 'scripts/build-ksplayer.sh') }}
+
+      - name: Build the KSPlayer framework
+        if: steps.ksplayer.outputs.cache-hit != 'true'
+        run: bash scripts/build-ksplayer.sh
 
       - name: Make the Xcode project
-        run: |
-          brew install xcodegen
-          xcodegen generate
+        run: xcodegen generate
 
       - name: Build for Apple TV (unsigned)
         run: |
