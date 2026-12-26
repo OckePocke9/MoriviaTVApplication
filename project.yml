@@ -117,3 +117,30 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.tv-top-shelf
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ContentProvider
+  # Trial only: walks through the app in the simulator (scripts/tour.sh).
+  MoriviaTour:
+    type: bundle.ui-testing
+    platform: tvOS
+    sources:
+      - path: Tour
+    dependencies:
+      - target: MoriviaTV
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.morivia.tv.tour
+        GENERATE_INFOPLIST_FILE: "YES"
+        TEST_TARGET_NAME: MoriviaTV
+        TARGETED_DEVICE_FAMILY: "3"
+schemes:
+  MoriviaTV:
+    build:
+      targets:
+        MoriviaTV: all
+  MoriviaTour:
+    build:
+      targets:
+        MoriviaTV: all
+        MoriviaTour: [test]
+    test:
+      targets:
+        - MoriviaTour
