@@ -331,8 +331,6 @@ struct PlayerScreen: View {
         }
         // TRIAL ONLY, never on main.
         .task { await TrialPlay.watch(engine) }
-        .onPlayPauseCommand { togglePlay() }
-        .onExitCommand { back() }
         .overlay(alignment: .topLeading) {
             // The video surface: takes the arrows and OK while the controls are hidden.
             Color.clear
@@ -342,6 +340,9 @@ struct PlayerScreen: View {
                 .onMoveCommand { direction in surfaceMove(direction) }
                 .onTapGesture { togglePlay() }
         }
+        // After the surface: these two are only heard for what lies inside, and the surface has focus while the controls are hidden.
+        .onPlayPauseCommand { togglePlay() }
+        .onExitCommand { back() }
         .onChange(of: focus) { _, now in
             // Moving between the controls keeps them up a while longer.
             guard let now, now != Self.surface, controls else { return }

@@ -71,7 +71,7 @@ jobs:
           MESSAGE: ${{ github.event.head_commit.message }}
         run: |
           # "[only test9yHomeScreen]" in the commit's message runs that test alone.
-          export TOUR_ONLY="$(printf '%s' "$MESSAGE" | sed -nE 's/.*\[only ([A-Za-z0-9]+)\].*/\1/p' | head -1)"
+          export TOUR_ONLY="$(printf '%s' "$MESSAGE" | sed -nE 's/.*\[only ([A-Za-z0-9,]+)\].*/\1/p' | head -1)"
           bash scripts/tour.sh out/screenshots
       - name: The whole test log's end
         if: always()

@@ -320,9 +320,30 @@ final class Tour: XCTestCase {
         look("ks-again")
         press(.down, 2, wait: 0.7)
         look("ks-controls")
-        play("ks-av1", Self.here + "av1.mkv", in: "ksplayer", at: [10])
         play("ks-stereo", Self.here + "hdr10.mkv", in: "ksplayer", doing: "6 aspect 1;10 aspect 4", set: "downmix=true;subtitle_size=150", at: [9, 14])
         play("ks-h264", Self.here + "h264.mp4", in: "ksplayer", doing: "4 seek 36", at: [8, 18])
+        play("ks-av1", Self.here + "av1.mkv", in: "ksplayer", at: [10])
+    }
+
+    /// The remote while the film plays and no controls are up.
+    func test9b5Keys() {
+        play("keys", Self.here + "hdr10.mkv", in: "ksplayer", at: [6])
+        press(.playPause, wait: 2)
+        look("keys-paused")
+        press(.playPause, wait: 2)
+        look("keys-goes-on")
+        press(.select, wait: 2)
+        look("keys-ok-paused")
+        press(.select, wait: 9)
+        look("keys-controls-gone")
+        press(.down, wait: 1)
+        look("keys-down")
+        press(.menu, wait: 2)
+        look("keys-back-1")
+        press(.menu, wait: 3)
+        look("keys-back-2")
+        press(.menu, wait: 3)
+        look("keys-back-3")
     }
 
     func test9b3MPV() {
